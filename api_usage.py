@@ -1,4 +1,4 @@
-"""Local, process-safe daily limits and usage accounting for OpenAI requests."""
+"""Local, process-safe daily limits and usage accounting for AI provider requests."""
 from __future__ import annotations
 
 import sqlite3
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class DailyApiLimitExceeded(RuntimeError):
-    """Raised before an OpenAI request when the daily cap has been reached."""
+    """Raised before an AI provider request when the daily cap has been reached."""
 
 
 class ApiUsageLedger:
@@ -62,7 +62,7 @@ class ApiUsageLedger:
             if row["request_count"] >= daily_limit:
                 connection.rollback()
                 raise DailyApiLimitExceeded(
-                    f"Dzienny limit OpenAI został osiągnięty ({daily_limit} zapytań)."
+                    f"Dzienny limit AI provider został osiągnięty ({daily_limit} zapytań)."
                 )
             next_count = row["request_count"] + 1
             connection.execute(

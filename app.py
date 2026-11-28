@@ -14,6 +14,7 @@ from log_importer import LogValidationError, parse_experiment_logs
 from sentinel_core import DEFAULT_ALLOWED_ACTIONS, evaluate_proposal
 from statistical_analysis import describe_binary
 from openai_planner import OpenAIPlanner
+from gemini_planner import GeminiPlanner
 from api_usage import ApiUsageLedger
 from playwright_runner import run_browser_agent
 
@@ -463,22 +464,37 @@ def daily_api_limit() -> int:
 def page_browser_agent() -> None:
     st.title("🤖 Agent przeglądarkowy")
     st.warning(
-        "Uruchomienie agenta wysyła zadanie i treść obserwowanych stron do OpenAI. "
+        "Uruchomienie agenta wysyła zadanie i treść obserwowanych stron do wybranego dostawcy AI. "
         "Każde wywołanie API może generować koszt. Agent ma wyłącznie akcje navigate/read_page. "
         "Nawigacja jest ograniczona do jawnie podanych prefiksów ścieżek URL. "
-        "Chromium działa w osobnym procesie bez przekazywania klucza OpenAI."
+        "Chromium działa w osobnym procesie bez przekazywania kluczy API."
     )
-    if not os.getenv("OPENAI_API_KEY"):
-        st.error("Brak OPENAI_API_KEY w środowisku. Agent AI jest niedostępny.")
+    providers = {}
+    if os.getenv("OPENAI_API_KEY"):
+        providers["OpenAI"] = {
+            "key": "OPENAI_API_KEY",
+            "model": os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini"),
+            "planner": OpenAIPlanner,
+        }
+    if os.getenv("GEMINI_API_KEY"):
+        providers["Google Gemini"] = {
+            "key": "GEMINI_API_KEY",
+            "model": os.getenv("SENTINEL_GEMINI_MODEL", "gemini-2.5-flash"),
+            "planner": GeminiPlanner,
+        }
+    if not providers:
+        st.error("Brak OPENAI_API_KEY i GEMINI_API_KEY w środowisku. Agent AI jest niedostępny.")
         return
 
-    model = os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini")
+    provider_label = st.selectbox("Dostawca modelu", list(providers))
+    provider = providers[provider_label]
+    model = provider["model"]
     ledger = get_api_ledger()
     daily_limit = daily_api_limit()
     daily_usage = ledger.snapshot()
-    st.success(f"Klucz API wykryty — model: {model}. Wartość klucza nie jest wyświetlana.")
-    st.metric("Dzisiejsze zapytania OpenAI (UTC)", f"{daily_usage['request_count']} / {daily_limit}")
-    st.caption(f"Tokeny dzisiaj: {daily_usage['total_tokens']} · Limit jest wspólny dla wszystkich sesji aplikacji.")
+    st.success(f"{provider_label}: klucz API wykryty — model: {model}. Wartość klucza nie jest wyświetlana.")
+    st.metric("Dzisiejsze zapytania API (UTC)", f"{daily_usage['request_count']} / {daily_limit}")
+    st.caption(f"Tokeny dzisiaj: {daily_usage['total_tokens']} · Wspólny limit dla wszystkich sesji i dostawców.")
     with st.form("browser_agent_run"):
         task = st.text_area("Zadanie dla agenta", placeholder="Otwórz stronę i przeczytaj jej publiczną zawartość.", max_chars=1000)
         origins_text = st.text_input("Dozwolone originy (oddziel przecinkami)", placeholder="https://example.com")
@@ -519,12 +535,12 @@ def page_browser_agent() -> None:
 
         planner = None
         try:
-            planner = OpenAIPlanner(
+            planner = provider["planner"](
                 task, model=model, max_api_calls=max_calls,
                 usage_callback=record_usage,
                 request_guard=lambda: ledger.reserve_request(daily_limit),
             )
-            with st.spinner("Agent pracuje. Zapytania do OpenAI są wykonywane..."):
+            with st.spinner(f"Agent pracuje. Zapytania do {provider_label} są wykonywane..."):
                 result = run_browser_agent("streamlit-agent", planner, origins, prefixes, headless=headless, max_steps=max_calls)
             st.session_state["last_agent_usage"] = planner.usage
             st.subheader("Wynik uruchomienia")
@@ -550,12 +566,15 @@ def page_browser_agent() -> None:
 
 def page_api_status() -> None:
     st.title("🔐 Status i kontrola API")
-    configured = bool(os.getenv("OPENAI_API_KEY"))
-    st.metric("Klucz OPENAI_API_KEY", "Wykryty" if configured else "Brak")
-    st.write("Model:", os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini"))
+    openai_configured = bool(os.getenv("OPENAI_API_KEY"))
+    gemini_configured = bool(os.getenv("GEMINI_API_KEY"))
+    st.metric("Klucz OPENAI_API_KEY", "Wykryty" if openai_configured else "Brak")
+    st.write("Model OpenAI:", os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini"))
+    st.metric("Klucz GEMINI_API_KEY", "Wykryty" if gemini_configured else "Brak")
+    st.write("Model Gemini:", os.getenv("SENTINEL_GEMINI_MODEL", "gemini-2.5-flash"))
     ledger = get_api_ledger()
     daily = ledger.snapshot()
-    st.write("Dzisiejsze zapytania (UTC):", f"{daily['request_count']} / {daily_api_limit()}")
+    st.write("Dzisiejsze zapytania wszystkich dostawców (UTC):", f"{daily['request_count']} / {daily_api_limit()}")
     st.write("Dzisiejsze tokeny:", daily["total_tokens"])
     st.write("W tym tokeny wejściowe:", daily["prompt_tokens"])
     st.write("W tym tokeny wyjściowe:", daily["completion_tokens"])
@@ -564,16 +583,16 @@ def page_api_status() -> None:
     if last:
         st.subheader("Ostatnie uruchomienie")
         st.json(last)
-    st.caption("Dzienny limit można zmienić zmienną środowiskową SENTINEL_DAILY_API_CALL_LIMIT (domyślnie 50).")
+    st.caption("Dzienny limit jest wspólny dla dostawców i można go zmienić przez SENTINEL_DAILY_API_CALL_LIMIT (domyślnie 50).")
     st.info(
-        "Klucz jest pobierany ze zmiennej środowiskowej i nigdy nie jest pokazywany w interfejsie. "
+        "Klucze są pobierane ze zmiennych środowiskowych i nigdy nie są pokazywane w interfejsie. "
         "Wywołania API następują dopiero po ręcznym uruchomieniu agenta. "
         f"Każde uruchomienie ma limit zapytań, a wspólny dzienny limit wynosi {daily_api_limit()} żądań. "
-        "Limit odpowiedzi to 500 tokenów na jedno zapytanie."
+        "Limit odpowiedzi wynosi 500 tokenów na jedno zapytanie."
     )
     st.warning(
         "Aplikacja pokazuje liczbę żądań i tokeny raportowane przez API, ale nie wylicza ceny — "
-        "stawki zależą od modelu i mogą się zmieniać. Rzeczywisty koszt sprawdzaj w panelu rozliczeń OpenAI."
+        "stawki zależą od dostawcy i modelu. Rzeczywisty koszt sprawdzaj w panelu rozliczeń wybranego dostawcy."
     )
 
 
@@ -621,8 +640,10 @@ def main() -> None:
     daily = get_api_ledger().snapshot()
     with st.sidebar:
         st.title("🛡️ Sentinel AI Web Shield")
-        configured = bool(os.getenv("OPENAI_API_KEY"))
-        st.markdown(f"**OpenAI API:** {'🟢 skonfigurowane' if configured else '🔴 brak klucza'}")
+        openai_configured = bool(os.getenv("OPENAI_API_KEY"))
+        gemini_configured = bool(os.getenv("GEMINI_API_KEY"))
+        st.markdown(f"**OpenAI API:** {'🟢 skonfigurowane' if openai_configured else '🔴 brak klucza'}")
+        st.markdown(f"**Gemini API:** {'🟢 skonfigurowane' if gemini_configured else '🔴 brak klucza'}")
         st.caption(f"Dziś: {daily['request_count']} / {daily_api_limit()} żądań · {daily['total_tokens']} tokenów")
         st.divider()
         page = st.radio("Nawigacja", ["Ochrona treści", "Agent przeglądarkowy", "Status i kontrola API"])
