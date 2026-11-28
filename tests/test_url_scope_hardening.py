@@ -36,10 +36,18 @@ class URLPathScopeTests(unittest.TestCase):
             "https://example.com/public/%2e%2e/admin",
             "https://example.com/public%2f..%2fadmin",
             "https://example.com/public/%252fadmin",
+            "https://example.com/public/%2525252f..%2525252fadmin",
             "https://example.com/public?action=logout",
         ):
             with self.subTest(url=url):
                 self.assertFalse(url_is_within_prefix(url, self.contract.allowed_url_prefixes))
+
+    def test_rejects_excessively_nested_path_encoding(self):
+        nested_separator = "%2f"
+        for _ in range(10):
+            nested_separator = nested_separator.replace("%", "%25")
+        url = "https://example.com/public/" + nested_separator + "admin"
+        self.assertFalse(url_is_within_prefix(url, self.contract.allowed_url_prefixes))
 
     def test_policy_denies_target_without_explicit_path_scope(self):
         no_scope = TaskContract(

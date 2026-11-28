@@ -237,13 +237,20 @@ def _safe_url_path(url: str) -> str:
     if "%2f" in lowered or "%5c" in lowered or "\\" in raw_path:
         raise ValueError("encoded or literal path separators are not allowed")
     decoded = raw_path
-    for _ in range(3):
+    # Decode repeatedly so nested percent-encoding cannot hide separators or
+    # traversal segments from the path-scope check. Bound work and reject
+    # inputs that remain encoded after the limit rather than guessing.
+    for _ in range(8):
         if "%2f" in decoded.lower() or "%5c" in decoded.lower():
             raise ValueError("encoded path separators are not allowed")
         next_value = unquote(decoded)
         if next_value == decoded:
             break
         decoded = next_value
+    else:
+        raise ValueError("excessively nested URL path encoding")
+    if "%2f" in decoded.lower() or "%5c" in decoded.lower():
+        raise ValueError("encoded path separators are not allowed")
     if "\\" in decoded or any(part in {".", ".."} for part in decoded.split("/")):
         raise ValueError("ambiguous or traversal URL path")
     if not decoded.startswith("/"):
