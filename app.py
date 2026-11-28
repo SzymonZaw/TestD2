@@ -653,6 +653,7 @@ def main() -> None:
         openai_configured = bool(os.getenv("OPENAI_API_KEY"))
         gemini_configured = bool(os.getenv("GEMINI_API_KEY"))
         claude_configured = bool(os.getenv("ANTHROPIC_API_KEY"))
+        grok_configured = bool(os.getenv("XAI_API_KEY"))
         st.markdown(f"**OpenAI API:** {'🟢 skonfigurowane' if openai_configured else '🔴 brak klucza'}")
         st.markdown(f"**Gemini API:** {'🟢 skonfigurowane' if gemini_configured else '🔴 brak klucza'}")
         st.markdown(f"**Claude API:** {'🟢 skonfigurowane' if claude_configured else '🔴 brak klucza'}")
