@@ -62,7 +62,7 @@ class ApiUsageLedger:
             if row["request_count"] >= daily_limit:
                 connection.rollback()
                 raise DailyApiLimitExceeded(
-                    f"Dzienny limit AI provider został osiągnięty ({daily_limit} zapytań)."
+                    f"Dzienny limit zapytań API został osiągnięty ({daily_limit} zapytań)."
                 )
             next_count = row["request_count"] + 1
             connection.execute(
