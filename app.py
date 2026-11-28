@@ -496,7 +496,6 @@ def page_browser_agent() -> None:
             "model": os.getenv("SENTINEL_GROK_MODEL", "grok-4.7"),
             "planner": GrokPlanner,
         }
-        }
     if not providers:
         st.error("Brak kluczy API dostawców AI w środowisku. Agent AI jest niedostępny.")
         return
