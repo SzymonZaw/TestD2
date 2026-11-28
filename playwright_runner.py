@@ -20,6 +20,7 @@ from agent_runtime import AgentRunResult, Planner, BrowserAgentRuntime
 from execution_gateway import ExecutionGateway
 from policy import TaskContract
 from provenance import TrackedText
+from windows_job_sandbox import attach_worker_job
 
 
 class BrowserWorkerError(RuntimeError):
@@ -69,6 +70,20 @@ class _BrowserWorkerClient:
             env=_worker_environment(),
             cwd=tempfile.gettempdir(),
         )
+        self._job = None
+        try:
+            # Attach before the worker receives its configure command; Chromium
+            # descendants will inherit the Job Object membership.
+            self._job = attach_worker_job(self._process)
+        except Exception as exc:
+            try:
+                self._process.kill()
+                self._process.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            raise BrowserWorkerError(
+                "Could not apply required Windows worker process limits"
+            ) from exc
         self._reader = threading.Thread(
             target=self._read_stdout,
             name="sentinel-browser-worker-reader",
@@ -197,6 +212,12 @@ class _BrowserWorkerClient:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
                         pass
+        job = getattr(self, "_job", None)
+        if job is not None:
+            # KILL_ON_JOB_CLOSE also terminates any Chromium descendants that
+            # outlived the worker process.
+            job.close()
+            self._job = None
         for stream_name in ("stdin", "stdout"):
             stream = getattr(process, stream_name, None)
             if stream is not None:
@@ -219,7 +240,8 @@ def run_browser_agent(
 
     The worker receives no planner, API client, API key, task text, or gateway.
     Its only input is a configured URL scope and narrow navigate/read_page RPCs.
-    This is process separation, not an OS/container security sandbox.
+    Windows additionally applies Job Object process-tree and resource limits;
+    this is not filesystem or network isolation and is not a full sandbox.
     """
     origins = frozenset(allowed_origins)
     prefixes = frozenset(allowed_url_prefixes)
