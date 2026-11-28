@@ -41,7 +41,6 @@ class WindowsWorkerJob:
                 ("ReadTransferCount", ctypes.c_ulonglong),
                 ("WriteTransferCount", ctypes.c_ulonglong),
                 ("OtherTransferCount", ctypes.c_ulonglong),
-                ("Reserved", ctypes.c_ulonglong * 2),
             ]
 
         class BASIC_LIMIT_INFORMATION(ctypes.Structure):
