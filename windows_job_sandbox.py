@@ -11,7 +11,7 @@ import subprocess
 from typing import Any
 
 # Windows Job Object limit flags (winnt.h)
-_JOB_OBJECT_LIMIT_PROCESS_TIME = 0x00000002
+_JOB_OBJECT_LIMIT_JOB_TIME = 0x00000004
 _JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x00000008
 _JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100
 _JOB_OBJECT_LIMIT_JOB_MEMORY = 0x00000200
@@ -86,7 +86,7 @@ class WindowsWorkerJob:
         self._handle = handle
         limits = EXTENDED_LIMIT_INFORMATION()
         limits.BasicLimitInformation.LimitFlags = (
-            _JOB_OBJECT_LIMIT_PROCESS_TIME
+            _JOB_OBJECT_LIMIT_JOB_TIME
             | _JOB_OBJECT_LIMIT_ACTIVE_PROCESS
             | _JOB_OBJECT_LIMIT_PROCESS_MEMORY
             | _JOB_OBJECT_LIMIT_JOB_MEMORY
