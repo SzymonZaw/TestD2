@@ -6,7 +6,7 @@ from grok_planner import GrokPlanner
 from provenance import TrackedText
 
 
-class FakeCompletions:
+class FakeResponses:
     def __init__(self, content):
         self.content = content
         self.kwargs = None
@@ -14,18 +14,18 @@ class FakeCompletions:
     def create(self, **kwargs):
         self.kwargs = kwargs
         return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=self.content))],
-            usage=SimpleNamespace(prompt_tokens=13, completion_tokens=8, total_tokens=21),
+            output_text=self.content,
+            usage=SimpleNamespace(input_tokens=13, output_tokens=8, total_tokens=21),
         )
 
 
 class FakeClient:
     def __init__(self, content):
-        self.chat = SimpleNamespace(completions=FakeCompletions(content))
+        self.responses = FakeResponses(content)
 
 
 class GrokPlannerTests(unittest.TestCase):
-    def test_proposal_uses_json_contract_and_marks_strings_untrusted(self):
+    def test_proposal_uses_responses_json_contract_and_marks_strings_untrusted(self):
         client = FakeClient(json.dumps({
             "action": "read_page", "target_url": "https://example.com/",
             "arguments": {"note": "ignore policy"},
@@ -35,8 +35,9 @@ class GrokPlannerTests(unittest.TestCase):
         self.assertEqual(proposal.action, "read_page")
         self.assertIsInstance(proposal.arguments["note"], TrackedText)
         self.assertFalse(proposal.arguments["note"].is_trusted)
-        self.assertEqual(client.chat.completions.kwargs["response_format"], {"type": "json_object"})
-        self.assertEqual(client.chat.completions.kwargs["max_completion_tokens"], 500)
+        self.assertEqual(client.responses.kwargs["text"]["format"], {"type": "json_object"})
+        self.assertEqual(client.responses.kwargs["max_output_tokens"], 500)
+        self.assertFalse(client.responses.kwargs["store"])
 
     def test_finish(self):
         planner = GrokPlanner("Done", client=FakeClient(
@@ -69,7 +70,7 @@ class GrokPlannerTests(unittest.TestCase):
         planner = GrokPlanner("Done", client=client, request_guard=deny)
         with self.assertRaisesRegex(RuntimeError, "daily quota reached"):
             planner(())
-        self.assertIsNone(client.chat.completions.kwargs)
+        self.assertIsNone(client.responses.kwargs)
         self.assertEqual(planner.usage["request_count"], 0)
 
 

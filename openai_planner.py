@@ -138,6 +138,24 @@ class OpenAIPlanner:
     def last_error(self) -> str:
         return self._last_error
 
+    def _send_request(self, user_payload: dict[str, Any]) -> Any:
+        return self._client.chat.completions.create(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": json.dumps(user_payload, ensure_ascii=False),
+                },
+            ],
+            response_format={"type": "json_object"},
+            max_completion_tokens=500,
+        )
+
+    @staticmethod
+    def _response_text(response: Any) -> str:
+        return response.choices[0].message.content
+
     def _record_usage(self, response: Any | None = None) -> None:
         usage = getattr(response, "usage", None) if response is not None else None
         prompt = int(getattr(usage, "prompt_tokens", 0) or 0)
@@ -204,25 +222,14 @@ class OpenAIPlanner:
                 raise
         self._request_count += 1
         try:
-            response = self._client.chat.completions.create(
-                model=self._model,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {
-                        "role": "user",
-                        "content": json.dumps(user_payload, ensure_ascii=False),
-                    },
-                ],
-                response_format={"type": "json_object"},
-                max_completion_tokens=500,
-            )
+            response = self._send_request(user_payload)
         except Exception as exc:
             self._last_error = f"{type(exc).__name__}: {exc}"
             self._record_usage()
             raise
         self._record_usage(response)
         try:
-            raw = response.choices[0].message.content
+            raw = self._response_text(response)
             proposal = json.loads(raw, parse_constant=_reject_json_constant)
         except (AttributeError, IndexError, TypeError, ValueError) as exc:
             raise ValueError("model returned an invalid planner response") from exc

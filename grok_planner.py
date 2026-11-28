@@ -1,14 +1,15 @@
-"""xAI Grok planner using the OpenAI-compatible xAI API endpoint."""
+"""xAI Grok planner using the primary Responses API."""
 from __future__ import annotations
 
+import json
 import os
 from typing import Any, Callable, Iterable
 
-from openai_planner import OpenAIPlanner
+from openai_planner import OpenAIPlanner, SYSTEM_PROMPT
 
 
 class GrokPlanner(OpenAIPlanner):
-    """Grok-backed planner; preserves OpenAI planner validation and provenance."""
+    """Grok planner with structured JSON output and shared safety validation."""
 
     def __init__(
         self,
@@ -48,6 +49,39 @@ class GrokPlanner(OpenAIPlanner):
             request_guard=request_guard,
             client=client,
         )
+
+    def _send_request(self, user_payload: dict[str, Any]) -> Any:
+        return self._client.responses.create(
+            model=self._model,
+            input=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": json.dumps(user_payload, ensure_ascii=False),
+                },
+            ],
+            text={"format": {"type": "json_object"}},
+            max_output_tokens=500,
+            store=False,
+        )
+
+    @staticmethod
+    def _response_text(response: Any) -> str:
+        return response.output_text
+
+    def _record_usage(self, response: Any | None = None) -> None:
+        usage = getattr(response, "usage", None) if response is not None else None
+        prompt = int(getattr(usage, "input_tokens", 0) or 0)
+        completion = int(getattr(usage, "output_tokens", 0) or 0)
+        total = int(getattr(usage, "total_tokens", prompt + completion) or 0)
+        self._prompt_tokens += max(0, prompt)
+        self._completion_tokens += max(0, completion)
+        self._total_tokens += max(0, total)
+        if self._usage_callback is not None:
+            try:
+                self._usage_callback(self.usage)
+            except Exception:
+                pass
 
     def __call__(self, history):
         try:
