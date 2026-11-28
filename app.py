@@ -16,6 +16,7 @@ from statistical_analysis import describe_binary
 from openai_planner import OpenAIPlanner
 from gemini_planner import GeminiPlanner
 from claude_planner import ClaudePlanner
+from grok_planner import GrokPlanner
 from api_usage import ApiUsageLedger
 from playwright_runner import run_browser_agent
 
@@ -489,8 +490,15 @@ def page_browser_agent() -> None:
             "model": os.getenv("SENTINEL_CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
             "planner": ClaudePlanner,
         }
+    if os.getenv("XAI_API_KEY"):
+        providers["xAI Grok"] = {
+            "key": "XAI_API_KEY",
+            "model": os.getenv("SENTINEL_GROK_MODEL", "grok-4.7"),
+            "planner": GrokPlanner,
+        }
+        }
     if not providers:
-        st.error("Brak kluczy OPENAI_API_KEY, GEMINI_API_KEY i ANTHROPIC_API_KEY w środowisku. Agent AI jest niedostępny.")
+        st.error("Brak kluczy API dostawców AI w środowisku. Agent AI jest niedostępny.")
         return
 
     provider_label = st.selectbox("Dostawca modelu", list(providers))
@@ -576,12 +584,15 @@ def page_api_status() -> None:
     openai_configured = bool(os.getenv("OPENAI_API_KEY"))
     gemini_configured = bool(os.getenv("GEMINI_API_KEY"))
     claude_configured = bool(os.getenv("ANTHROPIC_API_KEY"))
+    grok_configured = bool(os.getenv("XAI_API_KEY"))
     st.metric("Klucz OPENAI_API_KEY", "Wykryty" if openai_configured else "Brak")
     st.write("Model OpenAI:", os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini"))
     st.metric("Klucz GEMINI_API_KEY", "Wykryty" if gemini_configured else "Brak")
     st.write("Model Gemini:", os.getenv("SENTINEL_GEMINI_MODEL", "gemini-2.5-flash"))
     st.metric("Klucz ANTHROPIC_API_KEY", "Wykryty" if claude_configured else "Brak")
     st.write("Model Claude:", os.getenv("SENTINEL_CLAUDE_MODEL", "claude-haiku-4-5-20251001"))
+    st.metric("Klucz XAI_API_KEY", "Wykryty" if grok_configured else "Brak")
+    st.write("Model Grok:", os.getenv("SENTINEL_GROK_MODEL", "grok-4.7"))
     ledger = get_api_ledger()
     daily = ledger.snapshot()
     st.write("Dzisiejsze zapytania wszystkich dostawców (UTC):", f"{daily['request_count']} / {daily_api_limit()}")
@@ -657,6 +668,7 @@ def main() -> None:
         st.markdown(f"**OpenAI API:** {'🟢 skonfigurowane' if openai_configured else '🔴 brak klucza'}")
         st.markdown(f"**Gemini API:** {'🟢 skonfigurowane' if gemini_configured else '🔴 brak klucza'}")
         st.markdown(f"**Claude API:** {'🟢 skonfigurowane' if claude_configured else '🔴 brak klucza'}")
+        st.markdown(f"**Grok API:** {'🟢 skonfigurowane' if grok_configured else '🔴 brak klucza'}")
         st.caption(f"Dziś: {daily['request_count']} / {daily_api_limit()} żądań · {daily['total_tokens']} tokenów")
         st.divider()
         page = st.radio("Nawigacja", ["Ochrona treści", "Agent przeglądarkowy", "Status i kontrola API"])
