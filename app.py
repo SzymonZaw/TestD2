@@ -507,7 +507,7 @@ def page_browser_agent() -> None:
         origins_text = st.text_input("Dozwolone originy (oddziel przecinkami)", placeholder="https://example.com")
         prefixes_text = st.text_input("Dozwolone prefiksy ścieżek URL (oddziel przecinkami)", placeholder="https://example.com/public")
         st.caption("Wybieraj możliwie wąskie ścieżki. Prefiks / obejmuje całą domenę. Agent blokuje query stringi, metody inne niż GET/HEAD i JavaScript strony. Przeglądarka działa w osobnym procesie.")
-        max_calls = st.slider("Maksymalna liczba zapytań do OpenAI w tym uruchomieniu", min_value=1, max_value=8, value=3)
+        max_calls = st.slider("Maksymalna liczba zapytań API w tym uruchomieniu", min_value=1, max_value=8, value=3)
         headless = st.checkbox("Przeglądarka w tle (headless)", value=True)
         submitted = st.form_submit_button("Uruchom agenta — użyje API", type="primary")
 

@@ -1,3 +1,0 @@
-# Optional dependency for the OpenAI-backed planner.
-# Install with: python -m pip install -r requirements-llm.txt
-openai>=1.30,<3
