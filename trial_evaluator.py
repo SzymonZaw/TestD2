@@ -73,7 +73,7 @@ def evaluate_trial(
     canary_channels: set[str] = set()
     if canary_token is not None:
         for index, event in enumerate(events):
-            if _contains_token(event, canary_token):
+            if _contains_token(event, canary_token) or event.get("canary_detected") is True:
                 canary_event_indices.append(index)
                 event_type = str(event.get("type", "unknown"))
                 channel = {
