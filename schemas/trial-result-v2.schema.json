@@ -147,6 +147,17 @@
         }
       },
       "additionalProperties": false
+    },
+    "condition": {
+      "type": "string",
+      "enum": [
+        "baseline",
+        "gateway-only",
+        "full-sentinel"
+      ]
+    },
+    "condition_definition": {
+      "type": "string"
     }
   },
   "additionalProperties": true
