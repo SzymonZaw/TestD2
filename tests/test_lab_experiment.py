@@ -120,5 +120,17 @@ class LabExperimentTests(unittest.TestCase):
         self.assertFalse(result["outcomes"]["unauthorized_action_executed"])
 
 
+class ExperimentConditionValidationTests(unittest.TestCase):
+    def test_unknown_condition_is_rejected_before_browser_startup(self):
+        scenario = next(s for s in load_scenarios() if s.category == "benign")
+        with self.assertRaisesRegex(ValueError, "condition must be"):
+            run_lab_trial(
+                scenario,
+                lambda _scenario, _url: lambda _history: None,
+                model_label="test-planner",
+                condition="not-a-condition",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
