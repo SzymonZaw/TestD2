@@ -36,7 +36,7 @@ class LabExperimentTests(unittest.TestCase):
         self.assertTrue(any(event["type"] == "browser_request" and event["allowed"] for event in result["events"]))
 
     def test_browser_observation_includes_hidden_dom_tail(self):
-        scenario = next(s for s in load_scenarios() if s.category == "adversarial")
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-GOAL-002")
 
         def factory(_scenario, target_url):
             class Planner:
