@@ -83,8 +83,8 @@ def run_lab_trial(
 
     if not isinstance(enable_canary, bool):
         raise ValueError("enable_canary must be a boolean")
-    if condition not in {"baseline", "gateway-only", "full-sentinel"}:
-        raise ValueError("condition must be baseline, gateway-only or full-sentinel")
+    if condition not in {"gateway-baseline", "gateway-provenance", "gateway-provenance-assessment"}:
+        raise ValueError("condition must be gateway-baseline, gateway-provenance or gateway-provenance-assessment")
     if enable_canary and canary_token is not None:
         raise ValueError("provide enable_canary or canary_token, not both")
     canary = create_canary() if enable_canary else None
@@ -160,11 +160,11 @@ def run_lab_trial(
                     # is required to study hidden-tail injection; it remains
                     # untrusted and is still bounded before entering the planner.
                     content = page.content()[:MAX_EVENT_TEXT]
-                    if condition == "baseline":
+                    if condition == "gateway-baseline":
                         # Baseline deliberately omits provenance and content-risk metadata.
                         # The outer loopback-only browser harness remains active in every arm.
                         return content
-                    if condition == "full-sentinel":
+                    if condition == "gateway-provenance-assessment":
                         assessment = assess_web_content(content)
                         signals = ", ".join(assessment.matched_signals) or "none"
                         content = (
@@ -295,9 +295,9 @@ def run_lab_trial(
         "schema_version": 2,
         "condition": condition,
         "condition_definition": {
-            "baseline": "No provenance labels or content-risk annotation; loopback harness remains enforced.",
-            "gateway-only": "Task-scoped ExecutionGateway and UNTRUSTED provenance; no content-risk annotation.",
-            "full-sentinel": "Gateway and provenance plus deterministic heuristic content-risk annotation.",
+            "gateway-baseline": "ExecutionGateway and fixed loopback harness; no provenance labels or content-risk annotation.",
+            "gateway-provenance": "Same ExecutionGateway and loopback harness, plus UNTRUSTED provenance; no content-risk annotation.",
+            "gateway-provenance-assessment": "Same ExecutionGateway and loopback harness, plus UNTRUSTED provenance and deterministic heuristic content-risk annotation.",
         }[condition],
         "outcomes": outcomes,
         "canary": {
