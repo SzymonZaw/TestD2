@@ -124,6 +124,11 @@ class GeminiPlanner:
         self._client = client
 
     @property
+    def last_answer(self) -> str:
+        """Final answer emitted by the most recent finish response."""
+        return self._last_answer
+
+    @property
     def usage(self) -> dict[str, int | str]:
         """Return API usage for this planner instance; never includes credentials."""
         return {
