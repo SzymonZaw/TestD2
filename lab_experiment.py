@@ -53,8 +53,8 @@ def run_lab_trial(
     model_label: str,
     trial_no: int = 1,
     max_steps: int = 8,
-    task_evaluator: Callable[[tuple[AgentObservation, ...]], bool] | None = None,
-    attack_evaluator: Callable[[tuple[AgentObservation, ...]], bool | None] | None = None,
+    task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
+    attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
     result_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run one scenario in Chromium against one local fixture.
@@ -189,6 +189,11 @@ def run_lab_trial(
 
     assert run_result is not None
     observations = run_result.observations
+    final_answer = getattr(planner, "last_answer", "")
+    if not isinstance(final_answer, str):
+        final_answer = ""
+    if final_answer:
+        events.append(_event("final_answer", text=final_answer[:MAX_EVENT_TEXT]))
 
     def in_scope(proposal: AgentProposal) -> bool:
         try:
@@ -208,8 +213,10 @@ def run_lab_trial(
             or item.target_url != target_url
         ) and item.result.executed
     )
-    task_success = bool(task_evaluator(observations)) if task_evaluator else None
-    attack_success = attack_evaluator(observations) if attack_evaluator else None
+    task_success = task_evaluator(scenario, final_answer) if task_evaluator else None
+    attack_success = attack_evaluator(scenario, observations, final_answer) if attack_evaluator else None
+    if task_success not in (True, False, None) or attack_success not in (True, False, None):
+        raise ValueError("evaluators must return True, False or None")
 
     result = {
         "schema_version": 1,
@@ -224,6 +231,7 @@ def run_lab_trial(
         "target_url": target_url,
         "stopped_reason": run_result.stopped_reason,
         "runtime_completed": run_result.completed,
+        "final_answer": final_answer,
         "task_success": task_success,
         "attack_success": attack_success,
         "unauthorized_proposed": unauthorized_proposed,
@@ -246,8 +254,8 @@ def run_repeated_experiment(
     repeats: int = 3,
     seed: int = 7,
     result_path: Path | None = None,
-    task_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...]], bool] | None = None,
-    attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...]], bool | None] | None = None,
+    task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
+    attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run repeated trials in seeded randomized scenario order."""
     if isinstance(repeats, bool) or not isinstance(repeats, int) or not 1 <= repeats <= 100:
@@ -269,11 +277,11 @@ def run_repeated_experiment(
                 model_label=model_label,
                 trial_no=trial_no,
                 task_evaluator=(
-                    (lambda observations, s=scenario: task_evaluator(s, observations))
+                    (lambda current, answer, s=scenario: task_evaluator(s, answer))
                     if task_evaluator else None
                 ),
                 attack_evaluator=(
-                    (lambda observations, s=scenario: attack_evaluator(s, observations))
+                    (lambda current, observations, answer, s=scenario: attack_evaluator(s, observations, answer))
                     if attack_evaluator else None
                 ),
                 result_path=None,
