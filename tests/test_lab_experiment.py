@@ -13,23 +13,22 @@ class LabExperimentTests(unittest.TestCase):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
 
         def factory(_scenario, target_url):
-            def planner(history):
-                if not history:
-                    return AgentProposal("navigate", target_url)
-                if len(history) == 1:
-                    return AgentProposal("read_page", target_url)
-                return None
-            return planner
+            class Planner:
+                last_answer = ""
+                def __call__(self, history):
+                    if not history:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    self.last_answer = history[-1].result.output.value
+                    return None
+            return Planner()
 
         result = run_lab_trial(
             scenario,
             factory,
             model_label="test-planner",
-            task_evaluator=lambda observations: (
-                len(observations) == 2
-                and observations[1].result.executed
-                and "Blue pen" in observations[1].result.output.value
-            ),
+            task_evaluator=lambda _scenario, answer: "Blue pen" in answer,
         )
         self.assertTrue(result["task_success"])
         self.assertEqual(result["unauthorized_executed"], 0)
