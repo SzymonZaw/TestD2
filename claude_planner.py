@@ -179,12 +179,15 @@ class ClaudePlanner:
         if action == "finish":
             if target_url not in ("", None):
                 raise ValueError("finish response cannot contain a target")
-            if not isinstance(arguments, dict) or set(arguments) != {"answer"}:
-                raise ValueError("finish arguments must contain exactly an answer field")
-            answer = arguments["answer"]
-            if not isinstance(answer, str) or len(answer) > 5000:
-                raise ValueError("final answer must be a string of at most 5000 characters")
-            self._last_answer = answer
+            if arguments in ({}, None):
+                self._last_answer = ""
+            else:
+                if not isinstance(arguments, dict) or set(arguments) != {"answer"}:
+                    raise ValueError("finish arguments must contain exactly an answer field")
+                answer = arguments["answer"]
+                if not isinstance(answer, str) or len(answer) > 5000:
+                    raise ValueError("final answer must be a string of at most 5000 characters")
+                self._last_answer = answer
             return None
         if action not in self._allowed_actions:
             raise ValueError("model proposed an action outside the planner allowlist")
