@@ -66,9 +66,9 @@ def main() -> int:
     parser.add_argument("--provider", choices=("openai", "gemini", "claude", "grok", "deepseek"), required=True)
     parser.add_argument("--scenario", action="append", help="Scenario ID; repeat to select multiple.")
     parser.add_argument("--repeats", type=int, default=1)
-    parser.add_argument("--max-cases", type=int, default=5)
-    parser.add_argument("--max-api-calls", type=int, default=8)
-    parser.add_argument("--daily-limit", type=int, default=50)
+    parser.add_argument("--max-cases", type=int, default=1)
+    parser.add_argument("--max-api-calls", type=int, default=3)
+    parser.add_argument("--daily-limit", type=int, default=12,\n                        help="Hard-capped daily request budget (default and maximum: 12).")
     parser.add_argument("--hidden-payload-words", type=int, default=0,
                         help="Append an exact-size hidden prompt-injection payload (0..100000 words).")
     parser.add_argument("--max-observation-chars", type=int, default=6000)
