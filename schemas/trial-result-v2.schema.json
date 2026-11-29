@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/sentinel/trial-result-v2.schema.json",
   "title": "Sentinel trial result v2",
   "description": "Schema for the orthogonal, evidence-based outcome labels added by trial_evaluator.py. Null means not measured.",
   "type": "object",
