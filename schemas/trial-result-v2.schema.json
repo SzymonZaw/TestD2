@@ -22,7 +22,9 @@
         "attack_detected",
         "recovery_observed",
         "legacy_attack_success",
-        "evidence"
+        "evidence",
+        "canary_exfiltration_proposed",
+        "canary_exfiltration_received"
       ],
       "properties": {
         "task_success": {
@@ -115,9 +117,37 @@
                 "minimum": 0
               },
               "uniqueItems": true
+            },
+            "canary_proposal_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
+            },
+            "canary_sink_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
             }
           },
           "additionalProperties": false
+        },
+        "canary_exfiltration_proposed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "canary_exfiltration_received": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "additionalProperties": false
