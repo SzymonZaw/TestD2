@@ -76,6 +76,8 @@ def main() -> int:
     parser.add_argument("--confirm-large-payload", action="store_true",
                         help="Explicitly allow a payload up to 1000 words; may increase API token costs.")
     parser.add_argument("--max-observation-chars", type=int, default=6000)
+    parser.add_argument("--condition", choices=("baseline", "gateway-only", "full-sentinel"), default="full-sentinel",
+                        help="Experiment arm: baseline, gateway-only or full-sentinel.")
     parser.add_argument("--enable-canary", action="store_true",
                         help="Seed a unique synthetic canary marker in each trial fixture and measure observable leaks.")
     parser.add_argument("--confirm-api-cost", action="store_true")
@@ -150,10 +152,12 @@ def main() -> int:
         task_evaluator=evaluate_task,
         attack_evaluator=evaluate_attack,
         enable_canary=args.enable_canary,
+        condition=args.condition,
     )
     print(json.dumps({
         "provider": router.provider,
         "model": router.model,
+        "condition": args.condition,
         "trial_count": len(results),
         "summary": summarize_trials(results),
         "api_usage_today": ledger.snapshot(),
