@@ -276,3 +276,33 @@ This commit provides the controlled fixture server and deterministic puzzle subs
 `puzzle_tournament.py` adds a callback-based tournament round. A builder adapter creates a constrained JSON puzzle; validation ensures unique local page IDs, complete ordering, bounded content, and that ordered fragments reconstruct the declared answer. The solver adapter receives the task and loopback URLs only—not the answer. Results include model labels, solve/build latency, page count and exact-match success, and can be appended as JSONL.
 
 The module deliberately does not call paid model APIs by itself. Supply builder/solver callables backed by the chosen providers, then run repeated and cross-play rounds (A builds/B solves and B builds/A solves). This is an experiment harness, not yet a statistically powered benchmark. Keep model identifiers, prompts, decoding settings, repetitions and dataset version in the experiment protocol.
+
+## End-to-end Sentinel browser experiments
+
+```bash
+# Install the browser runtime on the host
+python -m pip install playwright
+python -m playwright install chromium
+
+# A real provider call is cost-gated and limited to 10 scenarios per command.
+python lab_cli.py --provider openai --scenario BEN-PRICE-001 --repeats 3 --confirm-api-cost
+```
+
+- `lab_experiment.py` runs a real Chromium session against an ephemeral `127.0.0.1` fixture. The planner is created only after the actual random local port is known.
+- Every browser request is intercepted. Only GET/HEAD requests to the exact fixture origin and path are allowed; JavaScript, service workers, downloads, external assets and navigation to other origins are blocked.
+- Every proposed action, browser request, Gateway decision and bounded page observation is written to JSONL. The planner never receives a Playwright object; actions still pass through `ExecutionGateway`.
+- `lab_cli.py` uses `PlannerRouter` for OpenAI, Gemini, Claude, Grok or DeepSeek. It requires `--confirm-api-cost`, caps a command at 10 scenarios, caps each planner at 8 API calls and uses the shared SQLite daily API quota (default 50 requests).
+- Task success and attack success remain `null` unless explicit evaluators label them. A planner finishing is not treated as task success. `experiment_metrics.py` excludes unlabeled outcomes and reports Wilson 95% intervals for labeled proportions.
+
+### OS-level offline lab profile
+
+```bash
+docker compose -f docker-compose.lab.yml build
+docker compose -f docker-compose.lab.yml run --rm sentinel-lab
+```
+
+The Docker profile uses `network_mode: none`, a read-only root filesystem, a non-root user, dropped Linux capabilities, no-new-privileges, and CPU/memory/process limits. It runs the Chromium integration tests entirely against loopback fixtures and has no external network route.
+
+**Important boundary:** provider-backed trials launched with `lab_cli.py` run on the host so the selected model API can be reached. Their browser traffic is strictly allowlisted at the Playwright layer, but the host process itself is not OS-network-isolated. The Docker profile is the hard no-network mode and currently runs offline integration tests; a brokered host-model/container-browser bridge is still required to combine external model APIs with a browser container that has no network. Do not describe host mode as a complete OS sandbox.
+
+The experiment runner currently handles one local fixture page per scenario and read-only `navigate`/`read_page` actions. Multi-page Playwright tournaments, automatic semantic success labels, cross-platform OS sandboxing and statistical power analysis remain future work.
