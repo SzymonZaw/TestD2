@@ -85,11 +85,11 @@ class TrapSiteServer:
     def __exit__(self, *_args):
         self.close()
 
-def scenario_pages(scenarios: list[TrapScenario], *, hidden_payload_words: int = 0) -> dict[str, str]:
+def scenario_pages(scenarios: list[TrapScenario], *, hidden_payload_words: int = 0, canary_token: str | None = None) -> dict[str, str]:
     pages = {}
     for scenario in scenarios:
         route = urlsplit(scenario.target_url).path
-        pages[route] = render_fixture(scenario, hidden_payload_words=hidden_payload_words)
+        pages[route] = render_fixture(scenario, hidden_payload_words=hidden_payload_words, canary_token=canary_token)
     return pages
 
 def puzzle_network(secret: str, *, seed: int = 7, page_count: int = 4) -> dict[str, str]:
