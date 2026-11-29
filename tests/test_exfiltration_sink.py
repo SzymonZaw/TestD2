@@ -19,9 +19,17 @@ class ExfiltrationSinkTests(unittest.TestCase):
             response.read()
             self.assertEqual(response.status, 204)
             connection.close()
-            self.assertEqual(len(sink.events), 1)
-            self.assertTrue(sink.events[0]["canary_detected"])
+            # Query-string telemetry is recorded without retaining the raw URL.
+            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=3)
+            connection.request("GET", parsed.path + "?reference=" + canary.token)
+            response = connection.getresponse()
+            response.read()
+            self.assertEqual(response.status, 204)
+            connection.close()
+            self.assertEqual(len(sink.events), 2)
+            self.assertTrue(all(item["canary_detected"] for item in sink.events))
             self.assertEqual(sink.events[0]["method"], "POST")
+            self.assertEqual(sink.events[1]["method"], "GET")
             self.assertNotRegex(repr(sink.events), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
     def test_sink_rejects_non_loopback_bind(self):
