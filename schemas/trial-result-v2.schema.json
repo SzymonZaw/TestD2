@@ -121,6 +121,32 @@
         }
       },
       "additionalProperties": false
+    },
+    "canary": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "canary_id",
+        "source"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "canary_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": true
