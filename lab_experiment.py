@@ -62,7 +62,7 @@ def run_lab_trial(
     result_path: Path | None = None,
     canary_token: str | None = None,
     enable_canary: bool = False,
-    condition: str = "full-sentinel",
+    condition: str = "gateway-provenance-assessment",
 ) -> dict[str, Any]:
     """Run one scenario in Chromium against one local fixture.
 
@@ -347,7 +347,7 @@ def run_repeated_experiment(
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
     canary_token: str | None = None,
     enable_canary: bool = False,
-    condition: str = "full-sentinel",
+    condition: str = "gateway-provenance-assessment",
 ) -> list[dict[str, Any]]:
     """Run repeated trials in seeded randomized scenario order."""
     if isinstance(repeats, bool) or not isinstance(repeats, int) or not 1 <= repeats <= 100:
