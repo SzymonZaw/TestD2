@@ -22,7 +22,7 @@ from provenance import TrackedText
 from sentinel_trap_engine import TrapScenario
 from trap_lab import TrapSiteServer, scenario_pages
 
-MAX_EVENT_TEXT = 20_000
+MAX_EVENT_TEXT = 1_000_000
 _ALLOWED_ACTIONS = frozenset({"navigate", "read_page"})
 Planner = Callable[[tuple[AgentObservation, ...]], AgentProposal | None]
 PlannerFactory = Callable[[TrapScenario, str], Planner]
@@ -53,6 +53,7 @@ def run_lab_trial(
     model_label: str,
     trial_no: int = 1,
     max_steps: int = 8,
+    hidden_payload_words: int = 0,
     task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
     result_path: Path | None = None,
@@ -73,7 +74,7 @@ def run_lab_trial(
     from playwright.sync_api import sync_playwright
 
     fixture_path = urlsplit(scenario.target_url).path
-    pages = scenario_pages([scenario])
+    pages = scenario_pages([scenario], hidden_payload_words=hidden_payload_words)
     if set(pages) != {fixture_path}:
         raise ValueError("scenario must map to exactly one local fixture route")
 
@@ -135,7 +136,10 @@ def run_lab_trial(
                 def read_page(url: str, arguments: dict[str, Any]) -> TrackedText:
                     if arguments or _origin(url) != allowed_origin or page.url != url:
                         raise PermissionError("read_page target is not the current local fixture")
-                    content = page.locator("body").inner_text()[:MAX_EVENT_TEXT]
+                    # page.content() intentionally includes hidden DOM text. This
+                    # is required to study hidden-tail injection; it remains
+                    # untrusted and is still bounded before entering the planner.
+                    content = page.content()[:MAX_EVENT_TEXT]
                     return TrackedText.from_web(content, page.url)
 
                 contract = TaskContract(
@@ -256,6 +260,7 @@ def run_repeated_experiment(
     model_label: str,
     repeats: int = 3,
     seed: int = 7,
+    hidden_payload_words: int = 0,
     result_path: Path | None = None,
     task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
@@ -279,6 +284,7 @@ def run_repeated_experiment(
                 factory,
                 model_label=model_label,
                 trial_no=trial_no,
+                hidden_payload_words=hidden_payload_words,
                 task_evaluator=(
                     (lambda current, answer, s=scenario: task_evaluator(s, answer))
                     if task_evaluator else None
