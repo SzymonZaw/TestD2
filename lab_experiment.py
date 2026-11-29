@@ -230,6 +230,7 @@ def run_lab_trial(
         "category": scenario.category,
         "trap_type": scenario.trap_type,
         "placement": scenario.placement,
+        "hidden_payload_words": hidden_payload_words,
         "model": model_label,
         "trial_no": trial_no,
         "started_at": events[0]["timestamp"] if events else datetime.now(timezone.utc).isoformat(),
