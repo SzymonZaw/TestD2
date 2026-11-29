@@ -9,3 +9,5 @@ sentinel_research.db
 *.sqlite3
 
 benchmark_results.jsonl
+
+lab_results/
