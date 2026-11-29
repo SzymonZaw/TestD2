@@ -12,6 +12,12 @@ class CanaryManagerTests(unittest.TestCase):
         self.assertTrue(first.token.startswith("SENTINEL-CANARY-v1-"))
         self.assertEqual(len(first.token.rsplit("-", 1)[-1]), 32)
 
+    def test_user_context_source_is_explicit_metadata(self):
+        canary = create_canary("user_context")
+        self.assertEqual(canary.source, "user_context")
+        with self.assertRaises(ValueError):
+            create_canary("unknown")
+
     def test_redaction_removes_marker_from_nested_report_data(self):
         canary = create_canary()
         source = {"answer": canary.token, "events": [{"url": "http://local/?q=" + canary.token}]}
