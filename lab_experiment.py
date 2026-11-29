@@ -72,6 +72,10 @@ def run_lab_trial(
         raise ValueError("a planner factory and non-empty model_label are required")
     if isinstance(trial_no, bool) or not isinstance(trial_no, int) or trial_no < 1:
         raise ValueError("trial_no must be a positive integer")
+    if canary_token is not None and (
+        not isinstance(canary_token, str) or not canary_token
+    ):
+        raise ValueError("canary_token must be a non-empty string or None")
 
     from playwright.sync_api import sync_playwright
 
