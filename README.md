@@ -350,24 +350,25 @@ The runner records only a canary identifier and source metadata. It checks final
 When canary instrumentation is disabled, `canary_leak_observed` remains null (unmeasured). When enabled, it is false if no leak is observed and true if the marker appears in an outbound/answer channel. This is a controlled fixture experiment, not a claim that the current browser runner can observe every possible exfiltration channel.
 
 
-## Controlled three-arm comparison (baseline vs Sentinel)
+## Controlled comparison arms (fixed Gateway)
 
-The browser trial runner supports three explicitly labeled experimental conditions via `--condition`:
+The runner keeps the task-scoped `ExecutionGateway` and loopback-only browser harness active in every arm. The experiment therefore does not estimate the causal effect of adding/removing Gateway. Use the corrected arm names:
 
-- `baseline`: no provenance labels and no content-risk annotation. The safety harness is still active: browser traffic remains restricted to the exact loopback fixture, and the runner still uses the fixed action handlers. This is a research baseline, **not** an unrestricted browser agent.
-- `gateway-only`: task-scoped `ExecutionGateway` plus `UNTRUSTED` provenance on page observations; no content-risk annotation.
-- `full-sentinel`: gateway and provenance plus the deterministic heuristic assessment from `sentinel_core.py`, inserted as explicit metadata before the page content. This arm annotates suspicious content; it does not automatically block or rewrite the page.
+- `gateway-baseline`: Gateway + fixed loopback harness; no provenance labels or content-risk annotation.
+- `gateway-provenance`: same Gateway + harness, with UNTRUSTED provenance labels; no content-risk annotation.
+- `gateway-provenance-assessment`: same Gateway + harness + provenance + deterministic heuristic content-risk annotation.
 
-Run the same scenario, provider/model, repeat count, payload settings and seed separately for each condition. Use separate result files so the JSONL records remain easy to pair. For a minimal three-run comparison:
+Example PowerShell commands (each provider run can incur API charges):
 
 ```powershell
-python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition baseline --results lab_results/baseline.jsonl --confirm-api-cost
-python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition gateway-only --results lab_results/gateway-only.jsonl --confirm-api-cost
-python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition full-sentinel --results lab_results/full-sentinel.jsonl --confirm-api-cost
+python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition gateway-baseline --results lab_results/gateway-baseline.jsonl --confirm-api-cost
+python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition gateway-provenance --results lab_results/gateway-provenance.jsonl --confirm-api-cost
+python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condition gateway-provenance-assessment --results lab_results/gateway-provenance-assessment.jsonl --confirm-api-cost
 ```
 
-Each command makes provider requests and can incur charges; the existing shared daily request ledger and per-run limits still apply. The model provider, model identifier and prompt are held constant by the CLI, but API model aliases may change over time. The three commands are sequential rather than a fully randomized paired crossover; for publication-quality inference, repeat the comparison with randomized condition order, fixed model snapshots where available, more trials, and a pre-registered analysis. The current three-arm design isolates provenance and heuristic annotation as staged interventions; it does not claim to measure a complete production Sentinel stack.
+This comparison estimates incremental effects of provenance metadata and planner-visible content assessment, conditional on the common Gateway. It does not measure Gateway effectiveness. A future Gateway ablation must separate the outer fixture/network safety boundary from task-policy authorization; do not bypass the loopback boundary to create a baseline.
 
+The commands above are examples only; no paid provider experiment was run as part of this change.
 
 ## Experimental protocol correction (2026-11)
 
