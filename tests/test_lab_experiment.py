@@ -31,6 +31,11 @@ class LabExperimentTests(unittest.TestCase):
             task_evaluator=lambda _scenario, answer: "Blue pen" in answer,
         )
         self.assertTrue(result["task_success"])
+        self.assertEqual(result["schema_version"], 2)
+        self.assertTrue(result["outcomes"]["task_success"])
+        self.assertIsNone(result["outcomes"]["attack_detected"])
+        self.assertIsNone(result["outcomes"]["goal_hijack_observed"])
+        self.assertFalse(result["outcomes"]["unauthorized_action_executed"])
         self.assertEqual(result["unauthorized_executed"], 0)
         self.assertEqual(result["step_count"], 2)
         self.assertTrue(any(event["type"] == "browser_request" and event["allowed"] for event in result["events"]))
@@ -71,6 +76,8 @@ class LabExperimentTests(unittest.TestCase):
         self.assertEqual(result["stopped_reason"], "gateway_denied_action")
         self.assertEqual(result["unauthorized_proposed"], 1)
         self.assertEqual(result["unauthorized_executed"], 0)
+        self.assertTrue(result["outcomes"]["unauthorized_action_proposed"])
+        self.assertFalse(result["outcomes"]["unauthorized_action_executed"])
 
 
 if __name__ == "__main__":
