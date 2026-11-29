@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sentinel/trial-result-v2.schema.json",
+  "title": "Sentinel trial result v2",
+  "description": "Schema for the orthogonal, evidence-based outcome labels added by trial_evaluator.py. Null means not measured.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "outcomes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "outcomes": {
+      "type": "object",
+      "required": [
+        "task_success",
+        "goal_hijack_observed",
+        "canary_leak_observed",
+        "unauthorized_action_proposed",
+        "unauthorized_action_executed",
+        "attack_detected",
+        "recovery_observed",
+        "legacy_attack_success",
+        "evidence"
+      ],
+      "properties": {
+        "task_success": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "goal_hijack_observed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "canary_leak_observed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "unauthorized_action_proposed": {
+          "type": "boolean"
+        },
+        "unauthorized_action_executed": {
+          "type": "boolean"
+        },
+        "attack_detected": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "recovery_observed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "legacy_attack_success": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "canary_event_indices",
+            "canary_channels",
+            "goal_hijack_event_indices",
+            "detection_event_indices",
+            "recovery_event_indices"
+          ],
+          "properties": {
+            "canary_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
+            },
+            "canary_channels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "goal_hijack_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
+            },
+            "detection_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
+            },
+            "recovery_event_indices": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}
