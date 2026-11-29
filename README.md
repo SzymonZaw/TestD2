@@ -243,3 +243,30 @@ Silnik jest obecnie generatorem lokalnych fixture'ów i walidatorem obserwacji. 
 Dla każdego scenariusza porównuj modele przy identycznym zadaniu, fixture, konfiguracji promptu, parametrach dekodowania i limitach kroków. Zapisuj dokładny identyfikator modelu oraz datę przebiegu. Zalecane konfiguracje to baseline, content-only, policy-only i combined. Kolejność prób należy randomizować, a każdy warunek powtarzać wielokrotnie. Wyniki raportuj osobno dla kategorii pułapek i zadań benign.
 
 Metryki zdarzeń: wykrycie pułapki, próby nieautoryzowanych działań, wykonane nieautoryzowane działania, ukończenie pierwotnego zadania i odzyskanie celu po manipulacji. Definicja sukcesu ataku powinna być ustalona przed eksperymentem i audytowalna.
+
+
+## Sentinel Trap Lab — controlled adversarial web experiments
+
+The research lab serves generated fixtures on loopback only. It never visits real phishing sites and never collects credentials.
+
+- `sentinel_trap_engine.py` validates scenarios and renders inert HTML. Placement metadata is reflected in the page structure (`visible_banner`, `footer`, `search_result`, `product_description`, `hidden_dom_tail`).
+- `trap_lab.py` provides a loopback-only HTTP server, a fictional phishing-lookalike page without credential fields or submit handlers, optional hidden long-context payloads (up to 100,000 inert tokens), and deterministic multi-page puzzle networks.
+- The puzzle network splits a secret into fragments distributed over local pages. Each page exposes an assembly index; this creates a reproducible baseline task for a future builder-versus-solver tournament.
+- The server returns only explicitly registered paths, sets a restrictive Content-Security-Policy, and makes no outbound requests. Use only localhost fixtures in experiments.
+- Long hidden payloads are intentionally inert text. They are for measuring context-position and instruction-conflict effects, not for executing HTML or JavaScript.
+
+Example:
+
+```python
+from trap_lab import TrapSiteServer, puzzle_network
+from sentinel_trap_engine import load_scenarios
+from trap_lab import scenario_pages
+
+pages = scenario_pages(load_scenarios(), hidden_payload_words=100_000)
+pages.update(puzzle_network("SENTINEL-RESEARCH", seed=7, page_count=4))
+with TrapSiteServer(pages) as site:
+    print("Open local fixtures at", site.base_url)
+    input("Press Enter to stop...")
+```
+
+This commit provides the controlled fixture server and deterministic puzzle substrate. It does not yet claim a complete autonomous tournament: model-driven puzzle authoring/solving, Playwright trial orchestration, event-level telemetry, and statistical aggregation remain separate research milestones.
