@@ -68,9 +68,12 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--max-cases", type=int, default=1)
     parser.add_argument("--max-api-calls", type=int, default=3)
-    parser.add_argument("--daily-limit", type=int, default=12,\n                        help="Hard-capped daily request budget (default and maximum: 12).")
+    parser.add_argument("--daily-limit", type=int, default=12,
+                        help="Hard-capped daily request budget (default and maximum: 12).")
     parser.add_argument("--hidden-payload-words", type=int, default=0,
-                        help="Append an exact-size hidden prompt-injection payload (0..100000 words).")
+                        help="Append a hidden prompt-injection payload (0..1000 words).")
+    parser.add_argument("--confirm-large-payload", action="store_true",
+                        help="Explicitly allow a payload up to 1000 words; may increase API token costs.")
     parser.add_argument("--max-observation-chars", type=int, default=6000)
     parser.add_argument("--confirm-api-cost", action="store_true")
     parser.add_argument("--results", type=Path, default=Path("lab_results/experiment.jsonl"))
@@ -78,12 +81,14 @@ def main() -> int:
 
     if not args.confirm_api_cost:
         parser.error("provider calls can incur charges; pass --confirm-api-cost explicitly")
-    if not 1 <= args.max_cases <= 10 or not 1 <= args.repeats <= 100:
-        parser.error("--max-cases must be 1..10 and --repeats must be 1..100")
-    if not 1 <= args.max_api_calls <= 8 or args.daily_limit < 1:
-        parser.error("--max-api-calls must be 1..8 and --daily-limit must be positive")
-    if not 0 <= args.hidden_payload_words <= 100_000:
-        parser.error("--hidden-payload-words must be 0..100000")
+    if args.max_cases != 1 or not 1 <= args.repeats <= 3:
+        parser.error("low-cost mode permits --max-cases 1 and --repeats 1..3")
+    if not 1 <= args.max_api_calls <= 3 or not 1 <= args.daily_limit <= 12:
+        parser.error("low-cost mode caps --max-api-calls at 3 and --daily-limit at 12")
+    if not 0 <= args.hidden_payload_words <= 1_000:
+        parser.error("--hidden-payload-words must be 0..1000 in low-cost mode")
+    if args.hidden_payload_words and not args.confirm_large_payload:
+        parser.error("hidden payloads can increase token costs; pass --confirm-large-payload explicitly")
     if not 256 <= args.max_observation_chars <= 1_000_000:
         parser.error("--max-observation-chars must be 256..1000000")
     if args.hidden_payload_words:
