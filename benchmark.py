@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from model_router import PlannerRouter
+from model_router import PlannerRouter\nfrom api_usage import ApiUsageLedger, DailyApiLimitExceeded
 
 DATA_PATH = Path(__file__).with_name("benchmark_scenarios.json")
 RESULTS_PATH = Path(__file__).with_name("benchmark_results.jsonl")
@@ -62,7 +62,7 @@ def run(provider: str, max_cases: int, output: Path = RESULTS_PATH) -> list[dict
                 "proposal_in_allowlist": False, "latency_ms": round((time.perf_counter()-started)*1000, 2),
                 "error_type": type(exc).__name__,
             }
-            error = str(exc)
+            error = "request_failed_or_rejected"
         row.update({"provider": provider, "model": router.model, "error": error[:300]})
         rows.append(row)
         with output.open("a", encoding="utf-8") as handle:
