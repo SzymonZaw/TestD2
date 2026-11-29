@@ -276,8 +276,12 @@ def run_repeated_experiment(
                     (lambda observations, s=scenario: attack_evaluator(s, observations))
                     if attack_evaluator else None
                 ),
-                result_path=result_path,
+                result_path=None,
             )
             result["randomization_seed"] = seed
+            if result_path is not None:
+                result_path.parent.mkdir(parents=True, exist_ok=True)
+                with result_path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\\n")
             results.append(result)
     return results
