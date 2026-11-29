@@ -7,3 +7,5 @@ venv/
 sentinel_research.db
 *.sqlite
 *.sqlite3
+
+benchmark_results.jsonl

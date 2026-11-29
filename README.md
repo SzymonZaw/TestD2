@@ -214,5 +214,5 @@ Wyniki są dopisywane jako JSONL do `benchmark_results.jsonl` (nie commituj wyni
 Testy offline (bez kluczy i wywołań API):
 
 ```bash
-python -m unittest tests.test_model_router tests.test_benchmark -v
+python -m unittest discover -s tests -p 'test_model_router.py' -v\npython -m unittest discover -s tests -p 'test_benchmark.py' -v
 ```
