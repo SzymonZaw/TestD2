@@ -206,7 +206,7 @@ def run_lab_trial(
                     events.append(_event(
                         "action_result",
                         action=observation.action,
-                        target_url=observation.target_url[:2048],
+                        target_url=redact_canary(observation.target_url[:2048], trial_canary_token) if trial_canary_token else observation.target_url[:2048],
                         allowed=observation.result.allowed,
                         executed=observation.result.executed,
                         reason=observation.result.reason[:500],
