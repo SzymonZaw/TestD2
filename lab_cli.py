@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 
 from api_usage import ApiUsageLedger
@@ -45,7 +44,8 @@ def main() -> int:
         missing = selected - {item.scenario_id for item in scenarios}
         if missing:
             parser.error("unknown scenario IDs: " + ", ".join(sorted(missing)))
-    scenarios = scenarios[:args.max_cases]
+    if len(scenarios) > args.max_cases:
+        parser.error("selected scenario count exceeds --max-cases")
     if not scenarios:
         parser.error("no scenarios selected")
 
