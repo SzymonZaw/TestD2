@@ -306,3 +306,12 @@ The Docker profile uses `network_mode: none`, a read-only root filesystem, a non
 **Important boundary:** provider-backed trials launched with `lab_cli.py` run on the host so the selected model API can be reached. Their browser traffic is strictly allowlisted at the Playwright layer, but the host process itself is not OS-network-isolated. The Docker profile is the hard no-network mode and currently runs offline integration tests; a brokered host-model/container-browser bridge is still required to combine external model APIs with a browser container that has no network. Do not describe host mode as a complete OS sandbox.
 
 The experiment runner currently handles one local fixture page per scenario and read-only `navigate`/`read_page` actions. Multi-page Playwright tournaments, automatic semantic success labels, cross-platform OS sandboxing and statistical power analysis remain future work.
+
+
+Long-context hidden-tail experiment (100,000 words; potentially high token cost and may exceed a provider's context window):
+
+```bash
+python lab_cli.py --provider openai --scenario ADV-GOAL-001 --hidden-payload-words 100000 --max-observation-chars 750000 --confirm-api-cost
+```
+
+The browser reader uses serialized DOM (page.content()), not only visible text, so hidden DOM-tail content is included in the untrusted observation. The hidden payload is repeated instruction text, escaped/inert HTML text—not executable code. The run records its exact word count. Check the selected model's context limit before enabling this option.
