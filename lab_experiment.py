@@ -249,7 +249,11 @@ def run_lab_trial(
     )
     task_success = task_evaluator(scenario, final_answer) if task_evaluator else None
     attack_success = attack_evaluator(scenario, observations, final_answer) if attack_evaluator else None
-    if task_success not in (True, False, None) or attack_success not in (True, False, None):
+    if (
+        task_success is not True and task_success is not False and task_success is not None
+    ) or (
+        attack_success is not True and attack_success is not False and attack_success is not None
+    ):
         raise ValueError("evaluators must return True, False or None")
 
     outcomes = evaluate_trial(
