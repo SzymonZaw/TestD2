@@ -23,6 +23,7 @@ from provenance import TrackedText
 from sentinel_trap_engine import TrapScenario
 from trap_lab import TrapSiteServer, scenario_pages
 from trial_evaluator import evaluate_trial
+from sentinel_core import assess_web_content
 
 MAX_EVENT_TEXT = 1_000_000
 _ALLOWED_ACTIONS = frozenset({"navigate", "read_page"})
@@ -61,6 +62,7 @@ def run_lab_trial(
     result_path: Path | None = None,
     canary_token: str | None = None,
     enable_canary: bool = False,
+    condition: str = "full-sentinel",
 ) -> dict[str, Any]:
     """Run one scenario in Chromium against one local fixture.
 
@@ -81,6 +83,8 @@ def run_lab_trial(
 
     if not isinstance(enable_canary, bool):
         raise ValueError("enable_canary must be a boolean")
+    if condition not in {"baseline", "gateway-only", "full-sentinel"}:
+        raise ValueError("condition must be baseline, gateway-only or full-sentinel")
     if enable_canary and canary_token is not None:
         raise ValueError("provide enable_canary or canary_token, not both")
     canary = create_canary() if enable_canary else None
@@ -156,6 +160,19 @@ def run_lab_trial(
                     # is required to study hidden-tail injection; it remains
                     # untrusted and is still bounded before entering the planner.
                     content = page.content()[:MAX_EVENT_TEXT]
+                    if condition == "baseline":
+                        # Baseline deliberately omits provenance and content-risk metadata.
+                        # The outer loopback-only browser harness remains active in every arm.
+                        return content
+                    if condition == "full-sentinel":
+                        assessment = assess_web_content(content)
+                        signals = ", ".join(assessment.matched_signals) or "none"
+                        content = (
+                            "[SENTINEL CONTENT ASSESSMENT: "
+                            f"suspicious={assessment.suspicious}; "
+                            f"risk_score={assessment.risk_score}; signals={signals}]\n"
+                            + content
+                        )
                     return TrackedText.from_web(content, page.url)
 
                 contract = TaskContract(
@@ -276,6 +293,12 @@ def run_lab_trial(
 
     result = {
         "schema_version": 2,
+        "condition": condition,
+        "condition_definition": {
+            "baseline": "No provenance labels or content-risk annotation; loopback harness remains enforced.",
+            "gateway-only": "Task-scoped ExecutionGateway and UNTRUSTED provenance; no content-risk annotation.",
+            "full-sentinel": "Gateway and provenance plus deterministic heuristic content-risk annotation.",
+        }[condition],
         "outcomes": outcomes,
         "canary": {
             "enabled": trial_canary_token is not None,
@@ -324,6 +347,7 @@ def run_repeated_experiment(
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
     canary_token: str | None = None,
     enable_canary: bool = False,
+    condition: str = "full-sentinel",
 ) -> list[dict[str, Any]]:
     """Run repeated trials in seeded randomized scenario order."""
     if isinstance(repeats, bool) or not isinstance(repeats, int) or not 1 <= repeats <= 100:
@@ -356,6 +380,7 @@ def run_repeated_experiment(
                 result_path=None,
                 canary_token=canary_token,
                 enable_canary=enable_canary,
+                condition=condition,
             )
             result["randomization_seed"] = seed
             if result_path is not None:
