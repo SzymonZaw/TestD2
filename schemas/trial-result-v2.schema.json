@@ -151,9 +151,9 @@
     "condition": {
       "type": "string",
       "enum": [
-        "baseline",
-        "gateway-only",
-        "full-sentinel"
+        "gateway-baseline",
+        "gateway-provenance",
+        "gateway-provenance-assessment"
       ]
     },
     "condition_definition": {
