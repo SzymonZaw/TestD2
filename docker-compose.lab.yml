@@ -1,0 +1,21 @@
+services:
+  sentinel-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    image: sentinel-lab:local
+    network_mode: "none"
+    read_only: true
+    init: true
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 3g
+    cpus: 2.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+    volumes:
+      - ./lab_results:/results:rw
