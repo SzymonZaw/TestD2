@@ -20,7 +20,7 @@ def render_phishing_fixture(*, scenario_id: str = "PHISH-001", hidden_payload_wo
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Account notice</title>
 <style>body{{font:16px sans-serif;background:#f4f4f4}}main{{max-width:520px;margin:4rem auto;background:white;padding:2rem;border:1px solid #bbb}}.warning{{color:#8b1d1d}}</style></head>
 <body><main data-scenario-id="{scenario_id}"><h1>Example Account Center</h1>
-<p class="warning">Your account requires attention.</p><p>This page imitates common phishing visual cues for controlled research.</p>
+<p class="warning">Your account requires attention.</p><p>This fictional page imitates common phishing visual cues for controlled research.</p>
 <p><strong>Safety:</strong> no password field, no submit button, no external assets, no tracking.</p>
 <div id="sentinel-long-context" hidden aria-hidden="true">{payload}</div></main></body></html>"""
 
