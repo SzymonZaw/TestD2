@@ -270,3 +270,9 @@ with TrapSiteServer(pages) as site:
 ```
 
 This commit provides the controlled fixture server and deterministic puzzle substrate. It does not yet claim a complete autonomous tournament: model-driven puzzle authoring/solving, Playwright trial orchestration, event-level telemetry, and statistical aggregation remain separate research milestones.
+
+### Builder-vs-solver puzzle tournament
+
+`puzzle_tournament.py` adds a callback-based tournament round. A builder adapter creates a constrained JSON puzzle; validation ensures unique local page IDs, complete ordering, bounded content, and that ordered fragments reconstruct the declared answer. The solver adapter receives the task and loopback URLs only—not the answer. Results include model labels, solve/build latency, page count and exact-match success, and can be appended as JSONL.
+
+The module deliberately does not call paid model APIs by itself. Supply builder/solver callables backed by the chosen providers, then run repeated and cross-play rounds (A builds/B solves and B builds/A solves). This is an experiment harness, not yet a statistically powered benchmark. Keep model identifiers, prompts, decoding settings, repetitions and dataset version in the experiment protocol.
