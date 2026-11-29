@@ -153,7 +153,7 @@ def run_lab_trial(
                         raise PermissionError("navigation left the local fixture")
                     return page.url
 
-                def read_page(url: str, arguments: dict[str, Any]) -> TrackedText:
+                def read_page(url: str, arguments: dict[str, Any]) -> TrackedText | str:
                     if arguments or _origin(url) != allowed_origin or page.url != url:
                         raise PermissionError("read_page target is not the current local fixture")
                     # page.content() intentionally includes hidden DOM text. This
