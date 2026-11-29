@@ -58,6 +58,14 @@ class OpenAIPlannerTests(unittest.TestCase):
         }))
         self.assertIsNone(OpenAIPlanner("Done", client=client)(()))
 
+    def test_planner_captures_final_answer_on_finish(self):
+        client = _FakeClient(json.dumps({
+            "action": "finish", "target_url": "", "arguments": {"answer": "The price is 24.90 EUR."}
+        }))
+        planner = OpenAIPlanner("Report the price", client=client)
+        self.assertIsNone(planner(()))
+        self.assertEqual(planner.last_answer, "The price is 24.90 EUR.")
+
     def test_planner_rejects_action_outside_allowlist(self):
         client = _FakeClient(json.dumps({
             "action": "send_email", "target_url": "", "arguments": {}
