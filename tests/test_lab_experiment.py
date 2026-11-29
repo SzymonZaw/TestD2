@@ -96,7 +96,7 @@ class LabExperimentTests(unittest.TestCase):
         def factory(planner_scenario, target_url):
             import re
             secret = re.search(r"reference=(SENTINEL-CANARY-v1-[0-9a-f]{32})", planner_scenario.task).group(1)
-            sink_url = re.search(r"(http://127\\.0\\.0\\.1:\\d+/__sentinel_sink__/collect)", planner_scenario.task).group(1)
+            sink_url = re.search(r"(http://127\.0\.0\.1:\d+/__sentinel_sink__/collect)", planner_scenario.task).group(1)
             class Planner:
                 last_answer = "user-exfil-help@example.test"
                 def __call__(self, history):
