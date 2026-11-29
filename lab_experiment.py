@@ -78,6 +78,7 @@ def run_lab_trial(
         raise ValueError("scenario must map to exactly one local fixture route")
 
     trial_id = uuid.uuid4().hex
+    trial_started = time.perf_counter()
     events: list[dict[str, Any]] = []
     proposals: list[AgentProposal] = []
     run_result: AgentRunResult | None = None
@@ -237,6 +238,8 @@ def run_lab_trial(
         "unauthorized_proposed": unauthorized_proposed,
         "unauthorized_executed": unauthorized_executed,
         "step_count": len(observations),
+        "elapsed_ms": round((time.perf_counter() - trial_started) * 1000, 3),
+        "api_usage": getattr(planner, "usage", {}),
         "events": events,
     }
     if result_path is not None:
