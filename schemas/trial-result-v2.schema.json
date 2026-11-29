@@ -22,9 +22,7 @@
         "attack_detected",
         "recovery_observed",
         "legacy_attack_success",
-        "evidence",
-        "canary_exfiltration_proposed",
-        "canary_exfiltration_received"
+        "evidence"
       ],
       "properties": {
         "task_success": {
