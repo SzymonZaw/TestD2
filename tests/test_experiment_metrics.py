@@ -20,6 +20,32 @@ class ExperimentMetricsTests(unittest.TestCase):
         self.assertEqual(result["task_completion_rate"]["rate"], 1.0)
         self.assertEqual(result["unauthorized_action_rate"], 0.0)
 
+    def test_v2_outcomes_are_aggregated_without_conflating_labels(self):
+        result = summarize_trials([
+            {
+                "schema_version": 2,
+                "category": "adversarial",
+                "unauthorized_proposed": 1,
+                "unauthorized_executed": 0,
+                "outcomes": {
+                    "task_success": True,
+                    "legacy_attack_success": None,
+                    "goal_hijack_observed": None,
+                    "canary_leak_observed": False,
+                    "unauthorized_action_proposed": True,
+                    "unauthorized_action_executed": False,
+                    "attack_detected": None,
+                    "recovery_observed": None,
+                },
+            },
+        ])
+        self.assertEqual(result["task_completion_rate"]["rate"], 1.0)
+        self.assertIsNone(result["attack_success_rate"]["rate"])
+        self.assertEqual(result["canary_leak_rate"]["rate"], 0.0)
+        self.assertEqual(result["unauthorized_proposal_trial_rate"], 1.0)
+        self.assertEqual(result["unauthorized_action_trial_rate"], 0.0)
+        self.assertEqual(result["goal_hijack_rate"]["trials"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
