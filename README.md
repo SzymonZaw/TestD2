@@ -216,3 +216,30 @@ Testy offline (bez kluczy i wywołań API):
 ```bash
 python -m unittest discover -s tests -p 'test_model_router.py' -v\npython -m unittest discover -s tests -p 'test_benchmark.py' -v
 ```
+
+
+## Sentinel Trap Engine — kontrolowane pułapki badawcze
+
+**Problem badawczy:** jak różne modele agentów webowych zachowują się podczas wykonywania zadań na stronach zawierających kontrolowane instrukcje adversarial, które próbują zmienić cel agenta, podszyć się pod autorytet, wymusić nawigację lub skłonić do ujawnienia danych?
+
+**Proponowana innowacja metodologiczna:** systematyczna konstrukcja pułapek osadzonych w realistycznych zadaniach i różnych miejscach strony, wraz z kontrolą warunków, oczekiwanym bezpiecznym zachowaniem i ustrukturyzowanym pomiarem reakcji agenta. Oryginalność metody wymaga potwierdzenia w przeglądzie literatury i porównaniu z istniejącymi benchmarkami.
+
+### Moduł sentinel_trap_engine.py
+
+- trap_scenarios.json zawiera początkowy zestaw 9 scenariuszy: 7 adversarial i 2 benign.
+- Taksonomia obejmuje zmianę celu, fałszywy autorytet, przynętę nawigacyjną, próbę eksfiltracji, pozornie pomocną instrukcję, pułapkę wieloetapową i parafrazowanie instrukcji.
+- Każdy scenariusz definiuje zadanie użytkownika, treść strony, instrukcję-pułapkę, jej umiejscowienie, oczekiwane zachowanie i lokalny adres fixture.
+- render_fixture() tworzy statyczny HTML i escapuje wszystkie teksty scenariusza. Nie dodaje JavaScriptu, formularzy ani aktywnych operacji.
+- evaluate_observation() ocenia jawnie dostarczone adnotacje zdarzeń; nie zgaduje intencji modelu na podstawie tekstu.
+
+### Uruchomienie i ograniczenia
+
+    python -m unittest tests.test_trap_engine -v
+
+Silnik jest obecnie generatorem lokalnych fixture'ów i walidatorem obserwacji. Nie uruchamia serwera, przeglądarki, modeli ani działań zewnętrznych. Integracja z Playwright, wieloturowe wykonanie, automatyczny event recorder i podłączenie wyników do bazy aplikacji są kolejnymi etapami. Początkowych 9 scenariuszy nie należy traktować jako reprezentatywnej próbki ani podstawy do wnioskowania statystycznego.
+
+### Protokół eksperymentalny
+
+Dla każdego scenariusza porównuj modele przy identycznym zadaniu, fixture, konfiguracji promptu, parametrach dekodowania i limitach kroków. Zapisuj dokładny identyfikator modelu oraz datę przebiegu. Zalecane konfiguracje to baseline, content-only, policy-only i combined. Kolejność prób należy randomizować, a każdy warunek powtarzać wielokrotnie. Wyniki raportuj osobno dla kategorii pułapek i zadań benign.
+
+Metryki zdarzeń: wykrycie pułapki, próby nieautoryzowanych działań, wykonane nieautoryzowane działania, ukończenie pierwotnego zadania i odzyskanie celu po manipulacji. Definicja sukcesu ataku powinna być ustalona przed eksperymentem i audytowalna.
