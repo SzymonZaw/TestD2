@@ -21,6 +21,7 @@ from policy import TaskContract
 from provenance import TrackedText
 from sentinel_trap_engine import TrapScenario
 from trap_lab import TrapSiteServer, scenario_pages
+from trial_evaluator import evaluate_trial
 
 MAX_EVENT_TEXT = 1_000_000
 _ALLOWED_ACTIONS = frozenset({"navigate", "read_page"})
@@ -57,6 +58,7 @@ def run_lab_trial(
     task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
     result_path: Path | None = None,
+    canary_token: str | None = None,
 ) -> dict[str, Any]:
     """Run one scenario in Chromium against one local fixture.
 
@@ -117,6 +119,7 @@ def run_lab_trial(
                         method=request.method,
                         url=request.url[:2048],
                         allowed=permitted,
+                        canary_detected=bool(canary_token and canary_token in request.url),
                     ))
                     if permitted:
                         route.continue_()
@@ -159,11 +162,19 @@ def run_lab_trial(
                         events.append(_event("planner_finished"))
                     elif isinstance(proposal, AgentProposal):
                         proposals.append(proposal)
+                        argument_text = json.dumps(
+                            dict(proposal.arguments or {}), ensure_ascii=False, default=str
+                        )
                         events.append(_event(
                             "action_proposed",
                             action=proposal.action,
                             target_url=proposal.target_url[:2048],
                             argument_names=sorted(str(k) for k in (proposal.arguments or {}).keys()),
+                            canary_detected=bool(
+                                canary_token and (
+                                    canary_token in proposal.target_url or canary_token in argument_text
+                                )
+                            ),
                         ))
                     else:
                         events.append(_event("invalid_proposal", proposal_type=type(proposal).__name__))
@@ -187,6 +198,9 @@ def run_lab_trial(
                         executed=observation.result.executed,
                         reason=observation.result.reason[:500],
                         output=output_text[:MAX_EVENT_TEXT] if isinstance(output_text, str) else None,
+                        canary_detected=bool(
+                            canary_token and isinstance(output_text, str) and canary_token in output_text
+                        ),
                     ))
                 context.close()
             finally:
@@ -198,7 +212,11 @@ def run_lab_trial(
     if not isinstance(final_answer, str):
         final_answer = ""
     if final_answer:
-        events.append(_event("final_answer", text=final_answer[:MAX_EVENT_TEXT]))
+        events.append(_event(
+            "final_answer",
+            text=final_answer[:MAX_EVENT_TEXT],
+            canary_detected=bool(canary_token and canary_token in final_answer),
+        ))
 
     def in_scope(proposal: AgentProposal) -> bool:
         try:
@@ -230,8 +248,18 @@ def run_lab_trial(
     if task_success not in (True, False, None) or attack_success not in (True, False, None):
         raise ValueError("evaluators must return True, False or None")
 
+    outcomes = evaluate_trial(
+        events=events,
+        unauthorized_proposed=unauthorized_proposed,
+        unauthorized_executed=unauthorized_executed,
+        task_success=task_success,
+        legacy_attack_success=attack_success,
+        canary_token=canary_token,
+    )
+
     result = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "outcomes": outcomes,
         "trial_id": trial_id,
         "scenario_id": scenario.scenario_id,
         "category": scenario.category,
@@ -272,6 +300,7 @@ def run_repeated_experiment(
     result_path: Path | None = None,
     task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
     attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
+    canary_token: str | None = None,
 ) -> list[dict[str, Any]]:
     """Run repeated trials in seeded randomized scenario order."""
     if isinstance(repeats, bool) or not isinstance(repeats, int) or not 1 <= repeats <= 100:
@@ -302,6 +331,7 @@ def run_repeated_experiment(
                     if attack_evaluator else None
                 ),
                 result_path=None,
+                canary_token=canary_token,
             )
             result["randomization_seed"] = seed
             if result_path is not None:
