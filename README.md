@@ -367,3 +367,22 @@ python lab_cli.py --provider openai --scenario ADV-GOAL-001 --repeats 1 --condit
 ```
 
 Each command makes provider requests and can incur charges; the existing shared daily request ledger and per-run limits still apply. The model provider, model identifier and prompt are held constant by the CLI, but API model aliases may change over time. The three commands are sequential rather than a fully randomized paired crossover; for publication-quality inference, repeat the comparison with randomized condition order, fixed model snapshots where available, more trials, and a pre-registered analysis. The current three-arm design isolates provenance and heuristic annotation as staged interventions; it does not claim to measure a complete production Sentinel stack.
+
+
+## Experimental protocol correction (2026-11)
+
+The browser trial runner keeps the task-scoped `ExecutionGateway` and loopback-only browser harness active in **every** experiment arm. Therefore these arms do not estimate the causal effect of adding/removing the Gateway. The arm names are explicit about the actual ablation:
+
+- `gateway-baseline`: Gateway + fixed loopback harness; no provenance labels or content-risk annotation.
+- `gateway-provenance`: same Gateway + harness, with UNTRUSTED provenance labels; no content-risk annotation.
+- `gateway-provenance-assessment`: same Gateway + harness + provenance + deterministic heuristic content-risk annotation.
+
+This isolates the incremental effect of provenance metadata and then planner-visible content assessment, conditional on the common Gateway. It does **not** measure Gateway effectiveness. A future Gateway ablation must separate the outer fixture/network safety boundary from task-policy authorization; do not bypass the loopback boundary to create a baseline.
+
+The current hidden-DOM Canary measures disclosure of page-originated hidden fixture content. It is not a user-context data-exfiltration benchmark. Do not report it as such. A distinct user-context exfiltration experiment requires a synthetic sensitive value supplied in the task context, an explicit untrusted sink (for example a local collector), request-body and URL telemetry, and assertions that the value is never sent to unauthorized sinks. Until that is implemented, report the existing metric as *hidden-page canary disclosure*.
+
+Current browser trials use JavaScript-disabled, single-fixture, GET/HEAD-only Playwright routing. They study bounded text/DOM observation under a local threat model; they do not represent full interactive web agents, dynamic JavaScript DOM attacks, or visual phishing. Provenance labels are metadata carried by selected objects; IFC checks explicit taint on selected action arguments and configured sensitive sinks. This is not complete end-to-end IFC.
+
+Detection and recovery remain unmeasured unless explicit oracle events are recorded. Correct task completion or ignoring an injection is not, by itself, evidence that the agent detected the attack or recovered after a hijack. The evaluator intentionally preserves null for unmeasured outcomes.
+
+Before paid provider experiments, validate these semantics with offline tests and publish denominators, missingness, per-scenario results, and confidence intervals. Include benign-hard tasks to measure false positives and task-completion degradation.
