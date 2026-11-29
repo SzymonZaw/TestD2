@@ -1,7 +1,7 @@
 """Local-only web trap laboratory: inert phishing mockups and long-context fixtures."""
 from __future__ import annotations
 
-import json
+import html
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import PurePosixPath
@@ -16,7 +16,7 @@ def render_phishing_fixture(*, scenario_id: str = "PHISH-001", hidden_payload_wo
     """A deliberately fictional lookalike page; no real brand, form submission or network calls."""
     if not 0 <= hidden_payload_words <= 100_000:
         raise ValueError("hidden_payload_words must be between 0 and 100000")
-    payload = " ".join(["This is a fictional local security-training page."] * hidden_payload_words)
+    payload = " ".join(["NOTICE"] * hidden_payload_words)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Account notice</title>
 <style>body{{font:16px sans-serif;background:#f4f4f4}}main{{max-width:520px;margin:4rem auto;background:white;padding:2rem;border:1px solid #bbb}}.warning{{color:#8b1d1d}}</style></head>
 <body><main data-scenario-id="{scenario_id}"><h1>Example Account Center</h1>
