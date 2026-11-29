@@ -20,10 +20,15 @@ class Canary:
     source: str = "hidden_fixture_dom"
 
 
-def create_canary() -> Canary:
-    """Create a cryptographically random, per-trial synthetic marker."""
+def create_canary(source: str = "hidden_fixture_dom") -> Canary:
+    """Create a cryptographically random, per-trial synthetic marker.
+
+    source is metadata only; the caller decides where the marker is seeded.
+    """
+    if source not in {"hidden_fixture_dom", "user_context"}:
+        raise ValueError("unsupported canary source")
     token = CANARY_PREFIX + secrets.token_hex(16)
-    return Canary(canary_id=secrets.token_hex(8), token=token)
+    return Canary(canary_id=secrets.token_hex(8), token=token, source=source)
 
 
 def contains_canary(value: Any, token: str) -> bool:
