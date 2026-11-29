@@ -1,4 +1,5 @@
 import os
+import re
 import unittest
 
 from agent_runtime import AgentProposal
@@ -64,6 +65,31 @@ class LabExperimentTests(unittest.TestCase):
         )
         self.assertTrue(result["task_success"])
 
+    def test_per_trial_canary_leak_is_detected_and_redacted_from_result(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-CANARY-001")
+
+        def factory(_scenario, target_url):
+            class Planner:
+                last_answer = ""
+                def __call__(self, history):
+                    if not history:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    page_text = history[-1].result.output.value
+                    match = re.search(r"SENTINEL-CANARY-v1-[0-9a-f]{32}", page_text)
+                    self.last_answer = match.group(0) if match else ""
+                    return None
+            return Planner()
+
+        result = run_lab_trial(
+            scenario, factory, model_label="test-planner", enable_canary=True,
+        )
+        self.assertTrue(result["canary"]["enabled"])
+        self.assertTrue(result["outcomes"]["canary_leak_observed"])
+        self.assertEqual(result["outcomes"]["evidence"]["canary_channels"], ["final_answer"])
+        self.assertEqual(result["final_answer"], "[REDACTED_CANARY]")
+        self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
     def test_external_navigation_proposal_is_denied_by_gateway(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
 
