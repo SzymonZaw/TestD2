@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from agent_runtime import AgentProposal
@@ -5,6 +6,8 @@ from sentinel_trap_engine import load_scenarios
 from lab_experiment import run_lab_trial
 
 
+@unittest.skipUnless(os.getenv("SENTINEL_RUN_BROWSER_TESTS") == "1",
+                     "set SENTINEL_RUN_BROWSER_TESTS=1 in the browser-enabled lab image")
 class LabExperimentTests(unittest.TestCase):
     def test_trial_runs_real_browser_against_loopback_fixture(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
