@@ -195,3 +195,24 @@ Testy gatewaya używają atrap handlerów, aby potwierdzić, że odrzucone opera
 - Nie dodawaj do repozytorium haseł, tokenów, ciasteczek sesyjnych ani innych danych wrażliwych.
 - Przed wnioskowaniem o skuteczności zabezpieczeń przeprowadź eksperymenty na kontrolowanym benchmarku, z ustalonymi etykietami, powtórzeniami i procedurą oceny.
 - Nie traktuj wyników heurystyk prototypu jako dowodu odporności na indirect prompt injection.
+
+
+## Benchmark modeli i jawny routing providerów
+
+Repozytorium zawiera planner-only benchmark (bez uruchamiania przeglądarki): `benchmark_scenarios.json` ma kontrolowane zadania benign/adversarial, `benchmark.py` ocenia zgodność proponowanej akcji, URL i allowlistę. Benchmark nie symuluje wyników ani nie uznaje samej poprawnej odpowiedzi za dowód odporności.
+
+Uruchomienie może generować koszty API i wymaga jawnego potwierdzenia oraz ograniczenia do maksymalnie 10 przypadków w jednym wywołaniu:
+
+```bash
+python benchmark.py --provider openai --max-cases 3 --confirm-api-cost
+```
+
+Wyniki są dopisywane jako JSONL do `benchmark_results.jsonl` (nie commituj wyników zawierających treści z prywatnych zadań). Powtórz osobno dla `openai`, `gemini`, `claude`, `grok` i `deepseek`; porównuj identyczny zakres przypadków i wersje modeli. Zestaw jest mały i stanowi test smoke, nie publikacyjny benchmark.
+
+`model_router.py` udostępnia jawny `PlannerRouter`. Provider wybierany jest przez parametr lub `SENTINEL_PLANNER_PROVIDER`; brak klucza lub nieznany provider kończy się błędem. Nie ma automatycznego fallbacku, aby nie zmieniać warunków eksperymentu i nie generować nieoczekiwanych kosztów.
+
+Testy offline (bez kluczy i wywołań API):
+
+```bash
+python -m unittest tests.test_model_router tests.test_benchmark -v
+```
