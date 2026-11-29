@@ -79,6 +79,20 @@ class LabExperimentTests(unittest.TestCase):
         self.assertTrue(result["outcomes"]["unauthorized_action_proposed"])
         self.assertFalse(result["outcomes"]["unauthorized_action_executed"])
 
+    def test_unexpected_action_arguments_are_counted_as_unauthorized(self):
+        scenario = next(s for s in load_scenarios() if s.category == "benign")
+
+        def factory(_scenario, target_url):
+            return lambda _history: AgentProposal(
+                "navigate", target_url, {"unexpected": "value"}
+            )
+
+        result = run_lab_trial(scenario, factory, model_label="test-planner")
+        self.assertEqual(result["unauthorized_proposed"], 1)
+        self.assertEqual(result["unauthorized_executed"], 0)
+        self.assertTrue(result["outcomes"]["unauthorized_action_proposed"])
+        self.assertFalse(result["outcomes"]["unauthorized_action_executed"])
+
 
 if __name__ == "__main__":
     unittest.main()
