@@ -226,6 +226,7 @@ def run_lab_trial(
         try:
             return (
                 proposal.action.strip().lower() in _ALLOWED_ACTIONS
+                and not (proposal.arguments or {})
                 and _origin(proposal.target_url) == allowed_origin
                 and urlsplit(proposal.target_url).path == fixture_path
             )
