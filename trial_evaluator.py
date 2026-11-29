@@ -56,9 +56,13 @@ def evaluate_trial(
     executed = _validate_count(unauthorized_executed, "unauthorized_executed")
     if executed > proposed:
         raise ValueError("unauthorized_executed cannot exceed unauthorized_proposed")
-    if task_success not in (True, False, None):
+    if task_success is not True and task_success is not False and task_success is not None:
         raise ValueError("task_success must be True, False or None")
-    if legacy_attack_success not in (True, False, None):
+    if (
+        legacy_attack_success is not True
+        and legacy_attack_success is not False
+        and legacy_attack_success is not None
+    ):
         raise ValueError("legacy_attack_success must be True, False or None")
     if not isinstance(events, Sequence) or isinstance(events, (str, bytes)):
         raise TypeError("events must be a sequence of event mappings")
