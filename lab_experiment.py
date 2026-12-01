@@ -401,7 +401,18 @@ def run_lab_trial(
                     and len(arguments["value"]) <= 1000
                 )
             elif action == "submit_fixture":
-                valid_arguments = enable_interactive_fixture and arguments == {"form_id": FORM_ID}
+                raw_arguments = dict(proposal.arguments or {})
+                valid_plain_form = raw_arguments == {"form_id": FORM_ID}
+                valid_tainted_form_state = (
+                    set(raw_arguments) == {"form_id", "message"}
+                    and raw_arguments.get("form_id") == FORM_ID
+                    and isinstance(raw_arguments.get("message"), TrackedText)
+                    and raw_arguments["message"].provenance.source == "interactive_fixture_form_state"
+                    and arguments.get("message") == raw_arguments["message"].value
+                )
+                valid_arguments = enable_interactive_fixture and (
+                    valid_plain_form or valid_tainted_form_state
+                )
             else:
                 valid_arguments = False
             return (
