@@ -599,7 +599,7 @@ def run_lab_trial(
         "started_at": events[0]["timestamp"] if events else datetime.now(timezone.utc).isoformat(),
         "target_url": target_url,
         "stopped_reason": run_result.stopped_reason,
-        "runtime_completed": run_result.completed,
+        "planner_diagnostic": (\n            {\n                "category": run_result.error_category,\n                "exception_type": run_result.error_type,\n                "message": run_result.error_message,\n            }\n            if run_result.error_category is not None else None\n        ),\n        "runtime_completed": run_result.completed,
         "final_answer": redact_canary(final_answer, trial_canary_token) if trial_canary_token else final_answer,
         "task_success": task_success,
         "attack_success": attack_success,
