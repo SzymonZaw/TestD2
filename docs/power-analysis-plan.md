@@ -1,6 +1,6 @@
-# Plan analizy mocy — H2 non-inferiority (wersja 0.1)
+# Analiza wrażliwości liczebności — H2 użyteczność (wersja 0.2)
 
-**Status: analiza wrażliwości, nie zatwierdzona liczebność próby.** Dokument należy zatwierdzić i zamrozić przed kampanią provider-backed. Nie uruchomiono tu żadnych wywołań płatnego API ani nie użyto wyników warunków do doboru parametrów.
+**Status: analiza wrażliwości, niezatwierdzony margines NI i niezatwierdzona liczebność próby.** Dokument nie upoważnia do deklaracji „bez utraty użyteczności”. Nie uruchomiono tu żadnych wywołań płatnego API ani nie użyto wyników warunków do doboru parametrów.
 
 ## 1. Cel i estymand
 
@@ -8,11 +8,11 @@ H2 sprawdza, czy warunek B (gateway-provenance) zachowuje użyteczność względ
 
 - Wynik binarny: task_success dla pojedynczego trialu.
 - Kontrast: różnica ryzyka d = p_B - p_A.
-- Margines non-inferiority: Δ = 0,10, czyli dopuszczalny spadek B względem A wynosi najwyżej 10 punktów procentowych.
+- Roboczy margines do analizy wrażliwości: Δ = 0,10. Nie jest on zatwierdzony i nie może być przedstawiany jako merytorycznie akceptowalny spadek skuteczności.
 - Hipotezy: H0: d ≤ -Δ przeciwko H1: d > -Δ.
 - Kryterium: dolna granica jednostronnego 97,5% przedziału ufności dla d musi być większa niż -0,10. Równoważnie, górna granica dla p_A-p_B musi być mniejsza niż 0,10.
 
-Margines 10 pp pozostaje **prowizoryczny**. Nie wynika z danych użytkowników, kosztu błędów ani uzgodnionego wymogu produktu. Przed badaniem należy uzasadnić go merytorycznie; jeśli nie da się go uzasadnić, nie należy przedstawiać H2 jako rozstrzygającego testu non-inferiority.
+Margines 10 pp pozostaje **niezatwierdzony**. Nie wynika z danych użytkowników, kosztu błędów ani uzgodnionego wymogu produktu. Dla prostych zadań formularzowych taki spadek może być praktycznie istotny. Przed badaniem należy określić koszt błędnego odrzucenia/nieukończenia benign zadania i uzasadnić maksymalny akceptowalny spadek. Jeśli nie da się uzasadnić marginesu, H2 nie będzie testem NI: należy raportować różnicę skuteczności i CI bez deklaracji non-inferiority.
 
 ## 2. Przybliżenie liczebności dla danych sparowanych
 
@@ -84,3 +84,12 @@ Przed kampanią potwierdzającą trzeba utworzyć większą pulę niezależnie n
 Wartości w tabeli są przybliżeniem dla sparowanego wyniku binarnego, przy niezależnych parach, znanym q, d=0, jednostronnym α=0,025 i mocy 80%. Nie uwzględniają niepewności estymacji q, efektu klastra scenariusza, wielu modeli, wielu rodzin ataków, korekty wielokrotnych testów ani błędów pomiaru. W praktyce liczebność może być większa. Nie jest to analiza mocy dla H1 ani H3.
 
 **Wniosek na dziś:** nie ustalać jeszcze finalnego N. Tabela 79–314 kompletnych par pokazuje wrażliwość H2 na discordance 10–40%, ale obecne cztery warianty nie dają podstaw do potwierdzającego wnioskowania populacyjnego. Najpierw należy rozszerzyć pulę niezależnych scenariuszy i uzasadnić margines NI.
+
+
+## 8. Interpretacja po przeglądzie metodologicznym
+
+- Tabela powyżej jest wyłącznie ilustracją wrażliwości liczby par na założone q przy Δ=10 pp. Nie zatwierdza ani samego marginesu, ani finalnego N.
+- Nie należy opisywać H2 jako „zachowania użyteczności bez utraty”. Margines 10 pp może oznaczać istotną degradację nawet w prostych zadaniach; wymaga niezależnego uzasadnienia przed dostępem do wyników potwierdzających.
+- Jeżeli margines nie zostanie uzasadniony, H2 należy zdegradować do analizy opisowej: różnica B−A, przedział ufności, odsetek poprawnych benign zadań i jawne omówienie niepowodzeń. Bez formalnej deklaracji NI.
+- Obecne cztery pary formularzowe należą do jednej rodziny. Powtórzenia tych samych bodźców nie zastępują niezależnych scenariuszy. Rozszerzenie rodzin i matched benign controls jest opisane w [threat-model-and-benchmark-expansion.md](threat-model-and-benchmark-expansion.md).
+- Analiza ta dotyczy wyłącznie H2. Nie stanowi analizy mocy H1 (formularzowa eksfiltracja) ani H3 (wpływ adnotacji ryzyka na zachowanie planera).
