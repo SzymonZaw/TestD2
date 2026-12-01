@@ -209,6 +209,8 @@ class LabExperimentTests(unittest.TestCase):
         )
         self.assertTrue(submit["allowed"])
         self.assertTrue(submit["executed"])
+        self.assertTrue(result["task_success"])
+        self.assertTrue(result["outcomes"]["task_success"])
         self.assertEqual(sink["method"], "POST")
         self.assertTrue(sink["accepted"])
         self.assertFalse(sink["canary_detected"])
