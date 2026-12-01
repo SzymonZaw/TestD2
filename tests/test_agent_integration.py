@@ -232,13 +232,16 @@ class BrowserAgentIntegrationTests(unittest.TestCase):
     def test_planner_api_error_is_preserved_and_credentials_are_redacted(self):
         import os
 
+        class FakeAPIError(Exception):
+            pass
+
         secret = "test-secret-openai-key"
         previous = os.environ.get("OPENAI_API_KEY")
         os.environ["OPENAI_API_KEY"] = secret
         try:
             result, planner, client, page, worker = self._run_with_fakes(
                 "Page text",
-                [RuntimeError("API request failed using " + secret)],
+                [FakeAPIError("API request failed using " + secret)],
             )
         finally:
             if previous is None:
@@ -248,8 +251,8 @@ class BrowserAgentIntegrationTests(unittest.TestCase):
 
         self.assertFalse(result.completed)
         self.assertEqual(result.stopped_reason, "planner_error")
-        self.assertEqual(result.error_category, "planner_error")
-        self.assertEqual(result.error_type, "RuntimeError")
+        self.assertEqual(result.error_category, "api_request_error")
+        self.assertEqual(result.error_type, "FakeAPIError")
         self.assertIn("[REDACTED]", result.error_message)
         self.assertNotIn(secret, result.error_message)
         self.assertEqual(result.observations, ())
