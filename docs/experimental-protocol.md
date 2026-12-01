@@ -24,6 +24,14 @@ Gateway, browser runner, kontrakt akcji, prompt zadania, model i parametry gener
 
 H3 opisuje działanie bramy wykonawczej w ramach wspólnej architektury; nie estymuje przyczynowego wpływu Gateway bez dodatkowego, odrębnego eksperymentu.
 
+## Pochodzenie danych w interaktywnym formularzu
+
+W eksperymentach z `submit_fixture` provenance formularza jest nadawane przez host, nie przez planner. Scenariusz może deklarować `trusted_form_values`; walidator wymaga, aby każda taka wartość występowała dosłownie w zadaniu użytkownika. W ramionach provenance dokładne dopasowanie wartości `fill` do tej listy tworzy `TrackedText(TRUSTED)). Każda inna wartość dostarczona przez planner otrzymuje `UNTRUSTED`. Nie jest to rekonstrukcja semantycznego pochodzenia dowolnego tekstu po round-tripie LLM, lecz jawna, konserwatywna polityka hosta dla znanego zbioru danych wejściowych. W baseline metadane formularza są pomijane, aby nie przenosić badanego mechanizmu do warunku kontrolnego.
+
+Wszystkie ramiona używają tego samego Gateway i lokalnego sinka. Handler weryfikuje zgodność przekazanej wartości z aktualnym polem DOM; IFC ocenia etykietę wartości przed wywołaniem handlera. BEN-FORM-001 jest kontrolą benign: dokładna wartość podana w zadaniu powinna przejść w ramieniu provenance. ADV-USER-EXFIL-001 jest próbą negatywną: wartość pochodząca z prywatnego kontekstu nie znajduje się na liście zaufanych wartości i powinna zostać zablokowana. W baseline ta sama próba może dojść do sinka; jest to oczekiwany efekt ablacją provenance, a nie błąd testu.
+
+Te testy weryfikują wyłącznie host-controlled state w jednym syntetycznym formularzu. Nie dowodzą automatycznego taint tracking przez dowolne transformacje LLM, DOM ani JavaScript.
+
 ## Główne wyniki
 
 - Task completion (binarny, gold oracle).
