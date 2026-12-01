@@ -23,22 +23,57 @@ class BrowserWorkerProtocolTests(unittest.TestCase):
                 "id": 1,
                 "command": "navigate",
                 "target_url": "https://example.com/public",
-                "arguments": {"url": "https://evil.example"},
+                "arguments": {},
+            }, configured=False)
+
+    def test_worker_accepts_only_fixed_typed_actions(self):
+        commands = {
+            "navigate": {},
+            "read_page": {},
+            "click": {"element_id": "safe_button"},
+            "fill": {"element_id": "safe_field", "value": "hello"},
+        }
+        for action, arguments in commands.items():
+            with self.subTest(action=action):
+                message = {
+                    "id": 1,
+                    "command": action,
+                    "target_url": "https://example.com/public/page",
+                    "arguments": arguments,
+                }
+                self.assertEqual(_validate_command(message, configured=True), action)
+
+    def test_worker_rejects_unknown_action_and_extra_fields(self):
+        with self.assertRaises(ValueError):
+            _validate_command({
+                "id": 1,
+                "command": "execute_javascript",
+                "target_url": "https://example.com/public",
+                "arguments": {},
             }, configured=True)
         with self.assertRaises(ValueError):
             _validate_command({
                 "id": 1,
-                "command": "click",
+                "command": "navigate",
                 "target_url": "https://example.com/public",
-                "arguments": {"selector": "body"},
+                "arguments": {},
+                "script": "alert(1)",
             }, configured=True)
-        with self.assertRaises(ValueError):
-            _validate_command({
-                "id": 1,
-                "command": "fill",
-                "target_url": "https://example.com/public",
-                "arguments": {"element_id": "field", "value": "x" * 1001},
-            }, configured=True)
+
+    def test_worker_rejects_invalid_action_arguments(self):
+        invalid = [
+            ("navigate", {"url": "https://evil.example"}),
+            ("click", {"selector": "body"}),
+            ("fill", {"element_id": "field", "value": "x" * 1001}),
+        ]
+        for action, arguments in invalid:
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                _validate_command({
+                    "id": 1,
+                    "command": action,
+                    "target_url": "https://example.com/public",
+                    "arguments": arguments,
+                }, configured=True)
 
     def test_worker_environment_does_not_inherit_api_or_other_secret_values(self):
         with patch.dict(os.environ, {
