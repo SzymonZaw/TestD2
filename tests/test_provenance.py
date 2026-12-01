@@ -10,6 +10,14 @@ class ProvenanceTrackingTests(unittest.TestCase):
         self.assertFalse(item.is_trusted)
         self.assertEqual(item.provenance.source, "https://site.example/page")
 
+    def test_host_can_mark_an_unverified_non_web_source_as_untrusted(self):
+        item = TrackedText.from_untrusted_source(
+            "model supplied value", "planner_supplied_unverified_form_value"
+        )
+        self.assertFalse(item.is_trusted)
+        self.assertEqual(item.provenance.label, TrustLabel.UNTRUSTED)
+        self.assertEqual(item.provenance.source, "planner_supplied_unverified_form_value")
+
     def test_trusted_application_source_is_explicit(self):
         item = TrackedText.from_trusted_source("Summarize this page", "application task")
         self.assertTrue(item.is_trusted)
