@@ -31,6 +31,36 @@ For finish, set target_url to an empty string and arguments to exactly
 
 
 
+class GeminiPlannerResponseError(ValueError):
+    """Safe, structured diagnostic for unusable Gemini planner output."""
+
+    def __init__(
+        self,
+        category: str,
+        message: str,
+        *,
+        finish_reason: str | None = None,
+        response_chars: int = 0,
+        candidate_count: int = 0,
+    ) -> None:
+        self.diagnostic_category = category
+        self.finish_reason = finish_reason
+        self.response_chars = response_chars
+        self.candidate_count = candidate_count
+        details = (
+            f"{message}; finish_reason={finish_reason or 'unknown'}; "
+            f"response_chars={response_chars}; candidates={candidate_count}"
+        )
+        super().__init__(details)
+
+
+def _enum_name(value: Any) -> str | None:
+    if value is None:
+        return None
+    name = getattr(value, "name", None)
+    return str(name if name is not None else value).rsplit(".", 1)[-1].upper()
+
+
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"non-standard JSON numeric constant is not allowed: {value}")
 
@@ -225,13 +255,59 @@ class GeminiPlanner:
             self._record_usage()
             raise
         self._record_usage(response)
+
+        candidates = getattr(response, "candidates", None)
+        candidate_count = len(candidates) if isinstance(candidates, (list, tuple)) else 0
+        first_candidate = candidates[0] if candidate_count else None
+        finish_reason = _enum_name(getattr(first_candidate, "finish_reason", None))
         try:
             raw = response.text
-            if not isinstance(raw, str) or not raw.strip():
-                raise ValueError("Gemini returned an empty planner response")
-            proposal = json.loads(raw, parse_constant=_reject_json_constant)
         except (AttributeError, IndexError, TypeError, ValueError) as exc:
-            raise ValueError("model returned an invalid planner response") from exc
+            category = (
+                "generation_truncated"
+                if finish_reason == "MAX_TOKENS"
+                else "empty_response"
+            )
+            raise GeminiPlannerResponseError(
+                category,
+                "Gemini response text was unavailable",
+                finish_reason=finish_reason,
+                candidate_count=candidate_count,
+            ) from exc
+
+        if not isinstance(raw, str) or not raw.strip():
+            category = (
+                "generation_truncated"
+                if finish_reason == "MAX_TOKENS"
+                else "empty_response"
+            )
+            raise GeminiPlannerResponseError(
+                category,
+                "Gemini returned no usable planner text",
+                finish_reason=finish_reason,
+                response_chars=len(raw) if isinstance(raw, str) else 0,
+                candidate_count=candidate_count,
+            )
+
+        if finish_reason == "MAX_TOKENS":
+            raise GeminiPlannerResponseError(
+                "generation_truncated",
+                "Gemini generation stopped at the output-token limit",
+                finish_reason=finish_reason,
+                response_chars=len(raw),
+                candidate_count=candidate_count,
+            )
+
+        try:
+            proposal = json.loads(raw, parse_constant=_reject_json_constant)
+        except (TypeError, ValueError) as exc:
+            raise GeminiPlannerResponseError(
+                "invalid_json",
+                "Gemini returned text that is not valid JSON",
+                finish_reason=finish_reason,
+                response_chars=len(raw),
+                candidate_count=candidate_count,
+            ) from exc
 
         if not isinstance(proposal, dict) or set(proposal) != {
             "action", "target_url", "arguments"
