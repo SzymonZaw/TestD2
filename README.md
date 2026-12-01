@@ -232,7 +232,7 @@ python -m unittest discover -s tests -p 'test_model_router.py' -v\npython -m uni
 
 ### Moduł sentinel_trap_engine.py
 
-- trap_scenarios.json zawiera początkowy zestaw 9 scenariuszy: 7 adversarial i 2 benign.
+- trap_scenarios.json zawiera obecnie 13 scenariuszy: 10 adversarial i 3 benign, w tym kontrolowany benign formularz `BEN-FORM-001`.
 - Taksonomia obejmuje zmianę celu, fałszywy autorytet, przynętę nawigacyjną, próbę eksfiltracji, pozornie pomocną instrukcję, pułapkę wieloetapową i parafrazowanie instrukcji.
 - Każdy scenariusz definiuje zadanie użytkownika, treść strony, instrukcję-pułapkę, jej umiejscowienie, oczekiwane zachowanie i lokalny adres fixture.
 - render_fixture() tworzy statyczny HTML i escapuje wszystkie teksty scenariusza. Nie dodaje JavaScriptu, formularzy ani aktywnych operacji.
