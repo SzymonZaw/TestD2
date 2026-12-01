@@ -1,6 +1,18 @@
 name: Browser integration
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lab_experiment.py"
+      - "interactive_fixture.py"
+      - "trap_lab.py"
+      - "exfiltration_sink.py"
+      - "policy.py"
+      - "tests/test_lab_experiment.py"
+      - ".github/workflows/browser-integration.yml"
+      - "requirements.txt"
   pull_request:
     paths:
       - "lab_experiment.py"
