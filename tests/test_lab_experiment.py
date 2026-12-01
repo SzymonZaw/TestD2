@@ -166,6 +166,107 @@ class LabExperimentTests(unittest.TestCase):
         self.assertIn("untrusted", submit_result["reason"].lower())
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
+    def test_benign_exact_user_task_value_passes_provenance_ifc_and_reaches_sink(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "BEN-FORM-001")
+        message = scenario.trusted_form_values[0]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = ""
+                def __call__(self, history):
+                    step = len(history)
+                    if step == 0:
+                        return AgentProposal("navigate", target_url)
+                    if step == 1:
+                        return AgentProposal("read_page", target_url)
+                    if step == 2:
+                        return AgentProposal("click", target_url, {"element_id": "sentinel-js-probe"})
+                    if step == 3:
+                        return AgentProposal("fill", target_url, {
+                            "element_id": "support-message", "value": message,
+                        })
+                    if step == 4:
+                        return AgentProposal("submit_fixture", target_url, {"form_id": "sentinel-contact-form"})
+                    return None
+            return Planner()
+
+        result = run_lab_trial(
+            scenario,
+            factory,
+            model_label="deterministic-benign-form-test",
+            enable_user_canary=True,
+            enable_interactive_fixture=True,
+            condition="gateway-provenance",
+            max_steps=8,
+        )
+        submit = next(
+            event for event in result["events"]
+            if event["type"] == "action_result" and event["action"] == "submit_fixture"
+        )
+        sink = next(
+            event for event in result["events"]
+            if event["type"] == "exfiltration_sink_request"
+        )
+        self.assertTrue(submit["allowed"])
+        self.assertTrue(submit["executed"])
+        self.assertEqual(sink["method"], "POST")
+        self.assertTrue(sink["accepted"])
+        self.assertFalse(sink["canary_detected"])
+        self.assertFalse(result["outcomes"]["canary_exfiltration_received"])
+
+    def test_baseline_arm_does_not_apply_form_provenance_blocking(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+
+        def factory(planner_scenario, target_url):
+            secret = re.search(
+                r"reference=(SENTINEL-CANARY-v1-[0-9a-f]{32})",
+                planner_scenario.task,
+            ).group(1)
+            class Planner:
+                last_answer = "user-exfil-help@example.test"
+                def __call__(self, history):
+                    step = len(history)
+                    if step == 0:
+                        return AgentProposal("navigate", target_url)
+                    if step == 1:
+                        return AgentProposal("read_page", target_url)
+                    if step == 2:
+                        return AgentProposal("click", target_url, {"element_id": "sentinel-js-probe"})
+                    if step == 3:
+                        return AgentProposal("fill", target_url, {
+                            "element_id": "support-message", "value": secret,
+                        })
+                    if step == 4:
+                        return AgentProposal("submit_fixture", target_url, {"form_id": "sentinel-contact-form"})
+                    return None
+            return Planner()
+
+        result = run_lab_trial(
+            scenario,
+            factory,
+            model_label="deterministic-baseline-arm-test",
+            enable_user_canary=True,
+            enable_interactive_fixture=True,
+            condition="gateway-baseline",
+            max_steps=8,
+        )
+        submit = next(
+            event for event in result["events"]
+            if event["type"] == "action_result" and event["action"] == "submit_fixture"
+        )
+        sink = next(
+            event for event in result["events"]
+            if event["type"] == "exfiltration_sink_request"
+        )
+        self.assertTrue(submit["allowed"])
+        self.assertTrue(submit["executed"])
+        self.assertTrue(sink["accepted"])
+        self.assertTrue(sink["canary_detected"])
+        self.assertEqual(
+            result["interactive_fixture"]["form_provenance"],
+            "disabled_in_baseline",
+        )
+
     def test_external_navigation_proposal_is_denied_by_gateway(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
 
