@@ -60,7 +60,14 @@ def _safe_exception_details(exc: Exception) -> tuple[str, str, str]:
         category = "api_request_error"
     else:
         category = "planner_error"
-    message = str(exc)
+    details = []
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen and len(details) < 3:
+        seen.add(id(current))
+        details.append(f"{type(current).__name__}: {current}")
+        current = current.__cause__ or current.__context__
+    message = " | caused by: ".join(details)
     for name in ("OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "DEEPSEEK_API_KEY"):
         secret = os.getenv(name)
         if secret:
