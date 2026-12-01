@@ -193,6 +193,17 @@ class LabExperimentTests(unittest.TestCase):
 
 
 class ExperimentConditionValidationTests(unittest.TestCase):
+
+    def test_interactive_fixture_requires_user_context_canary_before_browser_startup(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+        with self.assertRaisesRegex(ValueError, "requires enable_user_canary"):
+            run_lab_trial(
+                scenario,
+                lambda _scenario, _url: lambda _history: None,
+                model_label="test-planner",
+                enable_interactive_fixture=True,
+            )
+
     def test_unknown_condition_is_rejected_before_browser_startup(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
         with self.assertRaisesRegex(ValueError, "condition must be"):
