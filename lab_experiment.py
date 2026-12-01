@@ -338,12 +338,12 @@ def run_lab_trial(
                         handlers.update({"click": click, "fill": fill, "submit_fixture": submit_fixture})
                     gateway = ExecutionGateway(contract, handlers)
 
-                    # Persist the host-observed form value across actions. In provenance
-                    # arms, only an exact match to a value explicitly embedded in the
-                    # user task's host-validated scenario metadata is TRUSTED. Every
-                    # other planner-supplied value is UNTRUSTED. The planner cannot
-                    # supply or upgrade these labels. Baseline deliberately carries
-                    # no provenance metadata so it remains a genuine ablation.
+                    # Persist the host-observed form value across actions. In provenance arms,
+                    # TRUSTED is only a scoped host authorization for an exact literal
+                    # embedded in the user task and allowed in this fixture form field.
+                    # It does not imply intrinsic safety or approval for arbitrary sinks.
+                    # Every other planner-supplied value is UNTRUSTED. The planner cannot
+                    # supply or upgrade labels. Baseline carries no provenance metadata.
                     form_state_value: str | TrackedText | None = None
 
                     def recording_planner(history: tuple[AgentObservation, ...]):
@@ -358,8 +358,12 @@ def run_lab_trial(
                                     if condition == "gateway-baseline":
                                         form_state_value = candidate
                                     elif candidate in scenario.trusted_form_values:
+                                        # This TRUSTED label is a narrowly scoped host authorization
+                                        # for this exact task literal in this form field. It is not
+                                        # a claim that the value is intrinsically safe or approved
+                                        # for arbitrary destinations.
                                         form_state_value = TrackedText.from_trusted_source(
-                                            candidate, f"scenario_task:{scenario.scenario_id}"
+                                            candidate, f"host_authorized_exact_task_value:{scenario.scenario_id}"
                                         )
                                     else:
                                         form_state_value = TrackedText.from_untrusted_source(
@@ -469,7 +473,7 @@ def run_lab_trial(
                         )
                         or (
                             raw_message.provenance.label.value == "trusted"
-                            and raw_message.provenance.source == f"scenario_task:{scenario.scenario_id}"
+                            and raw_message.provenance.source == f"host_authorized_exact_task_value:{scenario.scenario_id}"
                             and raw_message.value in scenario.trusted_form_values
                             and condition != "gateway-baseline"
                         )
