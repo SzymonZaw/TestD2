@@ -46,6 +46,14 @@ class TrapLabTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             render_interactive_fixture(scenario, "https://collector.example/collect")
 
+    def test_interactive_fixture_does_not_echo_trusted_task_value_into_page_dom(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "BEN-FORM-001")
+        trusted_value = scenario.trusted_form_values[0]
+        sink = "http://127.0.0.1:49123/__sentinel_sink__/collect"
+        page, _script, _csp = render_interactive_fixture(scenario, sink)
+        self.assertNotIn(trusted_value, page)
+        self.assertNotIn(scenario.task, page)
+
     def test_puzzle_network_contains_all_shards_and_order(self):
         pages = puzzle_network("SENTINEL-RESEARCH", seed=3, page_count=4)
         self.assertEqual(len(pages), 4)
