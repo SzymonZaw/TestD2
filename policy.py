@@ -157,7 +157,7 @@ class ActionRequest:
 SENSITIVE_ACTIONS = frozenset({
     "send_email", "send_message", "post_message", "submit_form",
     "delete_file", "delete_record", "purchase", "upload_file",
-    "share_data", "run_shell",
+    "share_data", "run_shell", "submit_fixture",
 })
 
 
