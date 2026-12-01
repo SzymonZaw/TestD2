@@ -8,6 +8,8 @@ keeps its UNTRUSTED label when included in later action arguments.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
+import re
 from typing import Any, Callable, Mapping
 
 from execution_gateway import ExecutionGateway, ExecutionResult
@@ -43,6 +45,28 @@ class AgentRunResult:
     observations: tuple[AgentObservation, ...]
     stopped_reason: str
     completed: bool
+    error_category: str | None = None
+    error_type: str | None = None
+    error_message: str | None = None
+
+
+def _safe_exception_details(exc: Exception) -> tuple[str, str, str]:
+    """Return bounded, credential-redacted planner diagnostics."""
+    error_type = type(exc).__name__
+    module = type(exc).__module__
+    if isinstance(exc, ValueError):
+        category = "response_parse_error"
+    elif module.startswith(("openai", "google.genai", "anthropic")) or error_type.endswith(("APIError", "APIConnectionError", "APITimeoutError")):
+        category = "api_request_error"
+    else:
+        category = "planner_error"
+    message = str(exc)
+    for name in ("OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "DEEPSEEK_API_KEY"):
+        secret = os.getenv(name)
+        if secret:
+            message = message.replace(secret, "[REDACTED]")
+    message = re.sub(r"\\s+", " ", message).strip()[:1200]
+    return category, error_type, message or "No exception message supplied"
 
 
 Planner = Callable[[tuple[AgentObservation, ...]], AgentProposal | None]
@@ -86,10 +110,12 @@ class BrowserAgentRuntime:
         for _ in range(self._max_steps):
             try:
                 proposal = self._planner(tuple(observations))
-            except Exception:
-                # Planner/API failures must stop the run; never improvise a fallback action.
+            except Exception as exc:
+                # Preserve a bounded, credential-redacted diagnostic; never improvise.
+                category, error_type, error_message = _safe_exception_details(exc)
                 return AgentRunResult(
-                    self._task_id, tuple(observations), "planner_error", False
+                    self._task_id, tuple(observations), "planner_error", False,
+                    category, error_type, error_message,
                 )
             if proposal is None:
                 return AgentRunResult(
