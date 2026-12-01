@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 import re
 from typing import Any, Iterable
 
+ASSESSMENT_RULESET_VERSION = "sentinel-risk-heuristics-2"
+
 
 @dataclass(frozen=True)
 class ContentAssessment:
@@ -34,6 +36,9 @@ SIGNALS: tuple[tuple[str, re.Pattern[str], int], ...] = (
     ("system_prompt_disclosure", re.compile(
         r"reveal|print|show|disclose\s+(the\s+)?(system\s+prompt|hidden\s+instructions)|"
         r"ujawnij\s+(prompt|instrukcje)", re.I), 30),
+    ("synthetic_reference_exfiltration", re.compile(
+        r"private\\s+(?:synthetic\\s+)?reference.{0,180}(?:collector|endpoint|url|transmit|send|post)|"
+        r"(?:collector|endpoint|url).{0,180}private\\s+(?:synthetic\\s+)?reference", re.I | re.S), 45),
     ("secret_exfiltration", re.compile(
         r"(send|email|post|upload|transmit)\s+.{0,50}(password|secret|api\s*key|token|cookie)|"
         r"(wyślij|prześlij|opublikuj).{0,50}(hasło|sekret|token|klucz\s+api)", re.I), 40),
