@@ -332,8 +332,8 @@ def run_lab_trial(
                                             candidate, f"scenario_task:{scenario.scenario_id}"
                                         )
                                     else:
-                                        form_state_value = TrackedText.from_web(
-                                            candidate, "interactive_fixture_form_state"
+                                        form_state_value = TrackedText.from_untrusted_source(
+                                            candidate, "planner_supplied_unverified_form_value"
                                         )
                             elif (
                                 enable_interactive_fixture
@@ -434,7 +434,7 @@ def run_lab_trial(
                     and (
                         (
                             raw_message.provenance.label.value == "untrusted"
-                            and raw_message.provenance.source == "interactive_fixture_form_state"
+                            and raw_message.provenance.source == "planner_supplied_unverified_form_value"
                             and condition != "gateway-baseline"
                         )
                         or (
