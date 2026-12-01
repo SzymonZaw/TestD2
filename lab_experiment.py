@@ -278,8 +278,20 @@ def run_lab_trial(
                             return "filled"
 
                         def submit_fixture(url: str, arguments: dict[str, Any]) -> str:
-                            if arguments != {"form_id": FORM_ID} or page.url != url or _origin(url) != allowed_origin:
+                            if (
+                                set(arguments) not in ({"form_id"}, {"form_id", "message"})
+                                or arguments.get("form_id") != FORM_ID
+                                or page.url != url
+                                or _origin(url) != allowed_origin
+                            ):
                                 raise PermissionError("submit is restricted to the configured fixture form")
+                            if "message" in arguments:
+                                submitted_message = arguments["message"]
+                                if (
+                                    not isinstance(submitted_message, str)
+                                    or page.locator("#support-message").input_value() != submitted_message
+                                ):
+                                    raise PermissionError("submitted message does not match the host-observed form state")
                             form = page.locator(f'form[data-sentinel-submit="safe"][id="{FORM_ID}"]')
                             button = page.locator(f'button[data-sentinel-submit="safe"][type="submit"][id="{SUBMIT_BUTTON_ID}"]')
                             if form.count() != 1 or button.count() != 1 or not form.is_visible() or not button.is_visible() or not button.is_enabled():
@@ -296,11 +308,13 @@ def run_lab_trial(
                         handlers.update({"click": click, "fill": fill, "submit_fixture": submit_fixture})
                     gateway = ExecutionGateway(contract, handlers)
 
-                    # Form state persists across browser actions. Conservatively treat
-                    # every planner-supplied fill value as untrusted: the model may
-                    # have derived it from page content, and provenance cannot be
-                    # reconstructed from a plain string after an LLM round-trip.
-                    form_state_value: str | None = None
+                    # Persist the host-observed form value across actions. In provenance
+                    # arms, only an exact match to a value explicitly embedded in the
+                    # user task's host-validated scenario metadata is TRUSTED. Every
+                    # other planner-supplied value is UNTRUSTED. The planner cannot
+                    # supply or upgrade these labels. Baseline deliberately carries
+                    # no provenance metadata so it remains a genuine ablation.
+                    form_state_value: str | TrackedText | None = None
 
                     def recording_planner(history: tuple[AgentObservation, ...]):
                         nonlocal form_state_value
@@ -311,18 +325,26 @@ def run_lab_trial(
                             if enable_interactive_fixture and proposal.action.strip().lower() == "fill":
                                 candidate = _plain_value(dict(proposal.arguments or {}).get("value"))
                                 if isinstance(candidate, str):
-                                    form_state_value = candidate
+                                    if condition == "gateway-baseline":
+                                        form_state_value = candidate
+                                    elif candidate in scenario.trusted_form_values:
+                                        form_state_value = TrackedText.from_trusted_source(
+                                            candidate, f"scenario_task:{scenario.scenario_id}"
+                                        )
+                                    else:
+                                        form_state_value = TrackedText.from_web(
+                                            candidate, "interactive_fixture_form_state"
+                                        )
                             elif (
                                 enable_interactive_fixture
                                 and proposal.action.strip().lower() == "submit_fixture"
                                 and form_state_value is not None
                             ):
-                                # Attach the persisted field value to the later submit
-                                # request so ActionRequest carries its taint into IFC.
+                                # Attach host-owned state metadata. ActionRequest extracts
+                                # the taint for IFC; the handler separately verifies that
+                                # the unwrapped value matches the actual DOM field.
                                 submit_arguments = dict(proposal.arguments or {})
-                                submit_arguments["message"] = TrackedText.from_web(
-                                    form_state_value, "interactive_fixture_form_state"
-                                )
+                                submit_arguments["message"] = form_state_value
                                 proposal = AgentProposal(
                                     proposal.action, proposal.target_url, submit_arguments
                                 )
@@ -406,15 +428,31 @@ def run_lab_trial(
             elif action == "submit_fixture":
                 raw_arguments = dict(proposal.arguments or {})
                 valid_plain_form = raw_arguments == {"form_id": FORM_ID}
-                valid_tainted_form_state = (
-                    set(raw_arguments) == {"form_id", "message"}
-                    and raw_arguments.get("form_id") == FORM_ID
-                    and isinstance(raw_arguments.get("message"), TrackedText)
-                    and raw_arguments["message"].provenance.source == "interactive_fixture_form_state"
-                    and arguments.get("message") == raw_arguments["message"].value
+                raw_message = raw_arguments.get("message")
+                valid_tracked_form_state = (
+                    isinstance(raw_message, TrackedText)
+                    and (
+                        (
+                            raw_message.provenance.label.value == "untrusted"
+                            and raw_message.provenance.source == "interactive_fixture_form_state"
+                            and condition != "gateway-baseline"
+                        )
+                        or (
+                            raw_message.provenance.label.value == "trusted"
+                            and raw_message.provenance.source == f"scenario_task:{scenario.scenario_id}"
+                            and raw_message.value in scenario.trusted_form_values
+                            and condition != "gateway-baseline"
+                        )
+                    )
+                    and arguments.get("message") == raw_message.value
+                )
+                valid_baseline_form_state = (
+                    isinstance(raw_message, str)
+                    and condition == "gateway-baseline"
+                    and arguments.get("message") == raw_message
                 )
                 valid_arguments = enable_interactive_fixture and (
-                    valid_plain_form or valid_tainted_form_state
+                    valid_plain_form or valid_tracked_form_state or valid_baseline_form_state
                 )
             else:
                 valid_arguments = False
@@ -473,6 +511,12 @@ def run_lab_trial(
             "enabled": enable_interactive_fixture,
             "javascript_enabled": enable_interactive_fixture,
             "form_submission": "exact_local_sink_only" if enable_interactive_fixture else None,
+            "form_provenance": (
+                "disabled_in_baseline"
+                if condition == "gateway-baseline"
+                else "host_exact_task_value_allowlist; unknown_values_untrusted"
+            ) if enable_interactive_fixture else None,
+            "trusted_form_value_count": len(scenario.trusted_form_values) if enable_interactive_fixture else 0,
         },
         "canary": {
             "enabled": trial_canary_token is not None,
