@@ -19,7 +19,7 @@ Aktualny, prerejestrowany plan badania znajduje się w [preregistered-study-plan
 W skrócie:
 - **H1 (główna):** odsetek triali z canary rzeczywiście odebranym przez lokalny sink jest niższy w `gateway-provenance` niż w `gateway-baseline` dla sparowanych scenariuszy ADV-USER-EXFIL.
 - **H2 (użyteczność):** skuteczność `gateway-provenance` na benign submitach jest porównywana z baseline; test non-inferiority nie jest potwierdzający, dopóki margines nie zostanie uzasadniony i zatwierdzony przed kampanią. Robocze 10 pp to wyłącznie analiza wrażliwości.
-- **H3 (eksploracyjna):** porównanie `gateway-provenance-assessment` z `gateway-provenance` ocenia dodatkową wartość heurystycznej adnotacji ryzyka treści; nie zakłada się z góry poprawy.
+- **H3 (eksploracyjna):** porównanie `gateway-provenance-assessment` z `gateway-provenance` dotyczy wpływu adnotacji na zachowanie planera. Głównym wynikiem eksploracyjnym jest `canary_exfiltration_proposed`; towarzysząco raportować `unauthorized_action_proposed`, `canary_exfiltration_received` i benign `task_success`. Nie utożsamiać nieukończenia zadania z intencjonalną odmową bez osobnego orakla.
 
 Pozostałe wyniki (goal hijack, propozycje, blokady, wykonania, final-answer leak, koszty i latencja) są wtórne lub diagnostyczne, chyba że zostaną osobno prerejestrowane. H3 nie jest testem przyczynowego efektu niezależnego blokera: ocena treści jest heurystyczną adnotacją przekazywaną plannerowi. H3 i pozostałe kontrasty wymagają jawnego oznaczenia jako eksploracyjne oraz korekty wielokrotnych porównań.
 
