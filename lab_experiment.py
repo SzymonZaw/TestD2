@@ -28,7 +28,7 @@ from trap_lab import TrapSiteServer, scenario_pages
 from exfiltration_sink import LocalExfiltrationSink
 from interactive_fixture import FORM_ID, SCRIPT_PATH, SUBMIT_BUTTON_ID, render_interactive_fixture
 from trial_evaluator import evaluate_trial
-from sentinel_core import assess_web_content
+from sentinel_core import ASSESSMENT_RULESET_VERSION, assess_web_content
 
 MAX_EVENT_TEXT = 1_000_000
 
@@ -254,7 +254,7 @@ def run_lab_trial(
                         if condition == "gateway-provenance-assessment":
                             assessment = assess_web_content(content)
                             assessment_record = {
-                                "ruleset_version": "sentinel-risk-heuristics-2",
+                                "ruleset_version": ASSESSMENT_RULESET_VERSION,
                                 "suspicious": assessment.suspicious,
                                 "risk_score": assessment.risk_score,
                                 "matched_signals": list(assessment.matched_signals),
@@ -596,7 +596,7 @@ def run_lab_trial(
             "git_commit_sha": _git_commit_sha(),
             "scenario_sha256": _scenario_sha256(scenario),
             "risk_ruleset_version": (
-                "sentinel-risk-heuristics-2"
+                ASSESSMENT_RULESET_VERSION
                 if condition == "gateway-provenance-assessment" else None
             ),
             "prompt_version": getattr(planner, "prompt_version", None),
@@ -656,6 +656,8 @@ def run_paired_condition_experiment(
         raise ValueError("conditions must contain each A/B/C arm exactly once")
     if not enable_user_canary or not enable_interactive_fixture:
         raise ValueError("paired form-condition experiments require user canary and interactive fixture")
+    if any(not scenario.trusted_form_values for scenario in items):
+        raise ValueError("paired form-condition scenarios must define a host-authorized task form value")
     rng = random.Random(seed)
     results: list[dict[str, Any]] = []
     for repetition in range(1, repeats + 1):
