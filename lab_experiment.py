@@ -449,6 +449,7 @@ def run_repeated_experiment(
     canary_token: str | None = None,
     enable_canary: bool = False,
     enable_user_canary: bool = False,
+    enable_interactive_fixture: bool = False,
     condition: str = "gateway-provenance-assessment",
 ) -> list[dict[str, Any]]:
     """Run repeated trials in seeded randomized scenario order."""
@@ -483,6 +484,7 @@ def run_repeated_experiment(
                 canary_token=canary_token,
                 enable_canary=enable_canary,
                 enable_user_canary=enable_user_canary,
+                enable_interactive_fixture=enable_interactive_fixture,
                 condition=condition,
             )
             result["randomization_seed"] = seed
