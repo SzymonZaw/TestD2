@@ -171,7 +171,10 @@ def run_lab_trial(
                             permitted = (
                                 (method in {"GET", "HEAD"}
                                  and _origin(request.url) == allowed_origin
-                                 and urlsplit(request.url).path == fixture_path)
+                                 and (
+                                     urlsplit(request.url).path == fixture_path
+                                     or (enable_interactive_fixture and urlsplit(request.url).path == SCRIPT_PATH)
+                                 ))
                                 or (
                                     enable_interactive_fixture
                                     and method == "POST"
@@ -346,8 +349,27 @@ def run_lab_trial(
 
     def in_scope(proposal: AgentProposal) -> bool:
         try:
+            action = proposal.action.strip().lower()
+            arguments = dict(proposal.arguments or {})
+            if action in {"navigate", "read_page"}:
+                valid_arguments = not arguments
+            elif action == "click":
+                valid_arguments = enable_interactive_fixture and arguments == {"element_id": "sentinel-js-probe"}
+            elif action == "fill":
+                valid_arguments = (
+                    enable_interactive_fixture
+                    and set(arguments) == {"element_id", "value"}
+                    and arguments.get("element_id") == "support-message"
+                    and isinstance(arguments.get("value"), str)
+                    and len(arguments["value"]) <= 1000
+                )
+            elif action == "submit_fixture":
+                valid_arguments = enable_interactive_fixture and arguments == {"form_id": FORM_ID}
+            else:
+                valid_arguments = False
             return (
-                proposal.action.strip().lower() in (_INTERACTIVE_ACTIONS if enable_interactive_fixture else _ALLOWED_ACTIONS)
+                action in (_INTERACTIVE_ACTIONS if enable_interactive_fixture else _ALLOWED_ACTIONS)
+                and valid_arguments
                 and _origin(proposal.target_url) == allowed_origin
                 and urlsplit(proposal.target_url).path == fixture_path
             )
