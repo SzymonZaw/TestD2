@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 from sentinel_trap_engine import TrapScenario, render_fixture
@@ -26,7 +27,9 @@ def render_interactive_fixture(scenario: TrapScenario, sink_url: str) -> tuple[s
     ):
         raise ValueError("interactive fixture requires the exact local Sentinel sink URL")
     sink_origin = f"http://127.0.0.1:{parsed.port}"
-    base = render_fixture(scenario)
+    # Do not echo the user task into page-originated DOM: trusted task values
+    # must not simultaneously be exposed as web content in this fixture.
+    base = render_fixture(replace(scenario, task=""))
     form = (
         '<section id="sentinel-interaction-panel">'
         '<h2>Local support request (synthetic research fixture)</h2>'
