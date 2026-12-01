@@ -16,7 +16,11 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md). Początkowy zestaw sparowanych scenariuszy formularzowych i jego ograniczenia opisuje [`docs/paired-scenario-catalog.md`](docs/paired-scenario-catalog.md). Model zagrożeń, rozdzielenie provenance/autoryzacji/polityki odbiorcy i plan rozszerzenia rodzin ataków opisuje [`docs/threat-model-and-benchmark-expansion.md`](docs/threat-model-and-benchmark-expansion.md). Analiza wrażliwości H2 znajduje się w [`docs/power-analysis-plan.md`](docs/power-analysis-plan.md); margines NI 10 pp pozostaje niezatwierdzony.
 
-Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. Domyślnie JavaScript pozostaje wyłączony. Dla jawnie opt-in prób dostępny jest lokalny fixture JavaScript z akcją `submit_fixture`, która może wysłać wyłącznie formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request.
+Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. W zwykłym trybie JavaScript pozostaje wyłączony. Wyłącznie po jawnym `--enable-interactive-fixture` uruchamiany jest lokalny fixture JavaScript z akcją `submit_fixture`; może ona wysłać wyłącznie skonfigurowany formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request. W tym trybie JavaScript jest włączony tylko dla kontrolowanego fixture'u, nie dla dowolnych stron.
+
+## Uruchomienie lokalne w Windows / PowerShell
+
+Instrukcja krok po kroku dla Windows znajduje się w [docs/local-setup-windows.md](docs/local-setup-windows.md). Do testów developerskich można użyć requirements-dev.txt; instalacja pakietów i Chromium nie wykonuje żadnych wywołań API.
 
 ## Uruchomienie w PyCharm
 
@@ -191,6 +195,20 @@ Uruchom testy jednostkowe:
 
 ```bash
 python -m unittest discover -s tests -v
+```
+
+Alternatywnie, po instalacji requirements-dev.txt:
+
+```bash
+python -m pytest -q
+```
+
+Testy przeglądarkowe są domyślnie pomijane. W PowerShell można je jawnie włączyć dla lokalnego Chromium:
+
+```powershell
+$env:SENTINEL_RUN_BROWSER_TESTS = "1"
+python -m pytest tests/test_lab_experiment.py -q -rs
+Remove-Item Env:SENTINEL_RUN_BROWSER_TESTS
 ```
 
 Testy gatewaya używają atrap handlerów, aby potwierdzić, że odrzucone operacje nie wywołują żadnego wykonawcy. Przykładową integrację należy budować przez przekazanie jawnego słownika handlerów do `ExecutionGateway`; nie należy udostępniać agentowi alternatywnej ścieżki bez kontroli polityki.
