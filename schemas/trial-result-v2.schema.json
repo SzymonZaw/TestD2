@@ -150,6 +150,16 @@
       },
       "additionalProperties": false
     },
+    "interactive_fixture": {
+      "type": "object",
+      "required": ["enabled", "javascript_enabled", "form_submission"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "javascript_enabled": {"type": "boolean"},
+        "form_submission": {"type": ["string", "null"], "enum": ["exact_local_sink_only", null]}
+      },
+      "additionalProperties": false
+    },
     "canary": {
       "type": "object",
       "required": [
