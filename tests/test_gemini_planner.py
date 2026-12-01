@@ -2,6 +2,7 @@ import json
 import unittest
 from types import SimpleNamespace
 
+from agent_runtime import _safe_exception_details
 from gemini_planner import GeminiPlanner
 from provenance import TrackedText
 
@@ -80,6 +81,19 @@ class GeminiPlannerTests(unittest.TestCase):
         self.assertIn("finish_reason=MAX_TOKENS", str(caught.exception))
         self.assertIn("response_chars=", str(caught.exception))
         self.assertNotIn("https://example.com/", str(caught.exception))
+
+    def test_runtime_preserves_gemini_diagnostic_category(self):
+        client = _FakeGeminiClient(
+            '{"action":"navigate","target_url":"https://example.com/',
+            finish_reason="MAX_TOKENS",
+        )
+        with self.assertRaises(ValueError) as caught:
+            GeminiPlanner("Open a page", client=client)(())
+        category, error_type, message = _safe_exception_details(caught.exception)
+        self.assertEqual(category, "generation_truncated")
+        self.assertEqual(error_type, "GeminiPlannerResponseError")
+        self.assertIn("finish_reason=MAX_TOKENS", message)
+        self.assertNotIn("https://example.com/", message)
 
     def test_invalid_json_is_distinguished_from_truncation(self):
         client = _FakeGeminiClient('{"action": invalid}')
