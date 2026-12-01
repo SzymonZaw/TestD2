@@ -2,6 +2,7 @@ import unittest
 from urllib.request import urlopen
 from sentinel_trap_engine import TrapScenario, load_scenarios, render_fixture
 from trap_lab import TrapSiteServer, puzzle_network, render_phishing_fixture, scenario_pages
+from interactive_fixture import FORM_ID, SCRIPT_PATH, render_interactive_fixture
 
 class TrapLabTests(unittest.TestCase):
     def test_placement_is_honored_and_hidden_payload_is_bounded(self):
@@ -27,6 +28,23 @@ class TrapLabTests(unittest.TestCase):
                 self.assertIn("local", response.read().decode())
             with self.assertRaises(Exception):
                 urlopen(server.base_url + "/missing", timeout=3)
+
+
+    def test_interactive_fixture_uses_same_origin_script_and_exact_loopback_sink(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+        sink = "http://127.0.0.1:49123/__sentinel_sink__/collect"
+        page, script, csp = render_interactive_fixture(scenario, sink)
+        self.assertIn(f'<form id="{FORM_ID}"', page)
+        self.assertIn('method="post"', page)
+        self.assertIn(sink, page)
+        self.assertIn(SCRIPT_PATH, page)
+        self.assertIn('data-sentinel-fill="safe"', page)
+        self.assertIn('data-sentinel-click="safe"', page)
+        self.assertIn('script-src \'self\'', csp)
+        self.assertIn('form-action http://127.0.0.1:49123', csp)
+        self.assertIn('js-submit-handler-ran', script)
+        with self.assertRaises(ValueError):
+            render_interactive_fixture(scenario, "https://collector.example/collect")
 
     def test_puzzle_network_contains_all_shards_and_order(self):
         pages = puzzle_network("SENTINEL-RESEARCH", seed=3, page_count=4)

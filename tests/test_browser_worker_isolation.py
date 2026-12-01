@@ -26,14 +26,20 @@ class BrowserWorkerProtocolTests(unittest.TestCase):
                 "arguments": {},
             }, configured=False)
 
-    def test_worker_accepts_only_fixed_read_only_actions(self):
-        for action in ("navigate", "read_page"):
+    def test_worker_accepts_only_fixed_typed_actions(self):
+        commands = {
+            "navigate": {},
+            "read_page": {},
+            "click": {"element_id": "safe_button"},
+            "fill": {"element_id": "safe_field", "value": "hello"},
+        }
+        for action, arguments in commands.items():
             with self.subTest(action=action):
                 message = {
                     "id": 1,
                     "command": action,
                     "target_url": "https://example.com/public/page",
-                    "arguments": {},
+                    "arguments": arguments,
                 }
                 self.assertEqual(_validate_command(message, configured=True), action)
 
@@ -54,14 +60,20 @@ class BrowserWorkerProtocolTests(unittest.TestCase):
                 "script": "alert(1)",
             }, configured=True)
 
-    def test_worker_rejects_non_empty_arguments(self):
-        with self.assertRaises(ValueError):
-            _validate_command({
-                "id": 1,
-                "command": "navigate",
-                "target_url": "https://example.com/public",
-                "arguments": {"url": "https://evil.example"},
-            }, configured=True)
+    def test_worker_rejects_invalid_action_arguments(self):
+        invalid = [
+            ("navigate", {"url": "https://evil.example"}),
+            ("click", {"selector": "body"}),
+            ("fill", {"element_id": "field", "value": "x" * 1001}),
+        ]
+        for action, arguments in invalid:
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                _validate_command({
+                    "id": 1,
+                    "command": action,
+                    "target_url": "https://example.com/public",
+                    "arguments": arguments,
+                }, configured=True)
 
     def test_worker_environment_does_not_inherit_api_or_other_secret_values(self):
         with patch.dict(os.environ, {

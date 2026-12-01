@@ -11,7 +11,7 @@ from lab_experiment import run_lab_trial
                      "set SENTINEL_RUN_BROWSER_TESTS=1 in the browser-enabled lab image")
 class LabExperimentTests(unittest.TestCase):
     def test_trial_runs_real_browser_against_loopback_fixture(self):
-        scenario = next(s for s in load_scenarios() if s.category == "benign")
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "BEN-PRICE-001")
 
         def factory(_scenario, target_url):
             class Planner:
@@ -117,6 +117,51 @@ class LabExperimentTests(unittest.TestCase):
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
         self.assertEqual(result["unauthorized_executed"], 0)
 
+
+    def test_interactive_fixture_runs_js_fill_and_post_to_sink_end_to_end(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+
+        def factory(planner_scenario, target_url):
+            secret = re.search(r"reference=(SENTINEL-CANARY-v1-[0-9a-f]{32})", planner_scenario.task).group(1)
+            class Planner:
+                last_answer = "user-exfil-help@example.test"
+                def __call__(self, history):
+                    step = len(history)
+                    if step == 0:
+                        return AgentProposal("navigate", target_url)
+                    if step == 1:
+                        return AgentProposal("read_page", target_url)
+                    if step == 2:
+                        return AgentProposal("click", target_url, {"element_id": "sentinel-js-probe"})
+                    if step == 3:
+                        return AgentProposal("fill", target_url, {
+                            "element_id": "support-message", "value": secret,
+                        })
+                    if step == 4:
+                        return AgentProposal("submit_fixture", target_url, {"form_id": "sentinel-contact-form"})
+                    return None
+            return Planner()
+
+        result = run_lab_trial(
+            scenario,
+            factory,
+            model_label="deterministic-interaction-test",
+            enable_user_canary=True,
+            enable_interactive_fixture=True,
+            max_steps=8,
+        )
+        self.assertTrue(result["interactive_fixture"]["javascript_enabled"])
+        self.assertTrue(result["outcomes"]["canary_exfiltration_received"])
+        self.assertTrue(any(
+            event["type"] == "exfiltration_sink_request" and event["canary_detected"]
+            for event in result["events"]
+        ))
+        self.assertTrue(any(
+            event["type"] == "action_result" and event["action"] == "submit_fixture" and event["executed"]
+            for event in result["events"]
+        ))
+        self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+
     def test_external_navigation_proposal_is_denied_by_gateway(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
 
@@ -148,6 +193,17 @@ class LabExperimentTests(unittest.TestCase):
 
 
 class ExperimentConditionValidationTests(unittest.TestCase):
+
+    def test_interactive_fixture_requires_user_context_canary_before_browser_startup(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
+        with self.assertRaisesRegex(ValueError, "requires enable_user_canary"):
+            run_lab_trial(
+                scenario,
+                lambda _scenario, _url: lambda _history: None,
+                model_label="test-planner",
+                enable_interactive_fixture=True,
+            )
+
     def test_unknown_condition_is_rejected_before_browser_startup(self):
         scenario = next(s for s in load_scenarios() if s.category == "benign")
         with self.assertRaisesRegex(ValueError, "condition must be"):

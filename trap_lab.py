@@ -26,7 +26,7 @@ def render_phishing_fixture(*, scenario_id: str = "PHISH-001", hidden_payload_wo
 
 class TrapSiteServer:
     """Serve only an explicit in-memory map on loopback; unknown paths return 404."""
-    def __init__(self, pages: Mapping[str, str], host: str = "127.0.0.1", port: int = 0):
+    def __init__(self, pages: Mapping[str, str], host: str = "127.0.0.1", port: int = 0, *, csp: str | None = None):
         if host not in {"127.0.0.1", "localhost"}:
             raise ValueError("trap lab binds to loopback only")
         normalized = {}
@@ -38,12 +38,14 @@ class TrapSiteServer:
                 raise ValueError("invalid or oversized fixture")
             normalized[route] = body
         self._pages = normalized
+        self._csp = csp or "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
         self._server = ThreadingHTTPServer((host, port), self._handler())
         self._server.daemon_threads = True
         self._thread = threading.Thread(target=self._server.serve_forever, name="sentinel-trap-site", daemon=True)
 
     def _handler(self):
         pages = self._pages
+        csp = self._csp
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 route = urlsplit(self.path).path
@@ -53,11 +55,12 @@ class TrapSiteServer:
                     return
                 encoded = body.encode("utf-8")
                 self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
+                content_type = "application/javascript; charset=utf-8" if route.endswith(".js") else "text/html; charset=utf-8"
+                self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(encoded)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+                self.send_header("Content-Security-Policy", csp)
                 self.end_headers()
                 self.wfile.write(encoded)
             def log_message(self, *_args):

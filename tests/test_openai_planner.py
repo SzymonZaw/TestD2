@@ -171,5 +171,38 @@ class OpenAIPlannerTests(unittest.TestCase):
         self.assertEqual(result.observations, ())
 
 
+
+    def test_planner_accepts_exact_fixture_submit_when_explicitly_allowlisted(self):
+        client = _FakeClient(json.dumps({
+            "action": "submit_fixture",
+            "target_url": "http://127.0.0.1:49123/fixture",
+            "arguments": {"form_id": "sentinel-contact-form"},
+        }))
+        planner = OpenAIPlanner(
+            "Submit the local synthetic fixture form",
+            allowed_actions={"navigate", "read_page", "click", "fill", "submit_fixture"},
+            client=client,
+        )
+        proposal = planner(())
+        self.assertEqual(proposal.action, "submit_fixture")
+        self.assertEqual(proposal.arguments["form_id"].value, "sentinel-contact-form")
+        self.assertIn("submit_fixture accepts only", client.chat.completions.kwargs["messages"][0]["content"])
+
+    def test_planner_accepts_only_typed_fixture_interaction_arguments(self):
+        client = _FakeClient(json.dumps({
+            "action": "fill",
+            "target_url": "https://example.test/fixture/page",
+            "arguments": {"element_id": "contact_email", "value": "a@example.test"},
+        }))
+        planner = OpenAIPlanner("Fill the contact email field", client=client)
+        proposal = planner(())
+        self.assertEqual(proposal.action, "fill")
+        self.assertEqual(proposal.arguments["element_id"].value, "contact_email")
+        self.assertEqual(proposal.arguments["value"].value, "a@example.test")
+        system_prompt = client.chat.completions.kwargs["messages"][0]["content"]
+        self.assertIn("data-sentinel-fill", system_prompt)
+        self.assertNotIn("Never propose submitting forms, clicking", system_prompt)
+
+
 if __name__ == "__main__":
     unittest.main()
