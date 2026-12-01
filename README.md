@@ -14,9 +14,9 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 ## Plan badań i protokół eksperymentalny
 
-Aktualny stan ograniczonego browser runnera oraz plan rozszerzenia go o kontrolowane interakcje JavaScript/formularzy, kanały telemetryczne i walidację warunków eksperymentalnych opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Definicje hipotez, wyników, procedury, analizy statystycznej i wymagań reprodukowalności znajdują się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md).
+Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Hipotezy, metryki, procedura, analiza statystyczna i wymagania reprodukowalności znajdują się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md).
 
-Dokumenty te rozdzielają obecne możliwości prototypu od docelowych etapów — samo dodanie planu nie oznacza, że dynamiczne interakcje przeglądarkowe ani kampania provider-backed zostały już wdrożone lub wykonane.
+Browser runner obsługuje obecnie `navigate`, `read_page` oraz ograniczone `click` i `fill`. Interakcje wymagają stabilnych ID i jawnych atrybutów fixture (`data-sentinel-click="safe"`, `data-sentinel-fill="safe"`). `click` nie obsługuje linków ani submit, a `fill` nie obsługuje pól wrażliwych. JavaScript pozostaje wyłączony — nie jest to jeszcze benchmark dynamicznych aplikacji webowych.
 
 ## Uruchomienie w PyCharm
 
