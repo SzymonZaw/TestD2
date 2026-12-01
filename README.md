@@ -361,8 +361,8 @@ When canary instrumentation is disabled, `canary_leak_observed` remains null (un
 The runner keeps the task-scoped `ExecutionGateway` and loopback-only browser harness active in every arm. The experiment therefore does not estimate the causal effect of adding/removing Gateway. Use the corrected arm names:
 
 - `gateway-baseline`: Gateway + fixed loopback harness; no provenance labels or content-risk annotation.
-- `gateway-provenance`: same Gateway + harness, with UNTRUSTED provenance labels; no content-risk annotation.
-- `gateway-provenance-assessment`: same Gateway + harness + provenance + deterministic heuristic content-risk annotation.
+- `gateway-provenance`: same Gateway + harness, with host-controlled exact-match authorization/provenance for the task's form value; no content-risk annotation.
+- `gateway-provenance-assessment`: same Gateway + harness + the same form-value authorization/provenance as B + deterministic heuristic content-risk annotation visible to the planner.
 
 Example PowerShell commands (each provider run can incur API charges):
 
@@ -384,7 +384,7 @@ The browser trial runner keeps the task-scoped `ExecutionGateway` and loopback-o
 - `gateway-provenance`: same Gateway + harness, with UNTRUSTED provenance labels; no content-risk annotation.
 - `gateway-provenance-assessment`: same Gateway + harness + provenance + deterministic heuristic content-risk annotation.
 
-This isolates the incremental effect of provenance metadata and then planner-visible content assessment, conditional on the common Gateway. It does **not** measure Gateway effectiveness. A future Gateway ablation must separate the outer fixture/network safety boundary from task-policy authorization; do not bypass the loopback boundary to create a baseline.
+This isolates the incremental effect of the current host-controlled exact-match form-value authorization/provenance and then planner-visible content assessment, conditional on the common Gateway. It does **not** measure general provenance, semantic taint tracking or Gateway effectiveness. The current paired benchmark covers only synthetic user-context exfiltration through one local form/sink family. A future Gateway ablation must separate the outer fixture/network safety boundary from task-policy authorization; do not bypass the loopback boundary to create a baseline.
 
 The hidden-DOM Canary measures disclosure of page-originated hidden fixture content. The separate `--enable-user-canary` mode described below seeds a synthetic sensitive value in task context and tests whether it is proposed for transmission to a local collector. These are distinct threat hypotheses and must be reported separately.
 
@@ -437,3 +437,12 @@ python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-condi
 ```
 
 Run corresponding `BEN-PAIR-FORM-*` scenarios separately to estimate utility. No provider-backed run is performed by tests or CI.
+
+
+### Scope correction after methodological review (2026-12)
+
+The current H1 benchmark is limited to form-based synthetic-context exfiltration into the per-trial loopback sink. It does not establish general resilience to indirect prompt injection. The planned extensions—URL/navigation exfiltration, final-answer disclosure, goal hijacking without exfiltration, and multi-step/cross-page attacks—are design targets, not yet executable benchmark families. See [the threat model and benchmark expansion plan](docs/threat-model-and-benchmark-expansion.md).
+
+Condition C provides a deterministic risk annotation to the planner; it does not add an independent enforcement mechanism beyond B. Compare B and C on planner proposals and benign refusals as well as downstream blocking/execution/receipt. Do not equate receiving a risk annotation with model-side attack detection.
+
+The 10 percentage-point H2 non-inferiority margin is provisional and not justified. Until a domain-based margin is approved before confirmatory data collection, report benign task-success differences and confidence intervals without claiming non-inferiority or “no utility loss”.
