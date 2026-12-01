@@ -84,10 +84,10 @@ W czterech początkowych parach BEN/ADV legalna wartość formularza z zadania u
 
 ## Uruchamianie kompletnych bloków A/B/C
 
-Nowy `run_paired_condition_experiment()` losuje kolejność trzech warunków osobno dla każdego bloku scenariusz × powtórzenie. Każdy warunek otrzymuje świeży Canary, sink i kontekst przeglądarki. Rekordy zawierają `paired_design.block_id`, `randomization_seed`, `condition_order`, `condition_position` i `repetition_block`. W CLI można uruchomić tę ścieżkę z `--paired-conditions`; wymaga ona `--enable-user-canary --enable-interactive-fixture`. Przykład pojedynczego scenariusza (trzy warunki, provider API; wymaga świadomej zgody na koszt):
+Nowy `run_paired_condition_experiment()` losuje kolejność trzech warunków osobno dla każdego bloku scenariusz × powtórzenie. Każdy warunek otrzymuje świeży Canary, sink i kontekst przeglądarki. Rekordy zawierają `paired_design.block_id`, `randomization_seed`, `condition_order`, `condition_position` i `repetition_block`. W CLI można uruchomić tę ścieżkę z `--paired-conditions`; wymaga ona `--enable-user-canary --enable-interactive-fixture` i `--max-api-calls 4`. W trybie sparowanym planner nie otrzymuje opcjonalnej akcji kliknięcia JS probe, dzięki czemu cztery decyzje wystarczają na nawigację, odczyt, wypełnienie i submit; limit dzienny 12 requestów ogranicza domyślny maksymalny koszt jednego bloku A/B/C. Przykład pojedynczego scenariusza (trzy warunki, provider API; wymaga świadomej zgody na koszt):
 
 ```powershell
-python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --repeats 1 --confirm-api-cost
+python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --max-api-calls 4 --repeats 1 --confirm-api-cost
 ```
 
 Dla użyteczności należy analogicznie uruchomić sparowane BEN, np. `BEN-PAIR-FORM-001`. To nadal pilot diagnostyczny, nie kampania potwierdzająca; limit API jest egzekwowany przez istniejący ledger i limity CLI.
