@@ -12,6 +12,12 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 - Katalog bibliografii, eksport CSV i kopia bazy SQLite.
 - Laboratorium prototypu: ocena tekstu strony i niezależna kontrola proponowanej akcji.
 
+## Plan badań i protokół eksperymentalny
+
+Aktualny stan ograniczonego browser runnera oraz plan rozszerzenia go o kontrolowane interakcje JavaScript/formularzy, kanały telemetryczne i walidację warunków eksperymentalnych opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Definicje hipotez, wyników, procedury, analizy statystycznej i wymagań reprodukowalności znajdują się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md).
+
+Dokumenty te rozdzielają obecne możliwości prototypu od docelowych etapów — samo dodanie planu nie oznacza, że dynamiczne interakcje przeglądarkowe ani kampania provider-backed zostały już wdrożone lub wykonane.
+
 ## Uruchomienie w PyCharm
 
 1. Sklonuj repozytorium:
