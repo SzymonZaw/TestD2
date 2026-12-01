@@ -76,7 +76,7 @@ class OpenAIPlanner:
             for item in allowed_actions
             if isinstance(item, str) and item.strip()
         )
-        if not actions or not actions.issubset({"navigate", "read_page", "click", "fill"}):
+        if not actions or not actions.issubset({"navigate", "read_page", "click", "fill", "submit_fixture"}):
             raise ValueError("allowed_actions may contain only navigate, read_page, click, fill and submit_fixture")
         if (
             isinstance(max_observation_chars, bool)
