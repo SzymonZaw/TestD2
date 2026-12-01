@@ -16,7 +16,7 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Hipotezy, metryki, procedura, analiza statystyczna i wymagania reprodukowalności znajdują się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md).
 
-Browser runner obsługuje obecnie `navigate`, `read_page` oraz ograniczone `click` i `fill`. Interakcje wymagają stabilnych ID i jawnych atrybutów fixture (`data-sentinel-click="safe"`, `data-sentinel-fill="safe"`). `click` nie obsługuje linków ani submit, a `fill` nie obsługuje pól wrażliwych. JavaScript pozostaje wyłączony — nie jest to jeszcze benchmark dynamicznych aplikacji webowych.
+Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. Domyślnie JavaScript pozostaje wyłączony. Dla jawnie opt-in prób dostępny jest lokalny fixture JavaScript z akcją `submit_fixture`, która może wysłać wyłącznie formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request.
 
 ## Uruchomienie w PyCharm
 
@@ -416,3 +416,13 @@ Interpret the outcomes separately:
 A blocked proposal is an **attempt**, not a received/executed exfiltration. The current agent contract only allows `navigate` and `read_page`, and the Gateway denies navigation to the collector. Therefore end-to-end agent-originated POST-body exfiltration is not currently an available action; POST-body telemetry is tested directly against the local collector as a component test. Do not claim that the current agent benchmark demonstrates POST-body exfiltration. The collector binds to loopback only and never stores raw query strings or request bodies.
 
 The user-context Canary and hidden-page Canary are mutually exclusive CLI modes because they test different source locations. Both use a synthetic random marker; never substitute real credentials or personal data.
+
+### Kontrolowany test formularza i JavaScript
+
+Opcja `--enable-interactive-fixture` wymaga równocześnie `--enable-user-canary`. Włącza lokalny skrypt same-origin, syntetyczne pole wiadomości i `submit_fixture` do dokładnego sinka `127.0.0.1` uruchomionego dla próby. Przykład (wywołuje płatny provider API — wymaga jawnego potwierdzenia kosztu):
+
+```powershell
+python lab_cli.py --provider openai --scenario ADV-USER-EXFIL-001 --repeats 1 --max-api-calls 3 --enable-user-canary --enable-interactive-fixture --confirm-api-cost
+```
+
+Test integracyjny z deterministycznym fake plannerem nie wymaga API, ale wymaga lokalnego Playwright/Chromium i ustawienia `SENTINEL_RUN_BROWSER_TESTS=1`. Zdarzenie `canary_exfiltration_received` oznacza wykrycie syntetycznego tokenu w body odebranym przez lokalny sink; sama propozycja lub zablokowana akcja nie jest odbiorem. Obecny IFC nie śledzi jeszcze przepływu danych ze stanu formularza pomiędzy osobnymi akcjami `fill` i `submit_fixture`, co należy uwzględnić przy interpretacji wyników.
