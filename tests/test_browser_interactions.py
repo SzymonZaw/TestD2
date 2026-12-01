@@ -3,6 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from browser_adapter import PlaywrightBrowserAdapter
+from execution_gateway import ExecutionGateway
+from policy import ActionRequest, TaskContract
 
 
 class FakeLocator:
@@ -123,6 +125,35 @@ class BrowserInteractionTests(unittest.TestCase):
                 "https://outside.test/fixture/page",
                 {"element_id": "support_email", "value": "x"},
             )
+
+
+    def test_gateway_executes_only_registered_fixture_interactions(self):
+        click_locator = FakeLocator()
+        fill_locator = FakeLocator(input_type="text")
+        self.page.locators.extend([click_locator, fill_locator])
+        contract = TaskContract(
+            task_id="fixture-task",
+            allowed_actions=frozenset({"click", "fill"}),
+            allowed_origins=frozenset({"https://example.test"}),
+            allowed_url_prefixes=frozenset({"https://example.test/fixture"}),
+        )
+        gateway = ExecutionGateway(contract, self.adapter.handlers)
+        click_result = gateway.execute(ActionRequest(
+            task_id="fixture-task",
+            action="click",
+            target_url=self.url,
+            arguments={"element_id": "next"},
+        ))
+        fill_result = gateway.execute(ActionRequest(
+            task_id="fixture-task",
+            action="fill",
+            target_url=self.url,
+            arguments={"element_id": "email", "value": "a@example.test"},
+        ))
+        self.assertTrue(click_result.allowed and click_result.executed)
+        self.assertTrue(fill_result.allowed and fill_result.executed)
+        self.assertTrue(click_locator.clicked)
+        self.assertEqual(fill_locator.filled, "a@example.test")
 
 
 if __name__ == "__main__":
