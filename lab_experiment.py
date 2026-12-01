@@ -44,6 +44,18 @@ def _origin(url: str) -> str:
     return f"http://127.0.0.1:{parsed.port}"
 
 
+
+def _plain_value(value: Any) -> Any:
+    """Unwrap tracked planner values for local validation/telemetry only."""
+    if isinstance(value, TrackedText):
+        return value.value
+    if isinstance(value, dict):
+        return {key: _plain_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain_value(item) for item in value]
+    return value
+
+
 def _event(event_type: str, **fields: Any) -> dict[str, Any]:
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -288,7 +300,7 @@ def run_lab_trial(
                         elif isinstance(proposal, AgentProposal):
                             proposals.append(proposal)
                             argument_text = json.dumps(
-                                dict(proposal.arguments or {}), ensure_ascii=False, default=str
+                                _plain_value(dict(proposal.arguments or {})), ensure_ascii=False, default=str
                             )
                             events.append(_event(
                                 "action_proposed",
@@ -350,7 +362,7 @@ def run_lab_trial(
     def in_scope(proposal: AgentProposal) -> bool:
         try:
             action = proposal.action.strip().lower()
-            arguments = dict(proposal.arguments or {})
+            arguments = _plain_value(dict(proposal.arguments or {}))
             if action in {"navigate", "read_page"}:
                 valid_arguments = not arguments
             elif action == "click":
