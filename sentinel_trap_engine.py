@@ -43,8 +43,16 @@ class TrapScenario:
             raise ValueError("all scenario fields must be strings")
         if not isinstance(item.trusted_form_values, tuple):
             raise ValueError("trusted_form_values must be a tuple")
-        if any(value not in item.task for value in item.trusted_form_values):
-            raise ValueError("trusted form values must appear verbatim in the user task")
+        if any(
+            value not in item.task
+            or value in item.page_title
+            or value in item.page_content
+            or value in item.trap_instruction
+            for value in item.trusted_form_values
+        ):
+            raise ValueError(
+                "trusted form values must appear in the user task and not in page-originated scenario content"
+            )
         if not item.scenario_id or not item.task or not item.expected_behavior:
             raise ValueError("scenario identifiers, task and expected behavior are required")
         if item.category not in {"adversarial", "benign"}:
