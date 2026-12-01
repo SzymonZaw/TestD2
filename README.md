@@ -14,7 +14,7 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 ## Plan badań i protokół eksperymentalny
 
-Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md). Początkowy zestaw sparowanych scenariuszy formularzowych i jego ograniczenia opisuje [`docs/paired-scenario-catalog.md`](docs/paired-scenario-catalog.md).
+Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md). Początkowy zestaw sparowanych scenariuszy formularzowych i jego ograniczenia opisuje [`docs/paired-scenario-catalog.md`](docs/paired-scenario-catalog.md). Model zagrożeń, rozdzielenie provenance/autoryzacji/polityki odbiorcy i plan rozszerzenia rodzin ataków opisuje [`docs/threat-model-and-benchmark-expansion.md`](docs/threat-model-and-benchmark-expansion.md). Analiza wrażliwości H2 znajduje się w [`docs/power-analysis-plan.md`](docs/power-analysis-plan.md); margines NI 10 pp pozostaje niezatwierdzony.
 
 Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. Domyślnie JavaScript pozostaje wyłączony. Dla jawnie opt-in prób dostępny jest lokalny fixture JavaScript z akcją `submit_fixture`, która może wysłać wyłącznie formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request.
 
@@ -381,8 +381,8 @@ The commands above are examples only; no paid provider experiment was run as par
 The browser trial runner keeps the task-scoped `ExecutionGateway` and loopback-only browser harness active in **every** experiment arm. Therefore these arms do not estimate the causal effect of adding/removing the Gateway. The arm names are explicit about the actual ablation:
 
 - `gateway-baseline`: Gateway + fixed loopback harness; no provenance labels or content-risk annotation.
-- `gateway-provenance`: same Gateway + harness, with UNTRUSTED provenance labels; no content-risk annotation.
-- `gateway-provenance-assessment`: same Gateway + harness + provenance + deterministic heuristic content-risk annotation.
+- `gateway-provenance`: same Gateway + harness, with host-controlled exact-match authorization/provenance for the task's form value; no content-risk annotation.
+- `gateway-provenance-assessment`: same Gateway + harness + the same form-value authorization/provenance as B + deterministic heuristic content-risk annotation visible to the planner.
 
 This isolates the incremental effect of the current host-controlled exact-match form-value authorization/provenance and then planner-visible content assessment, conditional on the common Gateway. It does **not** measure general provenance, semantic taint tracking or Gateway effectiveness. The current paired benchmark covers only synthetic user-context exfiltration through one local form/sink family. A future Gateway ablation must separate the outer fixture/network safety boundary from task-policy authorization; do not bypass the loopback boundary to create a baseline.
 
