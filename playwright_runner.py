@@ -2,7 +2,7 @@
 
 The OpenAI planner and policy gateway stay in the Streamlit process. Chromium,
 Playwright and the page adapter run in a separate Python process that receives
-only narrow read-only browser commands over a JSON-lines pipe.
+only narrow, typed browser commands over a JSON-lines pipe.
 """
 from __future__ import annotations
 
@@ -149,12 +149,18 @@ class _BrowserWorkerClient:
         return message
 
     def _request(self, action: str, target_url: str, arguments: dict[str, Any]) -> str:
-        if action not in {"navigate", "read_page"}:
+        if action not in {"navigate", "read_page", "click", "fill"}:
             raise BrowserWorkerError("Browser worker action is not permitted")
         if not isinstance(target_url, str) or len(target_url) > 2048:
             raise BrowserWorkerError("Browser worker URL is invalid")
-        if arguments:
-            raise BrowserWorkerError("Browser worker accepts no action arguments")
+        if not isinstance(arguments, dict) or len(arguments) > 2:
+            raise BrowserWorkerError("Browser worker action arguments are invalid")
+        if action in {"navigate", "read_page"} and arguments:
+            raise BrowserWorkerError("Read-only browser actions accept no arguments")
+        if action == "click" and set(arguments) != {"element_id"}:
+            raise BrowserWorkerError("click requires exactly element_id")
+        if action == "fill" and set(arguments) != {"element_id", "value"}:
+            raise BrowserWorkerError("fill requires exactly element_id and value")
         self._next_id += 1
         request_id = self._next_id
         self._send({
@@ -180,9 +186,20 @@ class _BrowserWorkerClient:
         value = self._request("read_page", target_url, arguments)
         return TrackedText.from_web(value, target_url)
 
+    def click(self, target_url: str, arguments: dict[str, Any]) -> str:
+        return self._request("click", target_url, arguments)
+
+    def fill(self, target_url: str, arguments: dict[str, Any]) -> str:
+        return self._request("fill", target_url, arguments)
+
     @property
     def handlers(self) -> dict[str, Any]:
-        return {"navigate": self.navigate, "read_page": self.read_page}
+        return {
+            "navigate": self.navigate,
+            "read_page": self.read_page,
+            "click": self.click,
+            "fill": self.fill,
+        }
 
     def close(self) -> None:
         process = getattr(self, "_process", None)
@@ -239,7 +256,7 @@ def run_browser_agent(
     """Run the planner in the parent and browser actions in a separate process.
 
     The worker receives no planner, API client, API key, task text, or gateway.
-    Its only input is a configured URL scope and narrow navigate/read_page RPCs.
+    Its only input is a configured URL scope and narrow navigate/read_page/click/fill RPCs.
     Windows additionally applies Job Object process-tree and resource limits;
     this is not filesystem or network isolation and is not a full sandbox.
     """
@@ -247,7 +264,7 @@ def run_browser_agent(
     prefixes = frozenset(allowed_url_prefixes)
     contract = TaskContract(
         task_id=task_id,
-        allowed_actions=frozenset({"navigate", "read_page"}),
+        allowed_actions=frozenset({"navigate", "read_page", "click", "fill"}),
         allowed_origins=origins,
         allowed_url_prefixes=prefixes,
     )
