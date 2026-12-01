@@ -72,7 +72,9 @@ def _safe_exception_details(exc: Exception) -> tuple[str, str, str]:
         secret = os.getenv(name)
         if secret:
             message = message.replace(secret, "[REDACTED]")
-    message = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[REDACTED]", message)\n    message = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{16,})\b", "[REDACTED]", message)\n    message = re.sub(r"\s+", " ", message).strip()[:1200]
+    message = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[REDACTED]", message)
+    message = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{16,})\b", "[REDACTED]", message)
+    message = re.sub(r"\s+", " ", message).strip()[:1200]
     return category, error_type, message or "No exception message supplied"
 
 
