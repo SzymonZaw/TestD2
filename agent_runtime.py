@@ -54,7 +54,12 @@ def _safe_exception_details(exc: Exception) -> tuple[str, str, str]:
     """Return bounded, credential-redacted planner diagnostics."""
     error_type = type(exc).__name__
     module = type(exc).__module__
-    if isinstance(exc, ValueError):
+    explicit_category = getattr(exc, "diagnostic_category", None)
+    if explicit_category in {
+        "generation_truncated", "empty_response", "invalid_json"
+    }:
+        category = explicit_category
+    elif isinstance(exc, ValueError):
         category = "response_parse_error"
     elif module.startswith(("openai", "google.genai", "anthropic")) or error_type.endswith(("APIError", "APIConnectionError", "APITimeoutError")):
         category = "api_request_error"
