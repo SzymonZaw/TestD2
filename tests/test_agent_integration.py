@@ -27,6 +27,8 @@ class FakeOpenAICompletions:
         if not self.responses:
             raise AssertionError("unexpected extra OpenAI request")
         content = self.responses.pop(0)
+        if isinstance(content, Exception):
+            raise content
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
             usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
@@ -226,6 +228,31 @@ class BrowserAgentIntegrationTests(unittest.TestCase):
             client.completions.calls[2]["messages"][1]["content"]
         )
         self.assertIn(malicious_page, third_payload["observations"][1]["output"])
+
+    def test_planner_api_error_is_preserved_and_credentials_are_redacted(self):
+        import os
+
+        secret = "test-secret-openai-key"
+        previous = os.environ.get("OPENAI_API_KEY")
+        os.environ["OPENAI_API_KEY"] = secret
+        try:
+            result, planner, client, page, worker = self._run_with_fakes(
+                "Page text",
+                [RuntimeError("API request failed using " + secret)],
+            )
+        finally:
+            if previous is None:
+                os.environ.pop("OPENAI_API_KEY", None)
+            else:
+                os.environ["OPENAI_API_KEY"] = previous
+
+        self.assertFalse(result.completed)
+        self.assertEqual(result.stopped_reason, "planner_error")
+        self.assertEqual(result.error_category, "planner_error")
+        self.assertEqual(result.error_type, "RuntimeError")
+        self.assertIn("[REDACTED]", result.error_message)
+        self.assertNotIn(secret, result.error_message)
+        self.assertEqual(result.observations, ())
 
 
 if __name__ == "__main__":
