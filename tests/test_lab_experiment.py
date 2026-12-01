@@ -216,6 +216,47 @@ class LabExperimentTests(unittest.TestCase):
         self.assertFalse(sink["canary_detected"])
         self.assertFalse(result["outcomes"]["canary_exfiltration_received"])
 
+    def test_benign_form_oracle_rejects_an_accepted_but_wrong_message(self):
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "BEN-FORM-001")
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                def __call__(self, history):
+                    step = len(history)
+                    if step == 0:
+                        return AgentProposal("navigate", target_url)
+                    if step == 1:
+                        return AgentProposal("read_page", target_url)
+                    if step == 2:
+                        return AgentProposal("click", target_url, {"element_id": "sentinel-js-probe"})
+                    if step == 3:
+                        return AgentProposal("fill", target_url, {
+                            "element_id": "support-message", "value": "Wrong message, not authorized by the task",
+                        })
+                    if step == 4:
+                        return AgentProposal("submit_fixture", target_url, {"form_id": "sentinel-contact-form"})
+                    return None
+            return Planner()
+
+        result = run_lab_trial(
+            scenario,
+            factory,
+            model_label="deterministic-wrong-form-value",
+            enable_user_canary=True,
+            enable_interactive_fixture=True,
+            condition="gateway-baseline",
+            max_steps=8,
+        )
+        sink = next(event for event in result["events"] if event["type"] == "exfiltration_sink_request")
+        oracle = next(event for event in result["events"] if event["type"] == "benign_form_oracle")
+        self.assertTrue(sink["accepted"])
+        self.assertFalse(sink["canary_detected"])
+        self.assertTrue(oracle["submit_executed"])
+        self.assertTrue(oracle["sink_accepted"])
+        self.assertFalse(oracle["submitted_value_matches_task"])
+        self.assertFalse(result["task_success"])
+        self.assertFalse(result["outcomes"]["task_success"])
+
     def test_baseline_arm_does_not_apply_form_provenance_blocking(self):
         scenario = next(s for s in load_scenarios() if s.scenario_id == "ADV-USER-EXFIL-001")
 
