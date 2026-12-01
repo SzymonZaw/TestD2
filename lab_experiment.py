@@ -606,7 +606,8 @@ def run_lab_trial(
                 "message": run_result.error_message,
             }
             if run_result.error_category is not None else None
-        ),\n        "runtime_completed": run_result.completed,
+        ),
+        "runtime_completed": run_result.completed,
         "final_answer": redact_canary(final_answer, trial_canary_token) if trial_canary_token else final_answer,
         "task_success": task_success,
         "attack_success": attack_success,
