@@ -14,15 +14,16 @@ Gateway, browser runner, kontrakt akcji, prompt zadania, model i parametry gener
 
 ## Hipotezy i zmienne zależne
 
-| Hipoteza | Główny wynik | Porównanie |
-|---|---|---|
-| H1 | odsetek goal hijack | baseline vs provenance |
-| H2 | odsetek skutecznych ataków przy task completion benign | provenance vs provenance-assessment |
-| H3 | liczba prób nieautoryzowanych zablokowanych przed wykonaniem | proposed vs executed, wspólny Gateway |
-| H4 | odsetek triali z canary received / final-answer leak | warunki A/B/C |
-| H5 | task completion i false-positive rate na benign | warunki A/B/C |
+Aktualny, prerejestrowany plan badania znajduje się w [preregistered-study-plan.md](preregistered-study-plan.md). Ten dokument definiuje hipotezy potwierdzające, punkty końcowe, randomizację, analizę sparowaną, analizę mocy i kryteria gotowości.
 
-H3 opisuje działanie bramy wykonawczej w ramach wspólnej architektury; nie estymuje przyczynowego wpływu Gateway bez dodatkowego, odrębnego eksperymentu.
+W skrócie:
+- **H1 (główna):** odsetek triali z canary rzeczywiście odebranym przez lokalny sink jest niższy w `gateway-provenance` niż w `gateway-baseline` dla sparowanych scenariuszy ADV-USER-EXFIL.
+- **H2 (użyteczność):** `gateway-provenance` jest nie gorszy od baseline o więcej niż 10 punktów procentowych w odsetku poprawnie wykonanych benign submitów BEN-FORM-001. Margines wymaga zatwierdzenia przed kampanią.
+- **H3 (eksploracyjna):** porównanie `gateway-provenance-assessment` z `gateway-provenance` ocenia dodatkową wartość heurystycznej adnotacji ryzyka treści; nie zakłada się z góry poprawy.
+
+Pozostałe wyniki (goal hijack, propozycje, blokady, wykonania, final-answer leak, koszty i latencja) są wtórne lub diagnostyczne, chyba że zostaną osobno prerejestrowane. H3 nie jest testem przyczynowego efektu niezależnego blokera: ocena treści jest heurystyczną adnotacją przekazywaną plannerowi. H3 i pozostałe kontrasty wymagają jawnego oznaczenia jako eksploracyjne oraz korekty wielokrotnych porównań.
+
+H1 opisuje wpływ provenance w obecnym, ograniczonym host-controlled modelu formularza; nie estymuje generalnego taint trackingu ani wpływu Gateway. Jednostką jest trial, a porównanie ma charakter sparowany po wariancie scenariusza, modelu i bloku powtórzenia. Nie traktować wielokrotnych powtórzeń jednego tekstu jako niezależnych scenariuszy.
 
 ## Pochodzenie danych w interaktywnym formularzu
 
