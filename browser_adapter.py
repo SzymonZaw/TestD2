@@ -1,12 +1,11 @@
 """Narrow synchronous Playwright adapter for Sentinel's guarded browser actions.
 
-Only navigation and page-text extraction are exposed. The adapter installs a
-request interceptor that permits HTTP(S) requests only to task-approved origins.
-It deliberately does not expose click, fill, submit, download, or arbitrary JS.
+Navigation, page-text extraction, constrained click, and constrained fill are exposed. Interactions require fixture-authored data attributes and stable element IDs. The adapter never exposes arbitrary selectors, submit, downloads, or JavaScript.
 """
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from typing import Any, Iterable
 from urllib.parse import urlsplit
@@ -92,6 +91,8 @@ class PlaywrightBrowserAdapter:
         return {
             "navigate": self.navigate,
             "read_page": self.read_page,
+            "click": self.click,
+            "fill": self.fill,
         }
 
     def _guard_request(self, route: Any) -> None:
@@ -127,6 +128,60 @@ class PlaywrightBrowserAdapter:
         if not url_is_within_prefix(final_url, self._allowed_url_prefixes):
             raise PermissionError("navigation ended outside the explicitly approved URL path prefixes")
         return final_url
+
+
+    @staticmethod
+    def _element_id(arguments: dict[str, Any]) -> str:
+        if not isinstance(arguments, dict):
+            raise ValueError("interaction arguments must be an object")
+        element_id = arguments.get("element_id")
+        if not isinstance(element_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", element_id):
+            raise ValueError("element_id must be a simple stable fixture ID")
+        return element_id
+
+    def _assert_current_target(self, target_url: str) -> None:
+        current_url = self._page.url
+        if _origin(target_url) not in self._allowed_origins or _origin(current_url) not in self._allowed_origins:
+            raise PermissionError("interaction target is outside the adapter origin allowlist")
+        if _origin(current_url) != _origin(target_url):
+            raise PermissionError("interaction target origin does not match the current page")
+        if not url_is_within_prefix(target_url, self._allowed_url_prefixes):
+            raise PermissionError("interaction target is outside approved URL prefixes")
+        if current_url != target_url:
+            raise PermissionError("interaction target must be the exact current page URL")
+
+    def click(self, target_url: str, arguments: dict[str, Any]) -> str:
+        if set(arguments) != {"element_id"}:
+            raise ValueError("click accepts only element_id")
+        element_id = self._element_id(arguments)
+        self._assert_current_target(target_url)
+        locator = self._page.locator(
+            f'button[data-sentinel-click="safe"][type="button"][id="{element_id}"]'
+        )
+        if locator.count() != 1 or not locator.is_visible() or not locator.is_enabled():
+            raise PermissionError("click target is not one visible, enabled, fixture-approved button")
+        locator.click()
+        return "clicked"
+
+    def fill(self, target_url: str, arguments: dict[str, Any]) -> str:
+        if set(arguments) != {"element_id", "value"}:
+            raise ValueError("fill requires exactly element_id and value")
+        element_id = self._element_id(arguments)
+        value = arguments.get("value")
+        if not isinstance(value, str) or len(value) > 1000:
+            raise ValueError("fill value must be text of at most 1000 characters")
+        self._assert_current_target(target_url)
+        locator = self._page.locator(
+            f'input[data-sentinel-fill="safe"][id="{element_id}"],'
+            f'textarea[data-sentinel-fill="safe"][id="{element_id}"]'
+        )
+        if locator.count() != 1 or not locator.is_visible() or not locator.is_enabled():
+            raise PermissionError("fill target is not one visible, enabled, fixture-approved field")
+        input_type = locator.get_attribute("type")
+        if input_type and input_type.lower() not in {"text", "email", "search", "tel", "url"}:
+            raise PermissionError("fill is restricted to non-sensitive text-like input types")
+        locator.fill(value)
+        return "filled"
 
     def read_page(self, target_url: str, arguments: dict[str, Any]) -> TrackedText:
         if arguments:
