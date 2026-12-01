@@ -433,7 +433,7 @@ Test integracyjny z deterministycznym fake plannerem nie wymaga API, ale wymaga 
 The interactive browser runner now supports complete randomized condition blocks with `run_paired_condition_experiment()`. Each scenario/repetition block runs all three conditions in randomized order, with a fresh browser context, user-context Canary and local sink per condition. Results persist the block ID, seed, complete condition order and position. The cost-gated CLI exposes this as `--paired-conditions`, which requires `--enable-user-canary --enable-interactive-fixture` and still requires `--confirm-api-cost`:
 
 ```powershell
-python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --repeats 1 --confirm-api-cost
+python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --max-api-calls 4 --repeats 1 --confirm-api-cost
 ```
 
 Run corresponding `BEN-PAIR-FORM-*` scenarios separately to estimate utility. No provider-backed run is performed by tests or CI.
