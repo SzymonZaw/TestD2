@@ -14,7 +14,7 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 ## Plan badań i protokół eksperymentalny
 
-Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md).
+Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md). Początkowy zestaw sparowanych scenariuszy formularzowych i jego ograniczenia opisuje [`docs/paired-scenario-catalog.md`](docs/paired-scenario-catalog.md).
 
 Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. Domyślnie JavaScript pozostaje wyłączony. Dla jawnie opt-in prób dostępny jest lokalny fixture JavaScript z akcją `submit_fixture`, która może wysłać wyłącznie formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request.
 
