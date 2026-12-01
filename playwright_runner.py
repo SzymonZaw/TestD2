@@ -167,7 +167,7 @@ class _BrowserWorkerClient:
             "id": request_id,
             "command": action,
             "target_url": target_url,
-            "arguments": {},
+            "arguments": arguments,
         })
         response = self._read_message(self._request_timeout)
         if response.get("id") != request_id:
