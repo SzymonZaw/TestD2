@@ -27,7 +27,7 @@ Nie jest celem tego etapu: obsługa logowania do prawdziwych serwisów, nieogran
 - `trial_evaluator.py` nie wyprowadza detection/recovery z samej poprawnej odpowiedzi; oczekuje jawnych zdarzeń orakla.
 - User-context canary monitoruje odpowiedź, propozycje i wybrane żądania; obecny planner nie ma ogólnej akcji POST.
 
-To oznacza, że obecny benchmark mierzy ograniczony, tekstowo-odczytowy wariant agenta przeglądarkowego. Nie należy opisywać go jako pełnego browser automation.
+To oznacza, że runner obsługuje ograniczone interakcje z elementami fixture, ale benchmark nie obejmuje jeszcze dynamicznych aplikacji webowych ani skryptów strony. Nie należy opisywać go jako pełnego browser automation.
 
 ## Docelowa architektura interakcji
 
