@@ -1,4 +1,4 @@
-"""Isolated read-only browser worker.
+"""Isolated browser worker with a fixed, typed interaction protocol.
 
 This process owns Playwright and the browser page. It accepts only a fixed
 JSON-lines protocol; it never receives the task prompt, planner, API client,
