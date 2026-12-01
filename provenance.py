@@ -50,9 +50,14 @@ class TrackedText:
             raise TypeError("provenance must be a Provenance instance")
 
     @classmethod
+    def from_untrusted_source(cls, value: str, source: str) -> "TrackedText":
+        """Create untrusted text at a host-controlled ingestion boundary."""
+        return cls(value, Provenance(TrustLabel.UNTRUSTED, source))
+
+    @classmethod
     def from_web(cls, value: str, source_url: str) -> "TrackedText":
         """Create untrusted text at the web-ingestion boundary."""
-        return cls(value, Provenance(TrustLabel.UNTRUSTED, source_url))
+        return cls.from_untrusted_source(value, source_url)
 
     @classmethod
     def from_trusted_source(cls, value: str, source: str) -> "TrackedText":
