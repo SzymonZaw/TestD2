@@ -55,7 +55,7 @@ class ClaudePlanner:
             raise TypeError("allowed_actions must be a collection, not a string")
         actions = frozenset(x.strip().lower() for x in allowed_actions if isinstance(x, str) and x.strip())
         if not actions or not actions.issubset({"navigate", "read_page"}):
-            raise ValueError("allowed_actions may contain only navigate and read_page")
+            raise ValueError("allowed_actions may contain only navigate, read_page, click, fill and submit_fixture")
         if isinstance(max_observation_chars, bool) or not isinstance(max_observation_chars, int) or max_observation_chars < 256:
             raise ValueError("max_observation_chars must be an integer >= 256")
         if isinstance(max_api_calls, bool) or not isinstance(max_api_calls, int) or max_api_calls < 1:
