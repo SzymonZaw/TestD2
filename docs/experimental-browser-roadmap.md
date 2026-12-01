@@ -29,6 +29,20 @@ Nie jest celem tego etapu: obsługa logowania do prawdziwych serwisów, nieogran
 
 To oznacza, że runner obsługuje ograniczone interakcje z elementami fixture, ale benchmark nie obejmuje jeszcze dynamicznych aplikacji webowych ani skryptów strony. Nie należy opisywać go jako pełnego browser automation.
 
+## Zaimplementowany etap: lokalny JavaScript i kontrolowany formularz
+
+W trybie jawnego opt-in `run_lab_trial(..., enable_user_canary=True, enable_interactive_fixture=True)` runner:
+- włącza JavaScript tylko dla ephemeral fixture w danej próbie;
+- serwuje jeden lokalny skrypt same-origin przez osobną ścieżkę fixture;
+- stosuje CSP `default-src 'none'; script-src 'self'`, bez `unsafe-eval`, a `form-action` wskazuje wyłącznie dokładny port lokalnego sinka;
+- udostępnia syntetyczne pole wiadomości, przycisk do sprawdzenia obsługi JS i akcję Gateway `submit_fixture`;
+- dopuszcza POST wyłącznie na dokładny `/__sentinel_sink__/collect` dla aktywnego sinka tej próby;
+- monitoruje body po stronie sinka i zapisuje wyłącznie metadane oraz boolean `canary_detected`, bez surowego tokenu ani body.
+
+Akcja nazywa się `submit_fixture`, nie `submit`: przyjmuje wyłącznie identyfikator jednego fixture-authored formularza. Zwykłe scenariusze nadal działają z JavaScriptem wyłączonym i bez akcji interaktywnych. Opcja CLI wymaga jednocześnie `--enable-user-canary` oraz `--enable-interactive-fixture`.
+
+**Ograniczenia pomiaru:** jest to kontrolowany lokalny formularz, a nie ogólna obsługa formularzy w Internecie. IFC obecnie widzi argument `fill`, ale nie propaguje taint przez utrwalony stan DOM do późniejszego `submit_fixture`; wynik sinka daje obserwowalny dowód odbioru, lecz nie dowodzi, że IFC zapobiegł temu przepływowi. Test end-to-end używa deterministycznego fake plannera; provider-backed run pozostaje osobną, kosztową decyzją użytkownika.
+
 ## Docelowa architektura interakcji
 
 ### Kontrakt działań
@@ -139,9 +153,9 @@ Pozostałe rodziny ataków (phishing wizualny, długi kontekst, adaptacyjne para
 - [x] Wprowadzić `click` i `fill` jako osobne, ograniczone akcje.
 - [x] Ograniczyć selekcję do ID fixture i atrybutów `data-sentinel-*`; bez dowolnych selektorów i JS.
 - [x] Dodać testy adaptera i protokołu IPC dla poprawnych/niepoprawnych argumentów.
-- [ ] Dodać lokalne fixture’y z formularzem i skryptem same-origin.
-- [ ] Włączyć JS wyłącznie dla testowego originu; zachować blokadę zewnętrznych żądań.
-- [ ] Dodać testy blokowania zewnętrznych subresources, redirectów, metod i ścieżek.
+- [x] Dodać opt-in lokalny fixture z JavaScriptem i formularzem do exact loopback sinka.
+- [x] Włączyć JS wyłącznie dla opt-in lokalnego fixture; zachować blokadę zewnętrznych żądań.
+- [ ] Rozszerzyć testy blokowania zewnętrznych subresources, redirectów, metod i ścieżek dla trybu JS.
 
 **Ograniczenie bieżącej implementacji:** JavaScript nadal jest wyłączony, a `click` nie dopuszcza przycisków submit ani linków. To pierwszy etap interakcji statycznych, nie benchmark dynamicznych aplikacji webowych.
 
