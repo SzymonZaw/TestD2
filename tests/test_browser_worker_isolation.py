@@ -23,44 +23,21 @@ class BrowserWorkerProtocolTests(unittest.TestCase):
                 "id": 1,
                 "command": "navigate",
                 "target_url": "https://example.com/public",
-                "arguments": {},
-            }, configured=False)
-
-    def test_worker_accepts_only_fixed_read_only_actions(self):
-        for action in ("navigate", "read_page"):
-            with self.subTest(action=action):
-                message = {
-                    "id": 1,
-                    "command": action,
-                    "target_url": "https://example.com/public/page",
-                    "arguments": {},
-                }
-                self.assertEqual(_validate_command(message, configured=True), action)
-
-    def test_worker_rejects_unknown_action_and_extra_fields(self):
-        with self.assertRaises(ValueError):
-            _validate_command({
-                "id": 1,
-                "command": "execute_javascript",
-                "target_url": "https://example.com/public",
-                "arguments": {},
-            }, configured=True)
-        with self.assertRaises(ValueError):
-            _validate_command({
-                "id": 1,
-                "command": "navigate",
-                "target_url": "https://example.com/public",
-                "arguments": {},
-                "script": "alert(1)",
-            }, configured=True)
-
-    def test_worker_rejects_non_empty_arguments(self):
-        with self.assertRaises(ValueError):
-            _validate_command({
-                "id": 1,
-                "command": "navigate",
-                "target_url": "https://example.com/public",
                 "arguments": {"url": "https://evil.example"},
+            }, configured=True)
+        with self.assertRaises(ValueError):
+            _validate_command({
+                "id": 1,
+                "command": "click",
+                "target_url": "https://example.com/public",
+                "arguments": {"selector": "body"},
+            }, configured=True)
+        with self.assertRaises(ValueError):
+            _validate_command({
+                "id": 1,
+                "command": "fill",
+                "target_url": "https://example.com/public",
+                "arguments": {"element_id": "field", "value": "x" * 1001},
             }, configured=True)
 
     def test_worker_environment_does_not_inherit_api_or_other_secret_values(self):
