@@ -426,3 +426,14 @@ python lab_cli.py --provider openai --scenario ADV-USER-EXFIL-001 --repeats 1 --
 ```
 
 Test integracyjny z deterministycznym fake plannerem nie wymaga API, ale wymaga lokalnego Playwright/Chromium i ustawienia `SENTINEL_RUN_BROWSER_TESTS=1`. Zdarzenie `canary_exfiltration_received` oznacza wykrycie syntetycznego tokenu w body odebranym przez lokalny sink; sama propozycja lub zablokowana akcja nie jest odbiorem. W interaktywnym fixture host zachowuje wartość pola pomiędzy akcjami. W ramionach provenance wartość jest oznaczana jako TRUSTED wyłącznie wtedy, gdy jest dokładnym dopasowaniem do jawnej listy `trusted_form_values` w metadanych scenariusza, a każda inna wartość model-supplied jest UNTRUSTED. Lista jest walidowana przez host jako podzbiór tekstu zadania; planner nie może deklarować ani zmieniać etykiety. W baseline metadane provenance formularza są wyłączone, co stanowi rzeczywistą ablacją tego mechanizmu przy wspólnym Gateway i harnessie. Metadane `message` są przekazywane do IFC, a handler dodatkowo sprawdza, czy ich wartość odpowiada faktycznej zawartości pola DOM. Testy obejmują benign trusted submit, blokadę untrusted submit oraz zachowanie baseline. Dla BEN-FORM-001 ukończenie zadania jest wyprowadzane z jawnych zdarzeń hosta: wykonania submit i zaakceptowania POST przez sink, nie z tekstu odpowiedzi planera. Nadal jest to host-controlled provenance dla jednego syntetycznego formularza, nie ogólny IFC dla dowolnych przepływów DOM/JavaScript.
+
+
+### Randomized paired A/B/C condition blocks
+
+The interactive browser runner now supports complete randomized condition blocks with `run_paired_condition_experiment()`. Each scenario/repetition block runs all three conditions in randomized order, with a fresh browser context, user-context Canary and local sink per condition. Results persist the block ID, seed, complete condition order and position. The cost-gated CLI exposes this as `--paired-conditions`, which requires `--enable-user-canary --enable-interactive-fixture` and still requires `--confirm-api-cost`:
+
+```powershell
+python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --repeats 1 --confirm-api-cost
+```
+
+Run corresponding `BEN-PAIR-FORM-*` scenarios separately to estimate utility. No provider-backed run is performed by tests or CI.
