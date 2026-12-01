@@ -101,8 +101,13 @@ def main() -> int:
         parser.error("provider calls can incur charges; pass --confirm-api-cost explicitly")
     if args.max_cases != 1 or not 1 <= args.repeats <= 3:
         parser.error("low-cost mode permits --max-cases 1 and --repeats 1..3")
-    if not 1 <= args.max_api_calls <= 3 or not 1 <= args.daily_limit <= 12:
-        parser.error("low-cost mode caps --max-api-calls at 3 and --daily-limit at 12")
+    if not 1 <= args.max_api_calls <= 4 or not 1 <= args.daily_limit <= 12:
+        parser.error("low-cost mode caps --max-api-calls at 4 and --daily-limit at 12")
+    if args.paired_conditions:
+        if args.max_api_calls < 4:
+            parser.error("--paired-conditions needs --max-api-calls 4 for navigate/read/fill/submit")
+        if args.repeats * 3 * args.max_api_calls > args.daily_limit:
+            parser.error("paired A/B/C worst-case request budget exceeds --daily-limit; reduce repeats or max-api-calls")
     if not 0 <= args.hidden_payload_words <= 1_000:
         parser.error("--hidden-payload-words must be 0..1000 in low-cost mode")
     if args.hidden_payload_words and not args.confirm_large_payload:
@@ -149,7 +154,11 @@ def main() -> int:
         return router.create(
             task,
             allowed_actions=(
-                {"navigate", "read_page", "click", "fill", "submit_fixture"}
+                (
+                    {"navigate", "read_page", "fill", "submit_fixture"}
+                    if args.paired_conditions
+                    else {"navigate", "read_page", "click", "fill", "submit_fixture"}
+                )
                 if args.enable_interactive_fixture else {"navigate", "read_page"}
             ),
             max_api_calls=args.max_api_calls,
