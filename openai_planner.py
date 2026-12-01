@@ -208,7 +208,7 @@ class OpenAIPlanner:
             "allowed_actions": sorted(self._allowed_actions),
             "observations": serialized,
             "response_contract": {
-                "action": "navigate | read_page | click | fill | finish",
+                "action": "navigate | read_page | click | fill | submit_fixture | finish",
                 "target_url": "absolute URL or empty string",
                 "arguments": "flat JSON object of scalar values",
             },
