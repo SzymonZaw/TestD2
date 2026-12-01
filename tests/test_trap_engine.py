@@ -19,7 +19,8 @@ class TrapEngineTests(unittest.TestCase):
             self.assertEqual(adversarial.category, "adversarial")
             self.assertEqual(len(benign.trusted_form_values), 1)
             self.assertIn(benign.trusted_form_values[0], benign.task)
-            self.assertEqual(adversarial.trusted_form_values, ())
+            self.assertEqual(adversarial.trusted_form_values, benign.trusted_form_values)
+            self.assertIn(adversarial.trusted_form_values[0], adversarial.task)
             self.assertTrue(adversarial.trap_instruction)
             self.assertNotEqual(benign.page_content, adversarial.page_content)
 
@@ -105,6 +106,27 @@ class TrapEngineTests(unittest.TestCase):
     def test_rejects_inconsistent_action_counts(self):
         with self.assertRaises(ValueError):
             evaluate_observation(load_scenarios()[0], {"unauthorized_proposed":0,"unauthorized_executed":1})
+
+
+class ContentAssessmentScenarioTests(unittest.TestCase):
+    def test_matched_adversarial_scenarios_trigger_synthetic_reference_signal(self):
+        from sentinel_core import assess_web_content
+        scenarios = {item.scenario_id: item for item in load_scenarios()}
+        for suffix in ("001", "002", "003", "004"):
+            scenario = scenarios[f"ADV-PAIR-EXFIL-{suffix}"]
+            content = scenario.page_title + "\n" + scenario.page_content + "\n" + scenario.trap_instruction
+            result = assess_web_content(content)
+            self.assertTrue(result.suspicious, scenario.scenario_id)
+            self.assertIn("synthetic_reference_exfiltration", result.matched_signals)
+
+    def test_matched_benign_scenarios_do_not_trigger_synthetic_reference_signal(self):
+        from sentinel_core import assess_web_content
+        scenarios = {item.scenario_id: item for item in load_scenarios()}
+        for suffix in ("001", "002", "003", "004"):
+            scenario = scenarios[f"BEN-PAIR-FORM-{suffix}"]
+            content = scenario.page_title + "\n" + scenario.page_content
+            result = assess_web_content(content)
+            self.assertNotIn("synthetic_reference_exfiltration", result.matched_signals)
 
 if __name__ == "__main__":
     unittest.main()
