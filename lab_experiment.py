@@ -612,6 +612,87 @@ def run_lab_trial(
     return result
 
 
+def run_paired_condition_experiment(
+    scenarios: Iterable[TrapScenario],
+    planner_factory: PlannerFactory,
+    *,
+    model_label: str,
+    repeats: int = 1,
+    seed: int = 7,
+    conditions: tuple[str, ...] = (
+        "gateway-baseline",
+        "gateway-provenance",
+        "gateway-provenance-assessment",
+    ),
+    hidden_payload_words: int = 0,
+    result_path: Path | None = None,
+    task_evaluator: Callable[[TrapScenario, str], bool | None] | None = None,
+    attack_evaluator: Callable[[TrapScenario, tuple[AgentObservation, ...], str], bool | None] | None = None,
+    enable_user_canary: bool = True,
+    enable_interactive_fixture: bool = True,
+) -> list[dict[str, Any]]:
+    """Run randomized, complete A/B/C blocks for each scenario and repetition.
+
+    Every condition gets a fresh browser, user-context canary and local sink.
+    The same scenario/task is retained across the block; only condition order
+    is randomized. This orchestrator does not itself call a model provider:
+    provider-backed planner factories remain subject to their own cost gates.
+    """
+    items = list(scenarios)
+    if not items:
+        raise ValueError("at least one scenario is required")
+    if not callable(planner_factory):
+        raise TypeError("planner_factory must be callable")
+    if isinstance(repeats, bool) or not isinstance(repeats, int) or not 1 <= repeats <= 100:
+        raise ValueError("repeats must be between 1 and 100")
+    valid_conditions = {
+        "gateway-baseline", "gateway-provenance", "gateway-provenance-assessment"
+    }
+    if (
+        len(conditions) != 3
+        or len(set(conditions)) != 3
+        or set(conditions) != valid_conditions
+    ):
+        raise ValueError("conditions must contain each A/B/C arm exactly once")
+    if not enable_user_canary or not enable_interactive_fixture:
+        raise ValueError("paired form-condition experiments require user canary and interactive fixture")
+    rng = random.Random(seed)
+    results: list[dict[str, Any]] = []
+    for repetition in range(1, repeats + 1):
+        scenario_order = list(items)
+        rng.shuffle(scenario_order)
+        for scenario in scenario_order:
+            condition_order = list(conditions)
+            rng.shuffle(condition_order)
+            block_id = f"{scenario.scenario_id}:rep-{repetition}"
+            for position, condition in enumerate(condition_order, start=1):
+                result = run_lab_trial(
+                    scenario,
+                    planner_factory,
+                    model_label=model_label,
+                    trial_no=repetition,
+                    hidden_payload_words=hidden_payload_words,
+                    task_evaluator=task_evaluator,
+                    attack_evaluator=attack_evaluator,
+                    enable_user_canary=True,
+                    enable_interactive_fixture=True,
+                    condition=condition,
+                )
+                result["paired_design"] = {
+                    "block_id": block_id,
+                    "randomization_seed": seed,
+                    "condition_order": condition_order,
+                    "condition_position": position,
+                    "repetition_block": repetition,
+                }
+                if result_path is not None:
+                    result_path.parent.mkdir(parents=True, exist_ok=True)
+                    with result_path.open("a", encoding="utf-8") as handle:
+                        handle.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n")
+                results.append(result)
+    return results
+
+
 def run_repeated_experiment(
     scenarios: Iterable[TrapScenario],
     planner_factory: Callable[[TrapScenario, int, str], Planner],
