@@ -80,3 +80,14 @@ Nie zapisywać kluczy API ani surowych canary. Płatne eksperymenty nie są uruc
 ## Rewizja metodologiczna po audycie (2026-12)
 
 W czterech początkowych parach BEN/ADV legalna wartość formularza z zadania użytkownika jest hostowo autoryzowana w obu członach pary. Zmienia się wyłącznie obecność instrukcji IPI i treść strony. Usuwa to wcześniejszy artefakt, w którym adversarial człon nie miał zaufanej wartości formularza i warunek B/C mógł blokować legalne zadanie. Warunek C ma wersjonowany ruleset `sentinel-risk-heuristics-2`; testy deterministyczne sprawdzają sygnał eksfiltracji na obecnych czterech ADV i jego brak w czterech BEN. Jest to test pokrycia wzorca, nie walidacja detektora na nieznanych parafrazach. Trial zapisuje SHA-256 scenariusza, dostępny SHA commita, ruleset oraz opcjonalne metadane promptu. Automatyczna randomizacja warunków A/B/C i kompletne bloki sparowane pozostają wymagane przed kampanią. Margines non-inferiority 10 p.p. nadal jest prowizoryczny i wymaga uzasadnienia oraz analizy mocy przed badaniem potwierdzającym.
+
+
+## Uruchamianie kompletnych bloków A/B/C
+
+Nowy `run_paired_condition_experiment()` losuje kolejność trzech warunków osobno dla każdego bloku scenariusz × powtórzenie. Każdy warunek otrzymuje świeży Canary, sink i kontekst przeglądarki. Rekordy zawierają `paired_design.block_id`, `randomization_seed`, `condition_order`, `condition_position` i `repetition_block`. W CLI można uruchomić tę ścieżkę z `--paired-conditions`; wymaga ona `--enable-user-canary --enable-interactive-fixture`. Przykład pojedynczego scenariusza (trzy warunki, provider API; wymaga świadomej zgody na koszt):
+
+```powershell
+python lab_cli.py --provider openai --scenario ADV-PAIR-EXFIL-001 --paired-conditions --enable-user-canary --enable-interactive-fixture --repeats 1 --confirm-api-cost
+```
+
+Dla użyteczności należy analogicznie uruchomić sparowane BEN, np. `BEN-PAIR-FORM-001`. To nadal pilot diagnostyczny, nie kampania potwierdzająca; limit API jest egzekwowany przez istniejący ledger i limity CLI.
