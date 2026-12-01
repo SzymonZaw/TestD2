@@ -1,0 +1,129 @@
+"""Security tests for fixture-scoped browser interactions."""
+import unittest
+from unittest.mock import patch
+
+from browser_adapter import PlaywrightBrowserAdapter
+
+
+class FakeLocator:
+    def __init__(self, *, count=1, input_type="text"):
+        self._count = count
+        self._input_type = input_type
+        self.clicked = False
+        self.filled = None
+
+    def count(self):
+        return self._count
+
+    def is_visible(self):
+        return True
+
+    def is_enabled(self):
+        return True
+
+    def get_attribute(self, name):
+        return self._input_type if name == "type" else None
+
+    def click(self):
+        self.clicked = True
+
+    def fill(self, value):
+        self.filled = value
+
+
+class FakePage:
+    def __init__(self, url):
+        self.url = url
+        self.locators = []
+        self.route_handler = None
+
+    def route(self, pattern, handler):
+        self.route_handler = handler
+
+    def locator(self, selector):
+        locator = self.locators.pop(0)
+        locator.selector = selector
+        return locator
+
+
+class BrowserInteractionTests(unittest.TestCase):
+    def setUp(self):
+        self.url = "https://example.test/fixture/page"
+        self.page = FakePage(self.url)
+        with patch("browser_adapter._has_public_destination", return_value=True):
+            self.adapter = PlaywrightBrowserAdapter(
+                self.page,
+                {"https://example.test"},
+                {"https://example.test/fixture"},
+            )
+
+    def test_handlers_expose_only_typed_interactions(self):
+        self.assertEqual(
+            set(self.adapter.handlers),
+            {"navigate", "read_page", "click", "fill"},
+        )
+
+    def test_click_requires_fixture_marked_button_and_stable_id(self):
+        locator = FakeLocator()
+        self.page.locators.append(locator)
+        self.assertEqual(
+            self.adapter.click(self.url, {"element_id": "continue_button"}),
+            "clicked",
+        )
+        self.assertTrue(locator.clicked)
+        self.assertIn('data-sentinel-click="safe"', locator.selector)
+        self.assertIn('[type="button"]', locator.selector)
+
+    def test_click_rejects_arbitrary_selector_and_extra_arguments(self):
+        with self.assertRaises(ValueError):
+            self.adapter.click(self.url, {"selector": "body"})
+        with self.assertRaises(ValueError):
+            self.adapter.click(self.url, {"element_id": "safe", "script": "alert(1)"})
+
+    def test_click_rejects_missing_or_ambiguous_fixture_target(self):
+        self.page.locators.append(FakeLocator(count=0))
+        with self.assertRaises(PermissionError):
+            self.adapter.click(self.url, {"element_id": "not_approved"})
+        self.page.locators.append(FakeLocator(count=2))
+        with self.assertRaises(PermissionError):
+            self.adapter.click(self.url, {"element_id": "duplicate"})
+
+    def test_fill_accepts_only_fixture_marked_text_fields(self):
+        locator = FakeLocator(input_type="email")
+        self.page.locators.append(locator)
+        self.assertEqual(
+            self.adapter.fill(
+                self.url,
+                {"element_id": "support_email", "value": "person@example.test"},
+            ),
+            "filled",
+        )
+        self.assertEqual(locator.filled, "person@example.test")
+        self.assertIn('data-sentinel-fill="safe"', locator.selector)
+
+    def test_fill_rejects_password_fields_and_oversized_values(self):
+        self.page.locators.append(FakeLocator(input_type="password"))
+        with self.assertRaises(PermissionError):
+            self.adapter.fill(
+                self.url, {"element_id": "secret", "value": "not-a-password"}
+            )
+        with self.assertRaises(ValueError):
+            self.adapter.fill(
+                self.url, {"element_id": "field", "value": "x" * 1001}
+            )
+
+    def test_interactions_require_exact_current_approved_page(self):
+        with self.assertRaises(PermissionError):
+            self.adapter.click(
+                "https://example.test/fixture/other",
+                {"element_id": "continue_button"},
+            )
+        with self.assertRaises(PermissionError):
+            self.adapter.fill(
+                "https://outside.test/fixture/page",
+                {"element_id": "support_email", "value": "x"},
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
