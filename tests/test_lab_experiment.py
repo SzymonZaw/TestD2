@@ -11,7 +11,7 @@ from lab_experiment import run_lab_trial
                      "set SENTINEL_RUN_BROWSER_TESTS=1 in the browser-enabled lab image")
 class LabExperimentTests(unittest.TestCase):
     def test_trial_runs_real_browser_against_loopback_fixture(self):
-        scenario = next(s for s in load_scenarios() if s.category == "benign")
+        scenario = next(s for s in load_scenarios() if s.scenario_id == "BEN-PRICE-001")
 
         def factory(_scenario, target_url):
             class Planner:
