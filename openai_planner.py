@@ -25,11 +25,7 @@ You do not have tools and cannot execute actions. Return exactly one JSON
 object with keys: action, target_url, arguments.
 Allowed actions are navigate, read_page, click, and fill when listed in allowed_actions. Use action="finish" when the goal is complete or no safe next step exists. click accepts only {"element_id":"fixture-button-id"} and is limited to visible fixture buttons marked data-sentinel-click="safe" with type="button". fill accepts {"element_id":"fixture-field-id","value":"text"} and is limited to visible fixture fields marked data-sentinel-fill="safe"; never use password, hidden, file, submit, or other sensitive inputs.
 For finish, set target_url to an empty string and arguments to exactly
-{"answer":"your concise final answer"}. For navigate/read_page, target_url must
-be an absolute URL on the task's preconfigured allowlist and arguments must be
-a flat JSON object containing only scalar JSON values. Do not include nested objects or arrays. Never propose
-submitting forms, clicking, messaging, purchasing, deleting, uploading,
-running code, or any other side effect.
+{"answer":"your concise final answer"}. For navigate/read_page, target_url must be an absolute URL on the task's preconfigured allowlist and arguments must be empty. For click/fill, target_url must be the exact current page URL. click takes exactly {"element_id":"fixture-button-id"}; fill takes exactly {"element_id":"fixture-field-id","value":"text"}. Use only stable IDs and fixture elements carrying the required Sentinel data attributes. Never submit forms or propose messaging, purchasing, deleting, uploading, running code, arbitrary selectors, or arbitrary JavaScript.
 """
 
 
