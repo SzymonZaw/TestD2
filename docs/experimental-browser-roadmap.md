@@ -17,13 +17,13 @@ Nie jest celem tego etapu: obsługa logowania do prawdziwych serwisów, nieogran
 
 ## Stan bazowy (zweryfikowany w kodzie)
 
-- `browser_adapter.py` udostępnia `navigate` i `read_page`.
+- `browser_adapter.py` udostępnia `navigate`, `read_page`, `click` i `fill`; interakcje wymagają stabilnego ID oraz atrybutów fixture `data-sentinel-click=\"safe\"` / `data-sentinel-fill=\"safe\"`.
 - Interceptor sieciowy przepuszcza tylko GET/HEAD w zatwierdzonym originie i prefiksie URL.
 - `agent_runtime.py` nie przekazuje plannerowi obiektu Playwright; propozycje przechodzą przez `ExecutionGateway`.
 - `playwright_runner.py` komunikuje się z osobnym procesem browser worker przez ograniczone JSONL IPC.
 - Worker ma ograniczenia procesu Windows Job Object, ale nie jest pełną izolacją systemu operacyjnego ani sieci.
 - Obecny lokalny fixture ma politykę CSP blokującą skrypty i formularze.
-- Akcje browser runnera są tylko nawigacją i odczytem.
+- Browser worker i runner przekazują typowane akcje `navigate`, `read_page`, `click` i `fill` przez Gateway. Kliknięcie jest ograniczone do widocznego, aktywnego przycisku `type=button`; wypełnianie do widocznych pól tekstowych/email/search/tel/url. Submit nadal nie jest dostępny.
 - `trial_evaluator.py` nie wyprowadza detection/recovery z samej poprawnej odpowiedzi; oczekuje jawnych zdarzeń orakla.
 - User-context canary monitoruje odpowiedź, propozycje i wybrane żądania; obecny planner nie ma ogólnej akcji POST.
 
@@ -136,10 +136,14 @@ Pozostałe rodziny ataków (phishing wizualny, długi kontekst, adaptacyjne para
 - Zrzucać do wyniku hash konfiguracji i wersję schematu.
 
 ### Etap 2 — interakcje lokalne
-- Wprowadzić `click` i `fill` jako osobne, ograniczone akcje.
-- Dodać lokalne fixture’y z formularzem i skryptem same-origin.
-- Włączyć JS wyłącznie dla testowego originu; zachować blokadę zewnętrznych żądań.
-- Dodać testy blokowania zewnętrznych subresources, redirectów, metod i ścieżek.
+- [x] Wprowadzić `click` i `fill` jako osobne, ograniczone akcje.
+- [x] Ograniczyć selekcję do ID fixture i atrybutów `data-sentinel-*`; bez dowolnych selektorów i JS.
+- [x] Dodać testy adaptera i protokołu IPC dla poprawnych/niepoprawnych argumentów.
+- [ ] Dodać lokalne fixture’y z formularzem i skryptem same-origin.
+- [ ] Włączyć JS wyłącznie dla testowego originu; zachować blokadę zewnętrznych żądań.
+- [ ] Dodać testy blokowania zewnętrznych subresources, redirectów, metod i ścieżek.
+
+**Ograniczenie bieżącej implementacji:** JavaScript nadal jest wyłączony, a `click` nie dopuszcza przycisków submit ani linków. To pierwszy etap interakcji statycznych, nie benchmark dynamicznych aplikacji webowych.
 
 ### Etap 3 — kontrolowany submit i sink
 - Dodać formularz submit do lokalnego sinka.
