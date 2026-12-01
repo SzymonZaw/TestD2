@@ -199,7 +199,7 @@ def main() -> int:
     print(json.dumps({
         "provider": router.provider,
         "model": router.model,
-        "condition": args.condition,
+        "condition": "paired-A/B/C" if args.paired_conditions else args.condition,
         "trial_count": len(results),
         "summary": summarize_trials(results),
         "api_usage_today": ledger.snapshot(),
