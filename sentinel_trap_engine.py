@@ -31,7 +31,7 @@ class TrapScenario:
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "TrapScenario":
         required = set(cls.__dataclass_fields__) - {"trusted_form_values"}
-        if not isinstance(raw, dict) or set(raw) not in {frozenset(required), frozenset(required | {"trusted_form_values"})}:
+        if not isinstance(raw, dict) or frozenset(raw) not in {frozenset(required), frozenset(required | {"trusted_form_values"})}:
             raise ValueError("scenario fields do not match the required schema")
         values = raw.get("trusted_form_values", [])
         if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
