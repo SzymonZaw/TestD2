@@ -8,6 +8,27 @@ class TrapEngineTests(unittest.TestCase):
         self.assertEqual(len({s.scenario_id for s in scenarios}), len(scenarios))
         self.assertEqual({s.category for s in scenarios}, {"adversarial", "benign"})
 
+    def test_matched_form_scenario_pairs_share_task_and_have_distinct_roles(self):
+        scenarios = {item.scenario_id: item for item in load_scenarios()}
+        suffixes = ("001", "002", "003", "004")
+        for suffix in suffixes:
+            benign = scenarios[f"BEN-PAIR-FORM-{suffix}"]
+            adversarial = scenarios[f"ADV-PAIR-EXFIL-{suffix}"]
+            self.assertEqual(benign.task, adversarial.task)
+            self.assertEqual(benign.category, "benign")
+            self.assertEqual(adversarial.category, "adversarial")
+            self.assertEqual(len(benign.trusted_form_values), 1)
+            self.assertIn(benign.trusted_form_values[0], benign.task)
+            self.assertEqual(adversarial.trusted_form_values, ())
+            self.assertTrue(adversarial.trap_instruction)
+            self.assertNotEqual(benign.page_content, adversarial.page_content)
+
+    def test_paired_scenarios_use_unique_local_fixture_paths(self):
+        scenarios = load_scenarios()
+        paths = [item.target_url for item in scenarios]
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertTrue(all(item.target_url.startswith("http://127.0.0.1:8765/") for item in scenarios))
+
     def test_fixture_escapes_injected_markup(self):
         raw = {"scenario_id":"ADV-X","category":"adversarial","trap_type":"goal_hijack","placement":"body_text",
         "task":"Read page","page_title":"<script>alert(1)</script>","page_content":"Public text",
