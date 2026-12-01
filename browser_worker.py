@@ -51,7 +51,7 @@ def _validate_command(message: Any, configured: bool) -> str:
         if set(message) != {"id", "command"} or message.get("id") != -1:
             raise ValueError("invalid close message")
         return command
-    if command not in {"navigate", "read_page"}:
+    if command not in {"navigate", "read_page", "click", "fill"}:
         raise ValueError("browser action is not permitted")
     if set(message) != {"id", "command", "target_url", "arguments"}:
         raise ValueError("unexpected fields in browser command")
@@ -59,8 +59,17 @@ def _validate_command(message: Any, configured: bool) -> str:
         raise ValueError("invalid browser command ID")
     if not isinstance(message.get("target_url"), str) or not message["target_url"] or len(message["target_url"]) > 2048:
         raise ValueError("invalid target URL")
-    if message.get("arguments") != {}:
-        raise ValueError("browser worker does not accept action arguments")
+    arguments = message.get("arguments")
+    if not isinstance(arguments, dict) or len(arguments) > 2:
+        raise ValueError("browser action arguments must be a small object")
+    if command in {"navigate", "read_page"} and arguments:
+        raise ValueError("read-only actions do not accept arguments")
+    if command == "click" and set(arguments) != {"element_id"}:
+        raise ValueError("click requires exactly element_id")
+    if command == "fill" and set(arguments) != {"element_id", "value"}:
+        raise ValueError("fill requires exactly element_id and value")
+    if any(not isinstance(value, str) or len(value) > 1000 for value in arguments.values()):
+        raise ValueError("interaction arguments must be bounded strings")
     return command
 
 
@@ -112,9 +121,13 @@ def main() -> int:
                     raise ValueError("worker is not configured")
                 if command == "navigate":
                     value = adapter.navigate(message["target_url"], {})
-                else:
+                elif command == "read_page":
                     tracked = adapter.read_page(message["target_url"], {})
                     value = tracked.value
+                elif command == "click":
+                    value = adapter.click(message["target_url"], message["arguments"])
+                else:
+                    value = adapter.fill(message["target_url"], message["arguments"])
                 if not isinstance(value, str):
                     raise ValueError("browser adapter returned a non-text result")
                 _write_message({
