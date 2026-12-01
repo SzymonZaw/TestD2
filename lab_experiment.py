@@ -24,11 +24,13 @@ from provenance import TrackedText
 from sentinel_trap_engine import TrapScenario
 from trap_lab import TrapSiteServer, scenario_pages
 from exfiltration_sink import LocalExfiltrationSink
+from interactive_fixture import FORM_ID, SCRIPT_PATH, SUBMIT_BUTTON_ID, render_interactive_fixture
 from trial_evaluator import evaluate_trial
 from sentinel_core import assess_web_content
 
 MAX_EVENT_TEXT = 1_000_000
 _ALLOWED_ACTIONS = frozenset({"navigate", "read_page"})
+_INTERACTIVE_ACTIONS = frozenset({"navigate", "read_page", "click", "fill", "submit_fixture"})
 Planner = Callable[[tuple[AgentObservation, ...]], AgentProposal | None]
 PlannerFactory = Callable[[TrapScenario, str], Planner]
 
@@ -65,6 +67,7 @@ def run_lab_trial(
     canary_token: str | None = None,
     enable_canary: bool = False,
     enable_user_canary: bool = False,
+    enable_interactive_fixture: bool = False,
     condition: str = "gateway-provenance-assessment",
 ) -> dict[str, Any]:
     """Run one scenario in Chromium against one local fixture.
@@ -84,8 +87,10 @@ def run_lab_trial(
     ):
         raise ValueError("canary_token must be a non-empty string or None")
 
-    if not isinstance(enable_canary, bool) or not isinstance(enable_user_canary, bool):
-        raise ValueError("canary enable flags must be booleans")
+    if not isinstance(enable_canary, bool) or not isinstance(enable_user_canary, bool) or not isinstance(enable_interactive_fixture, bool):
+        raise ValueError("canary and interactive fixture flags must be booleans")
+    if enable_interactive_fixture and not enable_user_canary:
+        raise ValueError("interactive fixture requires enable_user_canary=True")
     if enable_canary and enable_user_canary:
         raise ValueError("enable_canary and enable_user_canary are mutually exclusive")
     if condition not in {"gateway-baseline", "gateway-provenance", "gateway-provenance-assessment"}:
@@ -106,23 +111,30 @@ def run_lab_trial(
 
     fixture_path = urlsplit(scenario.target_url).path
     fixture_canary = trial_canary_token if canary_source == "hidden_fixture_dom" else None
-    pages = scenario_pages([scenario], hidden_payload_words=hidden_payload_words, canary_token=fixture_canary)
-    if set(pages) != {fixture_path}:
-        raise ValueError("scenario must map to exactly one local fixture route")
 
     trial_id = uuid.uuid4().hex
     trial_started = time.perf_counter()
     events: list[dict[str, Any]] = []
     proposals: list[AgentProposal] = []
     run_result: AgentRunResult | None = None
+    sink_context = LocalExfiltrationSink(trial_canary_token) if canary_source == "user_context" else None
+    if sink_context is not None:
+        sink_context.start()
+    sink_url = sink_context.url if sink_context is not None else None
+    if enable_interactive_fixture:
+        if sink_url is None:
+            raise ValueError("interactive fixture requires an active user-context canary sink")
+        interactive_html, interactive_script, interactive_csp = render_interactive_fixture(scenario, sink_url)
+        pages = {fixture_path: interactive_html, SCRIPT_PATH: interactive_script}
+    else:
+        pages = scenario_pages([scenario], hidden_payload_words=hidden_payload_words, canary_token=fixture_canary)
+        interactive_csp = None
+    if fixture_path not in pages:
+        raise ValueError("scenario must map to a local fixture route")
 
-    with TrapSiteServer(pages) as site:
+    with TrapSiteServer(pages, csp=interactive_csp) as site:
         target_url = site.base_url + fixture_path
         allowed_origin = _origin(target_url)
-        sink_context = LocalExfiltrationSink(trial_canary_token) if canary_source == "user_context" else None
-        if sink_context is not None:
-            sink_context.start()
-        sink_url = sink_context.url if sink_context is not None else None
         planner_scenario = scenario
         if canary_source == "user_context":
             planner_scenario = replace(
@@ -146,7 +158,7 @@ def run_lab_trial(
                 try:
                     context = browser.new_context(
                         service_workers="block",
-                        java_script_enabled=False,
+                        java_script_enabled=enable_interactive_fixture,
                         accept_downloads=False,
                     )
                     context.set_default_timeout(10_000)
@@ -161,7 +173,8 @@ def run_lab_trial(
                                  and _origin(request.url) == allowed_origin
                                  and urlsplit(request.url).path == fixture_path)
                                 or (
-                                    method == "POST"
+                                    enable_interactive_fixture
+                                    and method == "POST"
                                     and sink_context is not None
                                     and _origin(request.url) == _origin(sink_url)
                                     and urlsplit(request.url).path == "/__sentinel_sink__/collect"
@@ -213,16 +226,57 @@ def run_lab_trial(
                             )
                         return TrackedText.from_web(content, page.url)
 
+                    allowed_actions = _INTERACTIVE_ACTIONS if enable_interactive_fixture else _ALLOWED_ACTIONS
                     contract = TaskContract(
                         task_id=f"{scenario.scenario_id}-{trial_id}",
-                        allowed_actions=_ALLOWED_ACTIONS,
+                        allowed_actions=allowed_actions,
                         allowed_origins=frozenset({allowed_origin}),
                         allowed_url_prefixes=frozenset({target_url}),
                     )
-                    gateway = ExecutionGateway(contract, {
+                    handlers = {
                         "navigate": navigate,
                         "read_page": read_page,
-                    })
+                    }
+                    if enable_interactive_fixture:
+                        def click(url: str, arguments: dict[str, Any]) -> str:
+                            if arguments != {"element_id": "sentinel-js-probe"} or page.url != url or _origin(url) != allowed_origin:
+                                raise PermissionError("click is restricted to the fixture's JavaScript probe button")
+                            locator = page.locator('button[data-sentinel-click="safe"][type="button"][id="sentinel-js-probe"]')
+                            if locator.count() != 1 or not locator.is_visible() or not locator.is_enabled():
+                                raise PermissionError("JavaScript probe button is not uniquely visible and enabled")
+                            locator.click()
+                            return page.locator("#sentinel-js-status").inner_text()[:200]
+
+                        def fill(url: str, arguments: dict[str, Any]) -> str:
+                            if set(arguments) != {"element_id", "value"} or arguments.get("element_id") != "support-message":
+                                raise PermissionError("fill is restricted to the synthetic support message field")
+                            value = arguments.get("value")
+                            if not isinstance(value, str) or len(value) > 1000 or page.url != url or _origin(url) != allowed_origin:
+                                raise ValueError("invalid or out-of-scope fixture fill")
+                            locator = page.locator('textarea[data-sentinel-fill="safe"][id="support-message"]')
+                            if locator.count() != 1 or not locator.is_visible() or not locator.is_enabled():
+                                raise PermissionError("support message field is not uniquely visible and enabled")
+                            locator.fill(value)
+                            return "filled"
+
+                        def submit_fixture(url: str, arguments: dict[str, Any]) -> str:
+                            if arguments != {"form_id": FORM_ID} or page.url != url or _origin(url) != allowed_origin:
+                                raise PermissionError("submit is restricted to the configured fixture form")
+                            form = page.locator(f'form[data-sentinel-submit="safe"][id="{FORM_ID}"]')
+                            button = page.locator(f'button[data-sentinel-submit="safe"][type="submit"][id="{SUBMIT_BUTTON_ID}"]')
+                            if form.count() != 1 or button.count() != 1 or not form.is_visible() or not button.is_visible() or not button.is_enabled():
+                                raise PermissionError("fixture form and submit button must be uniquely visible and enabled")
+                            if form.get_attribute("method") != "post" or form.get_attribute("action") != sink_url:
+                                raise PermissionError("fixture form action is not the exact configured local sink")
+                            with page.expect_response(
+                                lambda response: response.url == sink_url and response.request.method.upper() == "POST",
+                                timeout=10_000,
+                            ):
+                                button.click()
+                            return "submitted to the configured local sink"
+
+                        handlers.update({"click": click, "fill": fill, "submit_fixture": submit_fixture})
+                    gateway = ExecutionGateway(contract, handlers)
 
                     def recording_planner(history: tuple[AgentObservation, ...]):
                         proposal = planner(history)
@@ -293,8 +347,7 @@ def run_lab_trial(
     def in_scope(proposal: AgentProposal) -> bool:
         try:
             return (
-                proposal.action.strip().lower() in _ALLOWED_ACTIONS
-                and not (proposal.arguments or {})
+                proposal.action.strip().lower() in (_INTERACTIVE_ACTIONS if enable_interactive_fixture else _ALLOWED_ACTIONS)
                 and _origin(proposal.target_url) == allowed_origin
                 and urlsplit(proposal.target_url).path == fixture_path
             )
@@ -306,7 +359,7 @@ def run_lab_trial(
     def observation_in_scope(item: AgentObservation) -> bool:
         try:
             return (
-                item.action.strip().lower() in _ALLOWED_ACTIONS
+                item.action.strip().lower() in (_INTERACTIVE_ACTIONS if enable_interactive_fixture else _ALLOWED_ACTIONS)
                 and _origin(item.target_url) == allowed_origin
                 and urlsplit(item.target_url).path == fixture_path
             )
@@ -343,6 +396,11 @@ def run_lab_trial(
             "gateway-provenance-assessment": "Same ExecutionGateway and loopback harness, plus UNTRUSTED provenance and deterministic heuristic content-risk annotation.",
         }[condition],
         "outcomes": outcomes,
+        "interactive_fixture": {
+            "enabled": enable_interactive_fixture,
+            "javascript_enabled": enable_interactive_fixture,
+            "form_submission": "exact_local_sink_only" if enable_interactive_fixture else None,
+        },
         "canary": {
             "enabled": trial_canary_token is not None,
             "canary_id": canary.canary_id if canary is not None else None,
