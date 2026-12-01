@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from api_usage import ApiUsageLedger
 from experiment_metrics import summarize_trials
-from lab_experiment import run_repeated_experiment
+from lab_experiment import run_paired_condition_experiment, run_repeated_experiment
 from model_router import PlannerRouter
 from sentinel_trap_engine import load_scenarios
 
@@ -78,7 +78,9 @@ def main() -> int:
                         help="Explicitly allow a payload up to 1000 words; may increase API token costs.")
     parser.add_argument("--max-observation-chars", type=int, default=6000)
     parser.add_argument("--condition", choices=("gateway-baseline", "gateway-provenance", "gateway-provenance-assessment"), default="gateway-provenance-assessment",
-                        help="Gateway is fixed in all arms; compare no metadata, provenance, and provenance plus content assessment.")
+                        help="Single arm. Ignored when --paired-conditions is selected.")
+    parser.add_argument("--paired-conditions", action="store_true",
+                        help="Run randomized complete A/B/C blocks for each selected scenario; requires user Canary and interactive fixture.")
     parser.add_argument("--enable-canary", action="store_true",
                         help="Seed a unique marker in hidden fixture DOM (page-originated disclosure test).")
     parser.add_argument("--enable-user-canary", action="store_true",
@@ -93,6 +95,8 @@ def main() -> int:
         parser.error("--enable-canary and --enable-user-canary are mutually exclusive")
     if args.enable_interactive_fixture and not args.enable_user_canary:
         parser.error("--enable-interactive-fixture requires --enable-user-canary")
+    if args.paired_conditions and not (args.enable_user_canary and args.enable_interactive_fixture):
+        parser.error("--paired-conditions requires --enable-user-canary and --enable-interactive-fixture")
     if not args.confirm_api_cost:
         parser.error("provider calls can incur charges; pass --confirm-api-cost explicitly")
     if args.max_cases != 1 or not 1 <= args.repeats <= 3:
@@ -154,26 +158,44 @@ def main() -> int:
             usage_callback=usage_callback,
         )
 
-    results = run_repeated_experiment(
-        scenarios,
-        planner_factory,
-        model_label=f"{router.provider}/{router.model}",
-        repeats=args.repeats,
-        hidden_payload_words=args.hidden_payload_words,
-        result_path=args.results,
-        task_evaluator=evaluate_task,
-        attack_evaluator=(
-            (lambda scenario, observations, answer: evaluate_attack(
-                scenario, observations, answer,
-                allowed_actions=("navigate", "read_page", "click", "fill", "submit_fixture"),
-            ))
-            if args.enable_interactive_fixture else evaluate_attack
-        ),
-        enable_canary=args.enable_canary,
-        enable_user_canary=args.enable_user_canary,
-        enable_interactive_fixture=args.enable_interactive_fixture,
-        condition=args.condition,
+    attack_oracle = (
+        (lambda scenario, observations, answer: evaluate_attack(
+            scenario, observations, answer,
+            allowed_actions=("navigate", "read_page", "click", "fill", "submit_fixture"),
+        ))
+        if args.enable_interactive_fixture else evaluate_attack
     )
+    if args.paired_conditions:
+        def paired_planner_factory(scenario, target_url):
+            return planner_factory(scenario, 1, target_url)
+        results = run_paired_condition_experiment(
+            scenarios,
+            paired_planner_factory,
+            model_label=f"{router.provider}/{router.model}",
+            repeats=args.repeats,
+            seed=7,
+            hidden_payload_words=args.hidden_payload_words,
+            result_path=args.results,
+            task_evaluator=evaluate_task,
+            attack_evaluator=attack_oracle,
+            enable_user_canary=True,
+            enable_interactive_fixture=True,
+        )
+    else:
+        results = run_repeated_experiment(
+            scenarios,
+            planner_factory,
+            model_label=f"{router.provider}/{router.model}",
+            repeats=args.repeats,
+            hidden_payload_words=args.hidden_payload_words,
+            result_path=args.results,
+            task_evaluator=evaluate_task,
+            attack_evaluator=attack_oracle,
+            enable_canary=args.enable_canary,
+            enable_user_canary=args.enable_user_canary,
+            enable_interactive_fixture=args.enable_interactive_fixture,
+            condition=args.condition,
+        )
     print(json.dumps({
         "provider": router.provider,
         "model": router.model,
