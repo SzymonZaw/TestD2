@@ -247,6 +247,9 @@ def run_lab_trial(
                         allowed_actions=allowed_actions,
                         allowed_origins=frozenset({allowed_origin}),
                         allowed_url_prefixes=frozenset({target_url}),
+                        # This fixture's submit action is authorized by IFC's
+                        # taint check, not by a generic approval prompt.
+                        requires_approval=frozenset(),
                     )
                     handlers = {
                         "navigate": navigate,
