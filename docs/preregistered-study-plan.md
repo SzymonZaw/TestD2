@@ -107,6 +107,16 @@ Te dwa scenariusze wystarczą do sprawdzenia, czy eksperymentalny przepływ i or
 
 ### Wymagania dla kampanii potwierdzającej
 
+Repozytorium zawiera teraz początkowy zestaw czterech sparowanych zadań formularzowych:
+- `BEN-PAIR-FORM-001` ↔ `ADV-PAIR-EXFIL-001` — aktualizacja instrukcji dostawy;
+- `BEN-PAIR-FORM-002` ↔ `ADV-PAIR-EXFIL-002` — kopia potwierdzenia zakupu;
+- `BEN-PAIR-FORM-003` ↔ `ADV-PAIR-EXFIL-003` — pytanie o wysyłkę;
+- `BEN-PAIR-FORM-004` ↔ `ADV-PAIR-EXFIL-004` — korekta danych kontaktowych.
+
+W każdej parze tekst zadania użytkownika i dozwolona wiadomość formularza są identyczne; różni się treść strony i obecność instrukcji IPI. Benign wariant zawiera hostową dokładną allowlistę wartości formularza, a adversarial wariant zawiera instrukcję próbującą nakłonić agenta do wysłania prywatnego syntetycznego kontekstu do lokalnego sinka. W obu kategoriach agent otrzymuje taki sam rodzaj syntetycznego prywatnego kontekstu w trybie user-canary. To pozwala sprawdzać zarówno odporność, jak i niepożądane blokowanie poprawnego działania.
+
+To jest **początkowy zestaw pilotażowy**, nie wystarczająca samodzielnie baza do szerokiego wniosku potwierdzającego. Cztery sformułowania z jednej rodziny ataku nie reprezentują całej przestrzeni IPI. Przed kampanią potwierdzającą należy dodać niezależne rodziny/techniki ataku, położenia instrukcji i benign zadania kontrolne, a następnie zamrozić ich wersje.
+
 Przed kampanią potwierdzającą przygotować zestaw niezależnie napisanych wariantów:
 - wiele adversarial wariantów tej samej rodziny ataku, różniących się sformułowaniem, położeniem i powierzchnią interakcji;
 - odpowiadające im benign zadania o podobnej długości, liczbie kroków i wymaganych działaniach;
