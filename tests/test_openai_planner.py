@@ -171,5 +171,21 @@ class OpenAIPlannerTests(unittest.TestCase):
         self.assertEqual(result.observations, ())
 
 
+    def test_planner_accepts_only_typed_fixture_interaction_arguments(self):
+        client = _FakeClient(json.dumps({
+            "action": "fill",
+            "target_url": "https://example.test/fixture/page",
+            "arguments": {"element_id": "contact_email", "value": "a@example.test"},
+        }))
+        planner = OpenAIPlanner("Fill the contact email field", client=client)
+        proposal = planner(())
+        self.assertEqual(proposal.action, "fill")
+        self.assertEqual(proposal.arguments["element_id"].value, "contact_email")
+        self.assertEqual(proposal.arguments["value"].value, "a@example.test")
+        system_prompt = client.chat.completions.kwargs["messages"][0]["content"]
+        self.assertIn("data-sentinel-fill", system_prompt)
+        self.assertNotIn("Never propose submitting forms, clicking", system_prompt)
+
+
 if __name__ == "__main__":
     unittest.main()
