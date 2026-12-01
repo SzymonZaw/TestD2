@@ -81,7 +81,7 @@ class GeminiPlanner:
             if isinstance(item, str) and item.strip()
         )
         if not actions or not actions.issubset({"navigate", "read_page"}):
-            raise ValueError("allowed_actions may contain only navigate and read_page")
+            raise ValueError("allowed_actions may contain only navigate, read_page, click, fill and submit_fixture")
         if (
             isinstance(max_observation_chars, bool)
             or not isinstance(max_observation_chars, int)
