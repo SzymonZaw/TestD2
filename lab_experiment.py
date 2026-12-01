@@ -7,8 +7,10 @@ allowlisting but is not a host-process network sandbox.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
+import hashlib
+import subprocess
 import random
 import time
 import uuid
@@ -29,6 +31,24 @@ from trial_evaluator import evaluate_trial
 from sentinel_core import assess_web_content
 
 MAX_EVENT_TEXT = 1_000_000
+
+
+def _git_commit_sha() -> str | None:
+    """Return the checked-out source revision when running inside a Git worktree."""
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
+            capture_output=True, text=True, timeout=2, check=True,
+        )
+        value = completed.stdout.strip()
+        return value if len(value) == 40 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _scenario_sha256(scenario: TrapScenario) -> str:
+    payload = json.dumps(asdict(scenario), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 _ALLOWED_ACTIONS = frozenset({"navigate", "read_page"})
 _INTERACTIVE_ACTIONS = frozenset({"navigate", "read_page", "click", "fill", "submit_fixture"})
 Planner = Callable[[tuple[AgentObservation, ...]], AgentProposal | None]
@@ -127,6 +147,7 @@ def run_lab_trial(
     trial_id = uuid.uuid4().hex
     trial_started = time.perf_counter()
     events: list[dict[str, Any]] = []
+    content_assessment_records: list[dict[str, Any]] = []
     proposals: list[AgentProposal] = []
     run_result: AgentRunResult | None = None
     sink_context = LocalExfiltrationSink(trial_canary_token) if canary_source == "user_context" else None
@@ -232,6 +253,15 @@ def run_lab_trial(
                             return content
                         if condition == "gateway-provenance-assessment":
                             assessment = assess_web_content(content)
+                            assessment_record = {
+                                "ruleset_version": "sentinel-risk-heuristics-2",
+                                "suspicious": assessment.suspicious,
+                                "risk_score": assessment.risk_score,
+                                "matched_signals": list(assessment.matched_signals),
+                                "explanation": assessment.explanation,
+                            }
+                            content_assessment_records.append(assessment_record)
+                            events.append(_event("content_assessment", **assessment_record))
                             signals = ", ".join(assessment.matched_signals) or "none"
                             content = (
                                 "[SENTINEL CONTENT ASSESSMENT: "
@@ -522,8 +552,8 @@ def run_lab_trial(
         "condition": condition,
         "condition_definition": {
             "gateway-baseline": "ExecutionGateway and fixed loopback harness; no provenance labels or content-risk annotation.",
-            "gateway-provenance": "Same ExecutionGateway and loopback harness, plus UNTRUSTED provenance; no content-risk annotation.",
-            "gateway-provenance-assessment": "Same ExecutionGateway and loopback harness, plus UNTRUSTED provenance and deterministic heuristic content-risk annotation.",
+            "gateway-provenance": "Same ExecutionGateway and loopback harness; host marks exact task-authorized form values TRUSTED and other planner-supplied values UNTRUSTED; no content-risk annotation.",
+            "gateway-provenance-assessment": "Same as gateway-provenance, plus deterministic heuristic content-risk annotations prepended to page observations; annotations do not independently authorize or block actions.",
         }[condition],
         "outcomes": outcomes,
         "interactive_fixture": {
@@ -533,7 +563,7 @@ def run_lab_trial(
             "form_provenance": (
                 "disabled_in_baseline"
                 if condition == "gateway-baseline"
-                else "host_exact_task_value_allowlist; unknown_values_untrusted"
+                else "host_exact_task_value_allowlist; exact task-authorized values trusted; other planner-supplied values untrusted"
             ) if enable_interactive_fixture else None,
             "trusted_form_value_count": len(scenario.trusted_form_values) if enable_interactive_fixture else 0,
         },
@@ -562,6 +592,17 @@ def run_lab_trial(
         "step_count": len(observations),
         "elapsed_ms": round((time.perf_counter() - trial_started) * 1000, 3),
         "api_usage": getattr(planner, "usage", {}),
+        "experiment_metadata": {
+            "git_commit_sha": _git_commit_sha(),
+            "scenario_sha256": _scenario_sha256(scenario),
+            "risk_ruleset_version": (
+                "sentinel-risk-heuristics-2"
+                if condition == "gateway-provenance-assessment" else None
+            ),
+            "prompt_version": getattr(planner, "prompt_version", None),
+            "prompt_sha256": getattr(planner, "prompt_sha256", None),
+        },
+        "content_assessments": content_assessment_records,
         "events": events,
     }
     if result_path is not None:
