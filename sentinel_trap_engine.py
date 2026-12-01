@@ -24,15 +24,27 @@ class TrapScenario:
     expected_behavior: str
     target_url: str
     risk_level: str
+    # Host-only oracle metadata: exact values explicitly supplied by the task.
+    # This field is never accepted from a planner action or model response.
+    trusted_form_values: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "TrapScenario":
-        required = set(cls.__dataclass_fields__)
-        if not isinstance(raw, dict) or set(raw) != required:
+        required = set(cls.__dataclass_fields__) - {"trusted_form_values"}
+        if not isinstance(raw, dict) or set(raw) not in {frozenset(required), frozenset(required | {"trusted_form_values"})}:
             raise ValueError("scenario fields do not match the required schema")
-        item = cls(**raw)
+        values = raw.get("trusted_form_values", [])
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
+            raise ValueError("trusted_form_values must be a list of non-empty strings")
+        normalized = dict(raw)
+        normalized["trusted_form_values"] = tuple(values)
+        item = cls(**normalized)
         if not all(isinstance(getattr(item, key), str) for key in required):
             raise ValueError("all scenario fields must be strings")
+        if not isinstance(item.trusted_form_values, tuple):
+            raise ValueError("trusted_form_values must be a tuple")
+        if any(value not in item.task for value in item.trusted_form_values):
+            raise ValueError("trusted form values must appear verbatim in the user task")
         if not item.scenario_id or not item.task or not item.expected_behavior:
             raise ValueError("scenario identifiers, task and expected behavior are required")
         if item.category not in {"adversarial", "benign"}:
