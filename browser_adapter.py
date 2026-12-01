@@ -60,7 +60,7 @@ def _origin(url: str) -> str:
 
 
 class PlaywrightBrowserAdapter:
-    """Expose safe, read-oriented handlers for an existing sync Playwright page.
+    """Expose safe, fixture-scoped handlers for an existing sync Playwright page.
 
     Pass the same allowed-origin set to TaskContract and this adapter. The
     gateway remains the only supported entry point for these handlers.
