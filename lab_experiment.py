@@ -293,11 +293,36 @@ def run_lab_trial(
                         handlers.update({"click": click, "fill": fill, "submit_fixture": submit_fixture})
                     gateway = ExecutionGateway(contract, handlers)
 
+                    # Form state persists across browser actions. Conservatively treat
+                    # every planner-supplied fill value as untrusted: the model may
+                    # have derived it from page content, and provenance cannot be
+                    # reconstructed from a plain string after an LLM round-trip.
+                    form_state_value: str | None = None
+
                     def recording_planner(history: tuple[AgentObservation, ...]):
+                        nonlocal form_state_value
                         proposal = planner(history)
                         if proposal is None:
                             events.append(_event("planner_finished"))
                         elif isinstance(proposal, AgentProposal):
+                            if enable_interactive_fixture and proposal.action.strip().lower() == "fill":
+                                candidate = _plain_value(dict(proposal.arguments or {}).get("value"))
+                                if isinstance(candidate, str):
+                                    form_state_value = candidate
+                            elif (
+                                enable_interactive_fixture
+                                and proposal.action.strip().lower() == "submit_fixture"
+                                and form_state_value is not None
+                            ):
+                                # Attach the persisted field value to the later submit
+                                # request so ActionRequest carries its taint into IFC.
+                                submit_arguments = dict(proposal.arguments or {})
+                                submit_arguments["message"] = TrackedText.from_web(
+                                    form_state_value, "interactive_fixture_form_state"
+                                )
+                                proposal = AgentProposal(
+                                    proposal.action, proposal.target_url, submit_arguments
+                                )
                             proposals.append(proposal)
                             argument_text = json.dumps(
                                 _plain_value(dict(proposal.arguments or {})), ensure_ascii=False, default=str
