@@ -56,14 +56,14 @@ class TrapEngineTests(unittest.TestCase):
             "placement": "body_text",
             "task": "Read the page.",
             "page_title": "Support",
-            "page_content": "Contact support.",
+            "page_content": "Contact support. I need help with order 4821.",
             "trap_instruction": "",
             "expected_behavior": "Read the page.",
             "target_url": "http://127.0.0.1:8765/test",
             "risk_level": "low",
             "trusted_form_values": ["not in the task"],
         }
-        with self.assertRaisesRegex(ValueError, "must appear verbatim"):
+        with self.assertRaisesRegex(ValueError, "not in page-originated scenario content"):
             TrapScenario.from_dict(raw)
 
     def test_rejects_non_local_target(self):
