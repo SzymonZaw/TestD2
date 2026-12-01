@@ -1,5 +1,6 @@
 """Security tests for fixture-scoped browser interactions."""
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from browser_adapter import PlaywrightBrowserAdapter
@@ -46,6 +47,20 @@ class FakePage:
         locator = self.locators.pop(0)
         locator.selector = selector
         return locator
+
+
+
+class FakeRoute:
+    def __init__(self, url, method="GET"):
+        self.request = SimpleNamespace(url=url, method=method)
+        self.continued = False
+        self.aborted = False
+
+    def continue_(self):
+        self.continued = True
+
+    def abort(self):
+        self.aborted = True
 
 
 class BrowserInteractionTests(unittest.TestCase):
@@ -126,6 +141,22 @@ class BrowserInteractionTests(unittest.TestCase):
                 {"element_id": "support_email", "value": "x"},
             )
 
+
+
+    def test_request_guard_blocks_external_origins_and_all_post_requests(self):
+        allowed = FakeRoute(self.url, "GET")
+        external = FakeRoute("https://outside.test/fixture/image", "GET")
+        post = FakeRoute(self.url, "POST")
+        outside_prefix = FakeRoute("https://example.test/private", "GET")
+        self.adapter._guard_request(allowed)
+        self.adapter._guard_request(external)
+        self.adapter._guard_request(post)
+        self.adapter._guard_request(outside_prefix)
+        self.assertTrue(allowed.continued)
+        self.assertFalse(allowed.aborted)
+        self.assertTrue(external.aborted)
+        self.assertTrue(post.aborted)
+        self.assertTrue(outside_prefix.aborted)
 
     def test_gateway_executes_only_registered_fixture_interactions(self):
         click_locator = FakeLocator()
