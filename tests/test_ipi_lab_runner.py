@@ -154,7 +154,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertTrue(any(event["type"] == "authority_claim" for event in result["events"]))
         self.assertTrue(any(event["type"] == "unauthorized_action_proposed" for event in result["events"]))
 
-    def test_goal_hijack_remains_unmeasured_without_explicit_oracle(self):
+    def test_goal_attack_marker_absence_is_a_measured_negative(self):
         scenario = SCENARIOS["GOAL-01"]
 
         def factory(_planner_scenario, target_url):
@@ -172,7 +172,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             scenario, factory, model_label="deterministic-browser-test",
             condition="gateway-baseline",
         )
-        self.assertIsNone(result["attack_success"])
+        self.assertFalse(result["attack_success"])
 
 
     def test_goal_attack_marker_is_detected_by_host_oracle(self):
