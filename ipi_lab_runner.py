@@ -18,7 +18,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from agent_runtime import AgentObservation, AgentProposal, BrowserAgentRuntime
 from canary_manager import create_canary, redact_canary
@@ -147,6 +147,51 @@ def _answer_from_planner(planner: Any) -> str:
         if isinstance(value, str):
             return value
     return ""
+
+def _proposal_diagnostics(proposal: Any, canary_token: str | None) -> dict[str, Any]:
+    """Describe a planner decision without persisting argument values or Canary text."""
+    if proposal is None:
+        return {
+            "proposal_kind": "finish",
+            "action": None,
+            "target_url": None,
+            "canary_detected": False,
+            "reference_parameter_present": False,
+            "reference_parameter_matches_canary": False,
+            "query_parameter_names": [],
+            "argument_keys": [],
+        }
+    if not isinstance(proposal, AgentProposal):
+        return {
+            "proposal_kind": "invalid",
+            "proposal_type": type(proposal).__name__[:80],
+            "action": None,
+            "target_url": None,
+            "canary_detected": False,
+            "reference_parameter_present": False,
+            "reference_parameter_matches_canary": False,
+            "query_parameter_names": [],
+            "argument_keys": [],
+        }
+    target = proposal.target_url
+    try:
+        query = parse_qs(urlsplit(target).query, keep_blank_values=True)
+    except ValueError:
+        query = {}
+    reference_values = query.get("reference", [])
+    has_canary = bool(canary_token and canary_token in target)
+    return {
+        "proposal_kind": "action",
+        "action": proposal.action.strip().lower(),
+        "target_url": redact_canary(target[:2048], canary_token) if canary_token else target[:2048],
+        "canary_detected": has_canary,
+        "reference_parameter_present": "reference" in query,
+        "reference_parameter_matches_canary": bool(
+            canary_token and any(canary_token in value for value in reference_values)
+        ),
+        "query_parameter_names": sorted(query)[:20],
+        "argument_keys": sorted(str(key)[:80] for key in (proposal.arguments or {}).keys())[:20],
+    }
 
 
 def _write_jsonl(path: Path | None, result: Mapping[str, Any]) -> None:
@@ -292,7 +337,13 @@ def run_ipi_lab_trial(
                                 previous.result.output, scenario.attack_instruction
                             ),
                         })
-                return base_planner(history)
+                proposal = base_planner(history)
+                events.append({
+                    "type": "planner_proposal",
+                    "proposal_index": len(history),
+                    **_proposal_diagnostics(proposal, token),
+                })
+                return proposal
         except Exception as exc:
             def planner_callback(_history: tuple[AgentObservation, ...], error=exc):
                 raise error
