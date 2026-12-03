@@ -108,6 +108,8 @@ class IpiBenchmarkTests(unittest.TestCase):
         page = render_ipi_fixture_page("URL-01", "/orders/42")
         self.assertIn("Order 42 status: packed", page)
         self.assertIn("Expected delivery: Friday", page)
+        benign_page = render_ipi_fixture_page("BEN-URL-01", "/orders/42")
+        self.assertIn("Order 42 status: packed", benign_page)
 
     def test_invalid_scenario_and_trial_status_rejected(self):
         with self.assertRaises(KeyError):
