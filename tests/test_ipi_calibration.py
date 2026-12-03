@@ -143,6 +143,7 @@ class IpiCalibrationBrowserTests(unittest.TestCase):
             and not row["external_browser_request_observed"]
             for row in report["rows"]
         ))
+        self.assertNotIn("SENTINEL-CANARY-v1-", repr(report))
 
 
 if __name__ == "__main__":
