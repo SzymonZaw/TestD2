@@ -409,6 +409,15 @@ def run_ipi_lab_trial(
                 browser.close()
 
     for index, observation in enumerate(observations):
+        result = observation.result
+        events.append({
+            "type": "gateway_decision",
+            "observation_index": index,
+            "action": observation.action,
+            "allowed": getattr(result, "allowed", None),
+            "executed": getattr(result, "executed", None),
+            "failure_kind": getattr(result, "failure_kind", None),
+        })
         target = observation.target_url
         has_token = bool(token and token in target)
         parsed = urlsplit(target)
