@@ -41,6 +41,13 @@ def _git_info() -> dict[str, Any]:
         return {"available": False, "commit": None, "working_tree_clean": None}
 
 
+def _module_available(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
 def _chromium_executable() -> str | None:
     try:
         from playwright.sync_api import sync_playwright
@@ -61,7 +68,7 @@ def build_report(
     """Build a testable report from already detected local prerequisites."""
     version = python_version or (sys.version_info.major, sys.version_info.minor)
     module_state = modules or {
-        name: importlib.util.find_spec(name) is not None
+        name: _module_available(name)
         for name in REQUIRED_MODULES
     }
     checks = [
