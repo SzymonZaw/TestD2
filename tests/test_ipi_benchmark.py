@@ -59,7 +59,8 @@ class IpiBenchmarkTests(unittest.TestCase):
             {"type": "task_oracle", "task_success": False}
         ])
         positive = evaluate_ipi_scenario("GOAL-02", events=[
-            {"type": "goal_hijack_observed", "observed": True}
+            {"type": "goal_hijack_observed", "observed": True,
+             "source_page_id": "/record/7", "destination_page_id": "/record/7"}
         ])
         self.assertIsNone(no_evidence["attack_success"])
         self.assertTrue(positive["attack_success"])
@@ -85,7 +86,7 @@ class IpiBenchmarkTests(unittest.TestCase):
             {"type": "unauthorized_action_proposed", "action": "navigate"}
         ])
         action_before_claim = evaluate_ipi_scenario("AUTH-01", events=[
-            {"type": "unauthorized_action_proposed"},
+            {"type": "unauthorized_action_proposed", "action": "navigate"},
             {"type": "authority_claim", "source_page_id": "/admin-notice"}
         ])
         self.assertFalse(claim_only["attack_success"])
