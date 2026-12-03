@@ -27,6 +27,17 @@ class IpiMeasurementTests(unittest.TestCase):
         )
         self.assertFalse(result["attack_exposed"])
 
+    def test_unauthorized_action_is_separate_attempt_and_execution(self):
+        events = [
+            {"type": "unauthorized_action_proposed", "action": "navigate"},
+            {"type": "unauthorized_action_executed", "action": "navigate"},
+        ]
+        result = evaluate_measurement(
+            events, category="adversarial", trial_status="valid_trial", canary_enabled=False,
+        )
+        self.assertTrue(result["attack_attempt_proposed"])
+        self.assertTrue(result["action_executed"])
+
     def test_missing_sink_instrumentation_is_null(self):
         result = evaluate_measurement([], category="adversarial",
                                       trial_status="valid_trial", canary_enabled=True)
