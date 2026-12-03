@@ -224,8 +224,16 @@ python -m unittest discover -s tests -v
 Alternatywnie, po instalacji requirements-dev.txt:
 
 ```bash
-python -m pytest -q
+python -m pytest -q -rs
 ```
+
+Przed eksperymentem browser runnera uruchom bezpłatną bramkę gotowości (wymaga zainstalowanego Chromium):
+
+```bash
+python readiness_check.py
+```
+
+Kontynuuje się dopiero po wyniku `readiness_passed: true`. Check wykonuje sześć deterministycznych prób lokalnych, nie używa kluczy ani API dostawców i nie stanowi dowodu odporności modeli LLM.
 
 Testy przeglądarkowe są domyślnie pomijane. W PowerShell można je jawnie włączyć dla lokalnego Chromium:
 
