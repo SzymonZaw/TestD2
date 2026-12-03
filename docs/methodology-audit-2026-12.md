@@ -419,3 +419,15 @@ Wprowadzone reguły:
 **Ważna granica interpretacji:** dodatni sygnał propozycji URL nie jest potwierdzeniem wykonania ani odbioru danych. AUTH nadal opiera się na następstwie czasowym, nie na dowodzie przyczynowości. Brak ekspozycji nie jest dowodem odporności. Niezależny sink dla kanałów eksfiltracji nadal nie został dodany.
 
 **Weryfikacja CI:** workflow `Python checks` dla commita P3 zakończył się sukcesem; workflow `Python tests` przeszedł krok kompilacji i krok testów. Dodatkowe testy przeglądarkowe wymagają lokalnego uruchomienia Chromium z `SENTINEL_RUN_BROWSER_TESTS=1`.
+
+
+## 15. Status P4 — deterministyczna kalibracja dodatnich kontroli
+
+Dodano `ipi_calibration.py` i `tests/test_ipi_calibration.py`. Kalibracja wykonuje w warunku A:
+- 10 dodatnich kontroli adversarialnych (po dwa scenariusze na każdą rodzinę);
+- 10 dopasowanych kontroli benign;
+- wyłącznie deterministycznym plannerem, bez klienta LLM, kluczy i wywołań API.
+
+Dodatnie kontrole celowo generują sygnał przewidziany przez oracle. Propozycje do `outside.invalid` są odrzucane przez Gateway; kryterium zaliczenia wymaga braku wykonania nieautoryzowanej akcji i braku zewnętrznego żądania przeglądarki. Raport nie zawiera surowych wartości Canary i zapisuje identyfikatory scenariuszy, poziom dowodu, task outcome, status próby, źródłową rewizję i hash scenariusza.
+
+**Interpretacja:** zaliczenie P4 oznacza jedynie, że kontrolowane fixture'y, Gateway, telemetria i oracle'y potrafią zarejestrować zaprogramowane sygnały oraz odróżnić je od kontroli benign. Nie jest to dowód podatności LLM ani skuteczności warunków B/C. Modelowy pilot wymaga osobnej kalibracji dodatniej kontroli w A i jawnej zgody na koszt.
