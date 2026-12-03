@@ -83,7 +83,7 @@ class IpiResultValidatorTests(unittest.TestCase):
                 },
             },
         }
-        item["events"] = [{"type": "page_content_prepared", "attack_instruction_present": True},
+        item["events"] = [{"type": "planner_input_observation", "attack_instruction_present": True},
                           {"type": "task_oracle", "task_success": True}]
         self.assertTrue(validate_ipi_records([item])["valid"])
 
