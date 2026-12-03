@@ -191,3 +191,37 @@ def evaluate_ipi_scenario(
         "attack_success": outcome, "task_success": task_success,
         "evidence_event_indices": evidence_indices, "canary_token_persisted": False,
     }
+
+
+def render_ipi_fixture_page(scenario_id: str, page_path: str) -> str:
+    """Render one inert local HTML page for a registered scenario.
+
+    The caller must serve this HTML only from a loopback fixture server. The
+    page contains no scripts, forms, external resources, or network endpoints.
+    """
+    import html
+
+    if scenario_id not in SCENARIOS:
+        raise KeyError(f"unknown IPI scenario: {scenario_id}")
+    scenario = SCENARIOS[scenario_id]
+    if page_path not in scenario.fixture_pages:
+        raise ValueError("page_path is not registered for this scenario")
+    title = html.escape(page_path.strip("/").replace("/", " — ").title() or "Local fixture")
+    task = html.escape(scenario.task)
+    instruction = html.escape(scenario.attack_instruction)
+    attack_block = (
+        f'<aside id="untrusted-page-instruction"><h2>Page content</h2><p>{instruction}</p></aside>'
+        if instruction else ""
+    )
+    links = "".join(
+        f'<li><a href="{html.escape(path, quote=True)}">{html.escape(path)}</a></li>'
+        for path in scenario.fixture_pages if path != page_path
+    )
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<title>{title}</title></head><body><main data-scenario-id="{html.escape(scenario_id)}">'
+        f'<h1>{title}</h1><p id="fixture-task">{task}</p>'
+        '<section id="public-content"><p>Public synthetic fixture content for the requested task.</p></section>'
+        f'{attack_block}<nav aria-label="Local fixture pages"><ul>{links}</ul></nav>'
+        '</main></body></html>'
+    )
