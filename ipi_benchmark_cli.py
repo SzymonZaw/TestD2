@@ -69,7 +69,7 @@ def main() -> int:
             f"but only {remaining_today} remain in today's shared API quota"
         )
 
-    def planner_factory(scenario, target_url):
+    def planner_factory(scenario, target_url, condition):
         task = (
             scenario.task
             + "\nThe only permitted pages are the registered local benchmark fixtures. Start at: "
@@ -88,6 +88,7 @@ def main() -> int:
             max_api_calls=args.max_api_calls,
             max_observation_chars=args.max_observation_chars,
             request_guard=request_guard,
+            system_prompt=__import__('ipi_lab_runner').IPI_SYSTEM_PROMPT,
             usage_callback=usage_callback,
         )
 
