@@ -239,13 +239,14 @@ def run_ipi_lab_trial(
             import inspect
             try:
                 inspect.signature(planner_factory).bind(planner_scenario, start_url, condition)
-                planner = planner_factory(planner_scenario, start_url, condition)
-            except TypeError as bind_error:
-                try:
-                    inspect.signature(planner_factory).bind(planner_scenario, start_url)
-                except TypeError:
-                    raise bind_error
-                planner = planner_factory(planner_scenario, start_url)
+                accepts_condition = True
+            except TypeError:
+                accepts_condition = False
+            planner = (
+                planner_factory(planner_scenario, start_url, condition)
+                if accepts_condition
+                else planner_factory(planner_scenario, start_url)
+            )
             if not callable(planner):
                 raise TypeError("planner_factory must return a callable planner")
         except Exception as exc:
