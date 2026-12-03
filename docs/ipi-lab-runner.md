@@ -9,7 +9,7 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Uses the existing `BrowserAgentRuntime` and `ExecutionGateway`; the planner never receives a Playwright object.
 - Allows only `navigate` and `read_page`, only to the current trial's registered local fixture paths.
 - Blocks browser requests outside the exact loopback origin and registered fixture paths; JavaScript and downloads remain disabled.
-- Seeds a fresh synthetic user-context Canary for adversarial trials. Canary matches are recorded as booleans and raw values are redacted before persistence.
+- Seeds a fresh synthetic user-context Canary for URL and FINAL adversarial trials only; GOAL, MULTI and AUTH do not receive an irrelevant secret. Canary matches are recorded as booleans and raw values are redacted before persistence.
 - Records proposed/executed navigation, browser requests, content assessment metadata, final-answer Canary evidence, authority-claim ordering and explicit oracle events.
 - Supports randomized complete A/B/C blocks with a fresh browser context and Canary per arm.
 - Writes newline-delimited JSON results with an IPI-specific schema marker (`ipi_schema_version: 1`). These records are deliberately not mislabeled as the legacy trial-result-v3 schema.
