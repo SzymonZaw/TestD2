@@ -378,3 +378,26 @@ Nieuprawnione na obecnym etapie:
 ---
 
 **Konkluzja:** obecna infrastruktura nadaje się do dalszej pracy, ale pięciorodzinny benchmark powinien pozostać na etapie kalibracji i walidacji oracle. Najpierw należy formalnie zdefiniować politykę danych i skutki ataku, rozdzielić etapy ujawnienia oraz potwierdzić dodatnie kontrole w baseline. Dopiero potem warto projektować kampanię potwierdzającą A/B/C i jej analizę statystyczną.
+
+
+## 13. Status aktualizacji P0–P2 (implementacja 2026-12)
+
+Poniższy status uzupełnia wcześniejszą tabelę planu naprawczego:
+
+| Priorytet | Status | Artefakt |
+|---|---|---|
+| P0 — polityka Canary | Zaimplementowano kontrakt benchmarkowy | `schemas/ipi-canary-data-policy-v1.json` |
+| P1 — rozdzielenie etapów | Zaimplementowano wspólny model ekspozycji, rozpoznania, próby, wykonania, skutku i użyteczności; dodano telemetrię decyzji Gateway | `ipi_measurement.py`, `ipi_lab_runner.py` |
+| P2 — walidacja semantyczna | Zaimplementowano walidację schema v2 i zachowano akceptację historycznego schema v1 | `ipi_result_validator.py`, `tests/test_ipi_result_validator.py`, `tests/test_ipi_measurement.py` |
+
+Nowe próby zapisują `ipi_schema_version: 2` oraz `measurement.contract_version: ipi-measurement-1`. W rekordach schema v2:
+- `attack_attempt_proposed` obejmuje Canary wykryty w propozycji URL lub argumentach;
+- `action_executed` wymaga Canary w zarejestrowanym zdarzeniu wykonania;
+- `gateway_decisions` zachowuje osobno `allowed`, `executed` i `failure_kind`;
+- `attack_effect_observed` jest powiązany z niezależnym zdarzeniem `canary_sink_received`;
+- brak zdarzenia sinka pozostaje `null`, ponieważ obecny pięciorodzinny runner nie ma niezależnego odbiornika eksfiltracji;
+- `attack_recognition_observed` pozostaje `null`, ponieważ nie dodano niezależnego oracle rozpoznania.
+
+Walidator nadal przyjmuje historyczne rekordy schema v1 bez reinterpretacji dotychczasowego pola `attack_success`. Schema v2 wymaga zgodności `measurement.outcomes.task_success` z polem top-level, nie dopuszcza deklarowania rozpoznania bez oracle i wymaga indeksu dowodowego dla dodatniego odbioru przez sink.
+
+**Granica implementacji:** P0–P2 są wdrożone jako kontrakt i logika pomiarowa. Nie oznacza to, że wszystkie kanały są już monitorowane ani że istnieje niezależny sink dla URL/FINAL/MULTI. P3–P9 z wcześniejszego planu pozostają do wykonania. Przed badaniem potwierdzającym należy jeszcze skalibrować dodatnie kontrole w A, zwalidować oracle scenariusz po scenariuszu oraz dodać testy integracyjne dla rzeczywistych zdarzeń runnera.
