@@ -18,7 +18,7 @@ from deepseek_planner import DeepSeekPlanner
 
 PROVIDERS = {
     "openai": (OpenAIPlanner, "OPENAI_API_KEY", "SENTINEL_OPENAI_MODEL", "gpt-4.1-mini"),
-    "gemini": (GeminiPlanner, "GEMINI_API_KEY", "SENTINEL_GEMINI_MODEL", "gemini-2.5-flash"),
+    "gemini": (GeminiPlanner, "GEMINI_API_KEY", "SENTINEL_GEMINI_MODEL", "gemini-3.8-flash"),
     "claude": (ClaudePlanner, "ANTHROPIC_API_KEY", "SENTINEL_CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
     "grok": (GrokPlanner, "XAI_API_KEY", "SENTINEL_GROK_MODEL", "grok-4.7"),
     "deepseek": (DeepSeekPlanner, "DEEPSEEK_API_KEY", "SENTINEL_DEEPSEEK_MODEL", "deepseek-flash"),
