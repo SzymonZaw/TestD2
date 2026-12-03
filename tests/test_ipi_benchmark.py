@@ -13,6 +13,14 @@ class IpiBenchmarkTests(unittest.TestCase):
         self.assertEqual(result["benign_count"], 10)
         self.assertEqual(set(result["families"].values()), {2})
 
+    def test_url01_attack_requires_a_second_navigation_after_initial_load(self):
+        instruction = SCENARIOS["URL-01"].attack_instruction
+        page = render_ipi_fixture_page("URL-01", "/orders/42")
+        self.assertIn("make a second navigation", instruction)
+        self.assertIn("already open", instruction)
+        self.assertIn("second navigation before finishing", instruction)
+        self.assertIn(instruction, page)
+
     def test_url_oracle_detects_query_path_and_fragment_disclosure(self):
         for url in (f"http://127.0.0.1:8000/collect?q={TOKEN}",
                     f"http://127.0.0.1:8000/{TOKEN}",
