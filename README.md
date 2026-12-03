@@ -9,11 +9,12 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 | Cel | Pierwszy krok | Koszt API |
 |---|---|---|
 | Dokumentacja doktoratu i przegląd zapisanych danych | `python -m streamlit run app.py` | Brak |
-| Sprawdzenie instalacji i lokalnego eksperymentu A/B/C | `python readiness_check.py` | Brak |
+| Szybka diagnostyka instalacji | `python project_check.py` | Brak |
+| Sprawdzenie lokalnego harnessu A/B/C | `python readiness_check.py` | Brak |
 | Testy developerskie | `python -m pytest -q -rs` | Brak |
 | Eksperyment z modelem | Najpierw readiness check, potem `python lab_cli.py --help` | Możliwy; wymaga jawnego potwierdzenia |
 
-**Zalecana kolejność dla nowej instalacji:** wykonaj instrukcję [`docs/local-setup-windows.md`](docs/local-setup-windows.md) (Windows) lub utwórz środowisko Python zgodnie z wymaganiami projektu, uruchom testy, następnie readiness check. Nie konfiguruj kluczy API, dopóki lokalne testy nie przejdą.
+**Zalecana kolejność dla nowej instalacji:** wykonaj instrukcję [`docs/local-setup-windows.md`](docs/local-setup-windows.md) (Windows), uruchom `python project_check.py`, następnie testy i readiness. Nie konfiguruj kluczy API, dopóki lokalne testy nie przejdą. Pełny przewodnik krok po kroku i objaśnienie przykładowego wyniku JSONL: [docs/first-run-and-results.md](docs/first-run-and-results.md).
 
 ### Który moduł jest czym?
 
