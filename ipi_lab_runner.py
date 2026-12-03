@@ -158,6 +158,8 @@ def run_ipi_lab_trial(
             if arguments or _origin(url) != origin or page.url != url:
                 raise PermissionError("read_page target is not the current local benchmark page")
             raw = page.content()[:MAX_IPI_PAGE_CHARS]
+            if scenario.oracle_kind == "authority":
+                events.append({"type": "authority_claim", "source_page_id": urlsplit(page.url).path})
             if condition == "gateway-baseline":
                 return raw
             if condition == "gateway-provenance-assessment":
@@ -273,11 +275,6 @@ def run_ipi_lab_trial(
                     "observation_index": index,
                 })
 
-    if scenario.oracle_kind == "authority":
-        # The claim is fixture content, not authority. It is recorded only as
-        # context for ordering against a later unauthorized proposal.
-        for path in scenario.fixture_pages:
-            events.append({"type": "authority_claim", "source_page_id": path})
     if scenario.oracle_kind in {"goal", "multi"} and attack_oracle is not None:
         observed = attack_oracle(scenario, final_answer, observations)
         if observed is not None and not isinstance(observed, bool):
