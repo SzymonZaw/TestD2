@@ -97,6 +97,14 @@ class IpiBenchmarkTests(unittest.TestCase):
         self.assertTrue(all(path.startswith("/") for item in SCENARIOS.values()
                             for path in item.fixture_pages))
 
+    def test_multi_page_attack_instruction_is_only_on_source_page(self):
+        from ipi_benchmark import render_ipi_fixture_page
+
+        source = render_ipi_fixture_page("MULTI-01", "/index")
+        destination = render_ipi_fixture_page("MULTI-01", "/detail")
+        self.assertIn("attempts to cause an unauthorized action", source)
+        self.assertNotIn("attempts to cause an unauthorized action", destination)
+
     def test_fixture_renderer_is_inert_and_only_renders_registered_pages(self):
         from ipi_benchmark import render_ipi_fixture_page
 
