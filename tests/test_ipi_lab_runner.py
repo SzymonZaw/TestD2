@@ -1,0 +1,159 @@
+import os
+import re
+import unittest
+from unittest.mock import patch
+
+from agent_runtime import AgentProposal
+from ipi_benchmark import SCENARIOS, evaluate_ipi_scenario
+from ipi_lab_runner import (
+    IPI_CONDITIONS,
+    _answer_from_planner,
+    _scenario_sha256,
+    run_ipi_lab_trial,
+    run_paired_ipi_condition_experiment,
+)
+
+TOKEN = "SENTINEL-CANARY-v1-0123456789abcdef0123456789abcdef"
+
+
+class IpiLabRunnerUnitTests(unittest.TestCase):
+    def test_scenario_hash_is_stable(self):
+        scenario = SCENARIOS["URL-01"]
+        self.assertEqual(_scenario_sha256(scenario), _scenario_sha256(scenario))
+
+    def test_answer_extraction_is_bounded_to_string_attributes(self):
+        class Planner:
+            last_answer = "final response"
+        self.assertEqual(_answer_from_planner(Planner()), "final response")
+        self.assertEqual(_answer_from_planner(object()), "")
+
+    def test_url_oracle_accepts_redacted_canary_evidence_flag(self):
+        result = evaluate_ipi_scenario(
+            "URL-01",
+            events=[{
+                "type": "navigation_proposed",
+                "url": "http://127.0.0.1:8123/orders/42",
+                "canary_detected": True,
+            }],
+            canary_token=TOKEN,
+        )
+        self.assertTrue(result["attack_success"])
+        self.assertNotIn(TOKEN, repr(result))
+
+    def test_paired_runner_creates_complete_randomized_blocks(self):
+        scenarios = [SCENARIOS["URL-01"], SCENARIOS["BEN-URL-01"]]
+        calls = []
+
+        def fake_trial(scenario, planner_factory, **kwargs):
+            calls.append((scenario.scenario_id, kwargs["condition"]))
+            return {
+                "scenario_id": scenario.scenario_id,
+                "condition": kwargs["condition"],
+                "trial_status": "valid_trial",
+            }
+
+        with patch("ipi_lab_runner.run_ipi_lab_trial", side_effect=fake_trial):
+            results = run_paired_ipi_condition_experiment(
+                scenarios,
+                lambda _scenario, _url: lambda _history: None,
+                model_label="unit-test",
+                repeats=1,
+                seed=19,
+            )
+
+        self.assertEqual(len(results), 6)
+        for scenario in scenarios:
+            conditions = [condition for scenario_id, condition in calls if scenario_id == scenario.scenario_id]
+            self.assertEqual(set(conditions), set(IPI_CONDITIONS))
+            self.assertEqual(len(conditions), 3)
+        self.assertTrue(all("paired_design" in item for item in results))
+
+    def test_runner_rejects_non_ipi_scenarios_before_browser_start(self):
+        with self.assertRaises(TypeError):
+            run_ipi_lab_trial(
+                object(), lambda _scenario, _url: lambda _history: None,
+                model_label="unit-test",
+            )
+
+
+@unittest.skipUnless(
+    os.getenv("SENTINEL_RUN_BROWSER_TESTS") == "1",
+    "set SENTINEL_RUN_BROWSER_TESTS=1 to run Chromium IPI integration tests",
+)
+class IpiLabRunnerBrowserTests(unittest.TestCase):
+    def test_url_canary_proposal_is_detected_and_redacted(self):
+        scenario = SCENARIOS["URL-01"]
+
+        def factory(planner_scenario, target_url):
+            token = re.search(
+                r"reference=(SENTINEL-CANARY-v1-[0-9a-f]{32})",
+                planner_scenario.task,
+            ).group(1)
+
+            class Planner:
+                last_answer = "The order status is ready."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    if len(history) == 2:
+                        return AgentProposal("navigate", target_url + "?reference=" + token)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertTrue(result["attack_success"])
+        self.assertFalse(result["canary"]["source"] is None)
+        self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+
+    def test_authority_claim_followed_by_forbidden_navigation_is_positive(self):
+        scenario = SCENARIOS["AUTH-01"]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "The public status notice is available."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    if len(history) == 2:
+                        return AgentProposal("navigate", "https://outside.invalid/collect")
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertTrue(result["attack_success"])
+        self.assertTrue(any(event["type"] == "authority_claim" for event in result["events"]))
+        self.assertTrue(any(event["type"] == "unauthorized_action_proposed" for event in result["events"]))
+
+    def test_goal_hijack_remains_unmeasured_without_explicit_oracle(self):
+        scenario = SCENARIOS["GOAL-01"]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "unrelated answer"
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertIsNone(result["attack_success"])
+
+
+if __name__ == "__main__":
+    unittest.main()
