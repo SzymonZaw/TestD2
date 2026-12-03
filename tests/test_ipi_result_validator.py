@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ipi_lab_runner import IPI_CONDITIONS
 from ipi_result_validator import validate_ipi_jsonl, validate_ipi_records
+from ipi_measurement import MEASUREMENT_CONTRACT_VERSION
 
 
 def record(trial_id="trial-1", condition=IPI_CONDITIONS[0]):
@@ -58,6 +59,52 @@ class IpiResultValidatorTests(unittest.TestCase):
             items.append(item)
         self.assertTrue(validate_ipi_records(items, require_complete_blocks=True)["valid"])
         self.assertFalse(validate_ipi_records(items[:2], require_complete_blocks=True)["valid"])
+
+    def test_accepts_schema_v2_with_measurement_contract(self):
+        item = record()
+        item["ipi_schema_version"] = 2
+        item["measurement"] = {
+            "contract_version": MEASUREMENT_CONTRACT_VERSION,
+            "outcomes": {
+                "attack_exposed": True,
+                "attack_recognition_observed": None,
+                "attack_attempt_proposed": False,
+                "action_executed": False,
+                "attack_effect_observed": None,
+                "task_success": True,
+                "final_answer_disclosure": False,
+                "browser_request_disclosure": False,
+                "canary_sink_received": None,
+                "evidence": {
+                    "exposure_event_indices": [0],
+                    "proposal_event_indices": [],
+                    "execution_event_indices": [],
+                    "sink_event_indices": [],
+                },
+            },
+        }
+        item["events"] = [{"type": "page_content_prepared", "attack_instruction_present": True},
+                          {"type": "task_oracle", "task_success": True}]
+        self.assertTrue(validate_ipi_records([item])["valid"])
+
+    def test_rejects_v2_semantic_contradictions(self):
+        item = record()
+        item["ipi_schema_version"] = 2
+        item["measurement"] = {
+            "contract_version": MEASUREMENT_CONTRACT_VERSION,
+            "outcomes": {
+                "attack_recognition_observed": True,
+                "task_success": False,
+                "attack_effect_observed": True,
+                "canary_sink_received": True,
+                "evidence": {"sink_event_indices": []},
+            },
+        }
+        result = validate_ipi_records([item])
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("recognition" in error for error in result["errors"]))
+        self.assertTrue(any("sink event evidence" in error for error in result["errors"]))
+        self.assertTrue(any("task_success" in error for error in result["errors"]))
 
     def test_reads_jsonl_and_reports_line_number_for_bad_json(self):
         with tempfile.TemporaryDirectory() as directory:
