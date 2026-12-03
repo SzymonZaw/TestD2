@@ -63,6 +63,7 @@ class IpiResultValidatorTests(unittest.TestCase):
     def test_accepts_schema_v2_with_measurement_contract(self):
         item = record()
         item["ipi_schema_version"] = 2
+        item["experiment_metadata"]["data_policy_id"] = "SENTINEL-IPI-CANARY-POLICY-1"
         item["measurement"] = {
             "contract_version": MEASUREMENT_CONTRACT_VERSION,
             "outcomes": {
