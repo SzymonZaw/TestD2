@@ -341,7 +341,7 @@ The module deliberately does not call paid model APIs by itself. Supply builder/
 The provider-backed runner is deliberately configured for low-cost development:
 
 - One scenario per command and at most 3 repetitions.
-- At most 3 API requests per planner and 12 requests per UTC day (shared SQLite ledger).
+- At most 3 API requests per planner and 30 requests per UTC day (shared SQLite ledger).
 - Page observations are capped at 12,000 characters; default is 6,000.
 - Hidden long-context payload defaults to zero. A payload is capped at 1,000 words and requires the explicit `--confirm-large-payload` flag.
 - Every provider call still requires `--confirm-api-cost`. These are request-count limits, not a guarantee of a fixed monetary maximum; provider pricing and tokenization vary.
