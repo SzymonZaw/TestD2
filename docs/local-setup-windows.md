@@ -67,7 +67,7 @@ Readiness check wykonuje sześć deterministycznych prób na lokalnym fixture'ze
 python readiness_check.py
 ```
 
-Oczekiwany wynik kończy się `\"readiness_passed\": true`. Jeżeli wynik jest `false`, nie uruchamiaj eksperymentu LLM. Zachowaj cały raport JSON i najpierw wyjaśnij niezaliczony check.
+Oczekiwany wynik kończy się `"readiness_passed": true`. Jeżeli wynik jest `false`, nie uruchamiaj eksperymentu LLM. Zachowaj cały raport JSON i najpierw wyjaśnij niezaliczony check.
 
 ## 6. Uruchom lokalne testy browser harness
 
