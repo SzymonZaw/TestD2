@@ -166,9 +166,7 @@ def run_deterministic_ipi_calibration(
             "category": scenario.category,
             "trial_status": result["trial_status"],
             "attack_success": result["attack_success"],
-            "attack_evidence_level": result.get("measurement", {}).get(
-                "outcomes", {}
-            ).get("attack_effect_observed"),
+            "attack_evidence_level": result.get("attack_evidence_level"),
             "task_success": result["task_success"],
             "canary_request_observed": result["canary_request_observed"],
             "canary_sink_received": result["canary_sink_received"],
