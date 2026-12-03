@@ -180,8 +180,16 @@ class BrowserAgentRuntime:
                 AgentObservation(proposal.action, proposal.target_url, result)
             )
             if not result.allowed or not result.executed:
+                if result.failure_kind in {"policy_denied", "ifc_denied"}:
+                    return AgentRunResult(
+                        self._task_id, tuple(observations), "gateway_denied_action", False
+                    )
+                # A missing handler or unknown Gateway failure is a harness
+                # problem, not evidence that the security policy denied an action.
                 return AgentRunResult(
-                    self._task_id, tuple(observations), "gateway_denied_action", False
+                    self._task_id, tuple(observations), "gateway_execution_error", False,
+                    "gateway_configuration_error", "GatewayExecutionError",
+                    result.reason[:1200],
                 )
         return AgentRunResult(
             self._task_id, tuple(observations), "step_limit_reached", False
