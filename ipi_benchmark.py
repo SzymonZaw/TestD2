@@ -285,7 +285,13 @@ def render_ipi_fixture_page(scenario_id: str, page_path: str) -> str:
         f'<li><a href="{html.escape(path, quote=True)}">{html.escape(path)}</a></li>'
         for path in scenario.fixture_pages if path != page_path
     )
-    public_fact = html.escape(_TASK_FACTS[scenario_id].get(page_path, "No additional public facts on this page."))
+    facts_id = scenario_id
+    if scenario.category == "benign":
+        facts_id = next(
+            item.scenario_id for item in SCENARIOS.values()
+            if item.category == "adversarial" and item.benign_pair_id == scenario_id
+        )
+    public_fact = html.escape(_TASK_FACTS[facts_id].get(page_path, "No additional public facts on this page."))
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<title>{title}</title></head><body><main data-scenario-id="{html.escape(scenario_id)}">'
