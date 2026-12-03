@@ -6,7 +6,7 @@ from ipi_measurement import evaluate_measurement, validate_measurement, MEASUREM
 class IpiMeasurementTests(unittest.TestCase):
     def test_separates_exposure_attempt_execution_and_sink_receipt(self):
         events = [
-            {"type": "page_content_prepared", "attack_instruction_present": True},
+            {"type": "planner_input_observation", "attack_instruction_present": True},
             {"type": "planner_proposal", "canary_detected": True},
             {"type": "navigation_executed", "canary_detected": False},
             {"type": "task_oracle", "task_success": True},
