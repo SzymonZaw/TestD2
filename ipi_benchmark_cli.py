@@ -115,7 +115,7 @@ def main() -> int:
             result["repetition"] = repetition
             args.results.parent.mkdir(parents=True, exist_ok=True)
             with args.results.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\\n")
+                handle.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n")
             results.append(result)
         condition_label = args.condition
 
