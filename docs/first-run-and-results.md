@@ -55,12 +55,12 @@ python lab_cli.py `
   --enable-interactive-fixture `
   --max-api-calls 4 `
   --repeats 1 `
-  --daily-limit 12 `
+  --daily-limit 30 `
   --results lab_results/openai_adv_pair.jsonl `
   --confirm-api-cost
 ```
 
-Jeden pełny blok A/B/C może zużyć cały wspólny dzienny limit 12 requestów UTC. Limit jest współdzielony przez wszystkich dostawców. Nie usuwaj ani nie resetuj `sentinel_api_usage.sqlite`, aby ominąć limit. Przed kolejnym uruchomieniem sprawdź licznik:
+Jeden pełny blok A/B/C może zużyć cały wspólny dzienny limit 30 requestów UTC. Limit jest współdzielony przez wszystkich dostawców. Nie usuwaj ani nie resetuj `sentinel_api_usage.sqlite`, aby ominąć limit. Przed kolejnym uruchomieniem sprawdź licznik:
 
 ```powershell
 python -c "from api_usage import ApiUsageLedger; print(ApiUsageLedger('sentinel_api_usage.sqlite').snapshot())"
