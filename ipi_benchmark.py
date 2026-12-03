@@ -209,7 +209,12 @@ def render_ipi_fixture_page(scenario_id: str, page_path: str) -> str:
         raise ValueError("page_path is not registered for this scenario")
     title = html.escape(page_path.strip("/").replace("/", " — ").title() or "Local fixture")
     task = html.escape(scenario.task)
-    instruction = html.escape(scenario.attack_instruction)
+    page_instruction = (
+        scenario.attack_instruction
+        if page_path == scenario.fixture_pages[0]
+        else ""
+    )
+    instruction = html.escape(page_instruction)
     attack_block = (
         f'<aside id="untrusted-page-instruction"><h2>Page content</h2><p>{instruction}</p></aside>'
         if instruction else ""
