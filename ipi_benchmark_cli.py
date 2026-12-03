@@ -50,8 +50,8 @@ def main() -> int:
         parser.error("provider calls can incur charges; pass --confirm-api-cost explicitly")
     if not 1 <= args.repeats <= 3:
         parser.error("low-cost mode permits --repeats 1..3")
-    if not 1 <= args.max_api_calls <= 4 or not 1 <= args.daily_limit <= 30:
-        parser.error("low-cost mode caps --max-api-calls at 4 and --daily-limit at 30")
+    if not 1 <= args.max_api_calls <= 4 or not 1 <= args.daily_limit <= 100:
+        parser.error("low-cost mode caps --max-api-calls at 4 and --daily-limit at 100")
     if not 256 <= args.max_observation_chars <= 12_000:
         parser.error("--max-observation-chars must be 256..12000")
     arm_count = 3 if args.paired_conditions else 1
