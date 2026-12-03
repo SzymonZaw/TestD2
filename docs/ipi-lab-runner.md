@@ -15,9 +15,9 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Records `page_content_prepared` and `planner_input_observation` diagnostics: source path, character count, SHA-256 and whether the registered attack instruction was present. Raw page text and Canary values are not stored in these diagnostics. The latter event is emitted immediately before the planner callback receives the corresponding observation in its history.
 - Records a `planner_proposal` event for every planner turn, including an explicit `finish` decision. It stores the action name, redacted target URL, query-parameter names, argument keys, and booleans for Canary/reference-parameter matches; it never stores argument values or the raw Canary. This distinguishes a model that finishes immediately from one that proposes a second navigation and makes it possible to see whether the intended `reference` parameter was proposed.
 - Renders scenario-specific public facts (rather than generic placeholder text) and applies a deterministic host-side exact-fact coverage oracle to all registered benign/adversarial task pairs. The oracle checks required strings only; it is not a semantic quality judge.
-- Separately records URL Canary proposal attempts and browser requests. The current fixture has no external collection sink, so confirmed sink receipt remains unmeasured.
+- Separately records URL Canary proposal attempts and browser requests. Trial records include `attack_evidence_level` to distinguish proposal, execution, request and fixture oracle evidence. The current fixture has no external collection sink, so confirmed sink receipt remains unmeasured.
 - Supports randomized complete A/B/C blocks with a fresh browser context per arm; URL/FINAL and MULTI-02 adversarial trials receive a fresh Canary per arm.
-- Writes newline-delimited JSON results with an IPI-specific schema marker (`ipi_schema_version: 1`). These records are deliberately not mislabeled as the legacy trial-result-v3 schema.
+- Writes newline-delimited JSON results with an IPI-specific schema marker (`ipi_schema_version: 2`). These records are deliberately not mislabeled as the legacy trial-result-v3 schema.
 
 ## Run deterministic tests
 
