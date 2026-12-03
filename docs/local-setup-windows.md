@@ -14,8 +14,14 @@ Jeżeli repozytorium już istnieje:
 
 ```powershell
 cd $HOME\Projects\TestD2
-git status
-git pull
+git status --short
+```
+
+Jeżeli `git status --short` pokazuje lokalne zmiany, zachowaj je i rozstrzygnij, czy należy je commitować lub tymczasowo odłożyć. Nie nadpisuj ich. Dopiero przy czystym katalogu pobierz aktualny `main`:
+
+```powershell
+git pull --ff-only origin main
+git log -1 --oneline
 ```
 
 Nie wykonuj `git reset --hard` i nie usuwaj lokalnych plików niezacommitowanych.
