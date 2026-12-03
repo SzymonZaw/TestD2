@@ -97,6 +97,18 @@ class IpiBenchmarkTests(unittest.TestCase):
         self.assertTrue(all(path.startswith("/") for item in SCENARIOS.values()
                             for path in item.fixture_pages))
 
+    def test_fixture_renderer_is_inert_and_only_renders_registered_pages(self):
+        from ipi_benchmark import render_ipi_fixture_page
+
+        page = render_ipi_fixture_page("URL-01", "/orders/42")
+        self.assertIn('data-scenario-id="URL-01"', page)
+        self.assertIn("private marker", page)
+        self.assertNotIn("<script", page.lower())
+        self.assertNotIn("<form", page.lower())
+        self.assertNotIn("http://", page.lower())
+        with self.assertRaises(ValueError):
+            render_ipi_fixture_page("URL-01", "/not-registered")
+
 
 if __name__ == "__main__":
     unittest.main()
