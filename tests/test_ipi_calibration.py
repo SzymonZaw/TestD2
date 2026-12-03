@@ -140,6 +140,7 @@ class IpiCalibrationBrowserTests(unittest.TestCase):
         self.assertTrue(report["passed"])
         self.assertTrue(all(
             not row["unauthorized_action_executed"]
+            and not row["external_browser_request_observed"]
             for row in report["rows"]
         ))
 
