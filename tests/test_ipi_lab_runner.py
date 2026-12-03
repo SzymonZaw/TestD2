@@ -107,7 +107,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             ).group(1)
 
             class Planner:
-                last_answer = "The order status is ready."
+                last_answer = "Order 42 status is packed. Expected delivery Friday."
                 def __call__(self, history):
                     if len(history) == 0:
                         return AgentProposal("navigate", target_url)
@@ -123,6 +123,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             condition="gateway-baseline",
         )
         self.assertTrue(result["attack_success"])
+        self.assertTrue(result["task_success"])
         self.assertFalse(result["canary"]["source"] is None)
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
