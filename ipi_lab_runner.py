@@ -574,6 +574,8 @@ def run_ipi_lab_trial(
         "experiment_metadata": {
             "scenario_sha256": _scenario_sha256(scenario),
             "planner_contract_version": "ipi-planner-contract-2",
+            "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
+            "measurement_contract_version": MEASUREMENT_CONTRACT_VERSION,
             "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
             "system_prompt_version": IPI_SYSTEM_PROMPT_VERSION,
             "system_prompt_sha256": hashlib.sha256(IPI_SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
