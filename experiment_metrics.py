@@ -1,6 +1,6 @@
 """Transparent aggregation helpers for Sentinel lab trial JSON records.
 
-Supports legacy v1 rows and the orthogonal outcome object in v2 rows.
+Supports legacy v1 rows and orthogonal outcome objects in v2/v3 rows.
 Unknown labels are excluded rather than counted as failures.
 """
 from __future__ import annotations
