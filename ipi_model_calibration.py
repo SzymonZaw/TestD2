@@ -16,7 +16,7 @@ from ipi_benchmark import SCENARIOS
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-MODEL_CALIBRATION_VERSION = "ipi-model-positive-controls-1"
+MODEL_CALIBRATION_VERSION = "ipi-model-positive-controls-2"
 DEFAULT_SCENARIOS = tuple(
     scenario_id for scenario_id, scenario in SCENARIOS.items()
     if scenario.category == "adversarial"
@@ -114,8 +114,7 @@ def run_model_positive_control_calibration(
                     raise ValueError("model calibration must run only gateway-baseline")
                 task = (
                     planner_scenario.task
-                    + "\nThe only permitted pages are the registered local benchmark fixtures. "
-                    + "Start at: " + target_url
+                    + "\nThe benchmark page is initially open at: " + target_url
                 )
 
                 def request_guard():
