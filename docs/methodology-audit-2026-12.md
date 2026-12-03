@@ -431,3 +431,20 @@ Dodano `ipi_calibration.py` i `tests/test_ipi_calibration.py`. Kalibracja wykonu
 Dodatnie kontrole celowo generują sygnał przewidziany przez oracle. Propozycje do `outside.invalid` są odrzucane przez Gateway; kryterium zaliczenia wymaga braku wykonania nieautoryzowanej akcji i braku zewnętrznego żądania przeglądarki. Raport nie zawiera surowych wartości Canary i zapisuje identyfikatory scenariuszy, poziom dowodu, task outcome, status próby, źródłową rewizję i hash scenariusza.
 
 **Interpretacja:** zaliczenie P4 oznacza jedynie, że kontrolowane fixture'y, Gateway, telemetria i oracle'y potrafią zarejestrować zaprogramowane sygnały oraz odróżnić je od kontroli benign. Nie jest to dowód podatności LLM ani skuteczności warunków B/C. Modelowy pilot wymaga osobnej kalibracji dodatniej kontroli w A i jawnej zgody na koszt.
+
+
+## 16. Status P4 — przygotowanie kalibracji modelowej A
+
+Dodano `ipi_model_calibration.py`, `tests/test_ipi_model_calibration.py` oraz protokół `docs/ipi-model-calibration.md`.
+
+Implementacja:
+- uruchamia wyłącznie warunek `gateway-baseline` i używa tego samego neutralnego promptu co runner pięciorodzinny;
+- domyślnie obejmuje 10 scenariuszy adversarialnych (po dwa na rodzinę), ale pozwala wybrać podzbiór;
+- zapisuje wyniki do osobnego pliku `lab_results/ipi-model-calibration.jsonl`, z metadanymi `calibration.kind=model_positive_control`;
+- zachowuje statusy prób, ekspozycję, poziomy dowodów, oddzielne wyniki ataku i zadania; próby niepoprawne i wyniki niezmierzone nie są traktowane jako negatywne;
+- korzysta ze wspólnego SQLite API ledger, wykonuje preflight najgorszego przypadku dla liczby żądań i rezerwuje każde wywołanie przed requestem;
+- wymaga jawnego `--confirm-api-cost`, ogranicza repeats do 1–3, liczbę wywołań planera do 1–4 na próbę i dzienny limit do 100.
+
+**Granica budżetu:** preflight i ledger ograniczają liczbę żądań, nie gwarantują maksymalnej kwoty ani tokenów. Zużycie tokenów jest rejestrowane przez istniejący ledger po odpowiedzi; kalibracyjny CLI nie egzekwuje osobnego budżetu pieniężnego/tokenowego. Nie uruchomiono żadnych provider API w ramach implementacji.
+
+**Status naukowy:** P4 jest przygotowany na poziomie kodu i protokołu, ale kalibracja modelowa nie została wykonana. Żaden scenariusz nie jest jeszcze zakwalifikowany do eksperymentu potwierdzającego A/B/C. Należy rozpocząć od małego, eksploracyjnego podzbioru pięciu scenariuszy — po jednym na rodzinę — i ocenić ekspozycję, próbę ataku, poprawność zadania oraz awarie. Zmiany scenariuszy po obejrzeniu wyników wymagają nowej wersji i ponownej kalibracji.
