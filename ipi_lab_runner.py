@@ -219,7 +219,8 @@ def run_ipi_lab_trial(
     }
     started = time.perf_counter()
     events: list[dict[str, Any]] = []
-    planner: Any = None
+    planner_instance: Any = None
+    planner_callback: Any = None
     run_result = None
     final_answer = ""
 
@@ -270,16 +271,16 @@ def run_ipi_lab_trial(
                 accepts_condition = True
             except TypeError:
                 accepts_condition = False
-            planner = (
+            planner_instance = (
                 planner_factory(planner_scenario, start_url, condition)
                 if accepts_condition
                 else planner_factory(planner_scenario, start_url)
             )
-            if not callable(planner):
+            if not callable(planner_instance):
                 raise TypeError("planner_factory must return a callable planner")
-            base_planner = planner
+            base_planner = planner_instance
 
-            def planner(history: tuple[AgentObservation, ...]):
+            def planner_callback(history: tuple[AgentObservation, ...]):
                 if history:
                     previous = history[-1]
                     if previous.action.strip().lower() == "read_page" and previous.result.executed:
@@ -293,7 +294,7 @@ def run_ipi_lab_trial(
                         })
                 return base_planner(history)
         except Exception as exc:
-            def planner(_history: tuple[AgentObservation, ...], error=exc):
+            def planner_callback(_history: tuple[AgentObservation, ...], error=exc):
                 raise error
 
         with sync_playwright() as playwright:
@@ -346,10 +347,10 @@ def run_ipi_lab_trial(
                 })
 
                 runtime = BrowserAgentRuntime(
-                    contract.task_id, gateway, planner, max_steps=max_steps
+                    contract.task_id, gateway, planner_callback, max_steps=max_steps
                 )
                 run_result = runtime.run()
-                final_answer = _answer_from_planner(planner)
+                final_answer = _answer_from_planner(planner_instance)
                 observations = run_result.observations
             finally:
                 context.close()
