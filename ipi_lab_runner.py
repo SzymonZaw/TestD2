@@ -12,6 +12,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import random
 import time
 import uuid
@@ -356,6 +357,7 @@ def run_ipi_lab_trial(
             "scenario_sha256": _scenario_sha256(scenario),
             "planner_contract_version": "ipi-planner-contract-2",
             "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
+            "source_revision": os.getenv("SENTINEL_SOURCE_REVISION") or os.getenv("GITHUB_SHA"),
             "risk_ruleset_version": (
                 ASSESSMENT_RULESET_VERSION
                 if condition == "gateway-provenance-assessment" else None
