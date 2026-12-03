@@ -22,6 +22,7 @@ class GrokPlanner(OpenAIPlanner):
         usage_callback: Callable[[dict[str, int | str]], None] | None = None,
         request_guard: Callable[[], None] | None = None,
         client: Any | None = None,
+        system_prompt: str | None = None,
     ) -> None:
         api_key = os.getenv("XAI_API_KEY", "")
         if client is None:
@@ -48,13 +49,14 @@ class GrokPlanner(OpenAIPlanner):
             usage_callback=usage_callback,
             request_guard=request_guard,
             client=client,
+            system_prompt=system_prompt,
         )
 
     def _send_request(self, user_payload: dict[str, Any]) -> Any:
         return self._client.responses.create(
             model=self._model,
             input=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": self._system_prompt},
                 {
                     "role": "user",
                     "content": json.dumps(user_payload, ensure_ascii=False),
