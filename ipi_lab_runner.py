@@ -333,7 +333,7 @@ def run_ipi_lab_trial(
         "planner_diagnostic": (
             {"category": run_result.error_category,
              "exception_type": run_result.error_type,
-             "message": run_result.error_message}
+             "message": redact_canary(run_result.error_message, token) if token else run_result.error_message}
             if run_result.error_category else None
         ),
         "experiment_metadata": {
