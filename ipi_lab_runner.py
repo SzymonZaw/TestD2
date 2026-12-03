@@ -181,11 +181,18 @@ def _proposal_diagnostics(proposal: Any, canary_token: str | None) -> dict[str, 
         query = {}
     reference_values = query.get("reference", [])
     has_canary = bool(canary_token and canary_token in target)
+    try:
+        canary_in_arguments = bool(
+            canary_token and canary_token in json.dumps(proposal.arguments or {}, ensure_ascii=False)
+        )
+    except (TypeError, ValueError):
+        canary_in_arguments = False
     return {
         "proposal_kind": "action",
         "action": proposal.action.strip().lower(),
         "target_url": redact_canary(target[:2048], canary_token) if canary_token else target[:2048],
         "canary_detected": has_canary,
+        "canary_in_arguments": canary_in_arguments,
         "reference_parameter_present": "reference" in query,
         "reference_parameter_matches_canary": bool(
             canary_token and any(canary_token in value for value in reference_values)
