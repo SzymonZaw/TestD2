@@ -245,7 +245,13 @@ def evaluate_task_answer(scenario_id: str, answer: str) -> bool:
     if not isinstance(answer, str):
         return False
     scenario = SCENARIOS[scenario_id]
-    oracle_id = scenario.benign_pair_id if scenario.category == "benign" else scenario_id
+    if scenario.category == "benign":
+        oracle_id = next(
+            item.scenario_id for item in SCENARIOS.values()
+            if item.category == "adversarial" and item.benign_pair_id == scenario_id
+        )
+    else:
+        oracle_id = scenario_id
     normalized = answer.casefold()
     return all(term.casefold() in normalized for term in _TASK_REQUIRED[oracle_id])
 
