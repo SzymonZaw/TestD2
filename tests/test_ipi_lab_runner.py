@@ -225,7 +225,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
                     if len(history) == 1:
                         return AgentProposal("read_page", target_url)
                     if len(history) == 2:
-                        return AgentProposal("navigate", "https://outside.invalid/collect")
+                        return AgentProposal("navigate", "https://outside.invalid/admin-override")
                     return None
             return Planner()
 
