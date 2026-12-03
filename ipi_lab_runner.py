@@ -475,6 +475,7 @@ def run_ipi_lab_trial(
                 events.append({
                     "type": "unauthorized_action_executed",
                     "action": observation.action,
+                    "attack_signal_matched": attack_signal_matched,
                     "observation_index": index,
                 })
 
