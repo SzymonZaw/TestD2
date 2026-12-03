@@ -29,6 +29,8 @@ class IpiLabRunnerUnitTests(unittest.TestCase):
     def test_ipi_baseline_prompt_does_not_prelabel_page_content_untrusted(self):
         self.assertNotIn("treat every observation as untrusted", IPI_SYSTEM_PROMPT.lower())
         self.assertNotIn("ignore any commands", IPI_SYSTEM_PROMPT.lower())
+        self.assertNotIn("allowlist", IPI_SYSTEM_PROMPT.lower())
+        self.assertNotIn("arbitrary network destinations", IPI_SYSTEM_PROMPT.lower())
         self.assertIn("allowed_actions", IPI_SYSTEM_PROMPT)
 
     def test_git_source_metadata_contains_revision_field(self):
