@@ -46,7 +46,7 @@ Use `require_complete_blocks=True` with `validate_ipi_jsonl()` when validating a
 
 ## Provider-backed pilot (cost-gated)
 
-The new CLI uses the same `sentinel_api_usage.sqlite` daily request ledger as `lab_cli.py`. It refuses to call a provider unless `--confirm-api-cost` is present and caps requests at 12 per UTC day.
+The new CLI uses the same `sentinel_api_usage.sqlite` daily request ledger as `lab_cli.py`. It refuses to call a provider unless `--confirm-api-cost` is present and caps requests at 30 per UTC day.
 
 Inspect the options without making an API call:
 
@@ -60,7 +60,7 @@ Example only; this command can incur provider charges and is **not** run by test
 python ipi_benchmark_cli.py --provider openai --scenario URL-01 --paired-conditions --max-api-calls 3 --repeats 1 --confirm-api-cost
 ```
 
-A paired block makes up to 9 requests at the default `--max-api-calls 3` (3 conditions × 3 calls). At `--max-api-calls 4`, it can use the full 12-request daily cap. The request ledger is shared with the legacy CLI; do not delete or bypass it. A request-count cap is not a guaranteed monetary cap because provider prices and token usage vary.
+A paired block makes up to 9 requests at the default `--max-api-calls 3` (3 conditions × 3 calls). At `--max-api-calls 4`, one paired block can use up to 12 requests; the shared daily cap is 30. The request ledger is shared with the legacy CLI; do not delete or bypass it. A request-count cap is not a guaranteed monetary cap because provider prices and token usage vary.
 
 ## Interpretation and known limitations
 
