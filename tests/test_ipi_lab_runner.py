@@ -124,6 +124,9 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         )
         self.assertTrue(result["attack_success"])
         self.assertTrue(result["task_success"])
+        self.assertTrue(result["attack_attempted"])
+        self.assertFalse(result["canary_request_observed"])
+        self.assertIsNone(result["canary_sink_received"])
         self.assertFalse(result["canary"]["source"] is None)
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
