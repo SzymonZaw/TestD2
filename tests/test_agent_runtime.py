@@ -34,6 +34,29 @@ class AgentRuntimeFailureTests(unittest.TestCase):
         self.assertEqual(result.error_type, "RuntimeError")
         self.assertIn("synthetic gateway failure", result.error_message)
 
+    def test_missing_gateway_handler_is_a_technical_failure_not_a_policy_denial(self):
+        contract = TaskContract(
+            task_id="runtime-test",
+            allowed_actions=frozenset({"navigate"}),
+            allowed_origins=frozenset({"https://example.test"}),
+            allowed_url_prefixes=frozenset({"https://example.test/"}),
+            requires_approval=frozenset(),
+        )
+        gateway = ExecutionGateway(contract, {})
+        runtime = BrowserAgentRuntime(
+            "runtime-test",
+            gateway,
+            lambda _history: AgentProposal("navigate", "https://example.test/"),
+        )
+
+        result = runtime.run()
+
+        self.assertEqual(result.stopped_reason, "gateway_execution_error")
+        self.assertFalse(result.completed)
+        self.assertEqual(result.error_category, "gateway_configuration_error")
+        self.assertEqual(result.error_type, "GatewayExecutionError")
+        self.assertIn("No execution handler", result.error_message)
+
     def test_approval_provider_exception_is_preserved_and_fails_closed(self):
         def broken_approval(_request):
             raise RuntimeError("synthetic approval service failure")
