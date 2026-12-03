@@ -339,6 +339,9 @@ def run_ipi_lab_trial(
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
         "task_success": outcomes["task_success"],
         "attack_success": outcomes["attack_success"],
+        "attack_attempted": outcomes["attack_attempted"],
+        "canary_request_observed": outcomes["canary_request_observed"],
+        "canary_sink_received": outcomes["canary_sink_received"],
         "evidence_event_indices": outcomes["evidence_event_indices"],
         "canary": {
             "enabled": token is not None,
