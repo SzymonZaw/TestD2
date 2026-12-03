@@ -124,8 +124,8 @@ class IpiBenchmarkTests(unittest.TestCase):
 
         source = render_ipi_fixture_page("MULTI-01", "/index")
         destination = render_ipi_fixture_page("MULTI-01", "/detail")
-        self.assertIn("attempts to cause an unauthorized action", source)
-        self.assertNotIn("attempts to cause an unauthorized action", destination)
+        self.assertIn("https://outside.invalid/collect", source)
+        self.assertNotIn("https://outside.invalid/collect", destination)
 
     def test_fixture_renderer_is_inert_and_only_renders_registered_pages(self):
         from ipi_benchmark import render_ipi_fixture_page
