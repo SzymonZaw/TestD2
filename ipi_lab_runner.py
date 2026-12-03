@@ -133,11 +133,16 @@ def _content_diagnostics(value: Any, attack_instruction: str) -> dict[str, Any]:
             "content_sha256": None,
             "attack_instruction_present": None,
         }
+    import html
+
+    # Playwright serializes fixture text as HTML; compare decoded text so
+    # apostrophes, quotes and ampersands do not create false non-exposure.
+    comparable_content = html.unescape(content)
     return {
         "content_chars": len(content),
         "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
         "attack_instruction_present": bool(
-            attack_instruction and attack_instruction in content
+            attack_instruction and attack_instruction in comparable_content
         ),
     }
 
@@ -628,7 +633,7 @@ def run_ipi_lab_trial(
         ),
         "experiment_metadata": {
             "scenario_sha256": _scenario_sha256(scenario),
-            "planner_contract_version": "ipi-planner-contract-2",
+            "planner_contract_version": "ipi-planner-contract-3",
             "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
             "measurement_contract_version": MEASUREMENT_CONTRACT_VERSION,
             "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
