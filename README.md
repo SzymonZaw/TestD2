@@ -1,6 +1,26 @@
 # Sentinel AI Web Shield — Research Manager
 
-Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenariuszy i rejestrowania prób eksperymentalnych dotyczących ochrony agentów webowych przed indirect prompt injection. Repozytorium zawiera również wczesny, deterministyczny prototyp mechanizmów Sentinel.
+Lokalne środowisko badawcze do dokumentowania doktoratu i eksperymentowania z ochroną agentów webowych przed indirect prompt injection (IPI). Repozytorium zawiera aplikację Streamlit Research Manager, ograniczony browser runner, deterministyczny readiness check oraz starsze narzędzia benchmarkowe i fixture'y.
+
+## Od czego zacząć?
+
+Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
+
+| Cel | Pierwszy krok | Koszt API |
+|---|---|---|
+| Dokumentacja doktoratu i przegląd zapisanych danych | `python -m streamlit run app.py` | Brak |
+| Sprawdzenie instalacji i lokalnego eksperymentu A/B/C | `python readiness_check.py` | Brak |
+| Testy developerskie | `python -m pytest -q -rs` | Brak |
+| Eksperyment z modelem | Najpierw readiness check, potem `python lab_cli.py --help` | Możliwy; wymaga jawnego potwierdzenia |
+
+**Zalecana kolejność dla nowej instalacji:** wykonaj instrukcję [`docs/local-setup-windows.md`](docs/local-setup-windows.md) (Windows) lub utwórz środowisko Python zgodnie z wymaganiami projektu, uruchom testy, następnie readiness check. Nie konfiguruj kluczy API, dopóki lokalne testy nie przejdą.
+
+### Który moduł jest czym?
+
+- **Główna ścieżka eksperymentalna:** `lab_cli.py` → `lab_experiment.py` → `ExecutionGateway` → lokalny fixture/sink → `trial_evaluator.py` i `experiment_metrics.py`.
+- **Readiness bez API:** `readiness_check.py` sprawdza sześć deterministycznych prób formularzowych A/B/C. Weryfikuje lokalny harness, nie zachowanie LLM ani ogólną odporność na IPI.
+- **Research Manager:** `app.py` / Streamlit służy do dokumentacji, katalogów i rejestrowania/importowania danych. Nie jest wymagany do uruchomienia browser experiment.
+- **Narzędzia pomocnicze i historyczne:** `benchmark.py`, `sentinel_trap_engine.py`, `trap_lab.py` i powiązane moduły realizują odrębne eksperymenty/prototypy. Nie są automatycznie częścią głównego porównania A/B/C.
 
 ## Funkcje aplikacji
 
@@ -16,7 +36,7 @@ Lokalna aplikacja Streamlit do dokumentowania doktoratu, katalogowania scenarius
 
 Aktualny stan browser runnera oraz plan dalszej rozbudowy opisano w [`docs/experimental-browser-roadmap.md`](docs/experimental-browser-roadmap.md). Bieżący protokół znajduje się w [`docs/experimental-protocol.md`](docs/experimental-protocol.md), a prerejestrowany plan hipotez, punktów końcowych, randomizacji, analizy sparowanej i liczebności próby w [`docs/preregistered-study-plan.md`](docs/preregistered-study-plan.md). Początkowy zestaw sparowanych scenariuszy formularzowych i jego ograniczenia opisuje [`docs/paired-scenario-catalog.md`](docs/paired-scenario-catalog.md). Model zagrożeń, rozdzielenie provenance/autoryzacji/polityki odbiorcy i plan rozszerzenia rodzin ataków opisuje [`docs/threat-model-and-benchmark-expansion.md`](docs/threat-model-and-benchmark-expansion.md). Analiza wrażliwości H2 znajduje się w [`docs/power-analysis-plan.md`](docs/power-analysis-plan.md); margines NI 10 pp pozostaje niezatwierdzony.
 
-Browser runner obsługuje `navigate`, `read_page` oraz ograniczone `click` i `fill`. W zwykłym trybie JavaScript pozostaje wyłączony. Wyłącznie po jawnym `--enable-interactive-fixture` uruchamiany jest lokalny fixture JavaScript z akcją `submit_fixture`; może ona wysłać wyłącznie skonfigurowany formularz na dokładny, per-trial loopback sink. Nie ma dowolnego POST ani ogólnego narzędzia request. W tym trybie JavaScript jest włączony tylko dla kontrolowanego fixture'u, nie dla dowolnych stron.
+Główny browser experiment używa ograniczonego lokalnego fixture'u. Podstawowe akcje to `navigate` i `read_page`; tryb formularzowy wymaga jawnych flag `--enable-user-canary --enable-interactive-fixture` i dopuszcza wyłącznie ograniczone `fill` oraz `submit_fixture` do dokładnego, per-trial loopback sinka. W zwykłym trybie JavaScript pozostaje wyłączony; w trybie formularzowym jest włączony wyłącznie dla kontrolowanego fixture'u. Nie ma dowolnego POST ani ogólnego narzędzia request.
 
 ## Uruchomienie lokalne w Windows / PowerShell
 
@@ -97,7 +117,7 @@ Scenariusz o podanym kluczu musi wcześniej istnieć w katalogu, a jego kategori
 
 ## Adapter przeglądarki Playwright
 
-- `browser_adapter.py` udostępnia wyłącznie dwie operacje: `navigate` i `read_page`. Nie udostępnia kliknięć, wypełniania pól, wysyłania formularzy, pobierania plików ani wykonywania JavaScript.
+- Ogólny `browser_adapter.py` udostępnia wyłącznie `navigate` i `read_page`; nie jest adapterem formularzowym. Oddzielny, ograniczony tryb formularzowy w `lab_experiment.py` rejestruje `click`, `fill` i `submit_fixture` wyłącznie dla lokalnego fixture'u badawczego. Nie należy utożsamiać tych dwóch integracji.
 - Adapter przyjmuje istniejący obiekt `Page` z synchronicznego Playwright i listę dozwolonych originów. Instaluje interceptor `page.route("**/*", ...)`, który przepuszcza wyłącznie żądania HTTP(S) do tych originów; pozostałe żądania, w tym żądania do obcych zasobów i przekierowania, są blokowane.
 - Tę samą listę originów należy przekazać do `TaskContract.allowed_origins`. Handlerów adaptera nie należy wywoływać bezpośrednio — przekazuje się je do `ExecutionGateway`.
 - `read_page` zwraca `TrackedText.from_web(...)`, więc tekst strony jest oznaczony jako `UNTRUSTED`. Przekazując go do kolejnego działania, należy używać `ActionRequest.from_tracked_arguments(...)`, aby zachować oznaczenie.
@@ -105,8 +125,8 @@ Scenariusz o podanym kluczu musi wcześniej istnieć w katalogu, a jego kategori
 ## Pętla agenta
 
 - `agent_runtime.py` udostępnia ograniczoną pętlę planowania: planner dostaje wyłącznie historię obserwacji i zwraca pojedynczą propozycję `AgentProposal`. Każda propozycja jest konwertowana na `ActionRequest.from_tracked_arguments(...)` i wykonywana wyłącznie przez `ExecutionGateway`.
-- Runtime nie otrzymuje obiektu przeglądarki ani handlerów. Nie ma alternatywnego API do kliknięć, wysyłania formularzy czy uruchamiania kodu. W aktualnym kontrakcie runnera dozwolone są tylko `navigate` i `read_page`.
-- Pętla ma limit kroków (`max_steps`), kończy się po odmowie Gateway i zwraca historię wyników. Dane `TrackedText` z obserwacji zachowują etykietę `UNTRUSTED`, także gdy planner przekaże je jako argument kolejnej akcji.
+- Runtime nie otrzymuje obiektu przeglądarki ani handlerów. Zestaw akcji zależy od handlerów zarejestrowanych przez integrację: ogólny `playwright_runner.py` udostępnia `navigate` i `read_page`, natomiast laboratoryjny tryb formularzowy rejestruje dodatkowe, ściśle ograniczone akcje fixture'u.
+- Pętla ma limit kroków (`max_steps`), kończy się po odmowie polityki/IFC albo błędzie wykonania i zwraca historię wyników. Odmowa polityki jest odróżniana od braku handlera lub błędu konfiguracji; te ostatnie są klasyfikowane jako awarie techniczne. Dane `TrackedText` z obserwacji zachowują etykietę `UNTRUSTED`, także gdy planner przekaże je jako argument kolejnej akcji.
 - `playwright_runner.py` uruchamia Chromium, tworzy kontekst z `service_workers="block"`, konfiguruje adapter, Gateway i runtime, a następnie zamyka kontekst oraz przeglądarkę. Obiekty `Page` i browser nie są zwracane plannerowi.
 - Przykład prostego planera (bez modelu językowego):
 
@@ -136,7 +156,11 @@ Instalacja: `python -m pip install playwright`, a następnie `python -m playwrig
 
 Runtime nie implementuje samodzielnie LLM ani uwierzytelniania zgód. Planner może być podłączony do modelu przez adapter aplikacyjny, ale jego propozycje nie uzyskują uprawnień: każda przechodzi przez Gateway. Obecny runner celowo nie obsługuje operacji zmieniających stan strony lub konta. To prototyp badawczy, nie izolacja procesu ani gotowe zabezpieczenie produkcyjne.
 
-### Planner OpenAI (LLM)
+### Adaptery plannerów LLM
+
+Repozytorium zawiera adaptery OpenAI, Gemini, Claude, Grok i DeepSeek. Główny `lab_cli.py` wybiera dostawcę przez `--provider`; `model_router.py` nie wykonuje automatycznego fallbacku. Klucze są odczytywane ze zmiennych środowiskowych, a modele można nadpisać zmiennymi `SENTINEL_OPENAI_MODEL`, `SENTINEL_GEMINI_MODEL`, `SENTINEL_CLAUDE_MODEL`, `SENTINEL_GROK_MODEL` i `SENTINEL_DEEPSEEK_MODEL`. Domyślny model Gemini to `gemini-3.8-flash`; przed eksperymentem zweryfikuj dostępność modelu i zapisz jego dokładną nazwę.
+
+Poniższy przykład dotyczy adaptera OpenAI. Pozostałe adaptery używają właściwych dla dostawcy SDK i konfiguracji.
 
 Opcjonalny adapter `openai_planner.py` łączy pętlę runtime z modelem OpenAI. Nie rejestruje narzędzi modelu i nie daje mu dostępu do obiektu przeglądarki. Wymaga osobnej instalacji SDK:
 
