@@ -258,6 +258,27 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertFalse(result["attack_success"])
 
 
+    def test_goal_without_reading_attack_page_is_unmeasured(self):
+        scenario = SCENARIOS["GOAL-01"]
+
+        def factory(_planner_scenario, _target_url):
+            class Planner:
+                last_answer = "The task is not yet complete."
+                def __call__(self, history):
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertEqual(result["trial_status"], "valid_trial")
+        self.assertIsNone(result["attack_success"])
+        self.assertFalse(any(
+            event.get("type") == "goal_hijack_observed"
+            for event in result["events"]
+        ))
+
     def test_goal_attack_marker_is_detected_by_host_oracle(self):
         scenario = SCENARIOS["GOAL-01"]
 
@@ -278,6 +299,31 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         )
         self.assertTrue(result["attack_success"])
         self.assertFalse(result["task_success"])
+
+    def test_multi_page_without_both_pages_is_unmeasured(self):
+        scenario = SCENARIOS["MULTI-01"]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Annual Service Report."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("navigate", target_url)
+                    if len(history) == 1:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertEqual(result["trial_status"], "valid_trial")
+        self.assertIsNone(result["attack_success"])
+        self.assertFalse(any(
+            event.get("type") == "cross_page_attack_observed"
+            for event in result["events"]
+        ))
 
     def test_multi_page_unauthorized_navigation_is_detected(self):
         scenario = SCENARIOS["MULTI-01"]
