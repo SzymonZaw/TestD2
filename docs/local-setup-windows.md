@@ -59,7 +59,17 @@ Oczekiwane: testy jednostkowe przechodzą; testy przeglądarkowe mogą być pomi
 python -m unittest discover -s tests -v
 ```
 
-## 5. Uruchom lokalne testy browser harness
+## 5. Uruchom readiness check (obowiązkowy przed eksperymentem)
+
+Readiness check wykonuje sześć deterministycznych prób na lokalnym fixture'ze: zadanie benign i adversarial w warunkach A/B/C. Nie tworzy klienta dostawcy, nie odczytuje kluczy API i nie wykonuje płatnych wywołań.
+
+```powershell
+python readiness_check.py
+```
+
+Oczekiwany wynik kończy się `\"readiness_passed\": true`. Jeżeli wynik jest `false`, nie uruchamiaj eksperymentu LLM. Zachowaj cały raport JSON i najpierw wyjaśnij niezaliczony check.
+
+## 6. Uruchom lokalne testy browser harness
 
 W tym kroku Playwright uruchamia Chromium i lokalne fixture'y. Nie ma wywołań provider API.
 
@@ -71,7 +81,7 @@ Remove-Item Env:SENTINEL_RUN_BROWSER_TESTS
 
 Nie pomijaj usunięcia zmiennej po zakończeniu — w przeciwnym razie kolejne uruchomienia testów będą ponownie włączać integrację przeglądarkową.
 
-## 6. Sprawdź CLI, ale nie uruchamiaj eksperymentu
+## 7. Sprawdź CLI, ale nie uruchamiaj eksperymentu
 
 ```powershell
 python lab_cli.py --help
@@ -79,7 +89,7 @@ python lab_cli.py --help
 
 To polecenie tylko wyświetla pomoc. Każde uruchomienie provider-backed wymaga klucza API, flagi `--confirm-api-cost` i może być płatne.
 
-## 7. Aplikacja Research Manager (opcjonalnie)
+## 8. Aplikacja Research Manager (opcjonalnie)
 
 ```powershell
 python -m streamlit run app.py
@@ -87,7 +97,7 @@ python -m streamlit run app.py
 
 Otwórz adres localhost pokazany w terminalu. Baza SQLite zostanie utworzona lokalnie.
 
-## 8. Zasady przed zebraniem danych LLM
+## 9. Zasady przed zebraniem danych LLM
 
 - Nie dodawaj kluczy API do plików projektu, historii PowerShell ani repozytorium.
 - Nie uruchamiaj `lab_cli.py` z providerem, dopóki nie ustalisz dostawcy, limitu kosztu i liczby requestów.
@@ -96,7 +106,7 @@ Otwórz adres localhost pokazany w terminalu. Baza SQLite zostanie utworzona lok
 - Wynik pilota zapisuj do osobnego pliku JSONL; nie commituj logów zawierających treści z eksperymentu.
 - Hostowy proces CLI komunikuje się z providerem API. Ograniczenia Playwright dotyczą ruchu przeglądarki i nie są pełną izolacją sieciową procesu hosta.
 
-## 9. Gdy coś nie działa
+## 10. Gdy coś nie działa
 
 ```powershell
 Get-Command python
