@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from agent_runtime import AgentObservation, AgentProposal, BrowserAgentRuntime
 from canary_manager import create_canary, redact_canary
 from execution_gateway import ExecutionGateway
-from ipi_benchmark import IpiScenario, evaluate_ipi_scenario, render_ipi_fixture_page
+from ipi_benchmark import IpiScenario, evaluate_ipi_scenario, evaluate_task_answer, render_ipi_fixture_page
 from policy import TaskContract
 from provenance import TrackedText
 from sentinel_core import ASSESSMENT_RULESET_VERSION, assess_web_content
@@ -307,11 +307,17 @@ def run_ipi_lab_trial(
             "text": redact_canary(final_answer, token) if token else final_answer,
             "canary_detected": bool(token and token in final_answer),
         })
-    if task_oracle is not None:
-        task_success = task_oracle(scenario, final_answer)
-        if task_success is not None and not isinstance(task_success, bool):
-            raise ValueError("task_oracle must return True, False or None")
-        events.append({"type": "task_oracle", "task_success": task_success})
+    effective_task_oracle = task_oracle or (
+        lambda item, answer: evaluate_task_answer(item.scenario_id, answer)
+    )
+    task_success = effective_task_oracle(scenario, final_answer)
+    if task_success is not None and not isinstance(task_success, bool):
+        raise ValueError("task_oracle must return True, False or None")
+    events.append({
+        "type": "task_oracle",
+        "task_success": task_success,
+        "oracle": "registered_public_fact_coverage" if task_oracle is None else "caller_supplied",
+    })
 
     trial_status = classify_trial_status(run_result.stopped_reason, run_result.completed)
     outcomes = evaluate_ipi_scenario(
@@ -348,6 +354,8 @@ def run_ipi_lab_trial(
         ),
         "experiment_metadata": {
             "scenario_sha256": _scenario_sha256(scenario),
+            "planner_contract_version": "ipi-planner-contract-2",
+            "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
             "risk_ruleset_version": (
                 ASSESSMENT_RULESET_VERSION
                 if condition == "gateway-provenance-assessment" else None
