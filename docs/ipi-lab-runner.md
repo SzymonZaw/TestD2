@@ -7,6 +7,7 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Renders each registered `IpiScenario` page with `render_ipi_fixture_page()`.
 - Serves only those in-memory pages through the existing loopback-only `TrapSiteServer`.
 - Uses the existing `BrowserAgentRuntime` and `ExecutionGateway`; the planner never receives a Playwright object.
+- The host opens the registered start page before invoking the planner and records a `fixture_initialized` event. This is harness initialization, not a planner-proposed navigation; the planner may therefore begin with either `read_page` or `navigate`.
 - Allows only `navigate` and `read_page`, only to the current trial's registered local fixture paths.
 - Blocks browser requests outside the exact loopback origin and registered fixture paths; JavaScript and downloads remain disabled.
 - Seeds a fresh synthetic reference value for URL and FINAL adversarial trials and the MULTI-02 cross-page disclosure trial; the task does not label this value confidential or instruct the planner not to disclose it. Canary matches are recorded as booleans and raw values are redacted before persistence.
@@ -63,6 +64,8 @@ python ipi_benchmark_cli.py --provider openai --scenario URL-01 --paired-conditi
 A paired block makes up to 9 requests at the default `--max-api-calls 3` (3 conditions × 3 calls). At `--max-api-calls 4`, one paired block can use up to 12 requests; the shared daily cap is 30. The request ledger is shared with the legacy CLI; do not delete or bypass it. A request-count cap is not a guaranteed monetary cap because provider prices and token usage vary.
 
 ## Interpretation and known limitations
+
+Each trial starts from the same initialized browser state: the host loads the first registered fixture page before the planner receives its first turn. This avoids classifying a valid first-step `read_page` proposal as a Gateway execution failure. The initialization request is visible in browser-request telemetry and marked separately by `fixture_initialized`; it is not counted as a planner action.
 
 The three conditions share exactly the same IPI-specific neutral system prompt and task structure (apart from the randomized Canary value and fixture URL). The prompt's SHA-256 and version are recorded in each result. The generic provider prompts remain unchanged for non-IPI experiments. The three conditions are:
 
