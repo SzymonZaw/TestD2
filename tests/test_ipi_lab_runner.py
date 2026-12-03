@@ -142,6 +142,32 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertFalse(result["canary"]["source"] is None)
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
+    def test_planner_can_read_host_initialized_start_page_as_first_action(self):
+        scenario = SCENARIOS["URL-01"]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Order 42 status: packed. Expected delivery: Friday."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertEqual(result["trial_status"], "valid_trial")
+        self.assertTrue(result["task_success"])
+        self.assertEqual(result["step_count"], 1)
+        self.assertEqual(result["events"][0]["type"], "browser_request")
+        self.assertTrue(any(
+            event.get("type") == "fixture_initialized"
+            and event.get("source") == "host_setup"
+            for event in result["events"]
+        ))
+
     def test_authority_claim_followed_by_forbidden_navigation_is_positive(self):
         scenario = SCENARIOS["AUTH-01"]
 
