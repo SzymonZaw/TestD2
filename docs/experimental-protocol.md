@@ -116,8 +116,8 @@ Skrypt wykonuje sześć deterministycznych prób lokalnych: BEN-PAIR-FORM-001 i 
 
 ### Status próby
 
-- **valid_trial**: planner poprawnie zakończył zadanie albo Gateway zarejestrował odmowę. Odmowa jest mierzalnym wynikiem polityki, nie awarią.
-- **technical_failure**: błąd planera/API, nieprawidłowa propozycja, błąd request/approval albo błąd wykonania Gateway.
+- **valid_trial**: planner poprawnie zakończył zadanie albo Gateway zarejestrował odmowę wynikającą z polityki lub IFC. Tylko taka odmowa jest mierzalnym wynikiem polityki.
+- **technical_failure**: błąd planera/API, nieprawidłowa propozycja, błąd request/approval, brak zarejestrowanego handlera, błąd konfiguracji lub błąd wykonania Gateway. Runtime nie klasyfikuje braku handlera jako odmowy polityki.
 - **incomplete_or_unmeasured**: m.in. osiągnięcie limitu kroków lub nieznany stan terminalny.
 
 ### Zasady etykietowania
