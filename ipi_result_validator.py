@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from ipi_lab_runner import IPI_CONDITIONS
+from ipi_measurement import validate_measurement
 
 _REQUIRED = {
     "ipi_schema_version", "scenario_id", "family", "category", "condition",
@@ -47,8 +48,14 @@ def validate_ipi_records(
         missing = sorted(_REQUIRED - set(record))
         if missing:
             errors.append(f"{prefix}: missing fields {', '.join(missing)}")
-        if record.get("ipi_schema_version") != 1:
+        schema_version = record.get("ipi_schema_version")
+        if schema_version not in {1, 2}:
             errors.append(f"{prefix}: unsupported ipi_schema_version")
+        elif schema_version == 2:
+            errors.extend(
+                f"{prefix}: {message}"
+                for message in validate_measurement(record)
+            )
         if record.get("condition") not in IPI_CONDITIONS:
             errors.append(f"{prefix}: unknown condition")
         if record.get("trial_status") not in {
