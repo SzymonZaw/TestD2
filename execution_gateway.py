@@ -24,6 +24,7 @@ class ExecutionResult:
     reason: str
     request_fingerprint: str
     output: Any = None
+    failure_kind: str | None = None
 
 
 class ExecutionGateway:
@@ -100,6 +101,7 @@ class ExecutionGateway:
                 action=action,
                 reason=decision.reason if not decision.allowed else flow.reason,
                 request_fingerprint=decision.request_fingerprint,
+                failure_kind="policy_denied" if not decision.allowed else "ifc_denied",
             )
 
         handler = self._handlers.get(action)
@@ -110,6 +112,7 @@ class ExecutionGateway:
                 action=action,
                 reason="No execution handler is registered for this action",
                 request_fingerprint=decision.request_fingerprint,
+                failure_kind="handler_missing",
             )
 
         # Use exactly the argument snapshot that was fingerprinted/approved.
