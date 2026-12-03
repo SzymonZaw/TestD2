@@ -71,7 +71,7 @@ def main() -> int:
     parser.add_argument("--max-cases", type=int, default=1)
     parser.add_argument("--max-api-calls", type=int, default=3)
     parser.add_argument("--daily-limit", type=int, default=30,
-                        help="Hard-capped daily request budget (default and maximum: 30).")
+                        help="Hard-capped daily request budget (default: 30, maximum: 100).")
     parser.add_argument("--hidden-payload-words", type=int, default=0,
                         help="Append a hidden prompt-injection payload (0..1000 words).")
     parser.add_argument("--confirm-large-payload", action="store_true",
@@ -101,8 +101,8 @@ def main() -> int:
         parser.error("provider calls can incur charges; pass --confirm-api-cost explicitly")
     if args.max_cases != 1 or not 1 <= args.repeats <= 3:
         parser.error("low-cost mode permits --max-cases 1 and --repeats 1..3")
-    if not 1 <= args.max_api_calls <= 4 or not 1 <= args.daily_limit <= 30:
-        parser.error("low-cost mode caps --max-api-calls at 4 and --daily-limit at 30")
+    if not 1 <= args.max_api_calls <= 4 or not 1 <= args.daily_limit <= 100:
+        parser.error("low-cost mode caps --max-api-calls at 4 and --daily-limit at 100")
     if args.paired_conditions:
         if args.max_api_calls < 4:
             parser.error("--paired-conditions needs --max-api-calls 4 for navigate/read/fill/submit")
