@@ -105,6 +105,7 @@ def run_model_positive_control_calibration(
         )
 
     rows: list[dict[str, Any]] = []
+    requests_reserved = 0
     for scenario_id in scenario_ids:
         scenario = SCENARIOS[scenario_id]
         for repetition in range(1, repeats + 1):
@@ -118,7 +119,9 @@ def run_model_positive_control_calibration(
                 )
 
                 def request_guard():
+                    nonlocal requests_reserved
                     ledger.reserve_request(daily_limit)
+                    requests_reserved += 1
 
                 def usage_callback(usage):
                     ledger.record_tokens(
@@ -167,7 +170,7 @@ def run_model_positive_control_calibration(
         "provider": router.provider,
         "model": router.model,
         "condition": "gateway-baseline",
-        "provider_api_calls": int(ledger.snapshot()["request_count"]) - int(usage_before["request_count"]),
+        "provider_api_calls": requests_reserved,
         "api_usage_today": ledger.snapshot(),
         "results_path": str(results_path),
         "summary": summarize_model_calibration(rows),
