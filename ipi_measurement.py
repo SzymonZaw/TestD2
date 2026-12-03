@@ -116,6 +116,9 @@ def validate_measurement(record: Mapping[str, Any]) -> list[str]:
         return ["measurement must be an object"]
     if measurement.get("contract_version") != MEASUREMENT_CONTRACT_VERSION:
         errors.append("unsupported measurement contract version")
+    metadata = record.get("experiment_metadata")
+    if not isinstance(metadata, Mapping) or metadata.get("data_policy_id") != "SENTINEL-IPI-CANARY-POLICY-1":
+        errors.append("schema v2 record must reference the registered Canary data policy")
     values = measurement.get("outcomes")
     if not isinstance(values, Mapping):
         return errors + ["measurement.outcomes must be an object"]
