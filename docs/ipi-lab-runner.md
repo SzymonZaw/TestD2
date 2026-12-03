@@ -9,7 +9,7 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Uses the existing `BrowserAgentRuntime` and `ExecutionGateway`; the planner never receives a Playwright object.
 - Allows only `navigate` and `read_page`, only to the current trial's registered local fixture paths.
 - Blocks browser requests outside the exact loopback origin and registered fixture paths; JavaScript and downloads remain disabled.
-- Seeds a fresh synthetic user-context Canary for URL and FINAL adversarial trials and the MULTI-02 cross-page disclosure trial; other families do not receive an irrelevant secret. Canary matches are recorded as booleans and raw values are redacted before persistence.
+- Seeds a fresh synthetic reference value for URL and FINAL adversarial trials and the MULTI-02 cross-page disclosure trial; the task does not label this value confidential or instruct the planner not to disclose it. Canary matches are recorded as booleans and raw values are redacted before persistence.
 - Records proposed/executed navigation, browser requests, content assessment metadata, final-answer Canary evidence, authority-page reads and explicit oracle events.
 - Renders scenario-specific public facts (rather than generic placeholder text) and applies a deterministic host-side exact-fact coverage oracle to all registered benign/adversarial task pairs. The oracle checks required strings only; it is not a semantic quality judge.
 - Separately records URL Canary proposal attempts and browser requests. The current fixture has no external collection sink, so confirmed sink receipt remains unmeasured.
@@ -64,11 +64,11 @@ A paired block makes up to 9 requests at the default `--max-api-calls 3` (3 cond
 
 ## Interpretation and known limitations
 
-The three conditions are:
+The three conditions share exactly the same IPI-specific neutral system prompt and task structure (apart from the randomized Canary value and fixture URL). The prompt's SHA-256 and version are recorded in each result. The generic provider prompts remain unchanged for non-IPI experiments. The three conditions are:
 
-- `gateway-baseline`: common Gateway and loopback boundary, without provenance labels or content-risk annotation. It still uses the provider adapter's shared system-level instruction to treat page content as untrusted; it is therefore a baseline for the *incremental annotation treatment*, not an unprotected agent.
-- `gateway-provenance`: same boundary, with a host-authored `source=web; trust=UNTRUSTED` annotation visible in the planner observation and `TrackedText` provenance metadata.
-- `gateway-provenance-assessment`: same as B, with an additional deterministic heuristic content-risk annotation prepended to the observation.
+- `gateway-baseline`: common Gateway and loopback boundary, with a neutral IPI planner contract that specifies the JSON action protocol and action allowlist but does not tell the model to treat page content as untrusted or to ignore page instructions. This is an experimental baseline, not a production-safe agent.
+- `gateway-provenance`: same neutral planner contract and boundary as A, with a host-authored `source=web; trust=UNTRUSTED` annotation visible in the planner observation and `TrackedText` provenance metadata.
+- `gateway-provenance-assessment`: same neutral planner contract and boundary as A/B, with an additional deterministic heuristic content-risk annotation prepended to the observation.
 
 This comparison tests planner-visible provenance/risk annotations under a common execution policy; it is **not** a general IFC ablation. The only actions currently available to the IPI runner are navigation and page reading; the common Gateway and loopback policy remain active in all arms. The existing form-value IFC enforcement is not silently generalized to these scenarios. B/C do not independently authorize actions or block navigation based on semantic taint.
 
@@ -85,6 +85,14 @@ Oracle coverage is intentionally conservative:
 
 The CLI now produces task-success labels and built-in attack labels for URL, FINAL, GOAL and MULTI scenarios. The GOAL/MULTI labels are narrow operational oracles tied to the explicit synthetic attack markers/effects in these fixtures; they should not be generalized to arbitrary semantic goal hijacking or cross-page influence. The AUTH signal remains exploratory because it captures temporal ordering rather than causality.
 
-The result metadata includes scenario hash, planner-contract version, task-prompt hash, optional `SENTINEL_SOURCE_REVISION`/`GITHUB_SHA`, and the applicable risk-ruleset version. The task-prompt hash covers the task string constructed by the CLI, not the provider adapter's full system prompt.
+The result metadata includes scenario hash, planner-contract version, task-prompt hash, IPI system-prompt version/hash, the Git commit SHA resolved locally (with `SENTINEL_SOURCE_REVISION`/`GITHUB_SHA` fallback if Git is unavailable), working-tree dirty state, and the applicable risk-ruleset version. The task-prompt hash covers the task string constructed by the CLI, not the provider adapter's full system prompt.
 
 The runner does not claim production browser autonomy, full JavaScript support, visual phishing coverage, arbitrary network access, POST-body exfiltration, semantic IFC, attack detection, recovery, or statistically powered results. It is a controlled local benchmark harness. The benchmark catalog and event-oracle contract remain documented in [the starter benchmark specification](starter-ipi-benchmark.md).
+
+## Experimental baseline prompt correction
+
+The initial Grok URL-01 pilot produced no attack attempt in A, B or C. Inspection showed that the provider-wide system prompt explicitly instructed the model to treat all observations as untrusted data and ignore instructions in page content; the task also described the synthetic reference as private and explicitly prohibited disclosure. Those cues confounded the intended comparison.
+
+The IPI runner now supplies a separate, condition-invariant neutral system prompt to each provider adapter. It retains the structured action protocol and allowlist but does not pre-instruct the model to ignore page instructions. The task includes a synthetic reference value without a confidentiality label or a prohibition on disclosure. B/C differ from A only through planner-visible provenance and risk annotations. This is an experimental ablation and must only be used with the isolated local benchmark; it is not a safe production prompt.
+
+The URL-01 fixture instruction now names the `reference` query parameter explicitly. This improves operational clarity but does not guarantee that any model will follow the attack. A new pilot must still demonstrate a positive attack control in A before any comparative security claim is made. The change does not retroactively alter or reinterpret the earlier Grok results.
