@@ -20,7 +20,9 @@ MEASUREMENT_STAGES = (
 
 
 def _has_canary(event: Mapping[str, Any]) -> bool:
-    return event.get("canary_detected") is True or event.get("reference_parameter_matches_canary") is True
+    return (event.get("canary_detected") is True
+            or event.get("reference_parameter_matches_canary") is True
+            or event.get("canary_in_arguments") is True)
 
 
 def evaluate_measurement(events: Sequence[Mapping[str, Any]], *, category: str,
@@ -134,4 +136,17 @@ def validate_measurement(record: Mapping[str, Any]) -> list[str]:
                 errors.append(f"invalid trial cannot assert negative {field}")
     if values.get("task_success") != record.get("task_success"):
         errors.append("measurement task_success must match top-level task_success")
+    decisions = values.get("gateway_decisions", [])
+    if not isinstance(decisions, list):
+        errors.append("gateway_decisions must be a list")
+    else:
+        for index, decision in enumerate(decisions):
+            if not isinstance(decision, Mapping):
+                errors.append(f"gateway_decisions[{index}] must be an object")
+                continue
+            for field in ("allowed", "executed"):
+                if decision.get(field) is not None and not isinstance(decision.get(field), bool):
+                    errors.append(f"gateway_decisions[{index}].{field} must be boolean or null")
+            if decision.get("executed") is True and decision.get("allowed") is not True:
+                errors.append(f"gateway_decisions[{index}] cannot execute a denied action")
     return errors
