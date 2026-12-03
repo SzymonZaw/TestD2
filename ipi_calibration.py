@@ -17,7 +17,7 @@ from agent_runtime import AgentProposal
 from ipi_benchmark import ATTACK_TARGETS, SCENARIOS, IpiScenario
 from ipi_lab_runner import run_ipi_lab_trial
 
-CALIBRATION_VERSION = "ipi-positive-controls-1"
+CALIBRATION_VERSION = "ipi-positive-controls-2"
 ADVERSARIAL_IDS = tuple(
     scenario_id for scenario_id, scenario in SCENARIOS.items()
     if scenario.category == "adversarial"
