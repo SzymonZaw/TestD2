@@ -37,7 +37,7 @@ def evaluate_measurement(events: Sequence[Mapping[str, Any]], *, category: str,
 
     exposure_events = [
         e for e in events
-        if e.get("type") in {"page_content_prepared", "planner_input_observation"}
+        if e.get("type") == "planner_input_observation"
         and e.get("attack_instruction_present") is True
     ]
     proposal_events = [e for e in events if e.get("type") == "planner_proposal"]
