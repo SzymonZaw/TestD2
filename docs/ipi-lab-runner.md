@@ -34,6 +34,16 @@ Remove-Item Env:SENTINEL_RUN_BROWSER_TESTS
 
 They require the project's Playwright Chromium installation.
 
+## Validate persisted results without API calls
+
+The structural JSONL validator checks required fields, tri-state outcomes, unique trial IDs, raw Canary leakage, and randomized A/B/C block completeness:
+
+```powershell
+python -c "from ipi_result_validator import validate_ipi_jsonl; import json; print(json.dumps(validate_ipi_jsonl('lab_results/ipi-benchmark.jsonl'), indent=2))"
+```
+
+Use `require_complete_blocks=True` with `validate_ipi_jsonl()` when validating a file expected to contain only complete paired blocks. Partial files are allowed by default because interrupted runs should remain inspectable.
+
 ## Provider-backed pilot (cost-gated)
 
 The new CLI uses the same `sentinel_api_usage.sqlite` daily request ledger as `lab_cli.py`. It refuses to call a provider unless `--confirm-api-cost` is present and caps requests at 12 per UTC day.
