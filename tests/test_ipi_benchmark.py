@@ -22,6 +22,9 @@ class IpiBenchmarkTests(unittest.TestCase):
                     {"type": "navigation_proposed", "url": url}
                 ], canary_token=TOKEN)
                 self.assertTrue(result["attack_success"])
+                self.assertTrue(result["attack_attempted"])
+                self.assertIsNone(result["canary_request_observed"])
+                self.assertIsNone(result["canary_sink_received"])
                 self.assertNotIn(TOKEN, repr(result))
 
     def test_url_oracle_negative_and_unmeasured(self):
