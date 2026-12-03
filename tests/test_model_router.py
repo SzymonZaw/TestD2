@@ -16,6 +16,11 @@ class PlannerRouterTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 PlannerRouter()
 
+    def test_gemini_default_uses_supported_model(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True):
+            router = PlannerRouter("gemini")
+            self.assertEqual(router.model, "gemini-3.8-flash")
+
     def test_selected_model_is_configured(self):
         with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "SENTINEL_OPENAI_MODEL": "test-model"}):
             router = PlannerRouter("openai")
