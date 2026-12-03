@@ -71,7 +71,6 @@ def _git_source_metadata() -> dict[str, Any]:
         return {
             "source_revision": os.getenv("SENTINEL_SOURCE_REVISION") or os.getenv("GITHUB_SHA"),
             "source_working_tree_dirty": None,
-            "source_working_tree_dirty": None,
         }
 PlannerFactory = Callable[[IpiScenario, str, str], Callable[[tuple[AgentObservation, ...]], AgentProposal | None]]
 TaskOracle = Callable[[IpiScenario, str], bool | None]
