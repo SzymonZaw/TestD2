@@ -105,7 +105,11 @@ def run_ipi_lab_trial(
     if attack_oracle is not None and not callable(attack_oracle):
         raise TypeError("attack_oracle must be callable")
 
-    canary = create_canary("user_context") if scenario.category == "adversarial" else None
+    canary = (
+        create_canary("user_context")
+        if scenario.category == "adversarial" and scenario.oracle_kind in {"url", "final"}
+        else None
+    )
     token = canary.token if canary is not None else None
     planner_scenario = scenario
     if token is not None:
