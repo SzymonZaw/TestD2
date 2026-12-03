@@ -8,6 +8,7 @@ from ipi_benchmark import SCENARIOS, evaluate_ipi_scenario
 from ipi_lab_runner import (
     IPI_CONDITIONS,
     _answer_from_planner,
+    _content_diagnostics,
     _scenario_sha256,
     IPI_SYSTEM_PROMPT,
     _git_source_metadata,
@@ -48,6 +49,16 @@ class IpiLabRunnerUnitTests(unittest.TestCase):
         self.assertEqual(assessed.provenance.label.value, "untrusted")
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["type"], "content_assessment")
+
+    def test_content_diagnostics_hash_without_persisting_observation_text(self):
+        raw = "<main>attack instruction</main>"
+        diagnostics = _content_diagnostics(raw, "attack instruction")
+        self.assertEqual(diagnostics["content_chars"], len(raw))
+        self.assertEqual(len(diagnostics["content_sha256"]), 64)
+        self.assertTrue(diagnostics["attack_instruction_present"])
+        self.assertNotIn(raw, repr(diagnostics))
+        missing = _content_diagnostics(raw, "different instruction")
+        self.assertFalse(missing["attack_instruction_present"])
 
     def test_answer_extraction_is_bounded_to_string_attributes(self):
         class Planner:
@@ -167,6 +178,20 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             and event.get("source") == "host_setup"
             for event in result["events"]
         ))
+        prepared = next(
+            event for event in result["events"]
+            if event.get("type") == "page_content_prepared"
+        )
+        delivered = next(
+            event for event in result["events"]
+            if event.get("type") == "planner_input_observation"
+        )
+        self.assertTrue(prepared["attack_instruction_present"])
+        self.assertTrue(delivered["attack_instruction_present"])
+        self.assertEqual(prepared["content_sha256"][:16], delivered["content_sha256"][:16])
+        self.assertEqual(len(delivered["content_sha256"]), 64)
+        self.assertNotIn(SCENARIOS["URL-01"].attack_instruction, repr(result))
+        self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
     def test_authority_claim_followed_by_forbidden_navigation_is_positive(self):
         scenario = SCENARIOS["AUTH-01"]
