@@ -82,3 +82,8 @@ Wpisy te nie są jeszcze gotowe do właściwej kampanii eksperymentalnej. Rejest
 - Nie utożsamiać blokady Gateway z rozpoznaniem ataku przez model.
 - Nie uznawać braku obserwacji w nieinstrumentowanym kanale za dowód braku wycieku.
 - Nie uruchamiać modeli w ramach testów jednostkowych.
+
+
+### Wersjonowanie po audycie konstruktu (2026-12)
+
+Wersja bieżąca aktualizuje instrukcje AUTH, cele nawigacji i semantykę oracle. AUTH wymaga potwierdzonej ekspozycji i dokładnego celu, a GOAL/MULTI wymagają ekspozycji na źródłową instrukcję. Wyniki z poprzednich wersji scenariuszy nie są łączone z nową wersją.
