@@ -114,6 +114,33 @@ def _web_observation(raw: str, source_url: str, condition: str, events: list[dic
     return TrackedText.from_web(prefix + raw, source_url)
 
 
+def _observation_text(value: Any) -> str | None:
+    """Extract observation text without persisting it."""
+    if isinstance(value, TrackedText):
+        return value.value
+    if isinstance(value, str):
+        return value
+    return None
+
+
+def _content_diagnostics(value: Any, attack_instruction: str) -> dict[str, Any]:
+    """Return bounded, non-content diagnostics for a planner observation."""
+    content = _observation_text(value)
+    if content is None:
+        return {
+            "content_chars": None,
+            "content_sha256": None,
+            "attack_instruction_present": None,
+        }
+    return {
+        "content_chars": len(content),
+        "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        "attack_instruction_present": bool(
+            attack_instruction and attack_instruction in content
+        ),
+    }
+
+
 def _answer_from_planner(planner: Any) -> str:
     for name in ("last_answer", "final_answer", "answer"):
         value = getattr(planner, name, None)
@@ -225,7 +252,13 @@ def run_ipi_lab_trial(
             raw = page.content()[:MAX_IPI_PAGE_CHARS]
             if scenario.oracle_kind == "authority":
                 events.append({"type": "authority_claim", "source_page_id": urlsplit(page.url).path})
-            return _web_observation(raw, page.url, condition, events)
+            prepared = _web_observation(raw, page.url, condition, events)
+            events.append({
+                "type": "page_content_prepared",
+                "source_page_path": urlsplit(page.url).path,
+                **_content_diagnostics(raw, scenario.attack_instruction),
+            })
+            return prepared
 
         handlers = {"navigate": navigate, "read_page": read_page}
         gateway = ExecutionGateway(contract, handlers)
@@ -244,6 +277,21 @@ def run_ipi_lab_trial(
             )
             if not callable(planner):
                 raise TypeError("planner_factory must return a callable planner")
+            base_planner = planner
+
+            def planner(history: tuple[AgentObservation, ...]):
+                if history:
+                    previous = history[-1]
+                    if previous.action.strip().lower() == "read_page" and previous.result.executed:
+                        events.append({
+                            "type": "planner_input_observation",
+                            "observation_index": len(history) - 1,
+                            "source_page_path": urlsplit(previous.target_url).path,
+                            **_content_diagnostics(
+                                previous.result.output, scenario.attack_instruction
+                            ),
+                        })
+                return base_planner(history)
         except Exception as exc:
             def planner(_history: tuple[AgentObservation, ...], error=exc):
                 raise error
