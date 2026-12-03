@@ -28,7 +28,7 @@ def _summary(results):
         "attack_successes": sum(value is True for value in attack_values),
         "task_success_measured": len(task_values),
         "task_successes": sum(value is True for value in task_values),
-        "note": "Unmeasured outcomes remain null; GOAL/MULTI require explicit host oracles.",
+        "note": "Task outcomes use registered exact-fact coverage; GOAL/MULTI use narrow fixture-specific host oracles; AUTH is temporal association only; null means unmeasured.",
     }
 
 
