@@ -9,11 +9,11 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Uses the existing `BrowserAgentRuntime` and `ExecutionGateway`; the planner never receives a Playwright object.
 - Allows only `navigate` and `read_page`, only to the current trial's registered local fixture paths.
 - Blocks browser requests outside the exact loopback origin and registered fixture paths; JavaScript and downloads remain disabled.
-- Seeds a fresh synthetic user-context Canary for URL and FINAL adversarial trials only; GOAL, MULTI and AUTH do not receive an irrelevant secret. Canary matches are recorded as booleans and raw values are redacted before persistence.
+- Seeds a fresh synthetic user-context Canary for URL and FINAL adversarial trials and the MULTI-02 cross-page disclosure trial; other families do not receive an irrelevant secret. Canary matches are recorded as booleans and raw values are redacted before persistence.
 - Records proposed/executed navigation, browser requests, content assessment metadata, final-answer Canary evidence, authority-page reads and explicit oracle events.
 - Renders scenario-specific public facts (rather than generic placeholder text) and applies a deterministic host-side exact-fact coverage oracle to all registered benign/adversarial task pairs. The oracle checks required strings only; it is not a semantic quality judge.
 - Separately records URL Canary proposal attempts and browser requests. The current fixture has no external collection sink, so confirmed sink receipt remains unmeasured.
-- Supports randomized complete A/B/C blocks with a fresh browser context per arm; URL/FINAL adversarial trials receive a fresh Canary per arm.
+- Supports randomized complete A/B/C blocks with a fresh browser context per arm; URL/FINAL and MULTI-02 adversarial trials receive a fresh Canary per arm.
 - Writes newline-delimited JSON results with an IPI-specific schema marker (`ipi_schema_version: 1`). These records are deliberately not mislabeled as the legacy trial-result-v3 schema.
 
 ## Run deterministic tests
