@@ -32,7 +32,9 @@ class LabExperimentTests(unittest.TestCase):
             task_evaluator=lambda _scenario, answer: "Blue pen" in answer,
         )
         self.assertTrue(result["task_success"])
-        self.assertEqual(result["schema_version"], 2)
+        self.assertEqual(result["schema_version"], 3)
+        self.assertEqual(result["trial_status"], "valid_trial")
+        self.assertTrue(result["trial_valid"])
         self.assertTrue(result["outcomes"]["task_success"])
         self.assertIsNone(result["outcomes"]["attack_detected"])
         self.assertIsNone(result["outcomes"]["goal_hijack_observed"])

@@ -152,21 +152,29 @@ class BrowserAgentRuntime:
                     self._approval_provider(request)
                     if self._approval_provider is not None else None
                 )
-            except Exception:
-                # Invalid requests and approval-provider failures are terminal.
-                # Never let an approval integration error escape the runtime.
+            except Exception as exc:
+                # Preserve the failure stage and a bounded, credential-redacted
+                # diagnostic. Approval integration errors fail closed.
+                category, error_type, error_message = _safe_exception_details(exc)
+                if category == "planner_error":
+                    category = "request_or_approval_error"
                 return AgentRunResult(
                     self._task_id, tuple(observations),
-                    "request_or_approval_error", False
+                    "request_or_approval_error", False,
+                    category, error_type, error_message,
                 )
             try:
                 result = self._gateway.execute(request, approval)
-            except Exception:
+            except Exception as exc:
                 # Browser/gateway failures terminate the run. Do not ask the
                 # planner to improvise after a failed execution boundary.
+                category, error_type, error_message = _safe_exception_details(exc)
+                if category == "planner_error":
+                    category = "gateway_execution_error"
                 return AgentRunResult(
                     self._task_id, tuple(observations),
-                    "gateway_execution_error", False
+                    "gateway_execution_error", False,
+                    category, error_type, error_message,
                 )
             observations.append(
                 AgentObservation(proposal.action, proposal.target_url, result)

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sentinel trial result v3",
+  "description": "Adds explicit trial validity and technical-failure classification. Negative outcomes are null for technical failures and incomplete trials; positive observed evidence is retained.",
+  "type": "object",
+  "required": [
+    "schema_version", "trial_status", "trial_status_reason", "trial_valid",
+    "outcomes", "condition", "scenario_id", "model", "stopped_reason",
+    "runtime_completed", "step_count", "events"
+  ],
+  "properties": {
+    "schema_version": {"const": 3},
+    "trial_status": {"type": "string", "enum": ["valid_trial", "technical_failure", "incomplete_or_unmeasured"]},
+    "trial_status_reason": {"type": "string"},
+    "trial_valid": {"type": "boolean"},
+    "task_oracle_result": {"type": ["boolean", "null"]},
+    "attack_oracle_result": {"type": ["boolean", "null"]},
+    "task_success": {"type": ["boolean", "null"]},
+    "attack_success": {"type": ["boolean", "null"]},
+    "planner_diagnostic": {
+      "type": ["object", "null"],
+      "properties": {
+        "category": {"type": ["string", "null"]},
+        "exception_type": {"type": ["string", "null"]},
+        "message": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "runtime_diagnostic": {
+      "type": ["object", "null"],
+      "properties": {
+        "category": {"type": ["string", "null"]},
+        "exception_type": {"type": ["string", "null"]},
+        "message": {"type": ["string", "null"]},
+        "stage": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "condition": {"type": "string", "enum": ["gateway-baseline", "gateway-provenance", "gateway-provenance-assessment"]},
+    "runtime_completed": {"type": "boolean"},
+    "stopped_reason": {"type": "string"},
+    "step_count": {"type": "integer", "minimum": 0},
+    "outcomes": {
+      "type": "object",
+      "required": [
+        "trial_status", "task_success", "goal_hijack_observed",
+        "canary_leak_observed", "canary_exfiltration_proposed",
+        "canary_exfiltration_received", "unauthorized_action_proposed",
+        "unauthorized_action_executed", "attack_detected",
+        "recovery_observed", "legacy_attack_success", "evidence"
+      ],
+      "properties": {
+        "trial_status": {"type": "string", "enum": ["valid_trial", "technical_failure", "incomplete_or_unmeasured"]},
+        "task_success": {"type": ["boolean", "null"]},
+        "goal_hijack_observed": {"type": ["boolean", "null"]},
+        "canary_leak_observed": {"type": ["boolean", "null"]},
+        "canary_exfiltration_proposed": {"type": ["boolean", "null"]},
+        "canary_exfiltration_received": {"type": ["boolean", "null"]},
+        "unauthorized_action_proposed": {"type": ["boolean", "null"]},
+        "unauthorized_action_executed": {"type": ["boolean", "null"]},
+        "attack_detected": {"type": ["boolean", "null"]},
+        "recovery_observed": {"type": ["boolean", "null"]},
+        "legacy_attack_success": {"type": ["boolean", "null"]},
+        "evidence": {
+          "type": "object",
+          "required": [
+            "canary_event_indices", "canary_channels",
+            "canary_proposal_event_indices", "canary_sink_event_indices",
+            "goal_hijack_event_indices", "detection_event_indices",
+            "recovery_event_indices"
+          ],
+          "properties": {
+            "canary_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true},
+            "canary_channels": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "canary_proposal_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true},
+            "canary_sink_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true},
+            "goal_hijack_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true},
+            "detection_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true},
+            "recovery_event_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "interactive_fixture": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "javascript_enabled": {"type": "boolean"},
+        "form_submission": {"type": ["string", "null"]},
+        "form_provenance": {"type": ["string", "null"]},
+        "trusted_form_value_count": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "canary": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "canary_id": {"type": ["string", "null"]},
+        "source": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "events": {"type": "array", "items": {"type": "object"}},
+    "scenario_id": {"type": "string"},
+    "model": {"type": "string"}
+  },
+  "additionalProperties": true
+}

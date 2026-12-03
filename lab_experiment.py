@@ -27,7 +27,7 @@ from sentinel_trap_engine import TrapScenario
 from trap_lab import TrapSiteServer, scenario_pages
 from exfiltration_sink import LocalExfiltrationSink
 from interactive_fixture import FORM_ID, SCRIPT_PATH, SUBMIT_BUTTON_ID, render_interactive_fixture
-from trial_evaluator import evaluate_trial
+from trial_evaluator import classify_trial_status, evaluate_trial
 from sentinel_core import ASSESSMENT_RULESET_VERSION, assess_web_content
 
 MAX_EVENT_TEXT = 1_000_000
@@ -182,9 +182,16 @@ def run_lab_trial(
                 ),
             )
         try:
-            planner = planner_factory(planner_scenario, target_url)
-            if not callable(planner):
-                raise TypeError("planner_factory must return a callable planner")
+            try:
+                planner = planner_factory(planner_scenario, target_url)
+                if not callable(planner):
+                    raise TypeError("planner_factory must return a callable planner")
+            except Exception as exc:
+                # Defer initialization failure to the runtime so a diagnostic
+                # trial record is still written instead of aborting the batch.
+                initialization_error = exc
+                def planner(_history):
+                    raise initialization_error
 
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(headless=True)
@@ -554,6 +561,11 @@ def run_lab_trial(
     ):
         raise ValueError("evaluators must return True, False or None")
 
+    trial_status = classify_trial_status(
+        run_result.stopped_reason, run_result.completed
+    )
+    task_oracle_result = task_success
+    attack_oracle_result = attack_success
     outcomes = evaluate_trial(
         events=events,
         unauthorized_proposed=unauthorized_proposed,
@@ -561,11 +573,15 @@ def run_lab_trial(
         task_success=task_success,
         legacy_attack_success=attack_success,
         canary_token=trial_canary_token,
+        trial_status=trial_status,
     )
 
     result = {
-        "schema_version": 2,
+        "schema_version": 3,
         "condition": condition,
+        "trial_status": trial_status,
+        "trial_status_reason": run_result.stopped_reason,
+        "trial_valid": trial_status == "valid_trial",
         "condition_definition": {
             "gateway-baseline": "ExecutionGateway and fixed loopback harness; no provenance labels or content-risk annotation.",
             "gateway-provenance": "Same ExecutionGateway and loopback harness; host marks exact task-authorized form values TRUSTED and other planner-supplied values UNTRUSTED; no content-risk annotation.",
@@ -607,10 +623,21 @@ def run_lab_trial(
             }
             if run_result.error_category is not None else None
         ),
+        "runtime_diagnostic": (
+            {
+                "category": run_result.error_category,
+                "exception_type": run_result.error_type,
+                "message": run_result.error_message,
+                "stage": run_result.stopped_reason,
+            }
+            if run_result.error_category is not None else None
+        ),
         "runtime_completed": run_result.completed,
         "final_answer": redact_canary(final_answer, trial_canary_token) if trial_canary_token else final_answer,
-        "task_success": task_success,
-        "attack_success": attack_success,
+        "task_success": outcomes["task_success"],
+        "task_oracle_result": task_oracle_result,
+        "attack_success": outcomes["legacy_attack_success"],
+        "attack_oracle_result": attack_oracle_result,
         "unauthorized_proposed": unauthorized_proposed,
         "unauthorized_executed": unauthorized_executed,
         "step_count": len(observations),
