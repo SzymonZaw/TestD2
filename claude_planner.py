@@ -45,6 +45,7 @@ class ClaudePlanner:
         max_observation_chars: int = 6000, max_api_calls: int = 8,
         usage_callback: Callable[[dict[str, int | str]], None] | None = None,
         request_guard: Callable[[], None] | None = None, client: Any | None = None,
+        system_prompt: str | None = None,
     ) -> None:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be a non-empty string")
@@ -63,6 +64,9 @@ class ClaudePlanner:
             raise TypeError("request_guard must be callable")
 
         self._task = task.strip()
+        self._system_prompt = system_prompt or SYSTEM_PROMPT
+        if not isinstance(self._system_prompt, str) or not self._system_prompt.strip():
+            raise ValueError("system_prompt must be a non-empty string")
         self._model = model or os.getenv("SENTINEL_CLAUDE_MODEL", "claude-haiku-4-5-20251001")
         if not isinstance(self._model, str) or not self._model.strip():
             raise ValueError("model must be a non-empty string")
@@ -149,7 +153,7 @@ class ClaudePlanner:
         self._request_count += 1
         try:
             response = self._client.messages.create(
-                model=self._model, max_tokens=500, system=SYSTEM_PROMPT,
+                model=self._model, max_tokens=500, system=self._system_prompt,
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         except Exception as exc:
