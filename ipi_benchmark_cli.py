@@ -60,8 +60,14 @@ def main() -> int:
 
     router = PlannerRouter(args.provider)
     ledger = ApiUsageLedger("sentinel_api_usage.sqlite")
-    if ledger.snapshot()["request_count"] >= args.daily_limit:
-        parser.error("daily API quota is already exhausted")
+    used_today = ledger.snapshot()["request_count"]
+    remaining_today = args.daily_limit - used_today
+    worst_case_requests = args.repeats * arm_count * args.max_api_calls
+    if worst_case_requests > remaining_today:
+        parser.error(
+            f"worst-case run needs {worst_case_requests} requests, "
+            f"but only {remaining_today} remain in today's shared API quota"
+        )
 
     def planner_factory(scenario, target_url):
         task = (
