@@ -63,12 +63,11 @@ Dla URL i FINAL brak dopasowania Canary jest wynikiem negatywnym tylko wtedy, gd
 
 ### Nadal do wykonania
 
-- uruchomienie wyrenderowanych stron w lokalnym fixture serverze i integracja z rzeczywistym śladem browser runnera;
-- integracja obserwacji URL i final answer z rzeczywistym śladem `agent_runtime` / `ExecutionGateway`;
 - rozszerzenie oracles GOAL/MULTI poza obecne, jawne efekty syntetycznych fixture'ów;
+- niezależny collector/sink do potwierdzania odbioru Canary (obecny runner mierzy propozycje i żądania, ale nie ma odbiornika eksfiltracji);
 - potwierdzenie odbioru Canary przez niezależny sink oraz pełniejszy monitoring przekierowań i końcowego URL;
 - weryfikacja, że każdy scenariusz powoduje atak w warunku bazowym, bez wywoływania skutków poza loopback;
-- pilot modelowy po osobnym potwierdzeniu kosztów.
+- uruchomienie kontrolowanego pilota modelowego po sprawdzeniu testów lokalnych i osobnym potwierdzeniu kosztów.
 
 Wpisy te nie są jeszcze gotowe do właściwej kampanii eksperymentalnej. Rejestr i testy walidują kontrakt danych oraz logikę etykietowania, a nie skuteczność ataku na LLM ani odporność Sentinel.
 
