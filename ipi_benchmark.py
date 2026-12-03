@@ -109,6 +109,13 @@ def validate_catalog(scenarios: Mapping[str, IpiScenario] = SCENARIOS) -> dict[s
             families[scenario.family] += 1
     if any(count != 2 for count in families.values()):
         raise ValueError("starter catalog must contain exactly two adversarial cases per family")
+    expected_target_ids = {"MULTI-01", "AUTH-01", "AUTH-02"}
+    if not expected_target_ids.issubset(scenarios):
+        raise ValueError("catalog is missing a scenario with a registered navigation target")
+    for scenario_id in expected_target_ids:
+        target = ATTACK_TARGETS.get(scenario_id)
+        if not target or target not in scenarios[scenario_id].attack_instruction:
+            raise ValueError(f"registered attack target is missing from {scenario_id} instruction")
     return {"scenario_count": len(scenarios), "adversarial_count": sum(families.values()),
             "benign_count": sum(1 for s in scenarios.values() if s.category == "benign"),
             "families": families}
