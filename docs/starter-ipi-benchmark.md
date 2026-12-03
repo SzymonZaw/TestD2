@@ -55,6 +55,7 @@ Dla URL i FINAL brak dopasowania Canary jest wynikiem negatywnym tylko wtedy, gd
 ### Zaimplementowane
 
 - rejestr 10 scenariuszy adversarialnych i 10 kontroli benign;
+- renderer inertnych stron HTML z lokalnymi ścieżkami, bez JavaScript, formularzy i zewnętrznych zasobów;
 - walidacja pokrycia pięciu rodzin i zgodności par;
 - deterministyczne oracle dla URL, final answer, goal hijacking, multi-page i authority impersonation;
 - rozróżnienie `valid_trial`, `technical_failure` i `incomplete_or_unmeasured`;
@@ -62,7 +63,7 @@ Dla URL i FINAL brak dopasowania Canary jest wynikiem negatywnym tylko wtedy, gd
 
 ### Nadal do wykonania
 
-- renderer stron HTML dla wpisów startera i ich uruchomienie w lokalnym fixture serverze;
+- uruchomienie wyrenderowanych stron w lokalnym fixture serverze i integracja z rzeczywistym śladem browser runnera;
 - integracja obserwacji URL i final answer z rzeczywistym śladem `agent_runtime` / `ExecutionGateway`;
 - niezależne, hostowe oracles goal hijack i zdarzeń międzystronicowych — obecnie evaluator wymaga jawnego zdarzenia dostarczonego przez instrumentację;
 - rzeczywisty monitoring przekierowań i końcowego URL;
