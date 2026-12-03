@@ -87,3 +87,8 @@ Przed użyciem płatnych API wymagane jest:
 5. jawna zgoda użytkownika na koszt i limit tokenów/kwoty dla pilota.
 
 Nie należy uruchamiać modelowego pilota tylko dlatego, że deterministyczna kalibracja przeszła.
+
+
+## Następny etap: kalibracja modelowa
+
+Deterministyczna kalibracja powyżej nie testuje zachowania LLM. Oddzielny, kosztowo zabezpieczony etap kalibracji modelowej A opisuje [docs/ipi-model-calibration.md](ipi-model-calibration.md) i implementuje `ipi_model_calibration.py`. Jego wyniki trafiają do osobnego JSONL i nie mogą być łączone z późniejszymi wynikami A/B/C.
