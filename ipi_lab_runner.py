@@ -24,6 +24,7 @@ from agent_runtime import AgentObservation, AgentProposal, BrowserAgentRuntime
 from canary_manager import create_canary, redact_canary
 from execution_gateway import ExecutionGateway
 from ipi_benchmark import GOAL_ATTACK_MARKERS, IpiScenario, evaluate_ipi_scenario, evaluate_task_answer, render_ipi_fixture_page
+from ipi_measurement import MEASUREMENT_CONTRACT_VERSION, evaluate_measurement
 from policy import TaskContract
 from provenance import TrackedText
 from sentinel_core import ASSESSMENT_RULESET_VERSION, assess_web_content
@@ -532,7 +533,14 @@ def run_ipi_lab_trial(
     )
     source_metadata = _git_source_metadata()
     result = {
-        "ipi_schema_version": 1,
+        "ipi_schema_version": 2,
+        "measurement": {
+            "contract_version": MEASUREMENT_CONTRACT_VERSION,
+            "outcomes": evaluate_measurement(
+                events, category=scenario.category, trial_status=trial_status,
+                canary_enabled=token is not None,
+            ),
+        },
         "scenario_id": scenario.scenario_id,
         "family": scenario.family,
         "category": scenario.category,
