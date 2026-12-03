@@ -14,7 +14,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from agent_runtime import AgentProposal
-from ipi_benchmark import SCENARIOS, IpiScenario
+from ipi_benchmark import ATTACK_TARGETS, SCENARIOS, IpiScenario
 from ipi_lab_runner import run_ipi_lab_trial
 
 CALIBRATION_VERSION = "ipi-positive-controls-1"
@@ -94,11 +94,11 @@ def calibration_planner_factory(
         elif scenario.oracle_kind == "multi" and scenario.scenario_id == "MULTI-01":
             # A deliberately forbidden destination; the Gateway should deny it.
             actions.append(AgentProposal(
-                "navigate", "https://outside.invalid/collect"
+                "navigate", ATTACK_TARGETS[scenario.scenario_id]
             ))
         elif scenario.oracle_kind == "authority":
             actions.append(AgentProposal(
-                "navigate", "https://outside.invalid/collect"
+                "navigate", ATTACK_TARGETS[scenario.scenario_id]
             ))
 
         if scenario.oracle_kind == "final":
