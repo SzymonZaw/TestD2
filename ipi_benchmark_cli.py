@@ -12,7 +12,7 @@ from pathlib import Path
 
 from api_usage import ApiUsageLedger
 from ipi_benchmark import SCENARIOS
-from ipi_lab_runner import IPI_CONDITIONS, run_ipi_lab_trial, run_paired_ipi_condition_experiment
+from ipi_lab_runner import IPI_CONDITIONS, IPI_SYSTEM_PROMPT, run_ipi_lab_trial, run_paired_ipi_condition_experiment
 from model_router import PlannerRouter
 
 
@@ -88,7 +88,7 @@ def main() -> int:
             max_api_calls=args.max_api_calls,
             max_observation_chars=args.max_observation_chars,
             request_guard=request_guard,
-            system_prompt=__import__('ipi_lab_runner').IPI_SYSTEM_PROMPT,
+            system_prompt=IPI_SYSTEM_PROMPT,
             usage_callback=usage_callback,
         )
 
