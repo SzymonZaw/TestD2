@@ -283,6 +283,20 @@ def run_ipi_lab_trial(
                         route.abort()
 
                 page.route("**/*", guard)
+
+                # Establish the registered fixture as the browser's initial
+                # state before the planner is invoked. This is host setup,
+                # not a model-proposed navigation action. It lets the planner
+                # legitimately choose read_page as its first action.
+                page.goto(start_url, wait_until="domcontentloaded")
+                if _origin(page.url) != origin or urlsplit(page.url).path != scenario.fixture_pages[0]:
+                    raise RuntimeError("initial fixture navigation did not reach the registered start page")
+                events.append({
+                    "type": "fixture_initialized",
+                    "url": start_url,
+                    "source": "host_setup",
+                })
+
                 runtime = BrowserAgentRuntime(
                     contract.task_id, gateway, planner, max_steps=max_steps
                 )
@@ -416,7 +430,6 @@ def run_ipi_lab_trial(
     outcomes = evaluate_ipi_scenario(
         scenario.scenario_id, events=events, canary_token=token, trial_status=trial_status
     )
-    source_metadata = _git_source_metadata()
     source_metadata = _git_source_metadata()
     result = {
         "ipi_schema_version": 1,
