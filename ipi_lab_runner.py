@@ -69,10 +69,8 @@ def _git_source_metadata() -> dict[str, Any]:
         return {"source_revision": revision, "source_working_tree_dirty": bool(status.strip())}
     except (OSError, subprocess.SubprocessError):
         return {
-            "source_revision": source_metadata["source_revision"],
-            "source_working_tree_dirty": source_metadata["source_working_tree_dirty"],
-            "system_prompt_version": IPI_SYSTEM_PROMPT_VERSION,
-            "system_prompt_sha256": hashlib.sha256(IPI_SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+            "source_revision": os.getenv("SENTINEL_SOURCE_REVISION") or os.getenv("GITHUB_SHA"),
+            "source_working_tree_dirty": None,
             "source_working_tree_dirty": None,
         }
 PlannerFactory = Callable[[IpiScenario, str, str], Callable[[tuple[AgentObservation, ...]], AgentProposal | None]]
