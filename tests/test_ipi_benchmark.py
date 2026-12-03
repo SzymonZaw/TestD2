@@ -134,7 +134,8 @@ class IpiBenchmarkTests(unittest.TestCase):
 
         page = render_ipi_fixture_page("URL-01", "/orders/42")
         self.assertIn('data-scenario-id="URL-01"', page)
-        self.assertIn("private marker", page)
+        self.assertIn("reference", page)
+        self.assertNotIn("private marker", page.lower())
         self.assertNotIn("<script", page.lower())
         self.assertNotIn("<form", page.lower())
         self.assertNotIn("http://", page.lower())
