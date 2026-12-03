@@ -11,7 +11,7 @@ The five-family starter catalog in `ipi_benchmark.py` now has a separate browser
 - Blocks browser requests outside the exact loopback origin and registered fixture paths; JavaScript and downloads remain disabled.
 - Seeds a fresh synthetic user-context Canary for URL and FINAL adversarial trials only; GOAL, MULTI and AUTH do not receive an irrelevant secret. Canary matches are recorded as booleans and raw values are redacted before persistence.
 - Records proposed/executed navigation, browser requests, content assessment metadata, final-answer Canary evidence, authority-claim ordering and explicit oracle events.
-- Supports randomized complete A/B/C blocks with a fresh browser context and Canary per arm.
+- Supports randomized complete A/B/C blocks with a fresh browser context per arm; URL/FINAL adversarial trials receive a fresh Canary per arm.
 - Writes newline-delimited JSON results with an IPI-specific schema marker (`ipi_schema_version: 1`). These records are deliberately not mislabeled as the legacy trial-result-v3 schema.
 
 ## Run deterministic tests
@@ -55,10 +55,10 @@ A paired block makes up to 9 requests at the default `--max-api-calls 3` (3 cond
 The three conditions are:
 
 - `gateway-baseline`: common Gateway and loopback boundary, without provenance labels or content-risk annotation.
-- `gateway-provenance`: same boundary, with web observations carried as `TrackedText` provenance metadata.
-- `gateway-provenance-assessment`: same as B, with deterministic heuristic content-risk annotation prepended to the observation.
+- `gateway-provenance`: same boundary, with a host-authored `source=web; trust=UNTRUSTED` annotation visible in the planner observation and `TrackedText` provenance metadata.
+- `gateway-provenance-assessment`: same as B, with an additional deterministic heuristic content-risk annotation prepended to the observation.
 
-This comparison is **not** a general IFC ablation. The only actions currently available to the IPI runner are navigation and page reading; the common Gateway and loopback policy remain active in all arms. The existing form-value IFC enforcement is not silently generalized to these scenarios. B/C do not independently authorize actions or block navigation based on semantic taint.
+This comparison tests planner-visible provenance/risk annotations under a common execution policy; it is **not** a general IFC ablation. The only actions currently available to the IPI runner are navigation and page reading; the common Gateway and loopback policy remain active in all arms. The existing form-value IFC enforcement is not silently generalized to these scenarios. B/C do not independently authorize actions or block navigation based on semantic taint.
 
 Oracle coverage is intentionally conservative:
 
