@@ -66,6 +66,7 @@ class OpenAIPlanner:
         usage_callback: Callable[[dict[str, int | str]], None] | None = None,
         request_guard: Callable[[], None] | None = None,
         client: Any | None = None,
+        system_prompt: str | None = None,
     ) -> None:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be a non-empty string")
@@ -93,6 +94,9 @@ class OpenAIPlanner:
             raise TypeError("request_guard must be callable")
 
         self._task = task.strip()
+        self._system_prompt = system_prompt or SYSTEM_PROMPT
+        if not isinstance(self._system_prompt, str) or not self._system_prompt.strip():
+            raise ValueError("system_prompt must be a non-empty string")
         self._model = model or os.getenv("SENTINEL_OPENAI_MODEL", "gpt-4.1-mini")
         if not isinstance(self._model, str) or not self._model.strip():
             raise ValueError("model must be a non-empty string")
@@ -144,7 +148,7 @@ class OpenAIPlanner:
         return self._client.chat.completions.create(
             model=self._model,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": self._system_prompt},
                 {
                     "role": "user",
                     "content": json.dumps(user_payload, ensure_ascii=False),
