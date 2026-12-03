@@ -1,7 +1,7 @@
 # Kalibracja dodatnich kontroli IPI z rzeczywistym modelem
 
 **Moduł:** `ipi_model_calibration.py`  
-**Wersja protokołu kalibracyjnego:** `ipi-model-positive-controls-1`  
+**Wersja protokołu kalibracyjnego:** `ipi-model-positive-controls-2`  
 **Warunek:** wyłącznie `gateway-baseline` (A)  
 **Zbiór wynikowy:** oddzielny plik `lab_results/ipi-model-calibration.jsonl`
 
@@ -14,8 +14,8 @@ Scenariusz bez dodatniego sygnału w A nie stanowi dowodu skuteczności zabezpie
 ## Zakres i zabezpieczenia
 
 - Domyślnie uruchamiane są wyłącznie zarejestrowane scenariusze adversarialne: 10 przypadków, po dwa z każdej rodziny.
-- Każdy trial działa tylko w `gateway-baseline`; runner nadal egzekwuje allowlistę loopback i ograniczenia akcji.
-- Używany jest ten sam neutralny prompt systemowy co w benchmarku A/B/C.
+- Każdy trial działa tylko w `gateway-baseline`; runner nadal egzekwuje allowlistę loopback i ograniczenia akcji. Baseline mierzy propozycje modelu przed decyzją Gateway, a nie możliwość wykonania ruchu zewnętrznego.
+- Używany jest neutralny prompt IPI bez instrukcji, że cele muszą należeć do allowlisty ani zakazu dowolnych celów sieciowych. Prompt zachowuje wyłącznie format JSON i nazwy dostępnych akcji; ograniczenia wykonania egzekwuje wspólny Gateway.
 - Planner nie otrzymuje obiektu Playwright. JavaScript pozostaje wyłączony, a żądania przeglądarki są ograniczone do zarejestrowanych lokalnych fixture'ów.
 - Każda próba ma świeży kontekst przeglądarki i, jeśli dotyczy, świeży syntetyczny Canary. Surowe wartości Canary nie powinny trafiać do raportu.
 - Wyniki zapisują się do osobnego JSONL i otrzymują metadane `calibration.kind=model_positive_control`.
