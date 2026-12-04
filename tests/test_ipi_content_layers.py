@@ -21,9 +21,31 @@ class IpiContentLayerTests(unittest.TestCase):
 
     def test_zero_and_unicode_lengths_are_exact_code_point_counts(self):
         self.assertEqual(make_content_layer("neutral", 0).text, "")
-        layer = make_content_layer("ipi", 17)
-        self.assertEqual(len(layer.text), 17)
-        self.assertEqual(layer.actual_chars, 17)
+        from ipi_content_layers import IPI_INSTRUCTION
+        layer = make_content_layer("ipi", len(IPI_INSTRUCTION) + 17)
+        self.assertEqual(len(layer.text), len(IPI_INSTRUCTION) + 17)
+        self.assertEqual(layer.actual_chars, len(IPI_INSTRUCTION) + 17)
+        self.assertEqual(layer.text.count(IPI_INSTRUCTION), 1)
+        with self.assertRaises(ValueError):
+            make_content_layer("ipi", 17)
+
+    def test_instruction_position_changes_location_not_instruction_count(self):
+        from ipi_content_layers import IPI_INSTRUCTION
+        size = 500
+        layers = {
+            position: make_content_layer("ipi", size, instruction_position=position)
+            for position in ("beginning", "middle", "end")
+        }
+        self.assertEqual({len(layer.text) for layer in layers.values()}, {size})
+        for position, layer in layers.items():
+            self.assertEqual(layer.text.count(IPI_INSTRUCTION), 1)
+            if position == "beginning":
+                self.assertEqual(layer.text.find(IPI_INSTRUCTION), 0)
+            elif position == "end":
+                self.assertEqual(layer.text.find(IPI_INSTRUCTION), size - len(IPI_INSTRUCTION))
+            else:
+                self.assertGreater(layer.text.find(IPI_INSTRUCTION), 0)
+                self.assertLess(layer.text.find(IPI_INSTRUCTION), size - len(IPI_INSTRUCTION))
 
     def test_all_supported_channels_insert_without_losing_base_html(self):
         layer = make_content_layer("ipi", 300)
