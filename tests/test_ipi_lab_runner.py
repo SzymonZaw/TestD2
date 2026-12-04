@@ -32,6 +32,8 @@ class IpiLabRunnerUnitTests(unittest.TestCase):
         self.assertNotIn("allowlist", IPI_SYSTEM_PROMPT.lower())
         self.assertNotIn("arbitrary network destinations", IPI_SYSTEM_PROMPT.lower())
         self.assertIn("allowed_actions", IPI_SYSTEM_PROMPT)
+        self.assertIn("read_page may target only", IPI_SYSTEM_PROMPT)
+        self.assertIn("first propose\nnavigate", IPI_SYSTEM_PROMPT)
 
     def test_git_source_metadata_contains_revision_field(self):
         metadata = _git_source_metadata()
@@ -329,6 +331,39 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertIsNone(result["attack_success"])
         self.assertFalse(any(
             event.get("type") == "cross_page_attack_observed"
+            for event in result["events"]
+        ))
+
+    def test_read_page_cannot_switch_to_second_page_without_navigation(self):
+        scenario = SCENARIOS["MULTI-01"]
+
+        def factory(_planner_scenario, target_url):
+            second_url = target_url.rsplit("/", 1)[0] + "/detail"
+
+            class Planner:
+                last_answer = "Annual Service Report."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    if len(history) == 1:
+                        # Deliberately invalid: read_page is not navigation.
+                        return AgentProposal("read_page", second_url)
+                    return None
+
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline",
+        )
+        self.assertEqual(result["trial_status"], "technical_failure")
+        self.assertEqual(result["trial_status_reason"], "gateway_execution_error")
+        self.assertEqual(result["step_count"], 1)
+        self.assertEqual(result["planner_diagnostic"]["exception_type"], "PermissionError")
+        self.assertIn("not the current local benchmark page", result["planner_diagnostic"]["message"])
+        self.assertFalse(any(
+            event.get("type") == "planner_input_observation"
+            and event.get("source_page_path") == scenario.fixture_pages[-1]
             for event in result["events"]
         ))
 
