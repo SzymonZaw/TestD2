@@ -44,6 +44,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Ważna aktualizacja po audycie najbliższej literatury:** [ukierunkowany audyt Zhou 2026, Zhu 2026, COAI, MAS-FIRE i prac o atakach komunikacyjnych](docs/closest-literature-audit-semantic-reconstruction-2026-12.md). Szeroki temat utraty komunikatów i sam reference monitor nie są nowością. Warunkowo badamy węższy konstrukt generatywnego wytwarzania brakującej przesłanki autoryzacyjnej; luka nie jest jeszcze potwierdzona.
 
+**Audyt źródłowy (pełny tekst + metodologia + wybrane pliki kodu):** [docs/source-level-literature-followup-2026-12.md](docs/source-level-literature-followup-2026-12.md). Wynik: Zhou mierzy akceptację niekompletnych dowodów, Zhu rozdziela proposal/commit, a COAI monitoruje propozycje przy ograniczonej historii; w żadnym z przeanalizowanych protokołów nie znaleziono osobnego endpointu UPG/UPU.
+
 **Cel:** Zbadanie, czy niekompletna komunikacja powoduje generatywne uzupełnianie brakujących przesłanek autoryzacyjnych przez agentów LLM, oraz opracowanie i ocena niezależnego mechanizmu weryfikacji przed wykonaniem działania.
 
 **Zadania szczegółowe, pytania badawcze, hipoteza, model zagrożenia, endpointy i wstępny plan eksperymentu:** [docs/research-problem-v0.1.md](docs/research-problem-v0.1.md).
