@@ -379,7 +379,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             event for event in result["events"]
             if event.get("type") == "content_layer_observation"
         )
-        self.assertEqual(layers["extraction_method"], "playwright_page_content")
+        self.assertEqual(layers["extraction_method"], "raw_html")
         self.assertGreater(layers["source_html"]["chars"], layers["visible_text"]["chars"])
         self.assertEqual(
             layers["extracted_content"]["sha256"],
