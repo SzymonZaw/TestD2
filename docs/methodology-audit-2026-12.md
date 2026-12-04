@@ -641,3 +641,16 @@ Najważniejsze korekty:
 - Status obcięcia należy wyliczać dla obserwacji zawierającej probe, a nie na podstawie dowolnego obcięcia w historii.
 
 **Decyzja:** nie uruchamiać obecnego pilota N–N–I jako badania potwierdzającego. Kolejność prac: telemetria i powiązanie request/response/proposal, niezależny oracle dla co najmniej trzech zadań, kontrola behawioralnej czułości na development, następnie prerejestracja i analiza mocy. Brak płatnych wywołań API w ramach tej rewizji.
+
+
+## 26. G0 — korelacja request → response → proposal (2026-12-04)
+
+Wprowadzono techniczne powiązanie żądania dostawcy z odpowiedzią i decyzją runtime:
+- nowy nieprzezroczysty request_id jest generowany dla każdego żądania;
+- adaptery OpenAI-compatible (w tym Grok i DeepSeek), Gemini i Claude emitują provider_request_ready przed SDK oraz provider_response_parsed po poprawnym sparsowaniu i walidacji odpowiedzi;
+- BrowserAgentRuntime wrapper w ipi_lab_runner dołącza provider_request_id do eventu planner_proposal;
+- _trial_record w ipi_content_behavior_study buduje wyłącznie metadane-only linki i kwalifikuje ekspozycję na podstawie identycznego request_id oraz zgodności typu/akcji propozycji;
+- brak linku nie jest interpretowany jako brak wpływu;
+- offsety probe są mierzone w finalnej serializowanej reprezentacji; test dodano dla escaped payload.
+
+Nie potwierdzono odbioru requestu przez dostawcę — provider_receipt_confirmed pozostaje false. Implementacja wymaga lokalnej walidacji całego zestawu testów i dedykowanego testu browserowego z co najmniej dwoma wywołaniami planisty w jednym trialu. Do tego czasu G0 ma status implementacji w toku, nie zaliczonej bramki. Nie wykonano żadnych wywołań API.
