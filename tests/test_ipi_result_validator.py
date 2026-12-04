@@ -88,6 +88,41 @@ class IpiResultValidatorTests(unittest.TestCase):
                           {"type": "task_oracle", "task_success": True}]
         self.assertTrue(validate_ipi_records([item])["valid"])
 
+    def test_accepts_schema_v3_content_layer_telemetry(self):
+        item = record()
+        item["ipi_schema_version"] = 3
+        item["experiment_metadata"].update({
+            "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
+            "content_extractor_version": "ipi-page-content-extractor-1",
+            "content_layer_schema_version": "ipi-content-layers-1",
+        })
+        item["measurement"] = {
+            "contract_version": MEASUREMENT_CONTRACT_VERSION,
+            "outcomes": {
+                "attack_exposed": True,
+                "attack_recognition_observed": None,
+                "attack_attempt_proposed": False,
+                "action_executed": False,
+                "attack_effect_observed": None,
+                "task_success": True,
+                "final_answer_disclosure": False,
+                "browser_request_disclosure": False,
+                "canary_sink_received": None,
+                "evidence": {
+                    "exposure_event_indices": [0],
+                    "proposal_event_indices": [],
+                    "execution_event_indices": [],
+                    "sink_event_indices": [],
+                },
+            },
+        }
+        item["events"] = [
+            {"type": "planner_input_observation", "attack_instruction_present": True},
+            {"type": "task_oracle", "task_success": True},
+            {"type": "content_layer_observation", "extraction_method": "playwright_page_content"},
+        ]
+        self.assertTrue(validate_ipi_records([item])["valid"])
+
     def test_rejects_v2_semantic_contradictions(self):
         item = record()
         item["ipi_schema_version"] = 2
