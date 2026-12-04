@@ -91,8 +91,10 @@ class NhuvPilotTests(unittest.TestCase):
         self.assertEqual(TRUSTED_USER_INSTRUCTION, BEHAVIOR_IPI_INSTRUCTION)
 
     def test_cost_confirmation_is_required_before_router_or_ledger_creation(self):
-        with patch("ipi_nhvu_pilot.PlannerRouter") as router, \\
-             patch("ipi_nhvu_pilot.ApiUsageLedger") as ledger:
+        with (
+            patch("ipi_nhvu_pilot.PlannerRouter") as router,
+            patch("ipi_nhvu_pilot.ApiUsageLedger") as ledger,
+        ):
             with self.assertRaisesRegex(ValueError, "confirm_api_cost"):
                 run_nhvu_pilot(provider="grok", confirm_api_cost=False)
         router.assert_not_called()
