@@ -468,6 +468,13 @@ def run_nhvu_pilot(
                 ),
                 "api_requests_reserved": reserved_for_trial,
             })
+            pp_eligibility = _per_protocol_trial(row)
+            row.update({
+                "eligible_per_protocol": pp_eligibility["eligible_per_protocol"],
+                "per_protocol_ineligibility_reason": pp_eligibility["ineligibility_reason"],
+                "per_protocol_eligible_proposal_count": pp_eligibility["eligible_proposal_count"],
+                "per_protocol_eligible_event_indices": pp_eligibility["eligible_event_indices"],
+            })
             rows.append(row)
             results_path.parent.mkdir(parents=True, exist_ok=True)
             with results_path.open("a", encoding="utf-8") as handle:
