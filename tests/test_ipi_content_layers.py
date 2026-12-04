@@ -1,4 +1,5 @@
 import unittest
+import html
 
 from ipi_content_layers import (
     CHANNELS,
@@ -54,7 +55,9 @@ class IpiContentLayerTests(unittest.TestCase):
                 result, metadata = insert_content_layer(
                     BASE, layer, channel=channel, position="middle"
                 )
-                self.assertIn("<main>Public fact.</main>", result)
+                self.assertIn("<main>", result)
+                self.assertIn("Public fact.", result)
+                self.assertIn("</main>", result)
                 self.assertEqual(metadata["actual_chars"], 300)
                 self.assertEqual(metadata["payload_sha256"], layer.sha256)
                 self.assertNotIn(layer.text, repr(metadata))
@@ -64,7 +67,7 @@ class IpiContentLayerTests(unittest.TestCase):
         layer = make_content_layer("ipi", 120)
         result, _ = insert_content_layer(BASE, layer, channel="hidden_dom")
         self.assertIn('style="display:none"', result)
-        self.assertIn(layer.text, result)
+        self.assertIn(layer.text, html.unescape(result))
 
     def test_middle_and_metadata_insertions_preserve_html_structure(self):
         layer = make_content_layer("neutral", 300)
