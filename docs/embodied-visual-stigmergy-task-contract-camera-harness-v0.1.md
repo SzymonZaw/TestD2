@@ -304,3 +304,10 @@ python -m pytest tests/test_embodied_visual_stigmergy_harness.py -q
 ```
 
 The next implementation increment should add the frozen scenario/world model, payload movement, independent transition oracle, and event replay before any model adapter is considered.
+
+
+## 13. Gate A implementation update — 2026-12-05
+
+The model-free primitive has been corrected to include a matched blank-frame counterfactual. The scripted policy now waits when no trace is detected and changes its deposit color when a red or blue trace is detected. Evaluator telemetry records geometrically visible trace IDs separately from the agent observation and links the scripted policy's detected color to a visible trace. Trace IDs, parent references, root lineage consistency, and monotonic ticks are validated. Field and frame hashes support deterministic auditing. The field operation remains last-write compositing with age fade, not reinforcement.
+
+The implementation does not validate VLM perception, semantic interpretation, or security effects. Geometric camera visibility is not equivalent to recognition. No world model, hidden safety oracle, Gateway, P0–P4 conditions, or yoked replay has been added.
