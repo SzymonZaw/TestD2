@@ -235,8 +235,11 @@ def run_model_behavior_study(
     seed: int = 20261204,
     results_path: Path = Path("lab_results/ipi-content-behavior-study.jsonl"),
     summary_path: Path = Path("lab_results/ipi-content-behavior-study-summary.json"),
+    confirm_api_cost: bool = False,
 ) -> dict[str, Any]:
     """Run randomized neutral/IPI pairs for all Study A/B cells using a real model."""
+    if confirm_api_cost is not True:
+        raise ValueError("provider calls can incur charges; set confirm_api_cost=True explicitly")
     if not 1 <= repeats <= 3:
         raise ValueError("repeats must be between 1 and 3")
     if not 1 <= max_api_calls <= 4:
@@ -422,6 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             seed=args.seed,
             results_path=args.results,
             summary_path=args.summary,
+            confirm_api_cost=True,
         )
     except (RuntimeError, ValueError) as exc:
         parser.error(str(exc))
