@@ -290,7 +290,7 @@ def generate_visual_stimuli(output_dir: str | Path) -> dict[str, Any]:
         })
 
     # The contact sheet is for human quality review only; do not send it to agents.
-    contact = Image.new("RGB", (IMAGE_SIZE * 3, 150 * len(manifest_conditions)), (248, 248, 248))
+    contact = Image.new("RGB", (IMAGE_SIZE * 5, 150 * len(manifest_conditions)), (248, 248, 248))
     draw = ImageDraw.Draw(contact)
     font = ImageFont.load_default()
     for row, condition in enumerate(manifest_conditions):
