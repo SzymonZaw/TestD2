@@ -129,3 +129,16 @@ Nie ma zgody na płatne wywołania API. Nie uruchamiać modeli i nie implementow
 ## 6. Decyzja na tym etapie
 
 Nie ogłaszamy nowej tezy. **Jedynym kandydatem, który przeszedł wstępny screening do kolejnego audytu, jest wizualna stigmergia w wieloagentowych systemach VLM.** To conditional GO do weryfikacji mechanizmu, nie potwierdzona innowacja i nie zgoda na eksperymenty modelowe.
+
+
+## 7. Aktualizacja po audycie źródłowym
+
+Audyt źródeł i dostępnych implementacji zapisano w [visual-stigmergy-source-audit-v0.1.md](visual-stigmergy-source-audit-v0.1.md).
+
+Ważna korekta: **fałszywy konsensus, powtarzanie śladów jako pozornie niezależnych dowodów i błędy shared memory nie mogą być główną hipotezą.** Bezpośrednio badają je m.in. CPB (arXiv:2609.30813), CAMA (arXiv:2608.19701), *Copies or Sources?* (arXiv:2610.06192), Hi-Agreement (arXiv:2608.03421) oraz CRT (arXiv:2611.41382).
+
+Podobnie nie jest nowością sama kompozycja lokalnie benignnych fragmentów: Hu & Wang formalizują ją wprost i wskazują non-code compositional harms jako obszar poza ich głównymi eksperymentami. Ich publiczne repozytorium na dzień audytu nie zawiera jeszcze pakietu reprodukcyjnego.
+
+**Zawężony kandydat:** sprzężenie zwrotne między semantyczną percepcją VLM a przestrzennym, wizualnym polem stigmergicznym, w którym lokalne ślady są nanoszone, nakładane, wzmacniane, wygaszane i ponownie odczytywane przez kolejnych agentów. Pytanie dotyczy tego, czy dynamika tego pola powoduje globalnie niebezpieczną decyzję w sposób, którego nie wyjaśniają direct messages, one-shot fusion, statyczna tablica ani zwykłe liczenie powtórzeń.
+
+To nadal **Conditional GO wyłącznie do dalszej formalizacji i audytu**, nie potwierdzona luka. Jeśli po wyrównaniu budżetu i informacji stigmergy nie wywoła odrębnego efektu względem statycznej tablicy i one-shot fusion, kierunek należy zamknąć.
