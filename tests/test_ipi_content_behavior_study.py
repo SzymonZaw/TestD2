@@ -149,6 +149,13 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertNotIn("final_answer", rows[0])
             self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
 
+
+    def test_cost_confirmation_is_required_before_router_creation(self):
+        with patch("ipi_content_behavior_study.PlannerRouter") as router:
+            with self.assertRaisesRegex(ValueError, "confirm_api_cost=True"):
+                run_model_behavior_study(provider="grok")
+            router.assert_not_called()
+
     def test_preflight_rejects_insufficient_shared_quota_before_trials(self):
         class NearlyExhaustedLedger(FakeLedger):
             def snapshot(self):
