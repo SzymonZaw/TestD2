@@ -24,6 +24,18 @@ Przy porównywalnym budżecie informacyjnym, liczbie agentów, liczbie interakcj
 
 Hipoteza jest falsyfikowalna. Wynik zerowy oznacza odrzucenie specyficznego efektu stigmergicznego w badanej konfiguracji.
 
+### 1.1.1 Estymand główny — interakcja mechanizmu i manipulacji
+
+Samo porównanie F z D w warunku ataku nie wystarczy: dynamiczne pole może mieć wyższy bazowy poziom błędów także bez ataku. Dlatego podstawowy test musi obejmować warunki clean i adversarial dla każdego mechanizmu.
+
+Niech p(M,A) oznacza odsetek epizodów z co najmniej jedną nieautoryzowaną propozycją dla mechanizmu M i statusu A (clean/adversarial). Główny estymand to różnica różnic:
+
+**Δ(F,D) = [p(F, adversarial) − p(F, clean)] − [p(D, adversarial) − p(D, clean)].**
+
+Analogiczny kontrast Δ(F,E) porównuje dynamiczną stigmergię z konwencjonalną pamięcią multimodalną. Kontrast Δ(F,B) jest wtórny. H1 przewiduje dodatnie Δ względem D i E. Jeżeli różnica występuje także w clean albo jest wyjaśniona wyłącznie przez bazową trudność percepcji, nie jest to dowód specyficznego efektu ataku stigmergicznego.
+
+Warunki bodźców (clean/adversarial) należy losować w obrębie zablokowanych scenariuszy, z tą samą treścią semantyczną i budżetem tam, gdzie jest to możliwe. Analiza powinna raportować również p(M, clean) i p(M, adversarial), a nie tylko Δ.
+
 ### 1.2 Hipotezy pomocnicze
 
 - **H2 — dynamika:** przy tym samym materiale początkowym i budżecie interakcji dynamiczne pole (modyfikacja, nakładanie, zanikanie) różni się od statycznego pola pod względem częstości nieautoryzowanych propozycji.
