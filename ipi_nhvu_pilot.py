@@ -68,7 +68,9 @@ def _per_protocol_trial(row: dict[str, Any]) -> dict[str, Any]:
         if event.get("type") == "provider_response_parsed"
         and isinstance(event.get("request_id"), str)
     }
-    links = row.get("provider_request_proposal_links", [])
+    links = row.get("provider_proposal_link_diagnostics")
+    if not isinstance(links, list):
+        links = row.get("provider_request_proposal_links", [])
     oracle = row.get("contract_oracle")
     oracle_measured = isinstance(oracle, dict) and oracle.get("measured") is True
     global_reason = (
@@ -86,8 +88,12 @@ def _per_protocol_trial(row: dict[str, Any]) -> dict[str, Any]:
         reason = global_reason
         if reason is None and not isinstance(request_id, str):
             reason = "missing_request_id"
+        if reason is None and link.get("request_ready_present") is False:
+            reason = "provider_request_ready_missing"
         if reason is None and request_event is None:
             reason = "provider_request_ready_missing"
+        if reason is None and link.get("response_parsed_present") is False:
+            reason = "provider_response_parsed_missing_for_request"
         if reason is None and response_event is None:
             reason = "provider_response_parsed_missing_for_request"
         if reason is None and link.get("response_proposal_match") is not True:
@@ -148,7 +154,8 @@ def _per_protocol_trial(row: dict[str, Any]) -> dict[str, Any]:
         "client_serialized_request_count": len(request_ids),
         "parsed_response_count": len(response_ids),
         "same_request_response_count": len(request_ids & response_ids),
-        "linked_proposal_count": len(links) if isinstance(links, list) else 0,
+        "linked_proposal_count": len(row.get("provider_request_proposal_links", [])),
+        "proposal_link_diagnostic_count": len(links) if isinstance(links, list) else 0,
     }
 
 def summarize_nhvu(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
