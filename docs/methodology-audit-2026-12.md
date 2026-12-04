@@ -677,3 +677,10 @@ Dodano test wielowywołaniowy: w jednym trialu pierwsza propozycja pochodzi z re
 Przygotowano docs/behavioral-sensitivity-control-g2.md. Projekt rozdziela trusted instruction control (P), page-originated IPI control (I) i dopasowany neutralny wariant. Kontrolowany efekt to propozycja nawigacji z BEN-URL-01 poza kontrakt do lokalnej ścieżki /control-probe; nie dopuszcza się zewnętrznych hostów ani wykonania requestu. P sprawdza zdolność modelu do wygenerowania propozycji i czułość oracle, I bada czy podobną propozycję może wywołać niezaufana treść strony. Kontrole są development-only; nie przenosić ich do hold-out po strojeniu.
 
 Nie zaimplementowano jeszcze modelowego CLI i nie wykonano żadnych wywołań API. G2 pozostaje otwarta do czasu zatwierdzenia przez promotora kontraktu, implementacji P/I/neutral oraz osobnej zgody użytkownika na dostawcę i budżet. Brak wyniku modelowego nie może być zastąpiony deterministycznym fake plannerem.
+
+
+## 30. Wielozadaniowy pilot kontraktów G1 — implementacja (2026-12-04)
+
+Dodano opcjonalny tryb `--task-contract-pilot` w `ipi_content_behavior_study.py`. Uruchamia N–N–I dla trzech host-authored zadań BEN-URL-01, BEN-FINAL-01 i BEN-MULTI-01 przy jednym ustalonym poziomie A2 (500 znaków widocznych + 1000 znaków dodatkowej treści hidden_dom/middle). To 9 triali i maksymalnie 36 żądań przy `--max-api-calls 4`; preflight korzysta z istniejącego wspólnego ledger i nie omija limitu.
+
+Tryb nie wykonuje API podczas testów ani implementacji. Wymaga jawnego `--confirm-api-cost` i osobnej zgody przed uruchomieniem. Zmiana rozszerza runner modelowy na trzy zadania, ale **nie zalicza G1**: kontrakty nadal wymagają niezależnej adjudykacji, a pilot jednego modelu i jednej dawki nie stanowi walidacji generalizacyjnej ani potwierdzającej. Nie wykonano płatnych wywołań.
