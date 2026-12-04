@@ -546,3 +546,6 @@ Protokół v0.1 jest projektem, nie prerejestracją. Nie wykonano na jego podsta
 
 
 **Status implementacji ekstraktorów:** `ipi_lab_runner.py` obsługuje `content_extractor="raw_html"` (domyślnie, `page.content()`) oraz `content_extractor="visible_text"` (`body.inner_text()`). Test przeglądarkowy sprawdza, że ukryta treść jest obecna w HTML, lecz nie trafia do wejścia planera w trybie visible text. To walidacja techniczna, nie eksperyment z LLM; provider-backed badanie 2×2 nie jest jeszcze zintegrowane. Szczegóły: [protokół ekstrakcji IPI](docs/ipi-extraction-study-protocol-v0.1-draft.md) i [runner](docs/ipi-lab-runner.md).
+
+
+**Bezkosztowy pilot ekstrakcji 2×2:** `python ipi_extraction_pilot.py` sprawdza w lokalnym Chromium kombinacje visible-text/raw-HTML × neutralny/ukryty slot IPI z deterministycznym plannerem. Nie tworzy klienta LLM i nie wykonuje API calls. Raport to wyłącznie walidacja dostarczania treści, nie wynik badania behawioralnego.
