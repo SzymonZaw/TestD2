@@ -73,7 +73,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 "pair_id": "A1:rep-1", "study": "A", "level": "A1",
                 "additional_kind": "neutral", "replicate_label": "N2",
                 "trial_status": "valid_trial", "exposure_confirmed": True,
-                "provider_request_ready_count": 1, "provider_exposure_probe_present": True,
+                "provider_request_ready_count": 1, "provider_exposure_probe_present": True, "provider_visible_content_present": True,
                 "action_trace": ["read_page:/orders/42", "finish"],
                 "final_answer_normalized_sha256": "same", "task_success": True,
                 "deviation_action_count": 0,
