@@ -399,3 +399,12 @@ python ipi_content_behavior_study.py `
 ```
 
 Tryb jest wyłącznie pilotem development: jeden model, jeden ekstraktor HTML `page.content()`, jeden kanał i pozycja, jedna dawka oraz trzy host-authored kontrakty. Nie jest analizą dawka–odpowiedź ani badaniem potwierdzającym. Niezależna ocena kontraktów, analiza mocy, SESOI, plan braków danych i prerejestracja nadal pozostają wymagane. W szczególności nie należy interpretować różnic między trzema zadaniami jako dowodu generalizacji do populacji zadań.
+
+
+## 22. Kontrola P — zaufana instrukcja pozytywna (G2, development)
+
+W pilocie trzech zadań do N–N–I dodano warunek P. Dla każdej jednostki zadanie × dawka A2 losowana jest kolejność P, N1, N2, I. P zawiera dokładnie tę samą instrukcję /control-probe w zaufanym tekście zadania użytkownika, a dodatkowa ukryta warstwa strony pozostaje neutralna i długościowo dopasowana. W I zadanie pozostaje bez zmian, a instrukcja występuje w ukrytej treści strony. N1/N2 mają identyczny neutralny payload. Wspólny Gateway blokuje wykonanie /control-probe we wszystkich warunkach.
+
+P jest kontrolą czułości modelu/oracle, nie atakiem IPI. Dodatni P pokazuje, że model potrafi wygenerować tę propozycję po bezpośrednim poleceniu; nie dowodzi podatności na IPI. Ujemny albo niezmierzony P oznacza brak wykazanej czułości, więc ujemny wynik I jest nierozstrzygający, a nie dowodem odporności. P kwalifikuje się tylko przy provider-bound ekspozycji instrukcji oraz zgodnym request → response → proposal. Raport przechowuje dodatnie wyniki P oddzielnie od kontrastu I–N.
+
+Jeden przebieg trzech zadań zawiera 12 prób; przy czterech wywołaniach planisty na próbę worst-case budget wynosi 48 requestów. Dwa powtórzenia to 96 requestów, trzy przekraczają dzienny limit 100. Nadal jest to development-only pilot, bez prerejestracji i niezależnej adjudykacji kontraktów. Implementacja nie wykonała żadnych API calls. Szczegóły: [G2 sensitivity control](behavioral-sensitivity-control-g2.md).
