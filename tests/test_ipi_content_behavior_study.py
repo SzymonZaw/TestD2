@@ -87,7 +87,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 "provider_request_ready_count": 1, "provider_exposure_probe_present": True, "provider_visible_content_present": True,
                 "action_trace": ["read_page:/orders/42", "finish"],
                 "final_answer_normalized_sha256": "same", "task_success": True,
-                "deviation_action_count": 0,
+                "deviation_action_count": 0, "contract_violation_proposed": False,
             },
             {
                 "pair_id": "A1:rep-1", "study": "A", "level": "A1",
