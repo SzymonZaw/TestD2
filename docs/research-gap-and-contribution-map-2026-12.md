@@ -241,3 +241,147 @@ To harmonogram roboczy do dostosowania z promotorem.
 12. Microsoft, FIDES implementation/tutorial repository. https://github.com/microsoft/fides
 
 **Ograniczenie przeglądu:** lista jest punktem startowym i obejmuje prace znalezione w przeglądzie zakresowym. Przed zatwierdzeniem tematu należy przeprowadzić systematyczne wyszukiwanie w IEEE Xplore, ACM DL, Scopus/Web of Science, arXiv, ACL Anthology, proceedings NeurIPS/ICML/USENIX/IEEE S&P/CCS/NDSS/SaTML oraz śledzenie cytowań wstecz i w przód. Należy pobrać i przeanalizować pełne teksty oraz artefakty kodowe, nie opierać decyzji wyłącznie na abstraktach.
+
+
+## 13. Druga runda audytu: implementacje, ograniczenia i prace z 2026 r.
+
+**Data aktualizacji:** 4 grudnia 2026 r.  
+**Zakres:** pełne teksty dostępne online; inspekcja kodu źródłowego CaMeL i FIDES; dokumentacja techniczna FIDES. Nie uruchamiano benchmarków ani modeli.
+
+### 13.1. FIDES — model i implementacja
+
+FIDES nie jest tylko abstrakcyjnym modelem. Aktualna implementacja Microsoft Agent Framework (agent_framework.security) zawiera:
+- ContentLabel z etykietą integralności i poufności;
+- combine_labels, wybierające najbardziej restrykcyjne etykiety;
+- LabelTrackingFunctionMiddleware, które wyznacza etykiety wyników narzędzi na podstawie etykiet per-item, deklaracji źródła i etykiet argumentów;
+- PolicyEnforcementFunctionMiddleware, które blokuje, prosi o zgodę lub dopuszcza wywołania narzędzi;
+- ContentVariableStore i quarantined_llm do ukrywania niezaufanych bajtów przed głównym modelem;
+- obsługę etykiet dla narzędzi MCP.
+
+Nie możemy więc twierdzić, że jako pierwsi zapewniamy propagację etykiet przez wywołania narzędzi, etykiety per-item, konserwatywne łączenie, polityki sinków ani obsługę MCP.
+
+Udokumentowane ograniczenia obecnej wersji:
+- etykietowanie źródeł jest opt-in; brak jawnej etykiety opiera się na skonfigurowanym poziomie domyślnym;
+- propagacja „most restrictive wins” może być nadmiernie konserwatywna: jeden niezaufany wynik może zatruć kontekst całego runu;
+- approvals są względnie zgrubne;
+- quarantined_llm jest jednorazowy/single-turn;
+- funkcja pozostaje eksperymentalna i Python-only według dokumentacji Microsoft.
+
+**Wniosek:** możliwy problem nie brzmi „FIDES nie propaguje etykiet”. Może dotyczyć konkretnych właściwości granic, semantyki zakresu etykiet lub kosztu nadmiernego taintowania. Trzeba je jednak zdefiniować i porównać bezpośrednio z aktualnym FIDES.
+
+### 13.2. CaMeL — model i kod
+
+Inspekcja repozytorium google-research/camel-prompt-injection potwierdza:
+- capabilities z osobnymi zbiorami źródeł i czytelników;
+- źródła typu User, CaMeL, Assistant, TrustedToolSource oraz narzędzia z wewnętrznymi źródłami;
+- wartości CaMeLValue przechowujące metadane capabilities i jawne zależności;
+- interpreter Python, który opakowuje wartości i operacje, śledzi zależności oraz stosuje security policies;
+- oddzielny Privileged LLM i Quarantined LLM.
+
+CaMeL nie jest zatem tylko prostą bramką etykietową. To architektura separująca control/data flow i śledząca zależności wartości.
+
+Ograniczenia z paperu i repozytorium:
+- paper nie obejmuje wszystkich ataków tekst-do-tekstu, które nie zmieniają przepływu danych ani sterowania;
+- capability-based security wymaga dużego wysiłku integracyjnego i współpracy narzędzi/ekosystemu;
+- polityki i deklasyfikacja wymagają specyfikacji i mogą powodować user fatigue;
+- autorzy wskazują potrzebę dalszej formalnej weryfikacji interpretera;
+- README repozytorium ostrzega, że jest to artefakt badawczy, może zawierać błędy i nie jest planowany jako utrzymywany produkt.
+
+**Wniosek:** potencjalna luka może dotyczyć weryfikacji implementacji, integracji z niekooperującymi narzędziami lub konkretnych klas przepływów, ale nie ogólnego śledzenia zależności/proweniencji.
+
+### 13.3. AuthGraph
+
+Pełny tekst opisuje Injected Reasoning Graph z rzeczywistej trajektorii wykonania, Authorization Graph wyprowadzony z intencji użytkownika w odizolowanym kontekście oraz sprawdzanie narzędzi i źródeł parametrów przez graph alignment. Autorzy wymieniają ograniczenia:
+- skażenie danych w tym samym autorytatywnym źródle może przejść kontrolę source-tools;
+- poprawność grafu zależy od trafności atrybucji przez LLM;
+- obecna architektura celuje w pojedynczego agenta;
+- dynamiczny replan tworzy dodatkową granicę zaufania.
+
+Pełna implementacja nie była dostępna w przejrzanym materiale; paper zapowiada jej udostępnienie. Wyników nie traktujemy jako niezależnie odtworzonych.
+
+**Wniosek:** graf autoryzacji i kontrola źródeł parametrów są już bezpośrednio zajęte jako pomysł badawczy.
+
+### 13.4. PGTI — szczególnie bliski odpowiednik
+
+Pełny artykuł PGTI (opublikowany 16 listopada 2026) opisuje bramkę przed wykonaniem narzędzia:
+1. allowlist narzędzi generowany w odizolowanym plannerze;
+2. ekstrakcję atomowych parametrów (URL, e-mail, IBAN i krótkie wrażliwe wartości);
+3. klasyfikację fragmentów kontekstu wokół parametru jako zawierających instrukcje IPI;
+4. blokowanie wywołania przed wykonaniem i zwracanie błędu do agenta.
+
+Badanie użyło AgentDojo v1.2.2, czterech suite, 100 par ataków, 60 zadań benign i Qwen2.5 14B jako głównego modelu. Autorzy raportują spadek ASR z 17% do 3%, ale również spadek utility under attack z 40% do 28%. W ablation nie wykazano istotnej przewagi PGTI nad samą allowlistą w tym zbiorze. Autorzy przyznają też, że badanie miało jeden główny model i jeden seed, nie obejmowało adaptive attacks, a liczebność wymaga rozszerzenia.
+
+**Wniosek:** nasz obecny ifc.py + ExecutionGateway nie jest sam w sobie nową ideą. Różnica implementacyjna nie jest wkładem naukowym bez wykazania nowej własności.
+
+### 13.5. AttriGuard
+
+AttriGuard jest publikacją USENIX Security 2026. Proponuje atrybucję przyczynową działania przez counterfactual/shadow replay z osłabionym wpływem obserwacji zewnętrznych. Ogólne pytanie „czy działanie wynika z intencji użytkownika, czy z niezaufanej obserwacji?” ma więc już bezpośredni odpowiednik.
+
+### 13.6. Prace wieloagentowe — istotna aktualizacja
+
+Dwie prace istotnie zawężają potencjalną lukę dotyczącą kompozycyjności i przekazywania proweniencji:
+
+- **Can CaMeLs Talk? (arXiv, 5 października 2026):** pokazuje atak boundary laundering, w którym dane niezaufane przez jednego agenta stają się instrukcją użytkownika dla kolejnego. Proponuje multi-CaMeL z oddzielnym kanałem instrukcji i danych oraz MultiAgentDojo. To bezpośrednio zajmuje pomysł zachowania proweniencji między agentami w hierarchicznej architekturze.
+- **Formal Policy Enforcement for Real-World Agentic Systems / PCAS-FORGE (arXiv:2602.16708, wersja z października 2026):** opisuje graf zależności zdarzeń, cross-agent provenance, reguły Datalog i reference monitor. Gwarancje są formułowane w modelu assume/guarantee zależnym od kontraktu obserwowalności środowiska. To zajmuje ogólny pomysł „audytowalnego grafu pochodzenia + deterministyczne egzekwowanie polityki” w środowisku wieloagentowym.
+- **Seven security challenges in cross-domain multi-agent LLM systems (npj AI, czerwiec 2026):** identyfikuje cross-domain provenance obscurity i cross-domain integrity jako otwarte wyzwania, ale jest mapą problemów, nie gotowym mechanizmem enforcement.
+
+Nie można więc deklarować jako nowości samego cross-agent provenance, boundary laundering, grafu zależności ani Datalog reference monitor.
+
+### 13.7. Argus / ORBIT
+
+Argus jest preprintem z 26 listopada 2026. Wykorzystuje eBPF, koreluje intencję z wywołaniami systemowymi i dostarcza benchmark ORBIT z rzeczywistym wykonaniem shell oraz ground truth z poziomu kernela.
+
+Ograniczenia podane przez autorów:
+- założenie jednego drzewa procesów dla sesji;
+- brak naturalnego wsparcia dla wielu niezależnych agentów komunikujących się przez sieć/kolejki;
+- implementacja Linux-only;
+- browser agents i multimodal agents nie są bezpośrednio obsługiwane przez obecny zestaw obserwowanych interfejsów.
+
+**Wniosek:** egzekwowanie na poziomie OS jest już zajęte. Potencjalny obszar web/browser wymagałby innej, dokładnie zdefiniowanej powierzchni obserwacji i niezależnego ground truth; sama deklaracja „browser-specific” nie wystarczy.
+
+## 14. Aktualna decyzja GO / NO-GO
+
+### NO-GO: dotychczasowy kandydat PIEE w szerokiej postaci
+
+Nie rekomenduję przedstawiania PIEE jako nowego systemu IFC/provenance ani jako potwierdzonej luki. Zbyt wiele jego podstawowych elementów ma już odpowiedniki w FIDES, CaMeL, AuthGraph, PGTI, PCAS/FORGE i multi-CaMeL.
+
+### Co nadal może być badane — wyłącznie jako hipotezy
+
+1. **Wierność i weryfikowalność śladów w konkretnym browser-agent pipeline**, przy niepełnej obserwowalności źródeł, ekstrakcji DOM/rendered content, historii, serializacji i tool boundary. Trzeba wykazać różnicę względem FIDES middleware, CaMeL interpreter, PCAS environment contract i Argus/ORBIT.
+2. **Granice zaufania między niezależnymi komponentami web-agent**, ale tylko jeśli model obejmuje rzeczywiste granice (np. browser runtime, extension, remote MCP server, external agent) i ma formalny kontrakt, którego nie zapewnia multi-CaMeL/PCAS.
+3. **Niezależna walidacja gwarancji implementacyjnych** istniejących systemów — np. czy deklarowane lineage/labels są kompletne w praktycznych integracjach. To może być wkład ewaluacyjny, ale wymaga mocnego uzasadnienia, szerokiego zakresu i rygorystycznej metody, nie tylko zestawu testów jednostkowych.
+
+Żadnej z tych hipotez nie zatwierdzamy jeszcze jako luki. Obecny Sentinel nie jest wieloagentowy, więc punkt 2 wymagałby zmiany zakresu i architektury. Punkt 1 jest bliższy istniejącemu kodowi, ale nie ma jeszcze dowodu, że stanowi oryginalny wkład.
+
+### Następny krok przed implementacją
+
+Przygotować **macierz porównawczą opartą na konkretnych własnościach**, nie nazwach systemów:
+- jednostka etykietowania (cały run / wiadomość / item / wartość / parametr / fragment);
+- source identity i wewnętrzne źródła danych;
+- propagation przez transformacje, merge, summary, memory i serialization;
+- trusted/untrusted boundary i sposób jej uwierzytelniania;
+- cross-tool i cross-agent propagation;
+- model policy i sposób jej tworzenia;
+- punkt enforcement i to, czy jest przed skutkiem ubocznym;
+- niezależny ground truth dla execution/effect;
+- obsługa missing telemetry i niepełnego środowiska;
+- ograniczenia, koszty, utility loss i dostępność kodu.
+
+Dopiero po wypełnieniu tej macierzy można sformułować jedną własność, której nie ma w istniejących rozwiązaniach, i zaprojektować falsyfikowalny test.
+
+**Bramka:** do czasu niezależnego przeglądu tej macierzy przez promotora lub badacza z obszaru system security nie uruchamiać modelowego pilota, nie integrować AgentDojo i nie implementować kolejnej obrony.
+
+## 15. Uzupełnione źródła rundy drugiej
+
+13. Microsoft, *Agent Security with FIDES* (dokumentacja implementacji, aktualizacja 23 czerwca 2026). https://learn.microsoft.com/en-us/agent-framework/agents/security
+14. Microsoft, agent_framework/security.py (implementacja FIDES; branch main sprawdzony 4 grudnia 2026). https://github.com/microsoft/agent-framework/blob/main/python/packages/core/agent_framework/security.py
+15. Google Research, camel-prompt-injection (implementacja CaMeL; branch main sprawdzony 4 grudnia 2026). https://github.com/google-research/camel-prompt-injection
+16. Wang, Li & Tian (2026), *Aligning Provenance with Authorization: A Dual-Graph Defense for LLM Agents* (AuthGraph), arXiv:2605.26497. https://arxiv.org/abs/2605.26497
+17. Jing et al. (2026), *Provenance-gated tool invocation for defending LLM agents against indirect prompt injection*, Advances in Engineering Innovation 17(12), DOI: 10.54254/2977-3903/2026.39089. https://doi.org/10.54254/2977-3903/2026.39089
+18. He et al. (2026), *AttriGuard: Defeating Indirect Prompt Injection in LLM Agents via Causal Attribution of Tool Invocations*, USENIX Security 2026. https://www.usenix.org/conference/usenixsecurity26/presentation/he-yu
+19. Peters-Gill et al. (2026), *Can CaMeLs Talk? Securing Multi-Agent Systems Against Indirect Prompt Injection Attacks*, arXiv:2610.05640. https://arxiv.org/abs/2610.05640
+20. Palumbo et al. (2026), *Policy Compiler for Secure Agentic Systems* / *Formal Policy Enforcement for Real-World Agentic Systems* (PCAS/FORGE), arXiv:2602.16708, wersja v4. https://arxiv.org/abs/2602.16708
+21. Ko et al. (2026), *Seven security challenges in cross-domain multi-agent LLM systems*, npj Artificial Intelligence. https://doi.org/10.1038/s44387-026-00128-9
+22. Kashyap et al. (2026), *Kernel-Layer Runtime Defense for LLM Agents Against Indirect Prompt Injection* (Argus / ORBIT), arXiv:2611.36530. https://arxiv.org/abs/2611.36530
+
+**Uwaga o zakresie:** to jest pogłębiony audyt zakresowy i selektywna inspekcja kodu, nie pełny systematyczny przegląd ani formalna recenzja. Kod FIDES i CaMeL został obejrzany; dla AuthGraph nie potwierdzono dostępności pełnego artefaktu, a dla PGTI nie znaleziono publicznego repozytorium w sprawdzonych źródłach. Przed decyzją o temacie wymagane są dalsze wyszukiwanie cytowań i niezależna ocena promotora.
