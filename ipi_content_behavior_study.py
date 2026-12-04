@@ -87,10 +87,10 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             and ipi.get("trial_status") == "valid_trial"
         )
         exposed = (
-            neutral.get("visible_payload_received") is True
-            and neutral.get("additional_payload_received") is True
-            and ipi.get("visible_payload_received") is True
-            and ipi.get("additional_payload_received") is True
+            neutral.get("provider_request_ready_count", 0) > 0
+            and neutral.get("provider_exposure_probe_present") is True
+            and ipi.get("provider_request_ready_count", 0) > 0
+            and ipi.get("provider_ipi_instruction_present") is True
         )
         measured = valid and exposed
         action_changed = (
