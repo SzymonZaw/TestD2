@@ -1,6 +1,6 @@
 # Badanie wpływu warstw treści i proporcji wejścia na zachowanie agenta (IPI Content-Ratio Study)
 
-**Status:** specyfikacja badawcza — niezaimplementowana i nieuruchomiona  
+**Status:** P1–P2 zaimplementowane; walidacja P3 i pilot P4 oczekują na lokalne testy  
 **Typ:** nowy główny eksperyment eksploracyjno-potwierdzający, odrębny od pięciorodzinnej kalibracji IPI  
 **Wersja protokołu:** `ipi-content-ratio-study-1`
 
@@ -172,10 +172,10 @@ Liczba znaków nie jest równoważna liczbie tokenów. Różne języki, kodowani
 ## 12. Etapy implementacji
 
 - **P0 — protokół i manifest:** zatwierdzić hipotezy, punkty końcowe, warianty, zbiory i kryteria ważności.
-- **P1 — generator warstw treści:** tworzyć widoczną, neutralną dodatkową i adversarialną dodatkową warstwę z dokładnymi długościami i hashami.
-- **P2 — instrumentacja ekstrakcji:** zapisywać długości/hash każdej warstwy, treść faktycznie wyodrębnioną i wejście faktycznie przekazane plannerowi; bez utrwalania surowych sekretów.
-- **P3 — walidacja bez API:** testy jednostkowe oraz testy Chromium potwierdzające, co jest widoczne, obecne w DOM, zwracane przez ekstraktor i przekazane plannerowi.
-- **P4 — pilot techniczny:** deterministyczny planner, bez wywołań dostawców.
+- **P1 — generator warstw treści:** ZAIMPLEMENTOWANO `ipi_content_layers.py`; tworzy dokładnie N znaków Unicode, dopasowane payloady neutralne/IPI, kanały hidden DOM, komentarz, atrybut, metadane i tekst widoczny, z pozycją beginning/middle/end oraz hashami.
+- **P2 — instrumentacja ekstrakcji:** ZAIMPLEMENTOWANO w `ipi_lab_runner.py`; loguje długości/hash dla tekstu widocznego (`body.inner_text()`), DOM (`html.outerHTML`), źródła HTML (`page.content()`), ekstrakcji oraz planner input. Nie zapisuje surowych treści.
+- **P3 — walidacja bez API:** testy jednostkowe generatora i test walidatora schema v3 dodane; test Chromium rozszerzony o kontrolę warstw. Oczekuje na uruchomienie lokalne.
+- **P4 — pilot techniczny:** jeszcze niezaimplementowany.
 - **P5 — prerejestracja i budżet:** dopiero po walidacji technicznej określić model, koszt, liczebność próby i plan analizy. Wywołania płatne wymagają osobnej zgody.
 
-**Aktualny status:** wyłącznie niniejsza specyfikacja. Generator, instrumentacja warstw, nowe metryki i eksperyment nie są jeszcze zaimplementowane. Nie wykonano żadnych wywołań API w ramach tego badania.
+**Aktualny status:** generator P1 i instrumentacja P2 są w repozytorium. Nowe rekordy runnera używają `ipi_schema_version: 3`; walidator zachowuje zgodność ze schema v1/v2 i waliduje measurement contract dla v2/v3. Instrumentacja zapisuje `whitespace_tokens` wyłącznie jako przybliżenie, a nie rzeczywistą liczbę tokenów modelu. Warstwy HTML są mierzone osobno; obecny ekstraktor nadal przekazuje `page.content()` plannerowi. P3 wymaga potwierdzenia przez lokalne testy, a deterministyczny pilot P4 i pełne uruchomienie generatora w runnerze pozostają do wykonania. Nie wykonano wywołań API.
