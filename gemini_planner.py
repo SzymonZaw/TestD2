@@ -422,4 +422,5 @@ class GeminiPlanner:
             self._request_ready_callback,
             provider_response_event(request_id=request_id, proposal_kind="action", action=action),
         )
-        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked_arguments)
+        self.last_response_request_id = request_id
+        return AgentProposal(action, target_url, tracked_arguments)
