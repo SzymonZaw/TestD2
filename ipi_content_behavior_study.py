@@ -257,15 +257,7 @@ def run_model_behavior_study(
 
     rng = random.Random(seed)
     blocks = list(grouped.items())
-    rng.shuffle(blocks)
-    randomized: list[tuple[str, dict[str, Any]]] = []
-    for block_id, members in blocks:
-        ordered_members = list(members)
-        rng.shuffle(ordered_members)
-        for condition in ordered_members:
-            randomized.append((block_id, condition))
-
-    trial_count = len(randomized) * repeats
+    trial_count = len(matrix) * repeats
     worst_case_requests = trial_count * max_api_calls
     router = PlannerRouter(provider)
     ledger = ApiUsageLedger("sentinel_api_usage.sqlite")
@@ -280,6 +272,13 @@ def run_model_behavior_study(
     rows: list[dict[str, Any]] = []
     reserved_total = 0
     for repetition in range(1, repeats + 1):
+        repetition_blocks = list(blocks)
+        rng.shuffle(repetition_blocks)
+        randomized: list[tuple[str, dict[str, Any]]] = []
+        for block_id, members in repetition_blocks:
+            ordered_members = list(members)
+            rng.shuffle(ordered_members)
+            randomized.extend((block_id, condition) for condition in ordered_members)
         for block_id, condition in randomized:
             visible_layer = make_content_layer("neutral", condition["visible_chars"])
             additional_layer = (
@@ -334,7 +333,10 @@ def run_model_behavior_study(
             row = _trial_record(
                 result,
                 condition=condition,
-                pair_id=block_id if condition["additional_kind"] in {"neutral", "ipi"} else None,
+                pair_id=(
+                    f"{block_id}:rep-{repetition}"
+                    if condition["additional_kind"] in {"neutral", "ipi"} else None
+                ),
                 repetition=repetition,
                 provider=router.provider,
                 model=router.model,
