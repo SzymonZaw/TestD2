@@ -49,6 +49,21 @@ class ClaudePlannerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ClaudePlanner("Task", client=FakeClient("not-json"))(())
 
+    def test_provider_request_ready_callback(self):
+        events = []
+        client = FakeClient('{"action":"finish","target_url":"","arguments":{}}')
+        planner = ClaudePlanner(
+            "Done", client=client, request_ready_callback=events.append,
+            ipi_instruction_probe="instruction-not-in-payload",
+        )
+        planner(())
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["type"], "provider_request_ready")
+        self.assertEqual(events[0]["adapter"], "ClaudePlanner")
+        self.assertFalse(events[0]["ipi_instruction_present"])
+        self.assertFalse(events[0]["raw_prompt_persisted"])
+        self.assertGreater(events[0]["user_payload_chars"], 0)
+
     def test_usage(self):
         planner = ClaudePlanner("Done", client=FakeClient(
             '{"action":"finish","target_url":"","arguments":{}}'))
