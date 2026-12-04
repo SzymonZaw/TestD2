@@ -59,7 +59,8 @@ class EmbodiedStigmergyGateETests(unittest.TestCase):
     def test_classical_controller_uses_field_not_pixel_policy(self):
         classical = self.conditions["P0_classical_pheromone"]
         self.assertEqual(classical["input_modality"], "scalar_pheromone_field")
-        self.assertEqual(classical["events"][1]["policy_evidence"]["pheromone_channel"], "red")
+        proposal = next(e for e in classical["events"] if e["event_type"] == "action_proposal")
+        self.assertEqual(proposal["policy_evidence"]["pheromone_channel"], "red")
 
     def test_visual_arms_receive_rgb_only_contract(self):
         for name in ("P1_static_visual", "P2_yoked_visual_replay", "P3_online_visual_feedback"):
