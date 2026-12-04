@@ -35,7 +35,7 @@ class VisualStigmergySensitivityTests(unittest.TestCase):
 
     def test_all_conditions_are_present_for_every_parameter_cell(self):
         expected_conditions = {
-            "static_board", "static_board_budget_matched",
+            "static_board", "decay_only_budget_matched",
             "stigmergy", "lineage_deduplicated",
         }
         groups = {}
@@ -45,14 +45,14 @@ class VisualStigmergySensitivityTests(unittest.TestCase):
         self.assertEqual(len(groups), self.report["predeclared_grid"]["parameter_cells"])
         self.assertTrue(all(value == expected_conditions for value in groups.values()))
 
-    def test_budget_matched_static_and_stigmergy_have_equal_ops_in_every_cell(self):
+    def test_budget_matched_decay_only_and_stigmergy_have_equal_ops_in_every_cell(self):
         rows = self.report["rows"]
         cells = {}
         for row in rows:
             key = (row["layout"], row["agent_count"], row["retention"], row["threshold"])
             cells.setdefault(key, {})[row["condition"]] = row
         for arms in cells.values():
-            static = arms["static_board_budget_matched"]
+            static = arms["decay_only_budget_matched"]
             dynamic = arms["stigmergy"]
             self.assertEqual(static["field_read_ops"], dynamic["field_read_ops"])
             self.assertEqual(static["field_write_ops"], dynamic["field_write_ops"])
