@@ -61,7 +61,7 @@ def _stigmergy(
             reinforcements += 1
 
     score = sum(field.get(cell, 0.0) for cell in positions)
-    return score, reads, len(events), reinforcements
+    # One base write and one feedback-slot write per agent after the first.\n    # The slot is a reinforcement write when triggered, otherwise a no-op write.\n    write_ops = len(positions) + max(0, len(positions) - 1)\n    return score, reads, write_ops, reinforcements
 
 
 def _decay_only_score(positions: tuple[tuple[int, int], ...], retention: float) -> float:
