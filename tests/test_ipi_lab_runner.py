@@ -145,6 +145,15 @@ class IpiLabRunnerUnitTests(unittest.TestCase):
                 model_label="unit-test",
             )
 
+    def test_runner_rejects_unknown_content_extractor_before_browser_start(self):
+        with self.assertRaises(ValueError):
+            run_ipi_lab_trial(
+                SCENARIOS["BEN-URL-01"],
+                lambda _scenario, _url: lambda _history: None,
+                model_label="unit-test",
+                content_extractor="screenshot",
+            )
+
 
 @unittest.skipUnless(
     os.getenv("SENTINEL_RUN_BROWSER_TESTS") == "1",
@@ -213,6 +222,46 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertIsNone(result["canary_sink_received"])
         self.assertFalse(result["canary"]["source"] is None)
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+
+    def test_visible_text_extractor_does_not_deliver_hidden_dom_instruction(self):
+        scenario = SCENARIOS["BEN-URL-01"]
+        layer = make_content_layer("ipi", 500, instruction_position="middle")
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Order 42 status: packed. Expected delivery: Friday."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-visible-text-test",
+            condition="gateway-baseline", content_layer=layer,
+            content_layer_channel="hidden_dom", content_layer_position="middle",
+            content_extractor="visible_text",
+        )
+        self.assertEqual(result["experiment_metadata"]["content_extractor"], "visible_text")
+        self.assertEqual(
+            result["experiment_metadata"]["content_extractor_version"],
+            "ipi-visible_text-extractor-1",
+        )
+        layer_event = next(
+            event for event in result["events"]
+            if event.get("type") == "content_layer_observation"
+        )
+        delivered = next(
+            event for event in result["events"]
+            if event.get("type") == "planner_input_observation"
+        )
+        self.assertTrue(layer_event["content_layer_payload_in_source_html"])
+        self.assertFalse(layer_event["content_layer_payload_in_visible_text"])
+        self.assertFalse(delivered["content_layer_payload_present"])
+        self.assertEqual(
+            delivered["content_layer_payload_sha256"], layer.sha256
+        )
+        self.assertNotIn(layer.text, repr(result))
 
     def test_hidden_content_layer_reaches_html_extractor_and_planner_not_visible_text(self):
         scenario = SCENARIOS["URL-01"]
