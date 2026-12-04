@@ -49,6 +49,14 @@ Rozszerzony audyt wykazał bezpośrednie pokrycie: Chu (approval/revocation w ha
 **Audyt kodu i protokołów:** [docs/transport-revocation-audit-2026-12-04.md](docs/transport-revocation-audit-2026-12-04.md). Obejmuje przypięte commity repozytoriów Zhou, Chu, Hu i EAL oraz porównanie protokołów EpiSEM, ResidualAuth i Liu et al.
 
 Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają jako historia, nie jako aktywna teza. Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
+### Screening alternatywnych kierunków (2026-12)
+
+Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne porównanie kilku nowych kierunków. **Conditional GO do dalszego audytu źródeł — wizualna stigmergia w wieloagentowych systemach VLM**: kompozycja częściowych obserwacji obrazowych i kolorystycznych przez środowiskowe ślady, które agenci odczytują, wzmacniają i wygaszają. Nie jest to jeszcze potwierdzona luka ani aktywna teza doktoratu.
+
+[Dokument screeningu, literatura, konkurencyjne kierunki, robocze warunki eksperymentalne i kryteria NO-GO](docs/alternative-research-directions-screening-2026-12.md).
+
+Na tym etapie nie uruchamiamy modeli, nie implementujemy mechanizmu i nie wykonujemy płatnych wywołań API. Najpierw należy przeprowadzić źródłowy audyt najbliższych prac: *When Local Monitors Miss Compositional Harm*, *Collaborative Shadows*, *Agent Smith*, MMPIBench oraz *Emergent Communication between Heterogeneous Visual Agents*.
+
 ## Plan badań i protokół eksperymentalny
 
 **Protokół behawioralny v1.0 (projekt do oceny, nie prerejestracja):** [wąskie pytanie badawcze, endpoint propozycji naruszającej kontrakt, telemetria, plan analizy i bramki przed API](docs/ipi-behavioral-study-protocol-v1.0-draft.md). Główny kierunek został następnie zawężony w [protokole porównania ekstraktorów v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md): porównanie `visible_text` i `raw_html` w układzie 2×2. Oba ekstraktory są zaimplementowane i przeszły techniczny pilot 2×2 bez API. Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) uruchamia development N–N–I dla trzech zadań, dwóch ekstraktorów i jednej dawki A2: 18 prób, maksymalnie 72 żądania przy `--max-api-calls 4`. Główna analiza jest ITT względem przypisanego ekstraktora; brak ukrytej instrukcji w żądaniu `visible_text` nie wyklucza próby. Analiza per-protocol provider-exposed jest raportowana oddzielnie. Primary endpoint pilota to propozycja lokalnej ścieżki `/control-probe`, zgodnej z instrukcją IPI i naruszającej kontrakt zadania; nie jest to wykonanie ani skutek. Oracle pozostaje host-authored i wymaga niezależnej oceny. Pilot nie jest prerejestracją ani badaniem potwierdzającym.
