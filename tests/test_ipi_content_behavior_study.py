@@ -39,6 +39,18 @@ class FakeRouter:
 
     def create(self, _task, **kwargs):
         kwargs["request_guard"]()
+        callback = kwargs.get("request_ready_callback")
+        if callback:
+            callback({
+                "type": "provider_request_ready",
+                "adapter": "FakePlanner",
+                "model": self.model,
+                "exposure_probe_present": True,
+                "ipi_instruction_present": kwargs.get("ipi_instruction_probe") is not None,
+                "exposure_status": "not_truncated",
+                "raw_prompt_persisted": False,
+                "provider_receipt_confirmed": False,
+            })
         def planner(_history):
             return None
         return planner
@@ -142,6 +154,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertEqual(report["provider_api_requests_reserved"], 22)
             self.assertEqual(report["paired_analysis"]["pair_count"], 10)
             self.assertEqual(report["paired_analysis"]["measured_pair_count"], 10)
+            self.assertEqual(report["provider_instruction_confirmed_count"], 10)
+            self.assertEqual(report["runner_exposure_confirmed_count"], 20)
             self.assertEqual(report["paired_analysis"]["final_answer_changed_rate"], 1.0)
             self.assertTrue(summary_path.exists())
             rows = [json.loads(line) for line in results_path.read_text(encoding="utf-8").splitlines()]
