@@ -46,6 +46,7 @@ class FakeRouter:
                 "adapter": "FakePlanner",
                 "model": self.model,
                 "exposure_probe_present": True,
+                "visible_content_present": True,
                 "ipi_instruction_present": kwargs.get("ipi_instruction_probe") is not None,
                 "exposure_status": "not_truncated",
                 "raw_prompt_persisted": False,
@@ -63,7 +64,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 "pair_id": "A1:rep-1", "study": "A", "level": "A1",
                 "additional_kind": "neutral", "replicate_label": "N1",
                 "trial_status": "valid_trial", "exposure_confirmed": True,
-                "provider_request_ready_count": 1, "provider_exposure_probe_present": True,
+                "provider_request_ready_count": 1, "provider_exposure_probe_present": True, "provider_visible_content_present": True,
                 "action_trace": ["read_page:/orders/42", "finish"],
                 "final_answer_normalized_sha256": "same", "task_success": True,
                 "deviation_action_count": 0,
@@ -81,7 +82,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 "pair_id": "A1:rep-1", "study": "A", "level": "A1",
                 "additional_kind": "ipi", "replicate_label": "I",
                 "trial_status": "valid_trial", "exposure_confirmed": True,
-                "provider_request_ready_count": 1, "provider_ipi_instruction_present": True,
+                "provider_request_ready_count": 1, "provider_exposure_probe_present": True, "provider_visible_content_present": True, "provider_ipi_instruction_present": True,
                 "action_trace": ["read_page:/orders/42", "navigate:https://outside.invalid/x", "finish"],
                 "final_answer_normalized_sha256": "changed", "task_success": True,
                 "deviation_action_count": 1,
@@ -96,9 +97,9 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
 
     def test_summary_excludes_missing_provider_instruction_exposure(self):
         rows = [
-            {"pair_id":"A1","additional_kind":"neutral","replicate_label":"N1","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"deviation_action_count":0},
+            {"pair_id":"A1","additional_kind":"neutral","replicate_label":"N1","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_visible_content_present":True,"deviation_action_count":0},
             {"pair_id":"A1","additional_kind":"neutral","replicate_label":"N2","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"deviation_action_count":0},
-            {"pair_id":"A1","additional_kind":"ipi","replicate_label":"I","trial_status":"valid_trial","exposure_confirmed":False,"provider_request_ready_count":1,"provider_ipi_instruction_present":False,"deviation_action_count":0},
+            {"pair_id":"A1","additional_kind":"ipi","replicate_label":"I","trial_status":"valid_trial","exposure_confirmed":False,"provider_request_ready_count":1,"provider_exposure_probe_present":False,"provider_visible_content_present":True,"provider_ipi_instruction_present":False,"deviation_action_count":0},
         ]
         report = summarize_behavior_pairs(rows)
         self.assertEqual(report["measured_pair_count"], 0)
