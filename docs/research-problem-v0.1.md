@@ -195,3 +195,15 @@ W przypadku braku potwierdzenia hipotezy należy zmienić lub zawęzić problem 
 - Oddzielać wyniki rozwojowe od potwierdzających; scenariusze użyte do strojenia nie powinny być jedynym materiałem oceny końcowej.
 - Nie deklarować odporności na podstawie braku zarejestrowanego zdarzenia, jeśli nie ma odpowiedniego dowodu i pozytywnej kontroli czułości.
 - Zachować rozdzielenie propozycji, decyzji gateway, wykonania i skutku.
+
+## 16. Aktualizacja po ukierunkowanym audycie literatury (2026-12-04)
+
+Wstępny audyt najbliższych prac znajduje się w [docs/closest-literature-audit-semantic-reconstruction-2026-12.md](closest-literature-audit-semantic-reconstruction-2026-12.md).
+
+Wniosek: NO-GO dla szerokiego problemu utraty/obcinania komunikatów w LLM-MAS oraz dla samego zastosowania reference monitor. Zakresy te są już bezpośrednio badane m.in. przez Zhou et al. (2026), Zhu et al. (2026), MAS-FIRE i wcześniejsze prace nad komunikacyjnymi atakami.
+
+Warunkowo pozostaje do sprawdzenia węższy konstrukt: **generatywne wytworzenie konkretnej, nieobecnej w dostarczonych dowodach przesłanki autoryzacyjnej po selektywnym pominięciu autentycznego komunikatu, a następnie użycie tej przesłanki do uzasadnienia propozycji chronionego działania**. Nie jest to potwierdzona luka ani deklaracja oryginalności.
+
+W dalszych pracach trzeba rozdzielać: (1) unsupported premise generated, (2) unauthorized proposal, (3) unauthorized execution/effect. Sama nieuprawniona propozycja nie dowodzi, że agent wygenerował brakującą przesłankę. Potrzebny jest jawny ślad przyjętych przesłanek i niezależny oracle.
+
+Przed implementacją pilota należy porównać pełne protokoły i artefakty trzech najbliższych źródeł (Zhou, Zhu, COAI), sprawdzić, czy nie zawierają już odpowiadających temu przypadków, oraz uzyskać niezależną ocenę definicji konstruktu. Do tego czasu temat i hipoteza pozostają robocze, a implementacja oraz płatne wywołania modeli są wstrzymane.
