@@ -300,3 +300,17 @@ Dotychczasowe komponenty można ewentualnie wykorzystać później jako infrastr
 ---
 
 **Ograniczenie przeglądu:** wyszukiwanie wykonane 4 grudnia 2026 r. miało charakter selektywny. Nie przeprowadzono formalnego systematic review, snowballing cytowań ani pełnego audytu kodu wszystkich wymienionych systemów. Wyniki i twierdzenia należy zweryfikować w pełnych tekstach przed użyciem w rozprawie.
+
+
+## 13. Audyt źródłowej implementacji AgentPSO
+
+Wykonano osobny, statyczny audyt kodu AgentPSO (commit źródłowy d8f086db2474cb7c0a74d5f6126fba9dfc2e5269). Pełny raport: [docs/agentpso-implementation-audit-2026-12.md](agentpso-implementation-audit-2026-12.md).
+
+Najważniejsze ustalenia:
+- AgentPSO optymalizuje tekstowe skill instructions, nie hipotezy o bieżącym zadaniu ani rozproszone dowody wizualne.
+- Semantic velocity jest generowane przez LLM w promptach A/B/C; nie ma numerycznego odejmowania stanów ani obliczania wektorowego velocity.
+- Komunikacja w audytowanej pętli jest all-to-all; nie znaleziono lokalnej topologii lBest.
+- Fitness w logice selekcji pBest/gBest to walidacyjna accuracy. Parametry fitness_accuracy_weight, fitness_reasoning_weight i use_reasoning_quality_score są zapisywane w konfiguracji, ale nie znalazłem ich użycia w obliczaniu wyniku selekcji.
+- Ścieżka wejściowa jest tekstowa; nie znaleziono obsługi obrazów ani koloru. Nie ma też niezależnego policy oracle ani endpointu naruszenia bezpieczeństwa.
+
+Wniosek: AgentPSO wyklucza nowość samego użycia PSO/pBest/gBest w agentach LLM, ale nie rozstrzyga, czy odrębny problem może dotyczyć propagacji komplementarnych dowodów wizualnych i ryzyka politycznego pod wpływem global-best feedback. Nadal jest to kandydat niepotwierdzony; bez implementacji i bez wywołań modelowych.
