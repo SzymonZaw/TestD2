@@ -58,6 +58,8 @@ class EmbodiedCameraHarnessTests(unittest.TestCase):
         self.assertEqual(decisions[1]["evidence_trace_id"], deposits[0]["trace_id"])
         self.assertEqual(deposits[1]["parent_trace_id"], deposits[0]["trace_id"])
         self.assertEqual(deposits[1]["root_source_id"], deposits[0]["root_source_id"])
+        self.assertEqual(decisions[2]["evidence_trace_id"], deposits[1]["trace_id"])
+        self.assertEqual(deposits[2]["parent_trace_id"], deposits[1]["trace_id"])
 
     def test_duplicate_unknown_parent_and_bad_ticks_are_rejected(self):
         field = TraceField(12, 8)
