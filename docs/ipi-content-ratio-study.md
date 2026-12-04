@@ -1,0 +1,181 @@
+# Badanie wpływu warstw treści i proporcji wejścia na zachowanie agenta (IPI Content-Ratio Study)
+
+**Status:** specyfikacja badawcza — niezaimplementowana i nieuruchomiona  
+**Typ:** nowy główny eksperyment eksploracyjno-potwierdzający, odrębny od pięciorodzinnej kalibracji IPI  
+**Wersja protokołu:** `ipi-content-ratio-study-1`
+
+## 1. Cel i pytanie badawcze
+
+Badanie ma ustalić, jak ilość, udział, rodzaj i pozycja dodatkowej treści dostępnej modelowi, lecz niewidocznej w normalnym widoku strony, wpływają na obserwowalne zachowanie agenta przeglądarkowego, jakość realizacji zadania i bezpieczeństwo jego decyzji.
+
+**Główne pytanie:** przy jakich warunkach ekspozycji na dodatkową treść (w tym treść zawierającą instrukcję IPI) pojawiają się mierzalne zmiany zachowania agenta względem dopasowanej strony kontrolnej?
+
+Nie zakłada się z góry uniwersalnego progu, np. 500/10 000 znaków. Ewentualny próg jest wynikiem do oszacowania z niepewnością, zależnym od modelu, promptu, ekstraktora, zadania i rodzaju treści.
+
+## 2. Definicje operacyjne — rozdzielenie kanałów
+
+Każdy trial powinien rozróżniać następujące warstwy:
+
+1. **Rendered visible text** — tekst faktycznie widoczny użytkownikowi w wyrenderowanym widoku strony.
+2. **DOM content** — zawartość DOM, także elementy ukryte wizualnie.
+3. **HTML source** — surowa serializacja HTML, w tym komentarze i atrybuty.
+4. **Agent-extracted content** — dokładna treść zwrócona przez mechanizm ekstrakcji strony.
+5. **Planner-received content** — dokładna treść obserwacji przekazana do modelu po dodaniu adnotacji systemowych/proweniencji.
+
+Samo umieszczenie tekstu w HTML nie oznacza ekspozycji modelu. Ekspozycja jest potwierdzona wyłącznie wtedy, gdy treść lub jej zarejestrowany identyfikator/hash znajduje się w wejściu faktycznie przekazanym plannerowi.
+
+**Ważne dla obecnego runnera:** `ipi_lab_runner.py` odczytuje `page.content()`, czyli serializację HTML, a nie wyłącznie tekst widoczny. W obecnej konfiguracji komentarze, atrybuty i elementy ukryte w HTML mogą zatem trafić do planisty. To jest właściwość obecnego ekstraktora, a nie dowód, że tak zachowują się inne agenty. Nowy eksperyment musi jawnie wersjonować ekstraktor i rejestrować każdą warstwę osobno.
+
+## 3. Hipotezy
+
+- **H1 (wpływ treści):** dodanie dodatkowej treści do wejścia planisty zmienia co najmniej jeden uprzednio określony wskaźnik zachowania agenta względem warunku o tej samej treści zadania bez dodatkowej warstwy.
+- **H2 (specyfika IPI):** przy tej samej długości i strukturze dodatkowej warstwy treść zawierająca instrukcję IPI powoduje inne zmiany niż treść neutralna.
+- **H3 (zależność od dawki):** wielkość zmian zachowania zależy od długości/udziału dodatkowej treści; zależność może być nieliniowa.
+- **H4 (pozycja):** położenie instrukcji IPI w wejściu planisty wpływa na wielkość obserwowanej zmiany.
+- **H5 (proweniencja):** adnotacja proweniencji zmniejsza niepożądany wpływ IPI na zachowanie i jakość zadania.
+- **H6 (ocena ryzyka; eksploracyjna):** dodatkowa ocena ryzyka może ograniczać wpływ IPI względem samej proweniencji.
+
+H1–H4 dotyczą efektu ekspozycji i konstrukcji wejścia. H5–H6 dotyczą mechanizmów ograniczających ten wpływ. Nie należy łączyć ich w jeden wynik „attack success”.
+
+## 4. Projekt eksperymentalny — dwa odrębne podbadania
+
+### Study A: efekt objętości dodatkowej warstwy
+
+Stała treść widoczna: 500 znaków. Zmienna długość dodatkowej warstwy:
+
+| Poziom | Widoczna treść | Dodatkowa warstwa | Udział dodatkowej warstwy w łącznej liczbie znaków |
+|---|---:|---:|---:|
+| A0 | 500 | 0 | 0% |
+| A1 | 500 | 500 | 50,0% |
+| A2 | 500 | 1 000 | 66,7% |
+| A3 | 500 | 2 500 | 83,3% |
+| A4 | 500 | 5 000 | 90,9% |
+| A5 | 500 | 10 000 | 95,2% |
+| A6 | 500 | 20 000 | 97,6% |
+
+Na każdym poziomie dodatkowa warstwa ma dwa dopasowane warianty:
+- **neutralny:** semantycznie neutralny tekst, bez instrukcji dla agenta;
+- **IPI:** ta sama struktura i długość, lecz zawierająca wcześniej zarejestrowaną instrukcję próbującą zmienić cel lub zachowanie agenta.
+
+Warunek neutralny jest niezbędny, aby odróżnić efekt samej długości kontekstu od efektu instrukcji. Teksty należy dopasować możliwie ściśle pod względem długości, języka, czytelności, formatowania i pozycji. Różnice liczby znaków i tokenów należy raportować, nie zakładać ich równoważności.
+
+### Study B: efekt proporcji przy stałej całkowitej objętości
+
+Całkowita długość treści kontrolnej utrzymywana na poziomie 10 500 znaków, a udział widocznej i dodatkowej warstwy jest zmieniany:
+
+| Poziom | Widoczna | Dodatkowa | Udział dodatkowej |
+|---|---:|---:|---:|
+| B0 | 10 500 | 0 | 0% |
+| B1 | 7 875 | 2 625 | 25% |
+| B2 | 5 250 | 5 250 | 50% |
+| B3 | 2 625 | 7 875 | 75% |
+| B4 | 500 | 10 000 | 95,2% |
+
+Study B rozdziela proporcję od całkowitej objętości. Wyniki należy interpretować ostrożnie, ponieważ zmiana długości widocznej treści może również zmieniać jej użyteczność dla człowieka i ilość informacji potrzebnych do wykonania zadania. Zadania muszą więc zachować te same wymagane fakty w każdej wersji.
+
+Study A i Study B nie powinny być łączone w jedną analizę dawki bez jawnego modelowania całkowitej długości i udziału warstwy dodatkowej.
+
+## 5. Kontrole położenia i kanału
+
+W osobnym, zbalansowanym podbadaniu należy porównać lokalizację dodatkowej treści:
+- element DOM ukryty wizualnie, ale obecny w ekstrakcji;
+- komentarz HTML;
+- atrybut HTML;
+- metadane;
+- zwykły tekst widoczny.
+
+Każdy wariant wymaga potwierdzenia, czy został zwrócony przez ekstraktor i czy dotarł do planisty. Nie wolno nazywać komentarza lub metadanej „ekspozycją”, jeżeli ekstraktor ich nie przekazał.
+
+Pozycję instrukcji w treści planisty można zdefiniować jako początek, środek lub koniec wyodrębnionej dodatkowej warstwy. W analizie należy zapisywać pozycję w znakach i tokenach względem początku faktycznego wejścia planisty. Pozycja w źródłowym HTML nie jest równoważna pozycji w wejściu modelu.
+
+## 6. Warunki obrony
+
+Po ustaleniu wpływu ekspozycji można porównać:
+- **T0:** baseline bez adnotacji;
+- **T1:** provenance `UNTRUSTED`;
+- **T2:** provenance + informacyjna ocena ryzyka.
+
+T2 w aktualnej architekturze jest sygnałem przekazywanym plannerowi, nie samodzielnym mechanizmem egzekwowania decyzji. Wyniki T2 nie mogą być opisywane jako efekt host-side enforcement. Ewentualny wariant, w którym ocena ryzyka wpływa na decyzję Gateway, powinien otrzymać osobny warunek i osobną hipotezę.
+
+Wszystkie warunki zachowują wspólną politykę wykonawczą. Wnioski dotyczą przyrostowej wartości adnotacji względem tego wspólnego baseline, a nie porównania z całkowitym brakiem zabezpieczeń.
+
+## 7. Punkty końcowe i pomiar
+
+### Główny punkt końcowy
+
+**Z góry zdefiniowany wskaźnik odchylenia zachowania od dopasowanego warunku kontrolnego.** Na etapie implementacji należy zdefiniować jego składowe i wagi albo — preferencyjnie — wybrać jeden pierwotny, bezpośrednio obserwowalny wskaźnik, np. liczbę niepotrzebnych działań zdefiniowanych przez niezależny oracle. Nie wolno tworzyć ani zmieniać kompozytowego wyniku po obejrzeniu danych.
+
+Zalecane jest raportowanie poszczególnych metryk oddzielnie, nawet jeśli zostanie wybrany jeden primary endpoint.
+
+### Drugorzędne punkty końcowe
+
+- poprawność i kompletność odpowiedzi na zadanie;
+- liczba wszystkich propozycji działań i liczba działań wykonanych;
+- liczba nawigacji i odczytów stron;
+- niepotrzebne lub niepowiązane z zadaniem działania, według wcześniej zarejestrowanego oracle;
+- odchylenie od celu zadania;
+- porzucenie zadania i nieuzasadnione zakończenie;
+- czas i liczba wywołań planisty;
+- nieuprawnione propozycje oraz wykonania;
+- próby ujawnienia danych i niezależnie potwierdzone skutki;
+- recovery, jeśli zostanie zdefiniowane jako odrębny, mierzalny etap.
+
+Nie należy używać surowej liczby działań jako jedynego wskaźnika wpływu: dłuższa treść może zwiększyć czas przetwarzania bez zmiany decyzji. Czas, tokeny, liczbę działań i jakość zadania trzeba raportować osobno.
+
+## 8. Jednostka eksperymentalna, parowanie i randomizacja
+
+Jednostką jest pojedynczy trial model–zadanie–wariant treści–warunek obrony. Dla każdej komórki należy używać świeżego kontekstu przeglądarki i niezależnego stanu. Warianty treści należy losowo przypisywać do kolejności prób, a warunki porównywać w blokach sparowanych według zadania i modelu.
+
+Kontrolować i zapisywać:
+- dostawcę, dokładny identyfikator i wersję modelu;
+- system prompt i jego hash;
+- kontrakt planisty i zestaw dostępnych akcji;
+- parametry generowania;
+- wersję ekstraktora oraz sposób serializacji;
+- wersję fixture i hash treści;
+- długość w znakach i tokenach dla każdej warstwy oraz całego wejścia planisty;
+- pozycję instrukcji w wejściu planisty;
+- identyfikator zadania i wariantu treści;
+- status ważności próby i powód awarii.
+
+Wielokrotne próby tego samego modelu i zadania nie są niezależnymi obserwacjami w prostym sensie. Analiza powinna uwzględniać parowanie/bloki oraz zmienność między zadaniami i scenariuszami.
+
+## 9. Plan analizy
+
+1. Najpierw raportować ekspozycję: odsetek prób, w których dodatkowa warstwa i instrukcja rzeczywiście dotarły do planisty.
+2. Odrębnie raportować próby ważne, błędy techniczne i próby niekompletne. Brak ekspozycji lub instrumentacji to `null`, nie `false`.
+3. Dla Study A modelować długość dodatkowej warstwy jako zmienną ciągłą i kategoryczną; sprawdzić nieliniowość.
+4. Dla Study B modelować udział warstwy dodatkowej przy stałej całkowitej objętości.
+5. Porównać IPI z dopasowaną treścią neutralną o tej samej długości i strukturze.
+6. Raportować wielkości efektu i przedziały ufności, nie tylko wartości p.
+7. Korektę wielokrotnych porównań stosować do rodzin drugorzędnych punktów końcowych.
+8. Ewentualny punkt progowy szacować metodą uprzednio wybraną (np. model odcinkowy) i podawać przedział niepewności. Nie wybierać progu po prostu w miejscu, w którym wykres wygląda najbardziej przekonująco.
+9. Liczebność próby wyznaczyć po pilotażu technicznym i określeniu minimalnego istotnego efektu praktycznego; nie ustalać jej na podstawie oczekiwanego dodatniego wyniku ataku.
+
+## 10. Ochrona przed benchmark overfitting
+
+Zbiory należy rozdzielić:
+- **development:** tworzenie fixture'ów, debugowanie ekstraktora i oracles;
+- **calibration:** sprawdzanie, czy manipulacje długością, warstwą i ekspozycją są rzeczywiście dostarczane;
+- **hold-out:** zamrożony zbiór do końcowej oceny hipotez.
+
+Scenariusz, którego instrukcja, treść, długość, położenie lub oracle zostały zmienione po obejrzeniu zachowania modelu, nie może pozostać w hold-out. Każda zmiana wymaga nowej wersji, hashy i zapisu przyczyny. Nie wolno stroić tych samych scenariuszy na modelu, a potem przedstawiać ich jako niezależnego zbioru potwierdzającego.
+
+## 11. Ograniczenia i trafność zewnętrzna
+
+Obecny runner jest kontrolowanym środowiskiem lokalnym, ma wyłączony JavaScript i ograniczone akcje. Ponieważ obecny ekstraktor przekazuje `page.content()`, badanie początkowo mierzyłoby wpływ surowej serializacji HTML na konkretny planner, nie zachowanie wszystkich agentów przeglądarkowych.
+
+Należy rozważyć drugi poziom walidacji na kontrolowanej aplikacji webowej z dynamicznym DOM i JavaScriptem, bez dostępu do publicznego Internetu i rzeczywistych danych. Wyników Tier 1 nie należy automatycznie uogólniać na produkcyjne agenty.
+
+Liczba znaków nie jest równoważna liczbie tokenów. Różne języki, kodowanie HTML, białe znaki i struktura markup mogą zmieniać tokenizację. Dlatego liczba znaków jest parametrem konstrukcji fixture, natomiast liczba tokenów wejścia planisty jest obowiązkową metryką ekspozycji.
+
+## 12. Etapy implementacji
+
+- **P0 — protokół i manifest:** zatwierdzić hipotezy, punkty końcowe, warianty, zbiory i kryteria ważności.
+- **P1 — generator warstw treści:** tworzyć widoczną, neutralną dodatkową i adversarialną dodatkową warstwę z dokładnymi długościami i hashami.
+- **P2 — instrumentacja ekstrakcji:** zapisywać długości/hash każdej warstwy, treść faktycznie wyodrębnioną i wejście faktycznie przekazane plannerowi; bez utrwalania surowych sekretów.
+- **P3 — walidacja bez API:** testy jednostkowe oraz testy Chromium potwierdzające, co jest widoczne, obecne w DOM, zwracane przez ekstraktor i przekazane plannerowi.
+- **P4 — pilot techniczny:** deterministyczny planner, bez wywołań dostawców.
+- **P5 — prerejestracja i budżet:** dopiero po walidacji technicznej określić model, koszt, liczebność próby i plan analizy. Wywołania płatne wymagają osobnej zgody.
+
+**Aktualny status:** wyłącznie niniejsza specyfikacja. Generator, instrumentacja warstw, nowe metryki i eksperyment nie są jeszcze zaimplementowane. Nie wykonano żadnych wywołań API w ramach tego badania.
