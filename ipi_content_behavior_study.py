@@ -23,7 +23,7 @@ from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-4"
+BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-5"
 DEFAULT_SCENARIO_ID = "BEN-URL-01"
 
 
