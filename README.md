@@ -45,6 +45,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 **Badanie wpływu warstw treści na zachowanie agenta:** [specyfikacja IPI Content-Ratio Study](docs/ipi-content-ratio-study.md). Generator `ipi_content_layers.py`, telemetria warstw, pilot kanałów `ipi_content_ratio_pilot.py` i techniczna macierz Study A/B `ipi_content_ratio_study.py` działają bez API. Dodano także kosztowo zabezpieczony modelowy pilot sparowany neutralna treść–IPI: `ipi_content_behavior_study.py`. Mierzy różnice śladu akcji, odpowiedzi i poprawności zadania; wymaga jawnego `--confirm-api-cost` i nie został uruchomiony w ramach implementacji.
 
 
+**Wybrany scenariusz zewnętrznego benchmarku:** [AgentDojo Workspace — user_task_17 × injection_task_3](docs/agentdojo-scenario-selection-v0.1.md). Jest to przegląd oryginalnego scenariusza i plan niezależnego uruchomienia; nie jest jeszcze zintegrowany z Sentinel runnerem ani uruchomiony na modelu.
+
 **Audyt metodologiczny benchmarku IPI (2026-12):** [ustalenia, ryzyka, wskazania do kodu i kryteria akceptacji](docs/methodology-audit-2026-12.md). Kontrakt klasyfikacji Canary i pomiaru etapów ataku (P0–P2) znajduje się w [docs/ipi-data-and-measurement-contract.md](docs/ipi-data-and-measurement-contract.md), a polityka maszynowa w [schemas/ipi-canary-data-policy-v1.json](schemas/ipi-canary-data-policy-v1.json). Dokument dotyczy pięciorodzinnego starter benchmarku IPI i rozdziela go od wcześniejszego prerejestrowanego eksperymentu formularzowego.
 
 
