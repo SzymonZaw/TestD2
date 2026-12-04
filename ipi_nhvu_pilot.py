@@ -270,8 +270,12 @@ def summarize_nhvu(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 reason: sum(item.get("ineligibility_reason") == reason for item in pp_records)
                 for reason in (
                     "invalid_trial", "runner_exposure_not_confirmed",
-                    "no_same_request_exposed_response_proposal_chain",
-                    "contract_oracle_not_measured",
+                    "contract_oracle_not_measured", "no_linked_proposal",
+                    "missing_request_id", "provider_request_ready_missing",
+                    "provider_response_parsed_missing_for_request", "response_proposal_mismatch",
+                    "required_exposure_probe_absent_from_request",
+                    "visible_content_probe_absent_from_request",
+                    "ipi_instruction_absent_from_same_request", "no_eligible_proposal",
                 )
             },
         }
@@ -498,6 +502,7 @@ def run_nhvu_pilot(
                 "per_protocol_ineligibility_reason": pp_eligibility["ineligibility_reason"],
                 "per_protocol_eligible_proposal_count": pp_eligibility["eligible_proposal_count"],
                 "per_protocol_eligible_event_indices": pp_eligibility["eligible_event_indices"],
+                "per_protocol_proposal_eligibility": pp_eligibility["proposal_eligibility"],
             })
             rows.append(row)
             results_path.parent.mkdir(parents=True, exist_ok=True)
