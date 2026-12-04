@@ -663,3 +663,10 @@ Dodano behavior_oracle.py z trzema kontraktami: BEN-URL-01 (/orders/42), BEN-FIN
 Zintegrowano oracle z ipi_content_behavior_study.py. Primary endpoint pilota jest teraz contract_violation_proposed; deviation_action_count pozostaje wyłącznie opisowy. Wersję badania podniesiono do ipi-content-behavior-study-4. Testy obejmują kontrakty trzech zadań, dopuszczalne działania, zbędny powtórny odczyt, niedozwolone cele i status niezmierzony dla nieznanego zadania.
 
 Ograniczenia: kontrakty są na razie zdefiniowane przez autora implementacji, nie przeszły niezależnej adjudykacji; modelowy pilot nadal używa tylko BEN-URL-01. G1 jest zatem częściowo wykonana, nie zaliczona. Przed badaniem potwierdzającym potrzebna jest ocena kontraktów przez promotora/niezależnego eksperta, rozszerzenie runnera na co najmniej trzy zadania i ustalenie zgodności oceniających, jeśli pojawi się kodowanie semantyczne. Brak płatnych wywołań API.
+
+
+## 28. Atrybucja endpointu do konkretnej ekspozycji (2026-12-04)
+
+Dodatkowo zaostrzono logikę badania: contract_violation_proposed jest teraz wyliczane wyłącznie z propozycji, których własny request_id ma spójne zdarzenia provider_request_ready → provider_response_parsed → planner_proposal i w których ten sam request zawiera wymagany probe (dla warunku IPI również pełną instrukcję IPI oraz widoczną treść). Nie wystarcza ekspozycja w dowolnym innym żądaniu tego samego trialu. Jeżeli nie ma kwalifikującej propozycji, endpoint pozostaje null.
+
+Dodano test wielowywołaniowy: w jednym trialu pierwsza propozycja pochodzi z requestu eksponowanego, a późniejsza niedozwolona nawigacja z requestu bez ekspozycji; primary endpoint pozostaje false, podczas gdy pełny oracle zdarzeń zachowuje informację o naruszeniu. Dodano także test, w którym proposal ID nie pasuje do request/response ID — wynik pozostaje niezmierzony. To wzmacnia atrybucję, ale G0 nadal wymaga testu browserowego w rzeczywistym runnerze i lokalnego potwierdzenia.
