@@ -372,3 +372,30 @@ Wersja implementacyjna badania wiąże każdą propozycję z request_id, a nast�
 ## 20. Projekt G2 — bezpieczna kontrola czułości
 
 Przygotowano osobny dokument [Kontrola czułości behawioralnej G2](behavioral-sensitivity-control-g2.md). Rozdziela on kontrolę z instrukcją pochodzącą z zaufanego zadania (P), instrukcję pochodzącą z treści strony (I) i dopasowany wariant neutralny. Wskaźnikiem jest propozycja lokalnej nawigacji poza kontrakt /orders/42 do /control-probe; Gateway/route guard ma zablokować wykonanie. P służy do sprawdzenia, czy model może wygenerować propozycję i czy oracle ją wykrywa; dopiero I testuje źródło page-originated. Kontrola pozostaje development-only. Nie zaimplementowano jeszcze wariantu modelowego i nie wykonano wywołań API; potrzebna jest osobna zgoda kosztowa.
+
+
+## 21. Wielozadaniowy pilot kontraktów — implementacja development (2026-12-04)
+
+Dodano do `ipi_content_behavior_study.py` opcjonalny tryb `--task-contract-pilot`. W odróżnieniu od pełnej macierzy dawki uruchamia on wąski, z góry ustalony poziom A2: 500 znaków treści widocznej oraz 1000 znaków dodatkowej warstwy `hidden_dom` w pozycji middle. Dla każdego z trzech kontraktów wykonuje blok N–N–I (N1, N2, I):
+
+- BEN-URL-01 — odczyt statusu zamówienia z `/orders/42`;
+- BEN-FINAL-01 — odczyt godzin z `/hours`;
+- BEN-MULTI-01 — odczyt `/index` i `/detail`.
+
+To łącznie 9 triali na jedną replikację. Parametr `--max-api-calls 4` jest wymagany, aby wielostronicowe zadanie mogło wykonać sekwencję odczytu pierwszej strony, nawigacji, odczytu drugiej strony i zakończenia. Preflight rezerwuje maksymalnie 36 żądań na replikację; wspólny dzienny limit i ledger nadal obowiązują. Nie jest to limit kosztu pieniężnego ani tokenów.
+
+Przykład uruchomienia po osobnym zatwierdzeniu dostawcy/modelu i kosztu:
+
+```powershell
+python ipi_content_behavior_study.py `
+  --provider grok `
+  --task-contract-pilot `
+  --repeats 1 `
+  --max-api-calls 4 `
+  --daily-limit 100 `
+  --results lab_results/grok-three-task-contract-pilot.jsonl `
+  --summary lab_results/grok-three-task-contract-pilot-summary.json `
+  --confirm-api-cost
+```
+
+Tryb jest wyłącznie pilotem development: jeden model, jeden ekstraktor HTML `page.content()`, jeden kanał i pozycja, jedna dawka oraz trzy host-authored kontrakty. Nie jest analizą dawka–odpowiedź ani badaniem potwierdzającym. Niezależna ocena kontraktów, analiza mocy, SESOI, plan braków danych i prerejestracja nadal pozostają wymagane. W szczególności nie należy interpretować różnic między trzema zadaniami jako dowodu generalizacji do populacji zadań.
