@@ -56,6 +56,7 @@ Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne poró
 [Dokument screeningu, literatura, konkurencyjne kierunki, robocze warunki eksperymentalne i kryteria NO-GO](docs/alternative-research-directions-screening-2026-12.md).
 
 - [Audyt źródłowy najbliższych prac i implementacji](docs/visual-stigmergy-source-audit-v0.1.md).
+- [Ukierunkowany audyt literatury wizualnej stigmergii i bezpieczeństwa (2026-12-04): overlap, NO-GO i warunkowy kierunek](docs/visual-stigmergy-literature-audit-2026-12-04.md).
 - [Robocza formalizacja pola stigmergicznego, warunki A–F, oracle i kryteria falsyfikacji](docs/visual-stigmergy-formal-model-v0.1.md).
 - [Deterministyczny sandbox bez LLM/VLM: implementacja, warunki A–F, oracle i komendy](docs/visual-stigmergy-deterministic-harness-v0.1.md).\n- [Analiza wrażliwości 896 komórek i kontrola statyczna z identycznym budżetem odczytów/zapisów](docs/visual-stigmergy-sensitivity-v0.1.md).
 - [Generator kontrolowanych bodźców wizualnych: rozdzielone fragmenty, barwa, luminancja, kontrast i pozycja](docs/visual-fragment-stimuli-v0.1.md).
