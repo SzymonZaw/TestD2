@@ -339,6 +339,7 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
         "version": report["version"],
         "model_calls": report["model_calls"],
         "oracle_sanity": report["oracle_sanity"],
+        "operation_budget": report["operation_budget"],
         "conditions": [
             {
                 "condition": item["condition"],
