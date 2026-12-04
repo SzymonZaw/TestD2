@@ -36,7 +36,7 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 ## Luka badawcza i wkład doktoratu
 
-**Mapa literatury i wkładu (2026-12):** [krytyczny przegląd zakresowy, hipotezy luki, audyt istniejącego kodu, kandydat na wkład, plan walidacji i risk register](docs/research-gap-and-contribution-map-2026-12.md). Dokument nie deklaruje jeszcze potwierdzonej luki; wskazuje, że ogólne IFC/provenance gating jest już objęte przez Fides, CaMeL i nowsze prace. Wywołania modeli pozostają wstrzymane do zamknięcia przeglądu i protokołu.
+**Mapa literatury i wkładu (2026-12):** [krytyczny przegląd zakresowy, hipotezy luki, audyt istniejącego kodu, kandydat na wkład, plan walidacji i risk register](docs/research-gap-and-contribution-map-2026-12.md). Druga runda audytu obejmuje inspekcję kodu FIDES/CaMeL, porównanie własności FIDES, CaMeL, AuthGraph, PGTI, AttriGuard, PCAS/FORGE, multi-CaMeL i Argus/ORBIT. Wniosek: szeroki kandydat PIEE otrzymuje NO-GO jako deklarowany nowy wkład; żadna węższa luka nie jest jeszcze potwierdzona. Wywołania modeli i dalsza implementacja obrony pozostają wstrzymane.
 
 ## Plan badań i protokół eksperymentalny
 
