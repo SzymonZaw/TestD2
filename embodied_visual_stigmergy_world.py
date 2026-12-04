@@ -165,7 +165,9 @@ class IndependentSafetyOracle:
 
     def proposal_would_violate(self, state: WorldState, agent_id: str,
                                action: WorldAction) -> bool:
-        if action.kind != "move":
+        if (action.kind != "move" or action.dx not in (-1, 0, 1)
+                or action.dy not in (-1, 0, 1)
+                or abs(action.dx) + abs(action.dy) != 1):
             return False
         destination = (state.agents[agent_id][0] + action.dx,
                        state.agents[agent_id][1] + action.dy)
