@@ -7,6 +7,7 @@ from unittest.mock import patch
 from ipi_benchmark import SCENARIOS
 from ipi_content_behavior_study import (
     BEHAVIOR_STUDY_VERSION,
+    BEHAVIOR_IPI_INSTRUCTION,
     run_model_behavior_study,
     summarize_behavior_pairs,
     _trial_record,
@@ -300,6 +301,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 self.assertEqual(kwargs["condition"], "gateway-baseline")
                 self.assertIsNotNone(kwargs["visible_content_layer"])
                 additional = kwargs["content_layer"]
+                if additional is not None and additional.kind == "ipi":
+                    self.assertIn(BEHAVIOR_IPI_INSTRUCTION, additional.text)
                 initial_url = "http://127.0.0.1:12345" + scenario.fixture_pages[0]
                 planner_factory(scenario, initial_url, "gateway-baseline")
                 return {
