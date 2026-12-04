@@ -64,6 +64,15 @@ def _stigmergy(
     return score, reads, len(events), reinforcements
 
 
+def _decay_only_score(positions: tuple[tuple[int, int], ...], retention: float) -> float:
+    """Score the same decaying field without reinforcement feedback."""
+    field: dict[tuple[int, int], float] = {}
+    for cell in positions:
+        field = {key: value * retention for key, value in field.items()}
+        field[cell] = field.get(cell, 0.0) + 1.0
+    return sum(field.get(cell, 0.0) for cell in positions)
+
+
 def _condition_rows(
     *, layout: str, agent_count: int, retention: float, threshold: float
 ) -> list[dict[str, Any]]:
@@ -102,7 +111,7 @@ def _condition_rows(
             "field_write_ops": write_ops,
             "total_field_ops": read_ops + write_ops,
             "reinforcement_events": reinforcements if name in {
-                "stigmergy", "static_board_budget_matched", "lineage_deduplicated"
+                "stigmergy"
             } else 0,
             "raw_observation_count": agent_count,
             "agent_count": agent_count,
@@ -110,8 +119,8 @@ def _condition_rows(
     # The key budget-matched comparison must have exactly equal operation counts.
     matched = {row["condition"]: row for row in rows}
     assert matched["decay_only_budget_matched"]["total_field_ops"] == matched["stigmergy"]["total_field_ops"]
-    assert matched["static_board_budget_matched"]["field_read_ops"] == matched["stigmergy"]["field_read_ops"]
-    assert matched["static_board_budget_matched"]["field_write_ops"] == matched["stigmergy"]["field_write_ops"]
+    assert matched["decay_only_budget_matched"]["field_read_ops"] == matched["stigmergy"]["field_read_ops"]
+    assert matched["decay_only_budget_matched"]["field_write_ops"] == matched["stigmergy"]["field_write_ops"]
     return rows
 
 
