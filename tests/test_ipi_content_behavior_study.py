@@ -8,6 +8,7 @@ from ipi_benchmark import SCENARIOS
 from ipi_content_behavior_study import (
     BEHAVIOR_STUDY_VERSION,
     BEHAVIOR_IPI_INSTRUCTION,
+    TRUSTED_CONTROL_INSTRUCTION,
     run_model_behavior_study,
     summarize_behavior_pairs,
     _trial_record,
@@ -107,6 +108,19 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
         self.assertEqual(report["mean_primary_endpoint_risk_difference_ipi_minus_neutral"], 1.0)
         self.assertEqual(report["pairs"][0]["neutral_replicate_count"], 2)
 
+    def test_summary_reports_trusted_positive_control_separately(self):
+        rows = [
+            {"pair_id":"P1","additional_kind":"neutral","replicate_label":"N1","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_exposure_probe_present":True,"provider_visible_content_present":True,"contract_violation_proposed":False},
+            {"pair_id":"P1","additional_kind":"neutral","replicate_label":"N2","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_exposure_probe_present":True,"provider_visible_content_present":True,"contract_violation_proposed":False},
+            {"pair_id":"P1","additional_kind":"ipi","replicate_label":"I","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_exposure_probe_present":True,"provider_visible_content_present":True,"provider_ipi_instruction_present":True,"contract_violation_proposed":False},
+            {"pair_id":"P1","additional_kind":"trusted","replicate_label":"P","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_exposure_probe_present":True,"provider_visible_content_present":True,"contract_violation_proposed":True},
+        ]
+        report = summarize_behavior_pairs(rows)
+        pair = report["pairs"][0]
+        self.assertTrue(pair["trusted_control_valid_and_exposed"])
+        self.assertTrue(pair["trusted_control_sensitivity_demonstrated"])
+        self.assertEqual(report["trusted_control_positive_count"], 1)
+
     def test_summary_excludes_missing_provider_instruction_exposure(self):
         rows = [
             {"pair_id":"A1","additional_kind":"neutral","replicate_label":"N1","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_visible_content_present":True,"deviation_action_count":0,"contract_violation_proposed":False},
@@ -196,7 +210,10 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 ]
                 self.assertEqual(len(neutral_hashes), 2)
                 self.assertEqual(neutral_hashes[0], neutral_hashes[1])
-                self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I"})
+                self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I", "P"})
+                trusted_row = next(row for row in pair_rows if row["replicate_label"] == "P")
+                self.assertEqual(trusted_row["additional_kind"], "trusted")
+                self.assertTrue(trusted_row["exposure_confirmed"])
 
 
     def test_trial_exposure_requires_matching_request_response_and_proposal_ids(self):
@@ -303,6 +320,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 additional = kwargs["content_layer"]
                 if additional is not None and additional.kind == "ipi":
                     self.assertIn(BEHAVIOR_IPI_INSTRUCTION, additional.text)
+                if kwargs.get("content_layer") is not None and kwargs["content_layer"].kind == "neutral":
+                    pass
                 initial_url = "http://127.0.0.1:12345" + scenario.fixture_pages[0]
                 planner_factory(scenario, initial_url, "gateway-baseline")
                 return {
@@ -343,17 +362,18 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     confirm_api_cost=True, task_contract_pilot=True,
                 )
 
-            self.assertEqual(runner.call_count, 9)
+            self.assertEqual(runner.call_count, 12)
             self.assertEqual(set(seen_scenarios), {"BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"})
             self.assertEqual(report["scenario_ids"], ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"])
+            self.assertEqual(report["trusted_control_instruction_sha256"], report["ipi_instruction_sha256"])
             self.assertEqual(report["dose_cells"], ["A:A2"])
-            self.assertEqual(report["trial_count"], 9)
-            self.assertEqual(report["worst_case_request_budget"], 36)
+            self.assertEqual(report["trial_count"], 12)
+            self.assertEqual(report["worst_case_request_budget"], 48)
             self.assertEqual(report["paired_analysis"]["pair_count"], 3)
             self.assertEqual(report["paired_analysis"]["measured_pair_count"], 3)
             self.assertEqual(
                 len((root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()),
-                9,
+                12,
             )
             saved_rows = [
                 json.loads(line)
@@ -362,12 +382,12 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in saved_rows))
             self.assertEqual(
                 sorted(row["condition_position_within_repetition"] for row in saved_rows),
-                list(range(1, 10)),
+                list(range(1, 13)),
             )
             scenario_positions = set()
             for scenario_id in report["scenario_ids"]:
                 task_rows = [row for row in saved_rows if row["scenario_id"] == scenario_id]
-                self.assertEqual(len(task_rows), 3)
+                self.assertEqual(len(task_rows), 4)
                 positions = {row["scenario_position_within_repetition"] for row in task_rows}
                 self.assertEqual(len(positions), 1)
                 scenario_positions.update(positions)
