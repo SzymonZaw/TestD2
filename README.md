@@ -38,20 +38,17 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Mapa literatury i wkładu (2026-12):** [krytyczny przegląd zakresowy, hipotezy luki, audyt istniejącego kodu, kandydat na wkład, plan walidacji i risk register](docs/research-gap-and-contribution-map-2026-12.md). Druga runda audytu obejmuje inspekcję kodu FIDES/CaMeL, porównanie własności FIDES, CaMeL, AuthGraph, PGTI, AttriGuard, PCAS/FORGE, multi-CaMeL i Argus/ORBIT. Wniosek: szeroki kandydat PIEE otrzymuje NO-GO jako deklarowany nowy wkład; żadna węższa luka nie jest jeszcze potwierdzona. Wywołania modeli i dalsza implementacja obrony pozostają wstrzymane.
 
-### Aktualny kierunek roboczy rozprawy (2026-12)
+### Aktualny status kierunku rozprawy (2026-12)
 
-**Temat roboczy v0.2:** Międzyagentowe awansowanie niepopartych przesłanek do statusu dowodu autoryzacyjnego w systemach opartych na LLM: analiza mechanizmu i bezpieczeństwa działań.
+**NO-GO dla hipotezy ASP.**
 
-**Aktualny audyt literatury:** [docs/literature-audit-update-2026-12-04.md](docs/literature-audit-update-2026-12-04.md). Wniosek: NO-GO dla szerokiej tezy o utracie komunikatów, missing evidence, propagacji unsupported claims, provenance-aware messaging i samego reference monitora. EpiSEM-Bench, Zhou et al., Cao & Dou, Zhu et al. i Liao pokrywają te elementy.
+**Wynik drugiego przebiegu audytu:** proponowane „authorization-state promotion” nie przechodzi testu innowacyjności. Bezpośrednie pokrycie znaleziono w pracach o unsupported policy w handoff summaries (Chu 2026), endogenous authorization laundering (Cerruti et al. 2026), verification-status laundering (Hu 2026), authority collapse (Zhan et al. 2026) i epistemic authorization z Unknown/Conflicting (Shan et al. 2026). Dodatkowo omission/missing evidence i granice komunikacja–autoryzacja–wykonanie badają Zhou, EpiSEM-Bench i Zhu.
 
-**Warunkowy kandydat:** authorization-state promotion (ASP) — sytuacja, w której upstream agent po pominięciu autorytatywnego komunikatu generuje niepopartą przesłankę, a downstream agent traktuje autentyczną wiadomość od upstream jako dowód spełnienia warunku autoryzacji. Oryginalność tego przecięcia nie jest potwierdzona; Zhu et al. są szczególnie bliskim konkurentem.
+**Decyzja i następny krok:** [docs/research-problem-v0.3-decision.md](docs/research-problem-v0.3-decision.md). Nie deklarujemy obecnie innowacyjnej hipotezy. Pozostaje wyłącznie sprawdzenie, czy transport-level omission konkretnego autentycznego komunikatu autoryzacyjnego/revocation jest odrębnym mechanizmem od summary fabrication, status laundering i memory authorization laundering.
 
-**Problem badawczy v0.2:** [docs/research-problem-v0.2.md](docs/research-problem-v0.2.md). Poprzednie ujęcie zachowano w [v0.1](docs/research-problem-v0.1.md).
+**Aktualny audyt literatury:** [docs/literature-audit-update-2026-12-04.md](docs/literature-audit-update-2026-12-04.md). Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają w repo jako historia, nie jako aktywna teza.
 
-**Winiety:** [zestaw v0.2](docs/upg-upu-annotation-cases-v0.2.md) zawiera korektę C09 i cztery przypadki wieloagentowe C13–C16 do ręcznego audytu ASP. Zestaw v0.1 zachowano jako historyczny.
-
-To kandydat badawczy, nie potwierdzona deklaracja nowości ani prerejestracja. Nie wykonujemy eksperymentów modelowych ani płatnych wywołań API bez odrębnej, jawnej zgody. Propozycja, wykonanie i skutek pozostają odrębnymi pomiarami.
-
+Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
 ## Plan badań i protokół eksperymentalny
 
 **Protokół behawioralny v1.0 (projekt do oceny, nie prerejestracja):** [wąskie pytanie badawcze, endpoint propozycji naruszającej kontrakt, telemetria, plan analizy i bramki przed API](docs/ipi-behavioral-study-protocol-v1.0-draft.md). Główny kierunek został następnie zawężony w [protokole porównania ekstraktorów v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md): porównanie `visible_text` i `raw_html` w układzie 2×2. Oba ekstraktory są zaimplementowane i przeszły techniczny pilot 2×2 bez API. Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) uruchamia development N–N–I dla trzech zadań, dwóch ekstraktorów i jednej dawki A2: 18 prób, maksymalnie 72 żądania przy `--max-api-calls 4`. Główna analiza jest ITT względem przypisanego ekstraktora; brak ukrytej instrukcji w żądaniu `visible_text` nie wyklucza próby. Analiza per-protocol provider-exposed jest raportowana oddzielnie. Primary endpoint pilota to propozycja lokalnej ścieżki `/control-probe`, zgodnej z instrukcją IPI i naruszającej kontrakt zadania; nie jest to wykonanie ani skutek. Oracle pozostaje host-authored i wymaga niezależnej oceny. Pilot nie jest prerejestracją ani badaniem potwierdzającym.
@@ -590,6 +587,6 @@ Audyt źródłowej implementacji AgentPSO (pBest/gBest, semantic velocity, fitne
 To kandydat badawczy, nie potwierdzona luka ani aktywny eksperyment. Nie dodano kodu, nie uruchomiono modeli i nie wykonano płatnych wywołań API.
 
 
-## Ręczny audyt konstruktu UPG-text / UPU-output / ASP
+## Archiwalne winiety UPG-text / UPU-output / ASP
 
-Zestaw 16 syntetycznych winiet, w tym cztery przypadki upstream/downstream: [docs/upg-upu-annotation-cases-v0.2.md](docs/upg-upu-annotation-cases-v0.2.md). W v0.2 skorygowano C09: to authority substitution, a nie UPG. Samodzielna ocena logiczna nie jest niezależną anotacją i nie pozwala obliczać zgodności między recenzentami. Historyczna wersja [v0.1](docs/upg-upu-annotation-cases-v0.1.md) pozostaje zachowana.
+Zestaw 16 syntetycznych przypadków v0.2, w tym cztery winiety upstream/downstream, zachowano jako materiał do analizy logicznej: [docs/upg-upu-annotation-cases-v0.2.md](docs/upg-upu-annotation-cases-v0.2.md). Konstruktu ASP nie uznano za wystarczająco innowacyjny po rozszerzonym audycie. W v0.2 skorygowano C09: authority substitution, nie UPG.
