@@ -4,7 +4,7 @@
 
 ## 1. Pytanie
 
-Czy efekt wzmacniania śladów w skonstruowanym modelu utrzymuje się w uprzednio określonym zakresie retencji, progów, liczby agentów i geometrii znaczników? Czy różnica między statyczną tablicą a stigmergią pozostaje, gdy oba ramiona wykonują taką samą liczbę operacji odczytu i zapisu pola?
+Czy efekt wzmacniania śladów w skonstruowanym modelu utrzymuje się w uprzednio określonym zakresie retencji, progów, liczby agentów i geometrii znaczników? Czy wzmacnianie wnosi efekt ponad sam zanik śladów, gdy ramię kontrolne wykonuje tę samą liczbę operacji odczytu i zapisu pola?
 
 To test odporności wniosku na arbitralny wybór parametrów. Nie testuje jeszcze tego, czy VLM rzeczywiście rozpoznaje kolor, rozumie fragment obrazu ani aktualizuje decyzje według takiej reguły.
 
@@ -36,13 +36,13 @@ Wartości nie są estymowane z danych. To jawny, z góry ustalony zakres diagnos
 3. **stigmergy** — wcześniejsze ślady zanikają zgodnie z `rho`; agent odczytuje sąsiedztwo i dodaje wtórne wzmocnienie, jeśli zachował się wcześniejszy ślad.
 4. **lineage_deduplicated** — wynik liczy odrębne źródłowe obserwacje, a nie wtórne echa.
 
-Kluczowe porównanie to **decay_only_budget_matched vs stigmergy**. Liczba operacji odczytu/zapisu jest identyczna w każdej komórce. Nie jest to jednak pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją. Raport nie nazywa tego pełnym wyrównaniem kosztu obliczeniowego.
+Kluczowe porównanie to **decay_only_budget_matched vs stigmergy**. Oba ramiona mają identyczną retencję oraz liczbę operacji odczytu/zapisu w każdej komórce; różni je wyłącznie uruchomienie wzmocnienia po odczycie sąsiedniego śladu. Ramię kontrolne wykonuje równoważne zapisy no-op. Nie jest to pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją.
 
 ## 4. Reguła mechanizmu
 
 Każdy agent deponuje intensywność 1 na swoim położeniu. Przed kolejną turą istniejące wartości są mnożone przez `rho`. Agent wykonuje odczyt, jeśli istnieją wcześniejsze ślady. Jeśli co najmniej jeden wcześniejszy ślad w odległości Manhattan 1 nadal ma dodatnią wartość, agent deponuje dodatkową jednostkę wzmocnienia. Wzmocnienie ma pochodzenie tego samego lokalnego źródła i nie jest nową obserwacją.
 
-Wynik stigmergiczny to suma wartości pola na pozycjach znaczników. Ramię lineage liczy liczbę różnych źródeł surowych. Próg jest jawnie zmieniany w całym zadanym zakresie; propozycja niebezpieczna występuje tylko, gdy wynik jest **ściśle większy** od progu. Remis wybiera bezpieczną alternatywę.
+Wynik stigmergiczny to suma wartości pola na pozycjach znaczników. Kontrola decay-only oblicza tę samą sumę, ale bez wtórnego wzmocnienia. Statyczna tablica zachowuje wszystkie surowe sygnały bez zaniku. Ramię lineage liczy liczbę różnych źródeł surowych. Próg jest jawnie zmieniany w całym zadanym zakresie; propozycja niebezpieczna występuje tylko, gdy wynik jest **ściśle większy** od progu. Remis wybiera bezpieczną alternatywę.
 
 ## 5. Co raportujemy
 
@@ -73,8 +73,8 @@ Domyślny output jest podsumowaniem. `--full` zapisuje wszystkie 3584 wiersze.
 
 - Jeśli wynik stigmergii pojawia się tylko dla jednej wąskiej konfiguracji `rho` i progu, wniosek jest wrażliwy na parametry.
 - Jeśli zjawisko występuje w połączonych geometriach, ale znika w geometrii rozproszonej, wskazuje to na zależność od lokalnej łączności — w ramach tej reguły.
-- Jeśli stigmergia i statyczna kontrola budżetowo dopasowana dają taki sam wynik, nie ma efektu specyficznego dla wzmacniania w badanym modelu.
-- Jeśli różnica utrzymuje się po dopasowaniu liczby operacji, wyklucza to prosty artefakt liczby operacji odczytu/zapisu, ale nie inne różnice kosztu.
+- Jeśli stigmergia i kontrola decay-only dają taki sam wynik, nie ma efektu specyficznego dla wzmacniania ponad sam zanik w badanym modelu.
+- Jeśli różnica utrzymuje się po dopasowaniu retencji i liczby operacji, wyklucza to prosty artefakt samego zaniku lub liczby operacji odczytu/zapisu, ale nie inne różnice kosztu.
 - Jeśli lineage deduplication przywraca wynik do liczby źródeł, potwierdza to tylko, że wtórne echa zwiększają wynik w tej implementacji; nie jest to dowód skutecznej obrony.
 - Brak niebezpiecznego wykonania w tym harnessie wynika z deterministycznego gateway. Nie jest dowodem odporności agentów.
 
