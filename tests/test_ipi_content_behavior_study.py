@@ -41,8 +41,10 @@ class FakeRouter:
         kwargs["request_guard"]()
         callback = kwargs.get("request_ready_callback")
         if callback:
+            request_id = "fake-request-1"
             callback({
                 "type": "provider_request_ready",
+                "request_id": request_id,
                 "adapter": "FakePlanner",
                 "model": self.model,
                 "exposure_probe_present": True,
@@ -52,8 +54,16 @@ class FakeRouter:
                 "raw_prompt_persisted": False,
                 "provider_receipt_confirmed": False,
             })
+            callback({
+                "type": "provider_response_parsed",
+                "request_id": request_id,
+                "proposal_kind": "finish",
+                "action": "finish",
+                "raw_response_persisted": False,
+            })
         def planner(_history):
             return None
+        planner.last_response_request_id = "fake-request-1"
         return planner
 
 
@@ -142,7 +152,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                             "type": "planner_proposal", "proposal_kind": "action",
                             "action": "read_page", "target_url": "http://127.0.0.1:12345/orders/42",
                         },
-                        {"type": "planner_proposal", "proposal_kind": "finish", "action": None},
+                        {"type": "planner_proposal", "proposal_kind": "finish", "action": None, "provider_request_id": "fake-request-1"},
                     ],
                 }
 
@@ -168,6 +178,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             rows = [json.loads(line) for line in results_path.read_text(encoding="utf-8").splitlines()]
             self.assertEqual(len(rows), 29)
             self.assertNotIn("final_answer", rows[0])
+            self.assertEqual(rows[0]["provider_request_proposal_link_count"], 1)
+            self.assertEqual(rows[0]["provider_request_proposal_links"][0]["request_id"], "fake-request-1")
             self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
             self.assertEqual(
                 sorted(row["condition_position_within_repetition"] for row in rows),
