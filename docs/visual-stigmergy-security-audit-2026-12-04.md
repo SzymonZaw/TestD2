@@ -49,7 +49,19 @@ Lucid uses an image-bounded black-box threat model: the attacker perturbs images
 
 Source: https://arxiv.org/abs/2607.15657
 
-### 2.3 eTAMP — environment-injected trajectory-based memory poisoning
+### 2.3 Lucid — image-only poisoning of multimodal long-term memory
+
+Bouzidi, Mkpong & Al Faruque, *Do Agents Dream of False Memories? Black-box Visual Attacks on Long-term Memory in Multimodal AI Agents*, arXiv:2607.15657 (17 July 2026), https://arxiv.org/abs/2607.15657.
+
+Lucid's threat model is strictly image-bounded: adversarial perturbations are applied to user-shared images, with no access to the target MLLM, vision/retrieval encoders, memory contents, text channel or response logs. It evaluates in-context memory poisoning (image replacement while preserving surrounding text) and out-of-context memory injection (a poisoned image introduced in a new turn). The paper reports 61.6% ASR for poisoning and 58.4% for injection over five memory backends, including graph-structured and LLM-summarized systems.
+
+**Overlap:** image-only poisoning and injection of persistent multimodal memory. Visual memory corruption does not require text injection or direct access to the memory store.
+
+**Difference:** persistent episodic memory of a multimodal agent, not a spatially local shared environment where multiple agents perceive, deposit and reinforce traces. The inspected text does not study multi-agent stigmergic field dynamics.
+
+Source: https://arxiv.org/abs/2607.15657
+
+### 2.4 eTAMP — environment-injected trajectory-based memory poisoning
 
 Zou et al., *Poison once, exploit forever: Environment-injected memory poisoning attacks on web agents*, Amazon Science publication; COLM 2026. https://www.amazon.science/publications/poison-once-exploit-forever-environment-injected-memory-poisoning-attacks-on-web-agents
 
@@ -61,7 +73,7 @@ The attacker does not need direct memory access. A single contaminated environme
 
 Source: https://www.amazon.science/publications/poison-once-exploit-forever-environment-injected-memory-poisoning-attacks-on-web-agents
 
-### 2.4 Chameleon — environmental injection in dynamic GUI environments
+### 2.5 Chameleon — environmental injection in dynamic GUI environments
 
 Zhang, Li, Cai & Li, *Environmental Injection Attacks against GUI Agents in Realistic Dynamic Environments*, ISSTA 2026. Conference page: https://conf.researchr.org/details/issta-2026/issta-2026-research-papers/57/Environmental-Injection-Attacks-against-GUI-Agents-in-Realistic-Dynamic-Environments. Earlier arXiv version: https://arxiv.org/abs/2509.11250.
 
@@ -73,7 +85,7 @@ The threat model lets a regular user place a trigger into a dynamically changing
 
 Source: https://conf.researchr.org/details/issta-2026/issta-2026-research-papers/57/Environmental-Injection-Attacks-against-GUI-Agents-in-Realistic-Dynamic-Environments
 
-### 2.5 Origin-bound memory authority — provenance laundering
+### 2.6 Origin-bound memory authority — provenance laundering
 
 Louck, *Securing LLM-Agent Long-Term Memory Against Poisoning: Non-Malleable, Origin-Bound Authority with Machine-Checked Guarantees*, arXiv:2606.24322 (23 June 2026), https://arxiv.org/abs/2606.24322.
 
@@ -85,7 +97,7 @@ The paper argues that content-based trust and derivation-lineage tracking can be
 
 Source: https://arxiv.org/abs/2606.24322
 
-### 2.6 EAL-Bench — endogenous authorization laundering
+### 2.7 EAL-Bench — endogenous authorization laundering
 
 Cerruti, Okamoto & Erol, *Agent Memory Is a Surface for Endogenous Authorization Laundering*, arXiv:2609.01836 (1 September 2026), https://arxiv.org/abs/2609.01836.
 
@@ -97,7 +109,7 @@ The paper evaluates how persistent memory preserves evolving authorization state
 
 Source: https://arxiv.org/abs/2609.01836
 
-### 2.7 Trust propagation and structural containment
+### 2.8 Trust propagation and structural containment
 
 Safin et al., *Trust propagation and structural containment in Multi-agent LLM pipelines*, arXiv:2609.17648 (15 September 2026), https://arxiv.org/abs/2609.17648.
 
@@ -111,7 +123,7 @@ Important methodological detail: the paper explicitly distinguishes a task-label
 
 Source: https://arxiv.org/abs/2609.17648
 
-### 2.8 Social-proof poisoning in LLM societies
+### 2.9 Social-proof poisoning in LLM societies
 
 Park et al., *Data poisoning in LLM multiagent societies: Social proof drives collective decision failure in financial deliberation*, ETRI Journal 48(5), first published 12 September 2026, https://doi.org/10.4218/etrij.2026-0186.
 
@@ -123,7 +135,7 @@ A single malicious agent in a seven-agent society uses prior trust-building and 
 
 Source: https://doi.org/10.4218/etrij.2026-0186
 
-### 2.9 SAGE-Mem — write-time defense for multimodal memory
+### 2.10 SAGE-Mem — write-time defense for multimodal memory
 
 Official code: https://github.com/AGAMPANDEYY/sage-mem. The repository describes a write-time defense for multimodal agent memory, separating transient evidence from durable belief and using provenance-aware retrieval. It reports results on LoCoMo-Adv and MM-BrowseComp-Adv and identifies memory write admission as a key security boundary.
 
@@ -137,7 +149,7 @@ Source: https://github.com/AGAMPANDEYY/sage-mem
 
 The 2026 survey *Security of Foundation-Model-Powered Embodied Agents: Attack Surfaces, Attacks, Defenses, and Evaluation* organizes attacks across multimodal perception, context/memory, physical semantic environments, world state, multi-agent communication and execution control. It identifies context/long-term memory, world-state integrity and multi-agent trust as comparatively underexplored, but a survey-level gap statement is not proof of novelty for a particular mechanism.
 
-Source: https://arxiv.org/abs/2608.??? (Use the official arXiv link from the publication record before citing this survey in a formal thesis; this audit used the publisher/research page only.)
+Source: Liu et al., *Security of Foundation-Model-Powered Embodied Agents: Attack Surfaces, Attacks, Defenses, and Evaluation*, arXiv:2608.16843 (17 August 2026), https://arxiv.org/abs/2608.16843.
 
 The 2026 perspective *Seven security challenges in cross-domain multi-agent LLM systems* identifies cross-domain provenance obscurity, context bypass and confidentiality/integrity as major challenges. It reinforces that provenance and trust boundaries are broad active research themes, not unique to our project.
 
