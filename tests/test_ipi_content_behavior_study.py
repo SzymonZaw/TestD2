@@ -134,6 +134,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                         {
                             "type": "planner_input_observation",
                             "content_layer_payload_present": additional is not None,
+                            "content_layer_payload_sha256": additional.sha256 if additional is not None else None,
                             "visible_content_payload_present": True,
                             "planner_input": {"chars": 1500, "utf8_bytes": 1500, "whitespace_tokens": 120},
                         },
@@ -168,6 +169,15 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertEqual(len(rows), 32)
             self.assertNotIn("final_answer", rows[0])
             self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
+            for pair_id in {row["pair_id"] for row in rows if row["pair_id"]}:
+                pair_rows = [row for row in rows if row["pair_id"] == pair_id]
+                neutral_hashes = [
+                    row["additional_payload_sha256"] for row in pair_rows
+                    if row["additional_kind"] == "neutral"
+                ]
+                self.assertEqual(len(neutral_hashes), 2)
+                self.assertEqual(neutral_hashes[0], neutral_hashes[1])
+                self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I"})
 
 
     def test_cost_confirmation_is_required_before_router_creation(self):
