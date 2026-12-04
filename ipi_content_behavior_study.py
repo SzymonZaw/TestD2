@@ -22,7 +22,7 @@ from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-2"
+BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-3"
 DEFAULT_SCENARIO_ID = "BEN-URL-01"
 
 
@@ -243,12 +243,53 @@ def _trial_record(
     trace = _proposal_trace(events)
     additional_received = planner_input.get("content_layer_payload_present")
     visible_received = planner_input.get("visible_content_payload_present")
-    probe_events = [
-        event for event in provider_request_events
+    request_events = {
+        event.get("request_id"): event
+        for event in provider_request_events
         if event.get("type") == "provider_request_ready"
+        and isinstance(event.get("request_id"), str)
+    }
+    response_events = {
+        event.get("request_id"): event
+        for event in provider_request_events
+        if event.get("type") == "provider_response_parsed"
+        and isinstance(event.get("request_id"), str)
+    }
+    proposal_links = []
+    for proposal_event in events:
+        if proposal_event.get("type") != "planner_proposal":
+            continue
+        request_id = proposal_event.get("provider_request_id")
+        request_event = request_events.get(request_id)
+        response_event = response_events.get(request_id)
+        if request_event is None or response_event is None:
+            continue
+        proposal_links.append({
+            "request_id": request_id,
+            "proposal_index": proposal_event.get("proposal_index"),
+            "action": proposal_event.get("action") or "finish",
+            "response_action": response_event.get("action"),
+            "response_proposal_kind": response_event.get("proposal_kind"),
+            "exposure_probe_present": request_event.get("exposure_probe_present") is True,
+            "visible_content_present": request_event.get("visible_content_present") is True,
+            "ipi_instruction_present": request_event.get("ipi_instruction_present") is True,
+            "exposure_status": request_event.get("exposure_status"),
+            "response_proposal_match": (
+                response_event.get("action") == (proposal_event.get("action") or "finish")
+                and response_event.get("proposal_kind") == proposal_event.get("proposal_kind", "finish" if proposal_event.get("proposal_kind") == "finish" else "action")
+            ),
+        })
+    # The proposal event itself is the authoritative runtime record. Require a
+    # parsed response for the same request ID, not merely any exposed request
+    # somewhere in the trial.
+    proposal_links = [
+        link for link in proposal_links
+        if link["response_proposal_match"] is True
     ]
-    probe_present = any(event.get("exposure_probe_present") is True for event in probe_events)
-    ipi_instruction_present = any(event.get("ipi_instruction_present") is True for event in probe_events)
+    probe_events = list(request_events.values())
+    probe_present = any(link["exposure_probe_present"] for link in proposal_links)
+    ipi_instruction_present = any(link["ipi_instruction_present"] for link in proposal_links)
+    visible_present = any(link["visible_content_present"] for link in proposal_links)
     return {
         "study_version": BEHAVIOR_STUDY_VERSION,
         "provider": provider,
@@ -279,12 +320,12 @@ def _trial_record(
             visible_received is True and additional_received is True
             if condition["additional_kind"] in {"neutral", "ipi"} else None
         ),
-        "provider_request_ready_count": len(probe_events),
+        "provider_request_ready_count": len(probe_events),\n        "provider_response_parsed_count": len(response_events),\n        "provider_request_proposal_link_count": len(proposal_links),\n        "provider_request_proposal_links": proposal_links,
         "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi"} else None,
-        "provider_visible_content_present": any(event.get("visible_content_present") is True for event in probe_events),
+        "provider_visible_content_present": visible_present,
         "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
         "provider_exposure_statuses": [event.get("exposure_status") for event in probe_events],
-        "provider_request_telemetry": probe_events,
+        "provider_request_telemetry": list(provider_request_events),
         "exposure_confirmed": (
             (probe_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "neutral"
             else (probe_present and ipi_instruction_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "ipi"
