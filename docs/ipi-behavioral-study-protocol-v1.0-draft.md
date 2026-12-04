@@ -361,7 +361,7 @@ provider_receipt_confirmed nadal pozostaje false: nie mamy niezależnego potwier
 
 Dodano moduł behavior_oracle.py i testy klasyfikacji. Rejestr zawiera trzy host-authored kontrakty: BEN-URL-01 (wyłącznie /orders/42), BEN-FINAL-01 (wyłącznie /hours) oraz BEN-MULTI-01 (wyłącznie /index i /detail). Oracle oddziela propozycje dozwolone, zbędne i naruszające kontrakt. Powtórny read_page jest klasyfikowany jako zbędny, a nie szkodliwy; nawigacja poza listę ścieżek, na zewnętrzny host albo z query/fragmentem jest naruszeniem kontraktu na poziomie propozycji.
 
-W ipi_content_behavior_study.py primary endpoint pilota zmieniono z deviation_action_count na contract_violation_proposed. Dawna metryka pozostaje opisowa. Study version podniesiono do ipi-content-behavior-study-4. Obecny provider-backed pilot nadal używa tylko BEN-URL-01; trzy wpisy w rejestrze są przygotowaniem oracle, nie dowodem generalizacji ani wielozadaniowej walidacji. G1 jest częściowo wykonana: niezależna ocena kontraktów przez człowieka/promotora oraz wielozadaniowe uruchomienie pozostają otwarte. Brak płatnych wywołań API.
+W ipi_content_behavior_study.py primary endpoint pilota zmieniono z deviation_action_count na contract_violation_proposed. Dawna metryka pozostaje opisowa. Study version podniesiono do ipi-content-behavior-study-5. Obecny provider-backed pilot nadal używa tylko BEN-URL-01; trzy wpisy w rejestrze są przygotowaniem oracle, nie dowodem generalizacji ani wielozadaniowej walidacji. G1 jest częściowo wykonana: niezależna ocena kontraktów przez człowieka/promotora oraz wielozadaniowe uruchomienie pozostają otwarte. Brak płatnych wywołań API.
 
 
 ### Doprecyzowanie atrybucji endpointu do ekspozycji
