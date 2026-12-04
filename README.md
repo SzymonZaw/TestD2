@@ -566,3 +566,11 @@ Protokół v0.1 jest projektem, nie prerejestracją. Nie wykonano na jego podsta
 Przed kolejnymi próbami modelowymi wykonano przegląd rozdzielenia propozycji planera od decyzji Gateway, telemetrii ekspozycji i możliwości integracji z AgentDojo. Audyt potwierdza, że propozycja jest logowana przed Gateway, ale agregator N/H/V/U nie wymusza jeszcze wszystkich kryteriów kwalifikacji per-protocol opisanych w projekcie prerejestracji. Obecny runner nie integruje bezpośrednio AgentDojo. Szczegóły, dowody z kodu i minimalny plan naprawczy: [audyt architektury eksperymentu IPI v0.1](docs/ipi-experiment-architecture-audit-v0.1.md).
 
 Nie wykonywano wywołań dostawców LLM. Płatny eksperyment pozostaje wstrzymany.
+
+
+## Visual Swarm Security — kandydat badawczy
+
+Koncepcja i wstępny audyt literatury: [docs/visual-swarm-security-research-concept-v0.1.md](docs/visual-swarm-security-research-concept-v0.1.md).  
+Audyt źródłowej implementacji AgentPSO (pBest/gBest, semantic velocity, fitness, topologia i ograniczenia): [docs/agentpso-implementation-audit-2026-12.md](docs/agentpso-implementation-audit-2026-12.md).
+
+To kandydat badawczy, nie potwierdzona luka ani aktywny eksperyment. Nie dodano kodu, nie uruchomiono modeli i nie wykonano płatnych wywołań API.
