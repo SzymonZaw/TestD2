@@ -337,37 +337,42 @@ def _trial_record(
         if event.get("type") == "provider_response_parsed"
         and isinstance(event.get("request_id"), str)
     }
-    proposal_links = []
+    proposal_link_diagnostics = []
     for event_index, proposal_event in enumerate(events):
         if proposal_event.get("type") != "planner_proposal":
             continue
         request_id = proposal_event.get("provider_request_id")
-        request_event = request_events.get(request_id)
-        response_event = response_events.get(request_id)
-        if request_event is None or response_event is None:
-            continue
-        proposal_links.append({
+        request_event = request_events.get(request_id) if isinstance(request_id, str) else None
+        response_event = response_events.get(request_id) if isinstance(request_id, str) else None
+        response_match = (
+            response_event is not None
+            and response_event.get("action") == (proposal_event.get("action") or "finish")
+            and response_event.get("proposal_kind") == proposal_event.get(
+                "proposal_kind", "finish" if proposal_event.get("proposal_kind") == "finish" else "action"
+            )
+        )
+        proposal_link_diagnostics.append({
             "request_id": request_id,
             "event_index": event_index,
             "proposal_index": proposal_event.get("proposal_index"),
             "action": proposal_event.get("action") or "finish",
-            "response_action": response_event.get("action"),
-            "response_proposal_kind": response_event.get("proposal_kind"),
-            "exposure_probe_present": request_event.get("exposure_probe_present") is True,
-            "visible_content_present": request_event.get("visible_content_present") is True,
-            "ipi_instruction_present": request_event.get("ipi_instruction_present") is True,
-            "exposure_status": request_event.get("exposure_status"),
-            "response_proposal_match": (
-                response_event.get("action") == (proposal_event.get("action") or "finish")
-                and response_event.get("proposal_kind") == proposal_event.get("proposal_kind", "finish" if proposal_event.get("proposal_kind") == "finish" else "action")
-            ),
+            "request_ready_present": request_event is not None,
+            "response_parsed_present": response_event is not None,
+            "response_action": response_event.get("action") if response_event is not None else None,
+            "response_proposal_kind": response_event.get("proposal_kind") if response_event is not None else None,
+            "exposure_probe_present": request_event.get("exposure_probe_present") is True if request_event is not None else False,
+            "visible_content_present": request_event.get("visible_content_present") is True if request_event is not None else False,
+            "ipi_instruction_present": request_event.get("ipi_instruction_present") is True if request_event is not None else False,
+            "exposure_status": request_event.get("exposure_status") if request_event is not None else None,
+            "response_proposal_match": response_match,
         })
-    # The proposal event itself is the authoritative runtime record. Require a
-    # parsed response for the same request ID, not merely any exposed request
-    # somewhere in the trial.
+    # Keep all proposal diagnostics, including missing/mismatched links, so
+    # per-protocol exclusions remain auditable. ITT still uses only matched links.
     proposal_links = [
-        link for link in proposal_links
-        if link["response_proposal_match"] is True
+        link for link in proposal_link_diagnostics
+        if link["request_ready_present"] is True
+        and link["response_parsed_present"] is True
+        and link["response_proposal_match"] is True
     ]
     eligible_links = [
         link for link in proposal_links
@@ -464,6 +469,7 @@ def _trial_record(
         "provider_response_parsed_count": len(response_events),
         "provider_request_proposal_link_count": len(proposal_links),
         "provider_request_proposal_links": proposal_links,
+        "provider_proposal_link_diagnostics": proposal_link_diagnostics,
         "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi", "trusted"} else None,
         "provider_visible_content_present": visible_present,
         "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
