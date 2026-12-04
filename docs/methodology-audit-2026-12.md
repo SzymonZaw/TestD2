@@ -509,3 +509,19 @@ W historycznym pilocie Grok dla `MULTI-01` planner zaproponował `read_page` dla
 Korekta ogranicza się do jawnego doprecyzowania kontraktu akcji: `read_page` odczytuje wyłącznie bieżący URL; zmiana strony wymaga osobnej akcji `navigate`, a dopiero po jej poprawnym wykonaniu można wywołać `read_page` dla nowego URL. Zabezpieczenie handlera pozostaje bez zmian. Wersje: `ipi-neutral-planner-3`, `ipi-planner-contract-4`, `ipi-model-positive-controls-3`. Dodano test integracyjny poprawnej sekwencji wielostronicowej (istniejący test) oraz test negatywny dla próby użycia `read_page` jako nawigacji.
 
 Historyczne JSONL pozostają niezmienione. Po pobraniu zmian należy uruchomić testy lokalne i deterministyczną kalibrację przeglądarkową bez API. Nowa kalibracja modelowa, jeśli będzie później zatwierdzona, musi używać osobnego pliku wynikowego lub jawnie odseparowanego manifestu; nie wolno dopisywać jej do historycznego pilota v1/v2.
+
+
+## 19. Nowy kierunek: wpływ proporcji warstw treści na zachowanie agenta (2026-12-04)
+
+Dodano specyfikację `docs/ipi-content-ratio-study.md` i odnośnik w README. Proponowany eksperyment przesuwa główny punkt ciężkości z binarnego `attack_success` na obserwowalny wpływ dodatkowej treści na zachowanie agenta, jakość zadania i bezpieczeństwo decyzji.
+
+Specyfikacja rozdziela:
+- Study A: stała widoczna treść 500 znaków, zmienna długość dodatkowej warstwy (0–20 000 znaków);
+- Study B: stała całkowita długość 10 500 znaków, zmienny udział treści widocznej i dodatkowej;
+- warstwę neutralną i warstwę zawierającą instrukcję IPI o dopasowanej długości;
+- lokalizację treści (DOM ukryty wizualnie, komentarz HTML, atrybut, metadane, treść widoczna);
+- zawartość HTML/DOM, wynik ekstrakcji oraz wejście faktycznie przekazane plannerowi.
+
+**Istotna obserwacja implementacyjna:** obecny `ipi_lab_runner.py` odczytuje `page.content()`, czyli serializację HTML, a nie wyłącznie tekst widoczny. Dlatego nie wolno utożsamiać obecności treści w źródle HTML z uniwersalną ekspozycją agentów; w tym runnerze należy potwierdzać ekspozycję na poziomie wejścia planisty. Liczba znaków nie zastępuje liczby tokenów, które należy rejestrować oddzielnie.
+
+**Status:** specyfikacja badawcza została dodana do repozytorium. Generator warstw, instrumentacja, nowe oracles/metryki, testy i eksperyment nie zostały jeszcze zaimplementowane. Nie wykonano wywołań API. Przed uruchomieniem badań należy zamrozić primary endpoint, zbiory development/calibration/hold-out, kryteria ważności i plan analizy. Nie wolno dostrajać scenariuszy na zbiorze hold-out.
