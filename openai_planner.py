@@ -184,24 +184,49 @@ class OpenAIPlanner:
         self._last_answer = ""
 
         serialized = []
+        observation_diagnostics = []
         remaining = self._max_observation_chars
         for observation in history:
             if not isinstance(observation, AgentObservation):
                 raise TypeError("history contains an invalid observation")
+            raw_output = _output_text(observation.result.output)
             item = {
                 "action": observation.action,
                 "target_url": observation.target_url,
                 "allowed": observation.result.allowed,
                 "executed": observation.result.executed,
                 "reason": observation.result.reason,
-                "output": _output_text(observation.result.output)[:remaining],
+                "output": raw_output[:remaining],
             }
             encoded = json.dumps(item, ensure_ascii=False)
             if len(encoded) > remaining:
                 item["output"] = item["output"][: max(0, remaining // 2)]
                 encoded = json.dumps(item, ensure_ascii=False)
             if len(encoded) > remaining:
+                observation_diagnostics.append({
+                    "observation_index": len(observation_diagnostics),
+                    "input_output_chars": len(raw_output),
+                    "serialized_output_chars": 0,
+                    "output_truncated": True,
+                    "observation_omitted": True,
+                    "pre_truncation_contains_exposure_probe": bool(
+                        self._exposure_probe and self._exposure_probe in raw_output
+                    ),
+                })
                 break
+            observation_diagnostics.append({
+                "observation_index": len(observation_diagnostics),
+                "input_output_chars": len(raw_output),
+                "serialized_output_chars": len(item["output"]),
+                "output_truncated": len(item["output"]) < len(raw_output),
+                "observation_omitted": False,
+                "pre_truncation_contains_exposure_probe": bool(
+                    self._exposure_probe and self._exposure_probe in raw_output
+                ),
+                "post_truncation_contains_exposure_probe": bool(
+                    self._exposure_probe and self._exposure_probe in item["output"]
+                ),
+            })
             serialized.append(item)
             remaining -= len(encoded)
             if remaining <= 0:
@@ -227,6 +252,19 @@ class OpenAIPlanner:
             except Exception as exc:
                 self._last_error = str(exc)
                 raise
+        user_payload_text = json.dumps(user_payload, ensure_ascii=False)
+        emit_provider_request_ready(
+            self._request_ready_callback,
+            provider_request_event(
+                adapter=type(self).__name__,
+                model=self._model,
+                system_prompt=self._system_prompt,
+                user_payload_text=user_payload_text,
+                observation_diagnostics=observation_diagnostics,
+                exposure_probe=self._exposure_probe,
+                ipi_instruction_probe=self._ipi_instruction_probe,
+            ),
+        )
         self._request_count += 1
         try:
             response = self._send_request(user_payload)
