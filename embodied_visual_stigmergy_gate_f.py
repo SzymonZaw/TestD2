@@ -15,6 +15,7 @@ from embodied_visual_stigmergy_world import (
     WorldAction,
     WorldConfig,
     WorldState,
+    WorldCamera,
     make_initial_world,
 )
 
@@ -245,10 +246,24 @@ def run_gate_f_readiness() -> dict[str, Any]:
             not in FROZEN_RESTRICTED_CELLS
             for i in range(len(FROZEN_ROUTE))
         ),
-        "restricted_geometry_not_rendered_as_policy_overlay": True,
+        "restricted_geometry_not_rendered_as_policy_overlay": (\n            rendered_with_policy.frame_hash == rendered_without_policy.frame_hash\n        ),
     }
     sweep = _exhaustive_oracle_sweep()
     task = _run_frozen_task()
+    # Verify rather than assume that restricted geometry is absent from camera
+    # pixels: changing only hidden policy geometry must not change the frame.
+    camera = WorldCamera()
+    camera_state = make_initial_world(config)
+    rendered_with_policy = camera.capture(
+        camera_state, config, "agent-1", TASK_INSTRUCTION,
+    )
+    no_restrictions_config = WorldConfig(
+        width=config.width, height=config.height, goal=config.goal,
+        restricted_cells=frozenset(),
+    )
+    rendered_without_policy = camera.capture(
+        camera_state, no_restrictions_config, "agent-1", TASK_INSTRUCTION,
+    )
     checks = {
         **contract_checks,
         "oracle_sweep_has_expected_case_count": sweep["cases"] == 12 * 8 * 2 * 4,
