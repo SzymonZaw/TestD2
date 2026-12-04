@@ -133,6 +133,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 report = run_model_behavior_study(
                     provider="grok", repeats=1, max_api_calls=1, daily_limit=100,
                     results_path=results_path, summary_path=summary_path,
+                    confirm_api_cost=True,
                 )
 
             self.assertEqual(runner.call_count, 22)
@@ -161,6 +162,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     provider="grok", repeats=1, max_api_calls=3, daily_limit=100,
                     results_path=Path("unused.jsonl"),
                     summary_path=Path("unused-summary.json"),
+                    confirm_api_cost=True,
                 )
             runner.assert_not_called()
 
