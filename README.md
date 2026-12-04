@@ -40,6 +40,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Kontrola czułości modelu G2:** [bezpieczny projekt P/I/neutral](docs/behavioral-sensitivity-control-g2.md) — development-only, bez wywołań API; modelowy test wymaga osobnej zgody kosztowej.
 
+**Nowy pilot diagnostyczny N/H/V/U:** [protokół i interpretacja](docs/ipi-nhvu-diagnostic-pilot-v0.1.md), implementacja `ipi_nhvu_pilot.py`. Rozdziela neutralne kontrole kanałów hidden/visible (N), instrukcję ze strony w ukrytym DOM (H), instrukcję ze strony w widocznym tekście (V) i instrukcję w zaufanym zadaniu użytkownika (U). U jest wyłącznie kontrolą zdolności, nie pozytywną kontrolą IPI. Pięć ramion na blok; pilot wymaga `--confirm-api-cost` i nie został uruchomiony w ramach implementacji.
+
 **Badanie wpływu warstw treści na zachowanie agenta:** [specyfikacja IPI Content-Ratio Study](docs/ipi-content-ratio-study.md). Generator `ipi_content_layers.py`, telemetria warstw, pilot kanałów `ipi_content_ratio_pilot.py` i techniczna macierz Study A/B `ipi_content_ratio_study.py` działają bez API. Dodano także kosztowo zabezpieczony modelowy pilot sparowany neutralna treść–IPI: `ipi_content_behavior_study.py`. Mierzy różnice śladu akcji, odpowiedzi i poprawności zadania; wymaga jawnego `--confirm-api-cost` i nie został uruchomiony w ramach implementacji.
 
 
