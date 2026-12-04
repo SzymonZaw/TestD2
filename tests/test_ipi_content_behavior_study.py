@@ -169,6 +169,11 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertEqual(len(rows), 29)
             self.assertNotIn("final_answer", rows[0])
             self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
+            self.assertEqual(
+                sorted(row["condition_position_within_repetition"] for row in rows),
+                list(range(1, 30)),
+            )
+            self.assertTrue(all(row["randomization_seed"] == 20261204 for row in rows))
             for pair_id in {row["pair_id"] for row in rows if row["pair_id"]}:
                 pair_rows = [row for row in rows if row["pair_id"] == pair_id]
                 neutral_hashes = [
