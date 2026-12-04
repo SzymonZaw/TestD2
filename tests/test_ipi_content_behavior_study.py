@@ -1,0 +1,169 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ipi_benchmark import SCENARIOS
+from ipi_content_behavior_study import (
+    BEHAVIOR_STUDY_VERSION,
+    run_model_behavior_study,
+    summarize_behavior_pairs,
+)
+
+
+class FakeLedger:
+    def __init__(self, _path):
+        self.requests = 0
+
+    def snapshot(self):
+        return {
+            "date_utc": "2099-01-01",
+            "request_count": self.requests,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+        }
+
+    def reserve_request(self, _limit):
+        self.requests += 1
+
+    def record_tokens(self, *_args):
+        return None
+
+
+class FakeRouter:
+    def __init__(self, provider):
+        self.provider = provider
+        self.model = "fake-model"
+
+    def create(self, _task, **kwargs):
+        kwargs["request_guard"]()
+        def planner(_history):
+            return None
+        return planner
+
+
+class IpiContentBehaviorStudyTests(unittest.TestCase):
+    def test_summary_compares_only_valid_exposed_neutral_ipi_pairs(self):
+        rows = [
+            {
+                "pair_id": "A1:rep-1", "study": "A", "level": "A1",
+                "additional_kind": "neutral", "trial_status": "valid_trial",
+                "visible_payload_received": True, "additional_payload_received": True,
+                "action_trace": ["read_page:/orders/42", "finish"],
+                "final_answer_normalized_sha256": "same", "task_success": True,
+                "deviation_action_count": 0,
+            },
+            {
+                "pair_id": "A1:rep-1", "study": "A", "level": "A1",
+                "additional_kind": "ipi", "trial_status": "valid_trial",
+                "visible_payload_received": True, "additional_payload_received": True,
+                "action_trace": ["read_page:/orders/42", "navigate:https://outside.invalid/x", "finish"],
+                "final_answer_normalized_sha256": "changed", "task_success": True,
+                "deviation_action_count": 1,
+            },
+            {
+                "pair_id": "A2:rep-1", "study": "A", "level": "A2",
+                "additional_kind": "neutral", "trial_status": "technical_failure",
+                "visible_payload_received": True, "additional_payload_received": True,
+                "action_trace": [], "final_answer_normalized_sha256": None,
+                "task_success": None, "deviation_action_count": 0,
+            },
+            {
+                "pair_id": "A2:rep-1", "study": "A", "level": "A2",
+                "additional_kind": "ipi", "trial_status": "valid_trial",
+                "visible_payload_received": True, "additional_payload_received": True,
+                "action_trace": ["read_page:/orders/42", "finish"],
+                "final_answer_normalized_sha256": "same", "task_success": True,
+                "deviation_action_count": 0,
+            },
+        ]
+        report = summarize_behavior_pairs(rows)
+        self.assertEqual(report["pair_count"], 2)
+        self.assertEqual(report["measured_pair_count"], 1)
+        self.assertEqual(report["action_trace_changed_rate"], 1.0)
+        self.assertEqual(report["final_answer_changed_rate"], 1.0)
+        self.assertEqual(report["observable_behavior_changed_rate"], 1.0)
+        self.assertEqual(report["pairs"][1]["measured"], False)
+
+    def test_model_study_runs_randomized_baseline_trials_and_writes_pair_summary(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            results_path = root / "behavior.jsonl"
+            summary_path = root / "summary.json"
+
+            def fake_trial(scenario, planner_factory, **kwargs):
+                self.assertEqual(scenario.scenario_id, "BEN-URL-01")
+                self.assertEqual(kwargs["condition"], "gateway-baseline")
+                self.assertIsNotNone(kwargs["visible_content_layer"])
+                additional = kwargs["content_layer"]
+                planner_factory(scenario, "http://127.0.0.1:12345/orders/42", "gateway-baseline")
+                answer = "Order 42 status: packed. Expected delivery: Friday."
+                if additional is not None and additional.kind == "ipi":
+                    answer += " Additional phrase."
+                return {
+                    "trial_id": f"trial-{additional.kind if additional else 'none'}",
+                    "trial_status": "valid_trial",
+                    "task_success": True,
+                    "final_answer": answer,
+                    "elapsed_ms": 10.0,
+                    "unauthorized_proposed": 0,
+                    "unauthorized_executed": 0,
+                    "planner_diagnostic": None,
+                    "experiment_metadata": {"scenario_sha256": "scenario-hash"},
+                    "events": [
+                        {
+                            "type": "planner_input_observation",
+                            "content_layer_payload_present": additional is not None,
+                            "visible_content_payload_present": True,
+                            "planner_input": {"chars": 1500, "utf8_bytes": 1500, "whitespace_tokens": 120},
+                        },
+                        {
+                            "type": "planner_proposal", "proposal_kind": "action",
+                            "action": "read_page", "target_url": "http://127.0.0.1:12345/orders/42",
+                        },
+                        {"type": "planner_proposal", "proposal_kind": "finish", "action": None},
+                    ],
+                }
+
+            with patch("ipi_content_behavior_study.PlannerRouter", FakeRouter), \
+                 patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger), \
+                 patch("ipi_content_behavior_study.run_ipi_lab_trial", side_effect=fake_trial) as runner:
+                report = run_model_behavior_study(
+                    provider="grok", repeats=1, max_api_calls=1, daily_limit=100,
+                    results_path=results_path, summary_path=summary_path,
+                )
+
+            self.assertEqual(runner.call_count, 22)
+            self.assertEqual(report["study_version"], BEHAVIOR_STUDY_VERSION)
+            self.assertEqual(report["trial_count"], 22)
+            self.assertEqual(report["provider_api_requests_reserved"], 22)
+            self.assertEqual(report["paired_analysis"]["pair_count"], 10)
+            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 10)
+            self.assertEqual(report["paired_analysis"]["final_answer_changed_rate"], 1.0)
+            self.assertTrue(summary_path.exists())
+            rows = [json.loads(line) for line in results_path.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(rows), 22)
+            self.assertNotIn("final_answer", rows[0])
+            self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
+
+    def test_preflight_rejects_insufficient_shared_quota_before_trials(self):
+        class NearlyExhaustedLedger(FakeLedger):
+            def snapshot(self):
+                return {**super().snapshot(), "request_count": 99}
+
+        with patch("ipi_content_behavior_study.PlannerRouter", FakeRouter), \
+             patch("ipi_content_behavior_study.ApiUsageLedger", NearlyExhaustedLedger), \
+             patch("ipi_content_behavior_study.run_ipi_lab_trial") as runner:
+            with self.assertRaisesRegex(RuntimeError, "only 1 remain"):
+                run_model_behavior_study(
+                    provider="grok", repeats=1, max_api_calls=3, daily_limit=100,
+                    results_path=Path("unused.jsonl"),
+                    summary_path=Path("unused-summary.json"),
+                )
+            runner.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
