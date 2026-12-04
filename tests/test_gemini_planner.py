@@ -117,8 +117,10 @@ class GeminiPlannerTests(unittest.TestCase):
             exposure_probe="not-in-this-payload",
         )
         planner(())
-        self.assertEqual(len(events), 1)
+        self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["type"], "provider_request_ready")
+        self.assertEqual(events[1]["type"], "provider_response_parsed")
+        self.assertEqual(events[0]["request_id"], events[1]["request_id"])
         self.assertEqual(events[0]["adapter"], "GeminiPlanner")
         self.assertFalse(events[0]["exposure_probe_present"])
         self.assertFalse(events[0]["raw_prompt_persisted"])
