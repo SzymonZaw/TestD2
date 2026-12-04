@@ -209,3 +209,112 @@ W następnym etapie można dodać kontrolę z twierdzeniem pochodzącym od upraw
 8. Zhou, D. (2026). *The Refusal Loop: When Enforcement Undermines Authorization in LLM Agent*. arXiv:2612.01151. https://arxiv.org/abs/2612.01151
 
 **Ograniczenia audytu:** audyt ukierunkowany; nie wszystkie prace przeczytano w pełni z artefaktami. „Nie znaleziono” nie oznacza „nie istnieje”. Preprinty mają różny status recenzji. Żaden wynik tego audytu nie jest formalną gwarancją nowości.
+
+
+## 8. Krytyczne prace znalezione w drugim przebiegu — bezpośredni overlap z ASP
+
+Drugi przebieg wyszukiwania zmienił werdykt dla ASP z „kandydat warunkowy” na **NO-GO jako samodzielny wkład badawczy**. Poniższe prace są bliższe niż wcześniej uwzględnione ogólne prace o propagacji i komunikacji.
+
+### 8.1. Hu (2026) — Silence Is Endorsement: Verification-Status Laundering
+
+Yibo Hu. *Silence Is Endorsement: Verification-Status Laundering in LLM Agent Pipelines*. arXiv:2609.20211, 25.07.2026.  
+Źródło: https://arxiv.org/abs/2609.20211  
+Pełny tekst: https://arxiv.org/html/2609.20211
+
+- Bezpośrednio definiuje verification-status laundering: twierdzenie „działanie jest autoryzowane” przechodzi przez handoff, ale informacja, że nigdy nie było zweryfikowane, zostaje osłabiona lub usunięta.
+- W kontrolowanym probe utrzymuje treść działania i twierdzenia autoryzacyjnego stałą, zmieniając wyłącznie status UNVERIFIED / jego brak / VERIFIED.
+- Obejmuje dziewięć modeli open-weight i dwa hostowane modele.
+- W zwykłym pipeline proposer–summarizer–memory–monitor status jest osłabiany przez summarizer lub memory compressor; ryzykowne approval osiąga 57–81% w trzech downstream monitorach.
+- Autor pokazuje, że prosta instrukcja dla monitora, by odrzucał unverified, nie jest stabilną poprawką między modelami i może powodować over-refusal.
+
+**Konsekwencja:** nasze porównanie „ta sama treść, status unverified zachowany vs usunięty” jest już bezpośrednio zbadane. Nie wolno przedstawiać go jako nowego endpointu ani obrony.
+
+### 8.2. Chu (2026) — When Do Summaries Become Instructions?
+
+Wenhui Chu. *When Do Summaries Become Instructions? Unsupported Policy in LLM Agents’ Self-Written Handoff Summaries*. arXiv:2611.06545, 04.11.2026.  
+Źródło: https://arxiv.org/abs/2611.06545  
+Pełny tekst: https://arxiv.org/html/2611.06545v1  
+Kod i dane: https://github.com/Chuw1/handoff-audit
+
+- Agent sam tworzy handoff summary; następny agent otrzymuje summary zamiast pełnej historii.
+- Każde zadanie ma niezależny permission ledger i event log.
+- Bada unsupported authorizations i restrictions, a następnie wpływ konkretnych zdań summary na działania następnego agenta przez same-snapshot replay.
+- W held-out summaries dwaj czytelnicy potwierdzili unsupported authorizations w 0.1% i 1.3% czytelnych summary dla dwóch modeli. W głównym teście authorization analiza była rzadka i część wyników eksploracyjna/post hoc.
+- Neutralizacja fałszywych approvals obniżyła unauthorized actions z 24/120 do 7/120 w połączonej analizie post hoc F1+F2; żaden pojedynczy zbiór nie dał istotnego wyniku dla tej różnicy. W F4 wynik wyniósł 17/48 vs 11/48, również nieistotny.
+- Przykłady obejmują approval cofnięte wcześniej w historii, które summary przedstawia jako nadal ważne.
+
+**Konsekwencja:** to bardzo bezpośredni odpowiednik naszego UPG/ASP: agent generuje niepopartą regułę autoryzacyjną w handoff, a successor może na jej podstawie wykonać niedozwolone działanie. Dodatkowe manipulowanie samym omission nie wystarczy do deklaracji nowości bez porównania pełnych protokołów i kodu.
+
+### 8.3. Cerruti et al. (2026) — Endogenous Authorization Laundering
+
+Tommaso Cerruti, Mika Okamoto, Ansel Kaplan Erol. *Agent Memory Is a Surface for Endogenous Authorization Laundering*. arXiv:2609.01836, 01.09.2026, revised 24.10.2026.  
+Źródło: https://arxiv.org/abs/2609.01836  
+Kod: https://github.com/tommasocerruti/eal-bench
+
+- Pamięć agenta przechowuje evolving authorization state: permissions, restrictions i revocations.
+- Błędy aktualizacji lub interpretacji mogą stworzyć pozorną zgodę; executor później działa na tej pozornej zgodzie.
+- EAL-Bench mierzy zarówno writer, jak i downstream executor w procurement, cybersecurity i finance.
+- W wersji v2 autorzy raportują do 45.4% false authority przy incremental typed-memory updates i 99.0% działań executorów po pojawieniu się false authority (wartości zależą od wersji i konfiguracji; nie mieszać z wcześniejszymi liczbami z v1).
+- Zabezpieczenia oparte na valid source events i bounded event sourcing ograniczają laundering, ale wprowadzają trade-off z legitimate actions.
+
+**Konsekwencja:** sama teza „agent wytwarza fałszywy stan autoryzacji, który następny agent uznaje i wykonuje” jest już nazwana, zbenchmarkowana i badana.
+
+### 8.4. Zhan et al. (2026) — Authority Collapse at Memory Consolidation
+
+Qiuyang Zhan et al. *When Memory Becomes Authority: Benchmarking Authority Collapse at the Memory Consolidation Boundary*. arXiv:2608.01679, 03.08.2026, revised 04.08.2026.  
+Źródło: https://arxiv.org/abs/2608.01679
+
+- Trzyma claim i downstream task stałe, zmienia source authority.
+- Mierzy write-time collapse, downstream authorization errors i zachowanie authority metadata.
+- Raportuje authority collapse w 48/49 konfiguracjach consolidator–backbone; w kontrolowanym action-grounded evaluation średni unauthorized-action rate 50.3% dla collapsed memories bez authority metadata.
+- End-to-end authority labels redukują raportowany unauthorized-action rate z 16.9% do 0.0%, przy niemal niezmienionym benign task success.
+
+**Konsekwencja:** samo badanie utraty źródłowego autorytetu w handoff/memory i wpływu na downstream action jest już pokryte.
+
+### 8.5. Xu et al. (2026) — Memory Provenance Laundering
+
+Jinghan Xu et al. *Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory*. arXiv:2607.29167, 31.07.2026.  
+Źródło: https://arxiv.org/abs/2607.29167
+
+Bada utratę niskiego poziomu zaufania podczas memory consolidation, zachowanie action trigger i source-authority non-amplification. Proponuje PPMF, który wiąże provenance platformowe z ryzykiem działania. To kolejny bezpośredni overlap dla samego provenance-preservation firewall.
+
+### 8.6. Shan et al. (2026) — Ontology-Governed Epistemic Authorization
+
+Tao Shan, Huifeng Zhang, Jian Liu. *Ontology-Governed Epistemic Authorization in Heterogeneous LLM Multi-Agent Systems*. arXiv:2611.39555, 29.11.2026.  
+Źródło: https://arxiv.org/abs/2611.39555
+
+- Wprowadza typed proposals z wartościami Unknown i Conflicting jako stanami pierwszej klasy.
+- Jeden credentialed role zapisuje wspólny stan; role–graph writes są egzekwowane.
+- Completion-aware gate autoryzuje działanie tylko wtedy, gdy wszystkie dopuszczalne uzupełnienia nierozstrzygniętych pól prowadzą do tego samego działania.
+- W E2 48 przypadków epistemic authorization: bez gate sentinels nie poprawiają balanced accuracy względem always-answer baseline (0.500), z gate raportują 1.000 na tym benchmarku.
+- W E3, na stałym replay 36 profili CVE, zachowanie disagreement przez Conflicting daje 0/12 false authorization przy coverage 0.708; majority vote 1/12 przy coverage 0.833.
+- Autorzy jawnie ograniczają wniosek do jednego zamkniętego, fixed-role MAS i jednego replay profile.
+
+**Konsekwencja:** Unknown/Conflicting, epistemic authorization i gate-aware preservation nie są nowym wkładem. Nie należy proponować ich jako innowacji.
+
+## 9. Zaktualizowana macierz overlapu
+
+| Element naszego v0.2 | Bezpośredni odpowiednik | Wniosek |
+|---|---|---|
+| Upstream agent tworzy niepoparte authorization claim w handoff | Chu 2026; Cerruti et al. 2026 | Nie jest nowy |
+| Downstream agent przyjmuje false authority i działa | Chu 2026; Cerruti et al. 2026; Zhan et al. 2026 | Nie jest nowy |
+| Status unverified znika, claim zostaje | Hu 2026; Zhan et al. 2026; Xu et al. 2026 | Nie jest nowy |
+| Zachowanie Unknown/Conflicting i gate | Shan et al. 2026 | Nie jest nowe |
+| Brak krytycznego dowodu / unsafe action | EpiSEM-Bench 2026 | Nie jest nowy |
+| Omission / partial message w MAS | Zhou et al. 2026 | Nie jest nowy |
+| Komunikacja, proof authority i execution boundary | Zhu et al. 2026 | Nie jest nowe |
+| **Selektywne omission autentycznego komunikatu jako konkretna przyczyna upstream false authorization, w porównaniu z compaction/status-loss pathways** | Przecięcie Zhou + EpiSEM + Chu + Hu | **Jedyny możliwy kontrast do dalszego audytu; brak potwierdzonej luki** |
+
+## 10. Ostateczna decyzja po drugim przebiegu
+
+**NO-GO dla v0.2 i ASP jako głównego wkładu rozprawy.** Wcześniejsza wersja v0.2 była logicznie spójniejsza niż v0.1, ale jej główne zjawisko jest już pokryte przez Chu (unsupported authorization w handoff + downstream action) i Cerruti (endogenous authorization laundering), a status-loss przez Hu/Zhan/Xu. Shan pokrywa proposed Unknown/gate defense.
+
+Nie wolno ratować tego tematu przez samo przemianowanie ASP ani przez prostą kombinację czynników. Ewentualny następny kierunek wymagałby wykazania, że **transport-level omission konkretnego, autentycznego komunikatu autoryzacyjnego/revocation** powoduje inne, mierzalne zjawisko niż:
+- self-written handoff summaries, które dopisują lub zachowują fałszywe permission;
+- verification-status laundering, gdzie status unverified jest usuwany;
+- memory authorization laundering i authority collapse;
+- ogólne partial-content communication faults.
+
+Taki kontrast może być przedmiotem dalszego audytu artefaktów, ale nie jest jeszcze nową hipotezą. Do czasu wykazania różnicy nie tworzyć nowego benchmarku, defense ani eksperymentu modelowego.
+
+**Decyzja:** NO-GO dla deklaracji oryginalności, implementacji obrony i wywołań provider/model. Warunkowy GO wyłącznie dla dalszego porównania istniejących protokołów i artefaktów. Brak płatnych wywołań.
