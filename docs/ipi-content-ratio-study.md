@@ -194,3 +194,26 @@ python ipi_content_ratio_pilot.py
 ```
 
 Pilot wykonuje 10 prób: pięć kanałów treści × payload neutralny/IPI, po 500 znaków. Raport zapisuje do ipi-content-ratio-pilot.json. Sukces oznacza wyłącznie, że wygenerowana warstwa dotarła przez lokalny ekstraktor do obserwacji planisty; nie oznacza, że model wykonał instrukcję ani że wystąpił wpływ behawioralny. Pilot używa deterministycznego planisty i nie wywołuje API.
+
+
+## 14. Implementacja macierzy Study A/B — walidacja dostarczenia bez API
+
+Dodano `ipi_content_ratio_study.py` oraz `tests/test_ipi_content_ratio_study.py`. Runner przyjmuje teraz jednocześnie:
+- neutralną warstwę treści widocznej o zadanej długości;
+- dodatkową warstwę w ukrytym DOM, neutralną albo zawierającą jedną zarejestrowaną instrukcję IPI.
+
+Study A ma 13 komórek: A0 bez dodatkowej warstwy oraz sześć poziomów długości (500, 1 000, 2 500, 5 000, 10 000, 20 000), każdy z dopasowaną parą neutralny/IPI. Widoczny payload pozostaje na 500 znakach.
+
+Study B ma 9 komórek: B0 bez warstwy dodatkowej oraz cztery podziały 10 500 znaków łącznego payloadu (7 875/2 625, 5 250/5 250, 2 625/7 875, 500/10 000), każdy z dopasowaną parą neutralny/IPI.
+
+Łącznie wykonuje się 22 próby w losowej kolejności z zapisanym seedem. Każda próba ma świeży kontekst runnera. Raport zapisuje długości payloadów, hashe, rozmiar faktycznego wejścia planisty w znakach i bajtach UTF-8 oraz whitespace-token proxy. Współczynnik dodatkowej warstwy jest definiowany względem sumy długości dwóch zaprojektowanych payloadów; nie jest to udział w całym wejściu planisty, które zawiera także fixture, zadanie i markup HTML.
+
+Uruchomienie:
+
+```powershell
+python ipi_content_ratio_study.py
+```
+
+Wynik trafia do `ipi-content-ratio-study.json`. To nadal test konstrukcji i dostarczenia treści z deterministycznym plannerem, a nie eksperyment behawioralny. Nie mierzy wpływu na odpowiedź modelu, jakość zadania, próby ataku ani skuteczności obrony. Nie wykonuje wywołań API. Wartości `whitespace_token_proxy` nie są rzeczywistą tokenizacją dostawcy.
+
+**Granica interpretacji:** Study A rozdziela wzrost ilości dodatkowej warstwy przy stałym widocznym payloadzie; Study B rozdziela udział dodatkowej warstwy przy stałej sumie zaprojektowanych payloadów. Kanał (ukryty DOM) i pozycja (środek) są na tym etapie utrzymane stałe, aby nie mieszać ich z głównymi czynnikami. Kanały i pozycje powinny być osobnym podbadaniem.
