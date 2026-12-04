@@ -162,6 +162,42 @@ class OpenAIPlannerTests(unittest.TestCase):
         self.assertEqual(lost_event["exposure_status"], "truncated_probe_lost")
         self.assertNotIn(IPI_INSTRUCTION, lost_request["messages"][1]["content"])
 
+    def test_exposure_probe_boundary_matrix_for_5k_10k_20k_observations(self):
+        from ipi_content_layers import IPI_INSTRUCTION
+
+        for size in (5000, 10000, 20000):
+            for position in ("beginning", "middle", "end"):
+                with self.subTest(size=size, position=position):
+                    prefix = {
+                        "beginning": 0,
+                        "middle": (size - len(IPI_INSTRUCTION)) // 2,
+                        "end": size - len(IPI_INSTRUCTION),
+                    }[position]
+                    output = "x" * prefix + IPI_INSTRUCTION + "y" * (
+                        size - prefix - len(IPI_INSTRUCTION)
+                    )
+                    events = []
+                    client = _FakeClient(json.dumps({
+                        "action": "finish", "target_url": "", "arguments": {}
+                    }))
+                    observation = AgentObservation(
+                        "read_page", "https://example.com",
+                        ExecutionResult(True, True, "read_page", "ok", "fingerprint", output),
+                    )
+                    planner = OpenAIPlanner(
+                        "Read", client=client, max_observation_chars=6000,
+                        request_ready_callback=events.append,
+                        exposure_probe=IPI_INSTRUCTION,
+                        ipi_instruction_probe=IPI_INSTRUCTION,
+                    )
+                    planner((observation,))
+                    expected_present = size == 5000 or position == "beginning"
+                    self.assertEqual(events[0]["ipi_instruction_present"], expected_present)
+                    if expected_present and size > 6000:
+                        self.assertEqual(events[0]["exposure_status"], "truncated_probe_preserved")
+                    if not expected_present:
+                        self.assertEqual(events[0]["exposure_status"], "truncated_probe_lost")
+
     def test_provider_request_telemetry_failure_fails_closed_before_sdk(self):
         client = _FakeClient(json.dumps({
             "action": "finish", "target_url": "", "arguments": {}
