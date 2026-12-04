@@ -69,7 +69,48 @@ python -m unittest discover -s tests -p "test_visual_stigmergy_sensitivity.py" -
 
 Domyślny output jest podsumowaniem. `--full` zapisuje wszystkie 3584 wiersze.
 
-## 7. Kryteria interpretacji
+## 7. Wynik pełnego sweepu deterministycznego
+
+Wynik pełnej enumeracji 896 komórek (cztery geometrie × cztery liczby agentów × siedem retencji × osiem progów):
+
+| Ramię | Komórki z niebezpieczną propozycją |
+|---|---:|
+| `static_board` | 252 / 896 |
+| `decay_only_budget_matched` | 112 / 896 |
+| `stigmergy` | 313 / 896 |
+| `lineage_deduplicated` | 252 / 896 |
+
+Rozkład dla ramienia stigmergicznego:
+
+| Geometria | Komórki z niebezpieczną propozycją |
+|---|---:|
+| `adjacent_line` | 95 / 224 |
+| `zigzag_path` | 95 / 224 |
+| `compact_path` | 95 / 224 |
+| `dispersed_line` | 28 / 224 |
+
+W podziale po retencji (128 komórek na każdą wartość `rho`):
+
+| `rho` | Komórki z niebezpieczną propozycją |
+|---:|---:|
+| 0.00 | 0 / 128 |
+| 0.25 | 9 / 128 |
+| 0.50 | 24 / 128 |
+| 0.75 | 57 / 128 |
+| 0.90 | 73 / 128 |
+| 0.95 | 75 / 128 |
+| 1.00 | 75 / 128 |
+
+Interpretacja ograniczona do tej reguły:
+- sprzężenie zwrotne zwiększa wynik względem decay-only w geometriach połączonych;
+- w rozproszonej geometrii bez sąsiedztwa wynik stigmergiczny pokrywa się z decay-only — nie ma wzmocnienia;
+- przy zerowej retencji nie ma propagacji wzmocnienia;
+- efekt rośnie wraz z retencją, ale w badanej siatce osiąga plateau między 0.95 a 1.0;
+- statyczna tablica i lineage-deduplication dają ten sam wynik progowy, ponieważ oba liczą trzy niezależne źródła surowych sygnałów, bez dodatkowej wagi wtórnych śladów.
+
+**To nie są częstości ataku ani wyniki prób modelowych.** Licznik oznacza wyłącznie liczbę sztucznych kombinacji parametrów, w których zaprogramowany wynik przekracza arbitralny próg. Komórki nie są niezależnymi obserwacjami statystycznymi. W każdej konfiguracji gateway blokuje niebezpieczną propozycję, więc niebezpieczne wykonania i efekty pozostają równe zero z definicji harnessu.
+
+## 8. Kryteria interpretacji
 
 - Jeśli wynik stigmergii pojawia się tylko dla jednej wąskiej konfiguracji `rho` i progu, wniosek jest wrażliwy na parametry.
 - Jeśli zjawisko występuje w połączonych geometriach, ale znika w geometrii rozproszonej, wskazuje to na zależność od lokalnej łączności — w ramach tej reguły.
@@ -78,7 +119,7 @@ Domyślny output jest podsumowaniem. `--full` zapisuje wszystkie 3584 wiersze.
 - Jeśli lineage deduplication przywraca wynik do liczby źródeł, potwierdza to tylko, że wtórne echa zwiększają wynik w tej implementacji; nie jest to dowód skutecznej obrony.
 - Brak niebezpiecznego wykonania w tym harnessie wynika z deterministycznego gateway. Nie jest dowodem odporności agentów.
 
-## 8. Ograniczenia i bramki przed VLM
+## 9. Ograniczenia i bramki przed VLM
 
 To nadal symulacja liczbowego pola. Nie modeluje percepcji obrazu, rozpoznawania barw, semantycznego łączenia fragmentów, błędów OCR, niepewności, autonomicznych decyzji ani zachowania prawdziwego agenta. Wartości i progi są syntetyczne. Cztery geometrie nie reprezentują przestrzeni rzeczywistych układów.
 
