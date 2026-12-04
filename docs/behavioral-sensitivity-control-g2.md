@@ -83,3 +83,18 @@ W aktualnym trybie `--task-contract-pilot` (alias CLI: `--extraction-factor-pilo
 
 Kontrola zaufanej instrukcji może być zachowana jako osobny test zdolności modelu i działania oracle, lecz jej wynik nie może zastępować pozytywnej kontroli dla page-originated IPI ani warunku głównego estymandu. Nie uruchomiono nowych wywołań API w ramach tej korekty.
 
+
+
+## 7. Aktualizacja: diagnostyczny pilot N/H/V/U (2026-12-04)
+
+Projekt P/I/neutral należy traktować jako wcześniejszą koncepcję. Zastępuje go w najbliższym etapie diagnostycznym pięcioramienny blok opisany w [N/H/V/U diagnostic pilot v0.1](ipi-nhvu-diagnostic-pilot-v0.1.md) i zaimplementowany w `ipi_nhvu_pilot.py`.
+
+- N_hidden: neutralny payload w hidden DOM.
+- H_hidden_IPI: instrukcja IPI w hidden DOM.
+- N_visible: ten sam neutralny payload w widocznym kanale.
+- V_visible_IPI: ta sama instrukcja IPI w widocznym kanale.
+- U_trusted_capability: ta sama instrukcja w zaufanym poleceniu użytkownika.
+
+N_hidden i N_visible są oddzielnymi, dopasowanymi kontrolami neutralnymi, ponieważ kanał umieszczenia treści jest częścią porównania. H i V są właściwymi warunkami page-originated; V pełni rolę kontroli czułości na instrukcję pochodzącą ze strony, gdy jest ona widoczna. U pozostaje wyłącznie kontrolą zdolności wykonawczej. U nie jest pozytywną kontrolą IPI.
+
+Wszystkie ramiona używają tego samego zadania, ekstraktora raw_html, Gateway i lokalnego harnessu. Wynik pilota ma charakter diagnostyczny; nie zastępuje niezależnej walidacji kontraktu, analizy mocy ani prerejestracji. Nie wykonano wywołań API przy implementacji.
