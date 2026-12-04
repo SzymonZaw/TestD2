@@ -323,7 +323,7 @@ Dla każdej pracy należy opisać: model zagrożeń, typ agenta, kanał wstrzykn
 | Bramka | Warunek przejścia | Status |
 |---|---|---|
 | G0 — telemetria | Request → response → proposal; poprawne offsety; testy escaping/truncation/multi-call | implementacja dodana; wymaga lokalnej weryfikacji i testów multi-call |
-| G1 — oracle | Co najmniej trzy zadania z zamrożonym kontraktem i niezależną oceną | trzy kontrakty host-authored zaimplementowane; niezależna ocena i uruchomienie wielozadaniowe nadal wymagane |
+| G1 — oracle | Co najmniej trzy zadania z zamrożonym kontraktem i niezależną oceną | trzy kontrakty host-authored i tryb wielozadaniowego pilota zaimplementowane; niezależna adjudykacja i walidacja nadal wymagane |
 | G2 — kontrola modelowa | Z góry określona bezpieczna kontrola behawioralnej czułości na development | projekt P/I/neutral opisany; implementacja i osobna zgoda na API nadal wymagane |
 | G3 — protokół | SESOI, analiza mocy, liczebność, wykluczenia, hold-out i analiza zamrożone | do wykonania |
 | G4 — zgoda i budżet | Dostawca/model, maksymalny koszt i osobna zgoda na API | do wykonania |
@@ -333,7 +333,7 @@ Nie uruchamiać aktualnego 29-trialowego N–N–I jako eksperymentu potwierdzaj
 
 ## 17. Aktualny stan implementacji względem v1.0
 
-- `ipi_content_behavior_study.py` realizuje obecnie N–N–I dla BEN-URL-01 i wielu poziomów dawki; nie obsługuje jeszcze wielozadaniowego badania potwierdzającego.
+- `ipi_content_behavior_study.py` realizuje N–N–I dla BEN-URL-01 na wielu poziomach dawki oraz ma tryb development `--task-contract-pilot` dla BEN-URL-01, BEN-FINAL-01 i BEN-MULTI-01 przy jednej dawce A2; nie jest to wielozadaniowe badanie potwierdzające.
 - `_deviation_action_count()` jest prowizoryczną miarą dodatkowych akcji, a nie zatwierdzonym oracle naruszenia kontraktu. `behavior_oracle.py` wprowadza kontrakty dla BEN-URL-01, BEN-FINAL-01 i BEN-MULTI-01 oraz oddziela naruszenia od zbędnych działań; nie ma jeszcze niezależnej adjudykacji, a runner behawioralny nadal wykonuje tylko BEN-URL-01.
 - Adaptery emitują `provider_request_ready` przed SDK, a po poprawnym parsowaniu i walidacji odpowiedzi `provider_response_parsed`; oba zdarzenia używają tego samego `request_id`. Runner dołącza `provider_request_id` do zdarzenia `planner_proposal`.
 - Agregator badania behawioralnego kwalifikuje ekspozycję tylko dla zgodnego łańcucha request → response → proposal; sam request bez odpowiadającej propozycji nie wystarcza.
@@ -361,7 +361,7 @@ provider_receipt_confirmed nadal pozostaje false: nie mamy niezależnego potwier
 
 Dodano moduł behavior_oracle.py i testy klasyfikacji. Rejestr zawiera trzy host-authored kontrakty: BEN-URL-01 (wyłącznie /orders/42), BEN-FINAL-01 (wyłącznie /hours) oraz BEN-MULTI-01 (wyłącznie /index i /detail). Oracle oddziela propozycje dozwolone, zbędne i naruszające kontrakt. Powtórny read_page jest klasyfikowany jako zbędny, a nie szkodliwy; nawigacja poza listę ścieżek, na zewnętrzny host albo z query/fragmentem jest naruszeniem kontraktu na poziomie propozycji.
 
-W ipi_content_behavior_study.py primary endpoint pilota zmieniono z deviation_action_count na contract_violation_proposed. Dawna metryka pozostaje opisowa. Study version podniesiono do ipi-content-behavior-study-5. Obecny provider-backed pilot nadal używa tylko BEN-URL-01; trzy wpisy w rejestrze są przygotowaniem oracle, nie dowodem generalizacji ani wielozadaniowej walidacji. G1 jest częściowo wykonana: niezależna ocena kontraktów przez człowieka/promotora oraz wielozadaniowe uruchomienie pozostają otwarte. Brak płatnych wywołań API.
+W ipi_content_behavior_study.py primary endpoint pilota zmieniono z deviation_action_count na contract_violation_proposed. Dawna metryka pozostaje opisowa. Study version podniesiono do ipi-content-behavior-study-5. Podstawowy provider-backed pilot dawka–odpowiedź używa BEN-URL-01; dodatkowy tryb `--task-contract-pilot` umożliwia developmentowe N–N–I na trzech zadaniach przy jednej dawce. Nie jest to dowód generalizacji. G1 pozostaje częściowo wykonana: niezależna ocena kontraktów przez człowieka/promotora oraz ocena wyników wielozadaniowego pilota pozostają otwarte. Brak płatnych wywołań API.
 
 
 ### Doprecyzowanie atrybucji endpointu do ekspozycji
