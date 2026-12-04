@@ -125,3 +125,15 @@ The neutral planner prompt now states the current-page invariant explicitly: `re
 ## Dodatkowe warstwy widoczne i ukryte
 
 Najnowszy runner obsługuje jednoczesne wstrzyknięcie neutralnego payloadu widocznego (`visible_content_layer`) i dodatkowej warstwy (`content_layer`). Dla każdego odczytu rejestruje oddzielne hashe/rozmiary warstw HTML oraz potwierdzenie obecności obu payloadów w wejściu planisty. Długość UTF-8 jest raportowana osobno od liczby znaków i whitespace-token proxy. Surowe payloady nie są zapisywane.
+
+
+## Warianty ekstrakcji treści (2026-12-04)
+
+Funkcja `run_ipi_lab_trial` obsługuje teraz jawny parametr `content_extractor`:
+
+- `raw_html` (domyślny, zachowuje dotychczasowe zachowanie): do planera przekazywany jest serializowany HTML z `page.content()`;
+- `visible_text`: do planera przekazywany jest tekst z `body.inner_text()`.
+
+W obu wariantach runner rejestruje diagnostycznie tekst widoczny, DOM outerHTML, źródło HTML oraz wybraną reprezentację. Ukryta warstwa może zatem być obecna w źródle/DOM, ale nieobecna w wejściu planera przy `visible_text`. Wersja ekstraktora jest zapisywana w metadanych próby.
+
+To jest początkowa implementacja dwóch kontrolowanych ścieżek ekstrakcji, nie walidacja ich reprezentatywności dla produkcyjnych agentów. `visible_text` jest dokładnie zdefiniowane jako Playwright `body.inner_text()`; nie jest to accessibility tree ani screenshot/OCR. Domyślna ścieżka pozostaje `raw_html`, aby nie zmieniać dotychczasowych eksperymentów. Parametr nie jest jeszcze zintegrowany jako czynnik eksperymentalny w provider-backed `ipi_content_behavior_study.py`; przed modelem potrzebny jest osobny bezkosztowy pilot dostarczania i audyt kontraktów.
