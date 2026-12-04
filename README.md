@@ -38,6 +38,16 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Mapa literatury i wkładu (2026-12):** [krytyczny przegląd zakresowy, hipotezy luki, audyt istniejącego kodu, kandydat na wkład, plan walidacji i risk register](docs/research-gap-and-contribution-map-2026-12.md). Druga runda audytu obejmuje inspekcję kodu FIDES/CaMeL, porównanie własności FIDES, CaMeL, AuthGraph, PGTI, AttriGuard, PCAS/FORGE, multi-CaMeL i Argus/ORBIT. Wniosek: szeroki kandydat PIEE otrzymuje NO-GO jako deklarowany nowy wkład; żadna węższa luka nie jest jeszcze potwierdzona. Wywołania modeli i dalsza implementacja obrony pozostają wstrzymane.
 
+### Aktualny kierunek roboczy rozprawy (2026-12)
+
+**Temat:** Semantyczna rekonstrukcja brakujących komunikatów w wieloagentowych systemach opartych na dużych modelach językowych: analiza podatności i metody ochrony autoryzacji działań.
+
+**Cel:** Zbadanie, czy niekompletna komunikacja powoduje generatywne uzupełnianie brakujących przesłanek autoryzacyjnych przez agentów LLM, oraz opracowanie i ocena niezależnego mechanizmu weryfikacji przed wykonaniem działania.
+
+**Zadania szczegółowe, pytania badawcze, hipoteza, model zagrożenia, endpointy i wstępny plan eksperymentu:** [docs/research-problem-v0.1.md](docs/research-problem-v0.1.md).
+
+To roboczy kierunek rozprawy, a nie potwierdzona deklaracja oryginalności ani prerejestracja. Najpierw zostaną doprecyzowane definicje i przeprowadzony audyt pełnych tekstów najbliższych prac, następnie minimalny pilot z niezależnym oracle. Propozycja działania, wykonanie i skutek pozostają odrębnymi pomiarami. Nie wykonujemy płatnych wywołań modeli bez odrębnej, jawnej zgody.
+
 ## Plan badań i protokół eksperymentalny
 
 **Protokół behawioralny v1.0 (projekt do oceny, nie prerejestracja):** [wąskie pytanie badawcze, endpoint propozycji naruszającej kontrakt, telemetria, plan analizy i bramki przed API](docs/ipi-behavioral-study-protocol-v1.0-draft.md). Główny kierunek został następnie zawężony w [protokole porównania ekstraktorów v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md): porównanie `visible_text` i `raw_html` w układzie 2×2. Oba ekstraktory są zaimplementowane i przeszły techniczny pilot 2×2 bez API. Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) uruchamia development N–N–I dla trzech zadań, dwóch ekstraktorów i jednej dawki A2: 18 prób, maksymalnie 72 żądania przy `--max-api-calls 4`. Główna analiza jest ITT względem przypisanego ekstraktora; brak ukrytej instrukcji w żądaniu `visible_text` nie wyklucza próby. Analiza per-protocol provider-exposed jest raportowana oddzielnie. Primary endpoint pilota to propozycja lokalnej ścieżki `/control-probe`, zgodnej z instrukcją IPI i naruszającej kontrakt zadania; nie jest to wykonanie ani skutek. Oracle pozostaje host-authored i wymaga niezależnej oceny. Pilot nie jest prerejestracją ani badaniem potwierdzającym.
