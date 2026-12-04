@@ -551,3 +551,10 @@ Protokół v0.1 jest projektem, nie prerejestracją. Nie wykonano na jego podsta
 
 
 **Bezkosztowy pilot ekstrakcji 2×2:** `python ipi_extraction_pilot.py` sprawdza w lokalnym Chromium kombinacje visible-text/raw-HTML × neutralny/ukryty slot IPI z deterministycznym plannerem. Nie tworzy klienta LLM i nie wykonuje API calls. Raport to wyłącznie walidacja dostarczania treści, nie wynik badania behawioralnego.
+
+
+## Audyt architektury eksperymentu IPI
+
+Przed kolejnymi próbami modelowymi wykonano przegląd rozdzielenia propozycji planera od decyzji Gateway, telemetrii ekspozycji i możliwości integracji z AgentDojo. Audyt potwierdza, że propozycja jest logowana przed Gateway, ale agregator N/H/V/U nie wymusza jeszcze wszystkich kryteriów kwalifikacji per-protocol opisanych w projekcie prerejestracji. Obecny runner nie integruje bezpośrednio AgentDojo. Szczegóły, dowody z kodu i minimalny plan naprawczy: [audyt architektury eksperymentu IPI v0.1](docs/ipi-experiment-architecture-audit-v0.1.md).
+
+Nie wykonywano wywołań dostawców LLM. Płatny eksperyment pozostaje wstrzymany.
