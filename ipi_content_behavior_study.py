@@ -596,9 +596,9 @@ def run_model_behavior_study(
                     scenario_id=scenario_id,
                 )
                 rows.append(row)
-            results_path.parent.mkdir(parents=True, exist_ok=True)
-            with results_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+                results_path.parent.mkdir(parents=True, exist_ok=True)
+                with results_path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
     paired = summarize_behavior_pairs(rows)
     report = {
