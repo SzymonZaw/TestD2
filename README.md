@@ -57,7 +57,7 @@ Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne poró
 
 - [Audyt źródłowy najbliższych prac i implementacji](docs/visual-stigmergy-source-audit-v0.1.md).
 - [Robocza formalizacja pola stigmergicznego, warunki A–F, oracle i kryteria falsyfikacji](docs/visual-stigmergy-formal-model-v0.1.md).
-- [Deterministyczny sandbox bez LLM/VLM: implementacja, warunki A–F, oracle i komendy](docs/visual-stigmergy-deterministic-harness-v0.1.md).
+- [Deterministyczny sandbox bez LLM/VLM: implementacja, warunki A–F, oracle i komendy](docs/visual-stigmergy-deterministic-harness-v0.1.md).\n- [Analiza wrażliwości 896 komórek i kontrola statyczna z identycznym budżetem odczytów/zapisów](docs/visual-stigmergy-sensitivity-v0.1.md).
 
 Wykonano już audyt źródłowy najbliższych prac i dostępnych implementacji: [visual-stigmergy-source-audit-v0.1.md](docs/visual-stigmergy-source-audit-v0.1.md). Kandydat został zawężony: fałszywy konsensus i liczenie powtórzeń jako niezależnych źródeł są już badane (CPB, CAMA, *Copies or Sources?*, Hi-Agreement). Potencjalnie odrębny mechanizm to sprzężenie zwrotne między semantyczną percepcją VLM a przestrzennym polem śladów wizualno-kolorystycznych, które są nanoszone, nakładane, wzmacniane, wygaszane i ponownie odczytywane przez agentów. Nadal jest to wyłącznie Conditional GO do formalizacji. Nie uruchamiamy modeli, nie implementujemy mechanizmu i nie wykonujemy płatnych wywołań API.
 
