@@ -375,3 +375,15 @@ Do czasu zaliczenia bramek nie uruchamiać kampanii potwierdzającej ani nie for
 9. Plan przechowywania promptów, wag i wyników.
 
 **Status:** projekt protokołu v0.1. Nie jest prerejestracją ani wynikiem eksperymentalnym. Najbliższym zadaniem jest ocena wykonalności dwóch ekstraktorów, niezależna walidacja oracle i symulacyjna analiza mocy — nie dalsze rozbudowywanie liczby scenariuszy.
+
+
+## 21. Status techniczny ekstraktorów — 2026-12-04
+
+W `ipi_lab_runner.py` dodano parametr `content_extractor` z dwoma dozwolonymi wartościami:
+
+- `raw_html`: dotychczasowa domyślna ścieżka `page.content()`;
+- `visible_text`: `body.inner_text()`.
+
+Runner nadal rejestruje diagnostycznie widoczny tekst, DOM outerHTML i źródło HTML, a metadane zapisują wybraną ścieżkę i wersję ekstraktora. Dodano test jednostkowy odrzucający nieznany ekstraktor oraz test przeglądarkowy sprawdzający, że ukryta warstwa pozostaje w źródle HTML, ale nie trafia do wejścia planera przy `visible_text`.
+
+**Zakres tej implementacji jest ograniczony:** nie zmieniono domyślnego ekstraktora; nie zintegrowano jeszcze wyboru ekstraktora z provider-backed eksperymentem behawioralnym; nie przeprowadzono badania z LLM. Test przeglądarkowy potwierdza jedynie techniczne rozdzielenie reprezentacji w tym runnerze. E2 jest dokładnie zdefiniowany jako Playwright `page.content()), a E1 jako `body.inner_text()); nie należy utożsamiać E1 z accessibility tree ani screenshot/OCR.
