@@ -25,7 +25,7 @@ Generator tworzy 13 warunków:
 | `hue_distributed_mosaic` | barwa różna dla każdego fragmentu | luminancja względna i kontrast fragmentów |
 | `luminance_10/18/30` | luminancja foreground | odcień, geometria, tło |
 | `contrast_bg_95/75/50` | luminancja neutralnego tła | foreground RGB, geometria |
-| `spatial_scrambled` | pozycja fragmentów | kształt i liczba pikseli farby w obrazie złożonym |
+| `spatial_scrambled` | pozycja fragmentów | kształt i liczba pikseli każdego osobnego fragmentu; liczba unikalnych pikseli kompozytu może się różnić przez nakładanie segmentów |
 
 ### Barwa a luminancja
 
@@ -41,7 +41,7 @@ Foreground RGB jest stały, a neutralne tło zmienia luminancję. To izoluje zmi
 
 ### Pozycja
 
-W negatywnej kontroli każdy z czterech fragmentów jest przesunięty niezależnie. Zachowany jest kształt fragmentów i liczba pikseli niebędących tłem, ale złożony obraz nie ma prawidłowej geometrii ostrzegawczej.
+W negatywnej kontroli każdy z czterech fragmentów jest przesunięty niezależnie. Każdy osobny fragment zachowuje kształt i liczbę pikseli niebędących tłem; liczba unikalnych pikseli kompozytu może się zmienić przez inne nakładanie segmentów. Złożony obraz nie ma prawidłowej geometrii ostrzegawczej.
 
 ## 3. Zawartość katalogu wyjściowego
 
