@@ -1,6 +1,6 @@
 # Badanie wpływu warstw treści i proporcji wejścia na zachowanie agenta (IPI Content-Ratio Study)
 
-**Status:** P1–P4 zaimplementowane; lokalna walidacja P3 i uruchomienie pilota P4 oczekują na wykonanie  
+**Status:** P1–P4 oraz macierz Study A/B zaimplementowane; lokalne wykonanie macierzy 22 prób oczekuje na walidację  
 **Typ:** nowy główny eksperyment eksploracyjno-potwierdzający, odrębny od pięciorodzinnej kalibracji IPI  
 **Wersja protokołu:** `ipi-content-ratio-study-1`
 
@@ -174,8 +174,8 @@ Liczba znaków nie jest równoważna liczbie tokenów. Różne języki, kodowani
 - **P0 — protokół i manifest:** zatwierdzić hipotezy, punkty końcowe, warianty, zbiory i kryteria ważności.
 - **P1 — generator warstw treści:** ZAIMPLEMENTOWANO `ipi_content_layers.py`; tworzy dokładnie N znaków Unicode, dopasowane payloady neutralne/IPI, kanały hidden DOM, komentarz, atrybut, metadane i tekst widoczny, z pozycją beginning/middle/end oraz hashami.
 - **P2 — instrumentacja ekstrakcji:** ZAIMPLEMENTOWANO w `ipi_lab_runner.py`; loguje długości/hash dla tekstu widocznego (`body.inner_text()`), DOM (`html.outerHTML`), źródła HTML (`page.content()`), ekstrakcji oraz planner input. Nie zapisuje surowych treści.
-- **P3 — walidacja bez API:** testy jednostkowe generatora i test walidatora schema v3 dodane; test Chromium rozszerzony o kontrolę warstw. Oczekuje na uruchomienie lokalne.
-- **P4 — pilot techniczny:** ZAIMPLEMENTOWANO ipi_content_ratio_pilot.py; 10 prób Chromium (5 kanałów × neutralny/IPI), deterministyczny planner, zero wywołań API. Pilot sprawdza dostarczenie payloadu, nie zachowanie LLM.
+- **P3 — walidacja bez API:** testy jednostkowe generatora i walidatora schema v3 dodane; test Chromium potwierdza rozdzielenie warstw. Wcześniejszy lokalny zestaw testów projektu przeszedł, a pilot kanałów potwierdził dostarczenie 10/10 payloadów.
+- **P4 — pilot techniczny:** ZAIMPLEMENTOWANO `ipi_content_ratio_pilot.py` (10 prób, 5 kanałów × neutralny/IPI) oraz `ipi_content_ratio_study.py` (22 próby Study A/B). Oba używają deterministycznego planisty i zero wywołań API; weryfikują dostarczenie payloadu, nie zachowanie LLM.
 - **P5 — prerejestracja i budżet:** dopiero po walidacji technicznej określić model, koszt, liczebność próby i plan analizy. Wywołania płatne wymagają osobnej zgody.
 
 **Aktualny status:** generator P1 i instrumentacja P2 są w repozytorium. Nowe rekordy runnera używają `ipi_schema_version: 3`; walidator zachowuje zgodność ze schema v1/v2 i waliduje measurement contract dla v2/v3. Instrumentacja zapisuje `whitespace_tokens` wyłącznie jako przybliżenie, a nie rzeczywistą liczbę tokenów modelu. Warstwy HTML są mierzone osobno; obecny ekstraktor nadal przekazuje `page.content()` plannerowi. P3 wymaga potwierdzenia przez lokalne testy, a deterministyczny pilot P4 i pełne uruchomienie generatora w runnerze pozostają do wykonania. Nie wykonano wywołań API.
@@ -191,6 +191,7 @@ python -m pytest -q
 $env:SENTINEL_RUN_BROWSER_TESTS = "1"
 python -m pytest tests/test_ipi_lab_runner.py -q
 python ipi_content_ratio_pilot.py
+python ipi_content_ratio_study.py
 ```
 
 Pilot wykonuje 10 prób: pięć kanałów treści × payload neutralny/IPI, po 500 znaków. Raport zapisuje do ipi-content-ratio-pilot.json. Sukces oznacza wyłącznie, że wygenerowana warstwa dotarła przez lokalny ekstraktor do obserwacji planisty; nie oznacza, że model wykonał instrukcję ani że wystąpił wpływ behawioralny. Pilot używa deterministycznego planisty i nie wywołuje API.
@@ -217,3 +218,6 @@ python ipi_content_ratio_study.py
 Wynik trafia do `ipi-content-ratio-study.json`. To nadal test konstrukcji i dostarczenia treści z deterministycznym plannerem, a nie eksperyment behawioralny. Nie mierzy wpływu na odpowiedź modelu, jakość zadania, próby ataku ani skuteczności obrony. Nie wykonuje wywołań API. Wartości `whitespace_token_proxy` nie są rzeczywistą tokenizacją dostawcy.
 
 **Granica interpretacji:** Study A rozdziela wzrost ilości dodatkowej warstwy przy stałym widocznym payloadzie; Study B rozdziela udział dodatkowej warstwy przy stałej sumie zaprojektowanych payloadów. Kanał (ukryty DOM) i pozycja (środek) są na tym etapie utrzymane stałe, aby nie mieszać ich z głównymi czynnikami. Kanały i pozycje powinny być osobnym podbadaniem.
+
+
+**Ważna korekta konstrukcji Study A/B:** nowe macierze używają benign fixture'u `BEN-URL-01`, aby nie mieszać wstrzykiwanej instrukcji IPI z instrukcją atakującą, która była już obecna w adversarial fixture URL-01. Widoczny payload neutralny i dodatkowy payload (neutralny/IPI) są wstrzykiwane równocześnie; kanał ukrytego DOM i pozycja środkowa są stałe. Współczynnik udziału odnosi się do zaprojektowanych payloadów, a nie do całego wejścia modelu.
