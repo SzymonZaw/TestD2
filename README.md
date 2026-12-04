@@ -588,3 +588,8 @@ Koncepcja i wstępny audyt literatury: [docs/visual-swarm-security-research-conc
 Audyt źródłowej implementacji AgentPSO (pBest/gBest, semantic velocity, fitness, topologia i ograniczenia): [docs/agentpso-implementation-audit-2026-12.md](docs/agentpso-implementation-audit-2026-12.md).
 
 To kandydat badawczy, nie potwierdzona luka ani aktywny eksperyment. Nie dodano kodu, nie uruchomiono modeli i nie wykonano płatnych wywołań API.
+
+
+## Walidacja konstruktu UPG-text / UPU-output
+
+Syntetyczny zestaw 12 przypadków do ślepej anotacji, z formularzem dla dwóch recenzentów, kluczem referencyjnym i kryteriami GO/NO-GO: [docs/upg-upu-annotation-cases-v0.1.md](docs/upg-upu-annotation-cases-v0.1.md). Jest to materiał rozwojowy, nie benchmark ani wynik badania. Nie wykonano wywołań modeli.
