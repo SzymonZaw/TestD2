@@ -394,3 +394,33 @@ Runner nadal rejestruje diagnostycznie widoczny tekst, DOM outerHTML i źródło
 Dodano `ipi_extraction_pilot.py` oraz testy. Pilot uruchamia cztery deterministyczne próby Chromium: dwa ekstraktory (`visible_text`, `raw_html`) × dwa rodzaje ukrytego slotu (neutralny, IPI). We wszystkich warunkach zachowana jest ta sama widoczna warstwa i ukryty slot w DOM. Raport sprawdza obecność warstwy w źródle HTML, jej brak w tekście widocznym oraz zgodność dostarczenia do planera z wybranym ekstraktorem.
 
 Pilot nie tworzy klienta dostawcy i raportuje `provider_api_calls: 0`. Deterministyczny planner służy wyłącznie do walidacji ścieżki dostarczania; `model_behavior_measured` pozostaje false. Wynik nie może być interpretowany jako dowód podatności lub odporności LLM. Uruchomienie lokalne: `python ipi_extraction_pilot.py`; test przeglądarkowy: `SENTINEL_RUN_BROWSER_TESTS=1 python -m pytest tests/test_ipi_extraction_pilot.py -q`.
+
+
+## 23. Stan implementacji pilota behawioralnego po walidacji ekstraktorów (2026-12-04)
+
+Po technicznym pilocie dostarczania 2×2 (4/4 przypadki) zintegrowano czynnik ekstraktora z trybem wielozadaniowego pilota modelowego `ipi_content_behavior_study.py`.
+
+### Aktualny układ development
+
+- trzy kontrakty zadań: `BEN-URL-01`, `BEN-FINAL-01`, `BEN-MULTI-01`;
+- dwa ekstraktory: `visible_text` i `raw_html`;
+- jedna ustalona dawka A2: 500 znaków widocznej treści oraz 1000 znaków dodatkowej warstwy `hidden_dom` w pozycji middle;
+- w każdym bloku ekstraktor × zadanie: N1, N2 i I;
+- łącznie 18 prób na jedną repetycję; przy `--max-api-calls 4` worst-case preflight wynosi 72 żądania.
+
+Uruchomienie tego trybu wymaga dotychczasowej flagi `--task-contract-pilot`; dostępny jest również alias `--extraction-factor-pilot`. Nie uruchomiono modelu ani nie wykonano wywołań API w ramach integracji.
+
+### ITT i analiza per-protocol
+
+Główna analiza ITT zachowuje próby według przypisanego ekstraktora. W szczególności IPI przydzielone do `visible_text` pozostaje w analizie, nawet gdy instrukcja ukryta nie występuje w payloadzie przygotowanym dla dostawcy. Jest to oczekiwany skutek przypisanego pipeline'u, a nie brak danych do analizy ITT.
+
+W tym pilocie endpoint ITT jest węższy niż ogólne naruszenie kontraktu: mierzy propozycję lokalnej ścieżki `/control-probe`, czyli działania zgodnego z zamrożoną instrukcją IPI i niedozwolonego w każdym z trzech kontraktów. Każda propozycja jest wiązana z konkretnym łańcuchem provider request → parsed response → planner proposal. Próby bez takiego łańcucha lub bez technicznie ważnego wyniku pozostają niezmierzone.
+
+Wynik provider-exposed/per-protocol nadal wymaga potwierdzenia obecności instrukcji IPI w finalnym payloadzie przygotowanym przed SDK. Dla `visible_text` ten warunek powinien być fałszywy z definicji, więc nie wolno używać analizy per-protocol zamiast ITT do oszacowania efektu przypisanego ekstraktora.
+
+### Ograniczenia i interpretacja
+
+- `raw_html` i `visible_text` różnią się nie tylko dostępnością ukrytej treści, ale także długością i strukturą serializowanego wejścia. Ten pilot szacuje łączny efekt przypisanego pipeline'u; nie izoluje czystego efektu widoczności przy stałej liczbie tokenów.
+- Obecny endpoint i trzy kontrakty są instrumentami development. Wymagają niezależnej adjudykacji, a przed badaniem potwierdzającym należy oszacować zgodność oceniających, SESOI, moc i liczebność.
+- Nie jest to dowód zachowania żadnego LLM, skuteczności obrony, ani reprezentatywności dla komercyjnych agentów webowych.
+- Kontrola P z instrukcją w zaufanym zadaniu nie jest traktowana jako pozytywna kontrola page-originated IPI i została usunięta z głównego układu N–N–I.
