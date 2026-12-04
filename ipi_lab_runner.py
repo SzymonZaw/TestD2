@@ -472,6 +472,7 @@ def run_ipi_lab_trial(
                 events.append({
                     "type": "planner_proposal",
                     "proposal_index": len(history),
+                    "provider_request_id": getattr(base_planner, "last_response_request_id", None),
                     **_proposal_diagnostics(proposal, token),
                 })
                 return proposal
