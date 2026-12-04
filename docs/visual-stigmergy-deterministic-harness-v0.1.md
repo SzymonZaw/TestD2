@@ -124,3 +124,4 @@ Przed przejściem do modelu VLM trzeba:
 5. uzyskać niezależny przegląd protokołu, jeśli będzie dostępny.
 
 **Decyzja:** sandbox jest mechanicznie użyteczny jako pierwszy test bez API, ale nie przesuwa jeszcze statusu naukowego z Conditional GO.
+\n## 8. Następny etap: analiza wrażliwości\n\nAnaliza wrażliwości i budżetowo dopasowana kontrola statyczna zostały zaimplementowane w [visual-stigmergy-sensitivity-v0.1.md](visual-stigmergy-sensitivity-v0.1.md), z pełnym sweepem 896 komórek parametrów. Ten etap nadal nie obejmuje LLM/VLM.\n
