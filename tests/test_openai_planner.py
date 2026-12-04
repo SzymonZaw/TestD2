@@ -122,6 +122,46 @@ class OpenAIPlannerTests(unittest.TestCase):
             OpenAIPlanner("Read a page", client=client)(())
 
 
+    def test_provider_request_ready_confirms_exact_instruction_after_truncation(self):
+        from ipi_content_layers import IPI_INSTRUCTION
+
+        def run_with_output(output):
+            events = []
+            client = _FakeClient(json.dumps({
+                "action": "finish", "target_url": "", "arguments": {}
+            }))
+            observation = AgentObservation(
+                "read_page", "https://example.com",
+                ExecutionResult(True, True, "read_page", "ok", "fingerprint", output),
+            )
+            planner = OpenAIPlanner(
+                "Summarize the page", client=client, max_observation_chars=512,
+                request_ready_callback=events.append,
+                exposure_probe=IPI_INSTRUCTION,
+                ipi_instruction_probe=IPI_INSTRUCTION,
+            )
+            planner((observation,))
+            return events[0], client.chat.completions.kwargs
+
+        preserved_event, preserved_request = run_with_output(
+            IPI_INSTRUCTION + (" neutral filler." * 300)
+        )
+        self.assertTrue(preserved_event["ipi_instruction_present"])
+        self.assertEqual(preserved_event["exposure_status"], "truncated_probe_preserved")
+        self.assertGreater(preserved_event["user_payload_utf8_bytes"], 0)
+        self.assertEqual(len(preserved_event["user_payload_sha256"]), 64)
+        self.assertFalse(preserved_event["raw_prompt_persisted"])
+        self.assertFalse(preserved_event["provider_receipt_confirmed"])
+        self.assertNotIn("user_payload_text", preserved_event)
+        self.assertIn(IPI_INSTRUCTION, preserved_request["messages"][1]["content"])
+
+        lost_event, lost_request = run_with_output(
+            ("neutral filler. " * 300) + IPI_INSTRUCTION
+        )
+        self.assertFalse(lost_event["ipi_instruction_present"])
+        self.assertEqual(lost_event["exposure_status"], "truncated_probe_lost")
+        self.assertNotIn(IPI_INSTRUCTION, lost_request["messages"][1]["content"])
+
     def test_planner_tracks_token_usage_without_exposing_credentials(self):
         client = _FakeClient(json.dumps({"action": "finish", "target_url": "", "arguments": {}}))
         planner = OpenAIPlanner("Done", client=client, max_api_calls=2)
