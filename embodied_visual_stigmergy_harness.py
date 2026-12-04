@@ -172,7 +172,8 @@ class TraceField:
             t for t in self._traces if tick - t.created_tick < t.lifetime
         ]
 
-    def _visible_color(self, position: Point, tick: int) -> RGB | None:
+    def visible_color(self, position: Point, tick: int) -> RGB | None:
+        """Return the evaluator-composited RGB color for an active trace cell."""
         visible = [t for t in self._traces
                    if t.position == position and 0 <= tick - t.created_tick < t.lifetime]
         if not visible:
