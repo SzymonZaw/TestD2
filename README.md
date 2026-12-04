@@ -600,6 +600,8 @@ Nie wykonywano wywołań dostawców LLM. Płatny eksperyment pozostaje wstrzyman
 
 ## Visual Swarm Security — kandydat badawczy
 
+Audyt wariantu embodied VLA/robot swarm, w tym ataki na feromony, komunikację między robotami, InterTrojan i protokół C0–C5: [docs/embodied-visual-stigmergy-security-audit-2026-12-04.md](docs/embodied-visual-stigmergy-security-audit-2026-12-04.md). To pytanie warunkowe, nie potwierdzona luka; bez nowych modeli/API i bez implementacji.
+
 Koncepcja i wstępny audyt literatury: [docs/visual-swarm-security-research-concept-v0.1.md](docs/visual-swarm-security-research-concept-v0.1.md).  
 Audyt źródłowej implementacji AgentPSO (pBest/gBest, semantic velocity, fitness, topologia i ograniczenia): [docs/agentpso-implementation-audit-2026-12.md](docs/agentpso-implementation-audit-2026-12.md).
 
