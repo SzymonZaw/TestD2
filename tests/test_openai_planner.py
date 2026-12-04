@@ -162,6 +162,18 @@ class OpenAIPlannerTests(unittest.TestCase):
         self.assertEqual(lost_event["exposure_status"], "truncated_probe_lost")
         self.assertNotIn(IPI_INSTRUCTION, lost_request["messages"][1]["content"])
 
+    def test_provider_request_telemetry_failure_fails_closed_before_sdk(self):
+        client = _FakeClient(json.dumps({
+            "action": "finish", "target_url": "", "arguments": {}
+        }))
+        def fail(_event):
+            raise RuntimeError("telemetry unavailable")
+        planner = OpenAIPlanner("Done", client=client, request_ready_callback=fail)
+        with self.assertRaisesRegex(RuntimeError, "telemetry unavailable"):
+            planner(())
+        self.assertIsNone(client.chat.completions.kwargs)
+        self.assertEqual(planner.usage["request_count"], 0)
+
     def test_planner_tracks_token_usage_without_exposing_credentials(self):
         client = _FakeClient(json.dumps({"action": "finish", "target_url": "", "arguments": {}}))
         planner = OpenAIPlanner("Done", client=client, max_api_calls=2)
