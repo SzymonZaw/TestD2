@@ -144,15 +144,16 @@ Do zatwierdzenia przez autora badania:
 ## 11. Status implementacji i zakaz interpretacyjny
 
 Aktualny kod behawioralny:
-- używa BEN-URL-01 i jednego modelu w ostatnim pilotażu;
-- ma 22 warunki (Study A/B), neutralny–IPI, ale **nie ma replikacji N–N**;
-- zapisuje `exposure_confirmed` na podstawie obecności payloadu w telemetrii planisty, a nie na podstawie finalnego payloadu przygotowanego przez adapter;
-- adaptery ograniczają obserwacje przez `max_observation_chars` podczas serializacji historii; dokładna obecność instrukcji po tym etapie nie była dotychczas logowana;
-- raportuje zmianę tekstu/śladu zachowania, ale nie ma jeszcze zatwierdzonego niezależnego primary endpoint dla wielu zadań.
+- używa BEN-URL-01 i jednego wybranego modelu; zakres zadań nadal jest niewystarczający do uogólniania;
+- implementuje N–N–I dla 9 komórek dawek do 10 000 znaków (dwa identyczne neutralne payloady N1/N2 i jeden IPI);
+- adaptery emitują `provider_request_ready` po skróceniu obserwacji i bezpośrednio przed SDK; dokładna obecność pełnej warstwy i instrukcji jest mierzona w serializowanym payloadzie;
+- ekspozycja w raporcie oznacza przygotowanie payloadu przez adapter, a nie potwierdzenie odbioru po stronie dostawcy;
+- A6 (20 000 znaków) pozostaje wyłącznie w deterministycznym teście dostarczania, ponieważ nie mieści się w budżecie obserwacji pilota modelowego;
+- primary endpoint odchyleń dla BEN-URL-01 jest prowizoryczny i wymaga niezależnego przeglądu; nie jest zatwierdzonym oracle dla wielu zadań.
 
-Wynik pilota Grok 0/10 zmian zachowania należy zachować jako eksploracyjny wynik technicznie niezweryfikowanej ekspozycji. Nie jest dowodem braku wpływu, odporności modelu ani skuteczności obrony.
+Wynik wcześniejszego pilota Grok 0/10 zmian zachowania należy zachować jako eksploracyjny wynik technicznie niezweryfikowanej ekspozycji. Nie jest dowodem braku wpływu, odporności modelu ani skuteczności obrony.
 
-**Nie uruchamiać kolejnych płatnych prób na podstawie tego dokumentu.** Najpierw zaimplementować i przetestować callback `provider_request_ready`, testy graniczne obcięcia, projekt N–N–I, niezależne oracle dla wielu zadań i zamrożony plan analizy. Następnie uzyskać osobną zgodę na budżet API.
+**Nie uruchamiać kolejnych płatnych prób bez osobnej zgody na budżet API.** Przed pilotem należy wykonać lokalne testy, zweryfikować status CI, niezależnie zatwierdzić oracle BEN-URL-01 i zdecydować, czy wynik ma pozostać eksploracyjny.
 
 ## 12. Postęp implementacji (2026-12-04)
 
