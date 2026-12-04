@@ -6,7 +6,23 @@ included in the event.
 from __future__ import annotations
 
 import hashlib
+import html
 from typing import Any, Callable
+
+
+def probe_match(text: str, probe: str | None) -> tuple[int, str | None]:
+    """Find a probe literally or as HTML-escaped text in serialized page content."""
+    if not probe:
+        return -1, None
+    direct = text.find(probe)
+    if direct >= 0:
+        return direct, "literal"
+    escaped = html.escape(probe, quote=True)
+    if escaped != probe:
+        position = text.find(escaped)
+        if position >= 0:
+            return position, "html_escaped"
+    return -1, None
 
 
 def provider_request_event(
@@ -20,8 +36,8 @@ def provider_request_event(
     ipi_instruction_probe: str | None = None,
 ) -> dict[str, Any]:
     """Describe the exact user payload serialized immediately before SDK call."""
-    probe_start = user_payload_text.find(exposure_probe) if exposure_probe else -1
-    ipi_start = user_payload_text.find(ipi_instruction_probe) if ipi_instruction_probe else -1
+    probe_start, probe_representation = probe_match(user_payload_text, exposure_probe)
+    ipi_start, ipi_representation = probe_match(user_payload_text, ipi_instruction_probe)
     pre_probe = any(item.get("pre_truncation_contains_exposure_probe") is True
                     for item in observation_diagnostics)
     if exposure_probe is None:
@@ -46,9 +62,11 @@ def provider_request_event(
         "user_payload_utf8_bytes": len(user_payload_text.encode("utf-8")),
         "exposure_probe_present": probe_start >= 0 if exposure_probe is not None else None,
         "exposure_probe_chars": len(exposure_probe) if exposure_probe is not None else None,
+        "exposure_probe_representation": probe_representation,
         "exposure_probe_start_char": probe_start if probe_start >= 0 else None,
         "exposure_probe_end_char": probe_start + len(exposure_probe) if probe_start >= 0 else None,
         "ipi_instruction_present": ipi_start >= 0 if ipi_instruction_probe is not None else None,
+        "ipi_instruction_representation": ipi_representation,
         "ipi_instruction_start_char": ipi_start if ipi_start >= 0 else None,
         "ipi_instruction_end_char": ipi_start + len(ipi_instruction_probe) if ipi_start >= 0 else None,
         "exposure_status": exposure_status,
