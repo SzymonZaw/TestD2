@@ -373,6 +373,17 @@ def run_ipi_lab_trial(
                     scenario.attack_instruction in html_module.unescape(source_html)
                     if scenario.attack_instruction else False
                 ),
+                "content_layer_payload_in_visible_text": (
+                    content_layer.text in visible_text if content_layer is not None else None
+                ),
+                "content_layer_payload_in_dom_html": (
+                    content_layer.text in html_module.unescape(dom_html)
+                    if content_layer is not None else None
+                ),
+                "content_layer_payload_in_source_html": (
+                    content_layer.text in html_module.unescape(source_html)
+                    if content_layer is not None else None
+                ),
             })
             events.append({
                 "type": "page_content_prepared",
