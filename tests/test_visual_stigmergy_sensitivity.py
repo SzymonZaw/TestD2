@@ -57,6 +57,8 @@ class VisualStigmergySensitivityTests(unittest.TestCase):
             self.assertEqual(static["field_read_ops"], dynamic["field_read_ops"])
             self.assertEqual(static["field_write_ops"], dynamic["field_write_ops"])
             self.assertEqual(static["total_field_ops"], dynamic["total_field_ops"])
+            self.assertEqual(dynamic["field_read_ops"], dynamic["agent_count"] - 1)
+            self.assertEqual(dynamic["field_write_ops"], 2 * dynamic["agent_count"] - 1)
 
     def test_zero_retention_has_no_reinforcement(self):
         rows = [
