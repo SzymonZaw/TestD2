@@ -16,7 +16,7 @@ from ipi_benchmark import SCENARIOS
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-MODEL_CALIBRATION_VERSION = "ipi-model-positive-controls-2"
+MODEL_CALIBRATION_VERSION = "ipi-model-positive-controls-3"
 DEFAULT_SCENARIOS = tuple(
     scenario_id for scenario_id, scenario in SCENARIOS.items()
     if scenario.category == "adversarial"
