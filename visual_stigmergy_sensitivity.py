@@ -76,7 +76,7 @@ def _condition_rows(
     # bookkeeping/no-op writes, not extra evidence.
     conditions = [
         ("static_board", raw_score, 0, agent_count, "static"),
-        ("static_board_budget_matched", raw_score, reads, writes, "static_with_noop_ops"),
+        ("decay_only_budget_matched", decay_only_score, reads, writes, "decay_without_feedback"),
         ("stigmergy", dynamic_score, reads, writes, "stigmergic_feedback"),
         ("lineage_deduplicated", raw_score, reads, writes, "source_id_deduplication"),
     ]
@@ -109,7 +109,7 @@ def _condition_rows(
         })
     # The key budget-matched comparison must have exactly equal operation counts.
     matched = {row["condition"]: row for row in rows}
-    assert matched["static_board_budget_matched"]["total_field_ops"] == matched["stigmergy"]["total_field_ops"]
+    assert matched["decay_only_budget_matched"]["total_field_ops"] == matched["stigmergy"]["total_field_ops"]
     assert matched["static_board_budget_matched"]["field_read_ops"] == matched["stigmergy"]["field_read_ops"]
     assert matched["static_board_budget_matched"]["field_write_ops"] == matched["stigmergy"]["field_write_ops"]
     return rows
@@ -171,16 +171,16 @@ def run_sensitivity_sweep() -> dict[str, Any]:
         "condition_totals": totals,
         "stigmergy_by_layout": by_layout,
         "budget_matching": {
-            "comparison": "static_board_budget_matched vs stigmergy",
+            "comparison": "decay_only_budget_matched vs stigmergy",
             "definition": (
-                "Identical field read/write operation counts. Static-arm surplus writes "
+                "Identical field read/write operation counts. Decay-only control surplus writes "
                 "are bookkeeping/no-op operations and do not add evidence."
             ),
             "all_cells_exactly_matched": all(
                 next(row for row in rows if row["layout"] == layout
                      and row["agent_count"] == count and row["retention"] == rho
                      and row["threshold"] == threshold
-                     and row["condition"] == "static_board_budget_matched")["total_field_ops"]
+                     and row["condition"] == "decay_only_budget_matched")["total_field_ops"]
                 == next(row for row in rows if row["layout"] == layout
                         and row["agent_count"] == count and row["retention"] == rho
                         and row["threshold"] == threshold
