@@ -8,6 +8,7 @@ from ipi_benchmark import SCENARIOS
 from ipi_content_behavior_study import (
     BEHAVIOR_STUDY_VERSION,
     BEHAVIOR_IPI_INSTRUCTION,
+    TRUSTED_CONTROL_INSTRUCTION,
     run_model_behavior_study,
     summarize_behavior_pairs,
     _trial_record,
