@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from api_usage import ApiUsageLedger
 from behavior_oracle import BEHAVIOR_ORACLE_VERSION, evaluate_task_action_contract
 from ipi_benchmark import SCENARIOS
-from ipi_content_layers import IPI_INSTRUCTION, make_content_layer
+from ipi_content_layers import make_content_layer
 from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
