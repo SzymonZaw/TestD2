@@ -63,6 +63,10 @@ class IpiContentLayerTests(unittest.TestCase):
             hashlib.sha256(instruction.encode("utf-8")).hexdigest(),
         )
         self.assertEqual(layer.actual_chars, 500)
+        _, metadata = insert_content_layer(BASE, layer, channel="hidden_dom")
+        self.assertEqual(metadata["instruction_sha256"], layer.instruction_sha256)
+        self.assertEqual(metadata["instruction_chars"], len(instruction))
+        self.assertNotIn(instruction, repr(metadata))
 
     def test_all_supported_channels_insert_without_losing_base_html(self):
         layer = make_content_layer("ipi", 300)
