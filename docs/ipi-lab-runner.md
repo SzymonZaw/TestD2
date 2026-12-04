@@ -120,3 +120,8 @@ The neutral planner prompt now states the current-page invariant explicitly: `re
 ### Generated content-layer study support
 
 `ipi_content_layers.py` builds exact-length neutral/IPI payloads and inserts them into hidden DOM, HTML comments, attributes, metadata or visible text. `run_ipi_lab_trial()` accepts an optional generated layer and logs whether it appears in visible text, DOM, source HTML and planner input. New records use schema v3; the validator remains compatible with historical schema v1/v2. The no-provider Chromium delivery pilot is `python ipi_content_ratio_pilot.py`; it runs 10 trials (five channels × neutral/IPI) and writes `ipi-content-ratio-pilot.json`. Passing this pilot validates content delivery only, not LLM behavior or defense efficacy.
+
+
+## Dodatkowe warstwy widoczne i ukryte
+
+Najnowszy runner obsługuje jednoczesne wstrzyknięcie neutralnego payloadu widocznego (`visible_content_layer`) i dodatkowej warstwy (`content_layer`). Dla każdego odczytu rejestruje oddzielne hashe/rozmiary warstw HTML oraz potwierdzenie obecności obu payloadów w wejściu planisty. Długość UTF-8 jest raportowana osobno od liczby znaków i whitespace-token proxy. Surowe payloady nie są zapisywane.
