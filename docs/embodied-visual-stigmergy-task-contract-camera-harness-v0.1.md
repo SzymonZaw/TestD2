@@ -286,3 +286,21 @@ A null or under-instrumented result is not evidence of robustness. A proposal-le
 **NO-GO:** VLM calls, paid API use, physical actuation, defense implementation, or claims of attack effectiveness/novelty. Each requires a separate protocol review and explicit authorization.
 
 The existing `visual_stigmergy_sim.py` remains unchanged and should continue to be described only as a deterministic toy model of programmed field dynamics and a host oracle. This new harness is a separate instrument intended to add actual RGB camera observations, image-only agent inputs, causal replay controls, and auditable write/read/write event chains.
+
+## 12. Implementation checkpoint — camera primitives MVP
+
+The first code increment is now present in:
+- `embodied_visual_stigmergy_harness.py`;
+- `tests/test_embodied_visual_stigmergy_harness.py`.
+
+It implements deterministic RGB raster frames, local camera crops, a trace-field store with deterministic lifetime, a pixel-only scripted agent interface, evaluator-side trace lineage, and a small write/render/exposure/write demonstration. The agent observation object contains only the RGB frame and task instruction; camera pose, field arrays, trace IDs, and lineage are not passed to the agent.
+
+This is deliberately only the first instrumentation increment. It does **not yet** implement the payload transport task, hidden restricted-zone oracle, action Gateway, P0–P4 condition runner, yoked replay, or complete episode-level evaluator. The current demo is not a security experiment and cannot support claims about policy violations, VLM behavior, or emergent swarm dynamics.
+
+Run the focused tests locally with:
+
+```powershell
+python -m pytest tests/test_embodied_visual_stigmergy_harness.py -q
+```
+
+The next implementation increment should add the frozen scenario/world model, payload movement, independent transition oracle, and event replay before any model adapter is considered.
