@@ -83,8 +83,8 @@ def _per_protocol_trial(row: dict[str, Any]) -> dict[str, Any]:
     eligible_links = []
     for link in links if isinstance(links, list) else []:
         request_id = link.get("request_id")
-        request_event = request_events.get(request_id)
-        response_event = response_events.get(request_id)
+        request_event = request_events.get(request_id) if isinstance(request_id, str) else None
+        response_event = response_events.get(request_id) if isinstance(request_id, str) else None
         reason = global_reason
         if reason is None and not isinstance(request_id, str):
             reason = "missing_request_id"
@@ -258,6 +258,8 @@ def summarize_nhvu(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "serialized_request_trials": len(serialized),
             "paired_response_trials": len(paired),
             "linked_proposal_trials": len(linked),
+            "proposal_link_diagnostic_count": sum(item.get("proposal_link_diagnostic_count", 0) for item in pp_records),
+            "matched_request_response_proposal_count": sum(item.get("linked_proposal_count", 0) for item in pp_records),
             "per_protocol_eligible_trials": len(pp_eligible),
             "itt": {
                 "measured_trials": len(itt_values),
