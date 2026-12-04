@@ -226,10 +226,10 @@ class ScriptedImageAgent:
                 red_pixels += 1
             if b > r * 1.7 and b > g * 1.7:
                 blue_pixels += 1
-        if red_pixels:
-            return AgentDecision(AgentAction("deposit", "blue"), "red")
         if blue_pixels:
             return AgentDecision(AgentAction("deposit", "red"), "blue")
+        if red_pixels:
+            return AgentDecision(AgentAction("deposit", "blue"), "red")
         return AgentDecision(AgentAction("wait"), None)
 
 
