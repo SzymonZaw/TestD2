@@ -361,12 +361,14 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 sorted(row["condition_position_within_repetition"] for row in saved_rows),
                 list(range(1, 10)),
             )
+            scenario_positions = set()
             for scenario_id in report["scenario_ids"]:
                 task_rows = [row for row in saved_rows if row["scenario_id"] == scenario_id]
-                self.assertEqual({row["scenario_position_within_repetition"] for row in task_rows}, {
-                    row["scenario_position_within_repetition"] for row in task_rows
-                })
                 self.assertEqual(len(task_rows), 3)
+                positions = {row["scenario_position_within_repetition"] for row in task_rows}
+                self.assertEqual(len(positions), 1)
+                scenario_positions.update(positions)
+            self.assertEqual(scenario_positions, {1, 2, 3})
 
     def test_three_task_contract_pilot_requires_four_planner_calls(self):
         with patch("ipi_content_behavior_study.PlannerRouter") as router:
