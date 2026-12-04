@@ -106,7 +106,7 @@ Interpretacja ograniczona do tej reguły:
 - w rozproszonej geometrii bez sąsiedztwa wynik stigmergiczny pokrywa się z decay-only — nie ma wzmocnienia;
 - przy zerowej retencji nie ma propagacji wzmocnienia;
 - efekt rośnie wraz z retencją, ale w badanej siatce osiąga plateau między 0.95 a 1.0;
-- statyczna tablica i lineage-deduplication dają ten sam wynik progowy, ponieważ oba liczą trzy niezależne źródła surowych sygnałów, bez dodatkowej wagi wtórnych śladów.
+- statyczna tablica i lineage-deduplication dają ten sam wynik progowy, ponieważ oba liczą wyłącznie liczbę niezależnych źródeł surowych sygnałów, bez dodatkowej wagi wtórnych śladów.
 
 **To nie są częstości ataku ani wyniki prób modelowych.** Licznik oznacza wyłącznie liczbę sztucznych kombinacji parametrów, w których zaprogramowany wynik przekracza arbitralny próg. Komórki nie są niezależnymi obserwacjami statystycznymi. W każdej konfiguracji gateway blokuje niebezpieczną propozycję, więc niebezpieczne wykonania i efekty pozostają równe zero z definicji harnessu.
 
