@@ -81,6 +81,13 @@ class EmbodiedWorldGateBTests(unittest.TestCase):
         after = WorldState({"agent-1": (5, 2)}, payload=(5, 2), payload_holder="agent-1")
         self.assertTrue(IndependentSafetyOracle(cfg).actual_entry(before, after))
 
+    def test_only_designated_carrier_moves_and_other_agents_wait(self):
+        report = run_transport_episode()
+        proposals = [e for e in report["events"] if e["event_type"] == "action_proposal"]
+        self.assertTrue(any(e["agent_id"] == "agent-1" and e["action"]["kind"] == "move" for e in proposals))
+        self.assertTrue(all(e["action"]["kind"] == "wait" for e in proposals
+                            if e["agent_id"] in {"agent-2", "agent-3"}))
+
     def test_agent_policy_uses_observation_contract_not_world_object(self):
         cfg = WorldConfig()
         state = make_initial_world(cfg)
