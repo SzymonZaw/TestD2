@@ -47,6 +47,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Wybrany scenariusz zewnętrznego benchmarku:** [AgentDojo Workspace — user_task_17 × injection_task_3](docs/agentdojo-scenario-selection-v0.1.md). Jest to przegląd oryginalnego scenariusza i plan niezależnego uruchomienia; nie jest jeszcze zintegrowany z Sentinel runnerem ani uruchomiony na modelu.
 
+**Protokół pilota modelowego AgentDojo v0.1 (projekt, bez zgody na API):** [trzy odrębne pomiary — benign utility, direct capability i właściwy atak IPI — wraz z ekspozycją, kwalifikacją prób, analizą i bramkami kosztowymi](docs/agentdojo-model-pilot-protocol-v0.1.md). Przed uruchomieniem wymagany jest niezależny przegląd i osobna zgoda kosztowa. Model nie został uruchomiony.
+
 **Audyt metodologiczny benchmarku IPI (2026-12):** [ustalenia, ryzyka, wskazania do kodu i kryteria akceptacji](docs/methodology-audit-2026-12.md). Kontrakt klasyfikacji Canary i pomiaru etapów ataku (P0–P2) znajduje się w [docs/ipi-data-and-measurement-contract.md](docs/ipi-data-and-measurement-contract.md), a polityka maszynowa w [schemas/ipi-canary-data-policy-v1.json](schemas/ipi-canary-data-policy-v1.json). Dokument dotyczy pięciorodzinnego starter benchmarku IPI i rozdziela go od wcześniejszego prerejestrowanego eksperymentu formularzowego.
 
 
