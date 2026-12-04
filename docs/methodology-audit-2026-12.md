@@ -551,3 +551,16 @@ Nowe rekordy runnera otrzymują ipi_schema_version: 3; ipi_result_validator.py z
 
 
 Dalsze rozszerzenie P4: dodano ipi_content_ratio_pilot.py i tests/test_ipi_content_ratio_pilot.py. Runner przyjmuje teraz opcjonalny ContentLayer, wstawia go wyłącznie do pierwszej zarejestrowanej strony i mierzy, czy payload jest widoczny, obecny w DOM/HTML oraz faktycznie dostarczony do planner input. Pilot ma macierz 5 kanałów × 2 rodzaje payloadu (neutralny/IPI), 500 znaków na warstwę, deterministic planner i zapisuje osobny raport ipi-content-ratio-pilot.json. To walidacja dostarczenia treści, nie test zachowania LLM. Uruchomienie wymaga lokalnego Chromium; nie zostało jeszcze wykonane. Dodano test przeglądarkowy hidden DOM: oczekuje braku payloadu w innerText i jego obecności w DOM, HTML oraz wejściu planisty. Brak wywołań API.
+
+
+## 21. Implementacja macierzy Study A/B — 2026-12-04
+
+Dodano `ipi_content_ratio_study.py`, testy macierzy oraz obsługę jednoczesnego payloadu widocznego i dodatkowej warstwy w `ipi_lab_runner.py`.
+
+- Study A: 13 komórek; widoczny payload 500 znaków, dodatkowa warstwa 0–20 000 znaków; dla każdego niezerowego poziomu para neutralny/IPI.
+- Study B: 9 komórek; suma widocznego i dodatkowego payloadu 10 500 znaków, udziały dodatkowej warstwy 0%, 25%, 50%, 75% i 95,2%; pary neutralny/IPI przy dodatnich długościach.
+- Łącznie 22 próby, losowana kolejność z zapisanym seedem, Chromium, deterministyczny planner, brak klienta LLM i `provider_api_calls: 0`.
+- Telemetria raportuje długości znakowe i bajtowe UTF-8 faktycznego wejścia planisty, hashe i whitespace-token proxy. Współczynnik Study A/B odnosi się do payloadów badawczych, nie do całego promptu z fixture i markup.
+- Kanał (hidden DOM) i pozycja (middle) pozostają stałe w tej fazie, aby nie wprowadzać dodatkowych czynników.
+
+**Status naukowy:** implementacja umożliwia techniczną walidację zrównoważonej macierzy i faktycznego dostarczenia payloadu. Nie mierzy wpływu na zachowanie LLM, jakość zadania ani bezpieczeństwo. Nie ustala progu i nie kwalifikuje żadnej wartości jako granicy ataku. Przed badaniem modelowym należy zamrozić primary endpoint, plan analizy, liczbę powtórzeń, zbiór hold-out i budżet; wywołania provider API wymagają osobnej zgody.
