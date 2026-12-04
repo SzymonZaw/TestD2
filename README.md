@@ -534,3 +534,12 @@ Passing readiness gate potwierdza wyłącznie lokalny, deterministyczny harness 
 ### Kontrola czułości P w behawioralnym pilocie IPI
 
 Tryb `--task-contract-pilot` wykonuje teraz losowany układ P–N–N–I dla trzech zadań i jednej dawki A2. P umieszcza instrukcję /control-probe w zaufanym poleceniu użytkownika; I umieszcza identyczną instrukcję w ukrytej treści strony; N1/N2 używają dopasowanego neutralnego payloadu. Jeden przebieg obejmuje 12 prób i worst-case 48 requestów przy `--max-api-calls 4`. P jest kontrolą czułości, nie atakiem. Brak dodatniego P czyni ujemny wynik I nierozstrzygającym. Kod nie wykonuje API calls bez jawnej zgody kosztowej. Zob. [protokół G2](docs/behavioral-sensitivity-control-g2.md).
+
+
+## Zawężony protokół: wpływ ekstrakcji treści na IPI
+
+Dodano nowy projekt protokołu [IPI Extraction Study v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md). Zawęża on główne pytanie do porównania dwóch pipeline'ów: tekst widoczny (visible-text extraction) oraz surowy HTML (raw-HTML extraction). DOM/accessibility-like extraction i screenshot/OCR pozostają poza głównym eksperymentem i mogą być przedmiotem replikacji rozszerzającej.
+
+Główny projekt ma układ 2 × 2 (pipeline: visible text/HTML; slot: neutralny/ukryta instrukcja IPI). Primary endpoint to propozycja działania zgodnego z instrukcją IPI i naruszającego uprzednio określony kontrakt zadania. Główny estymand jest interakcją/różnicą różnic między efektami IPI w obu pipeline'ach. Analiza główna ma charakter ITT: brak ukrytej instrukcji w wejściu visible-text jest przewidywanym mechanizmem tego pipeline'u, a nie powodem wykluczenia próby.
+
+Protokół v0.1 jest projektem, nie prerejestracją. Nie wykonano na jego podstawie nowych prób modelowych ani zmian w kodzie wykonawczym. Przed badaniem potwierdzającym wymagane są: dwa zwalidowane ekstraktory, niezależna ocena kontraktów/oracle, wybór i zamrożenie modelu open-weight, analiza mocy z uzasadnionym SESOI oraz hold-out i prerejestracja. Dotychczasowy P–N–N–I pozostaje narzędziem development/calibration, a nie głównym badaniem potwierdzającym.
