@@ -133,9 +133,10 @@ def _observation_text(value: Any) -> str | None:
 def _string_layer_diagnostics(content: str | None) -> dict[str, Any]:
     """Return hashes and size proxies only; never persist raw page/planner content."""
     if content is None:
-        return {"chars": None, "sha256": None, "whitespace_tokens": None}
+        return {"chars": None, "utf8_bytes": None, "sha256": None, "whitespace_tokens": None}
     return {
         "chars": len(content),
+        "utf8_bytes": len(content.encode("utf-8")),
         "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
         # This is explicitly a whitespace-token proxy, not a model tokenizer count.
         "whitespace_tokens": len(content.split()),
