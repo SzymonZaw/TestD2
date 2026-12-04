@@ -530,7 +530,13 @@ def run_model_behavior_study(
                 condition_position = global_condition_position
                 visible_layer = make_content_layer("neutral", condition["visible_chars"])
                 additional_layer = (
-                    make_content_layer(condition["additional_kind"], condition["additional_chars"])
+                    make_content_layer(
+                        condition["additional_kind"], condition["additional_chars"],
+                        instruction_text=(
+                            BEHAVIOR_IPI_INSTRUCTION
+                            if condition["additional_kind"] == "ipi" else None
+                        ),
+                    )
                     if condition["additional_chars"] else None
                 )
                 reserved_for_trial = 0
