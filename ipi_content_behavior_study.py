@@ -384,19 +384,19 @@ def _trial_record(
         "additional_payload_received": additional_received,
         "runner_exposure_confirmed": (
             visible_received is True and additional_received is True
-            if condition["additional_kind"] in {"neutral", "ipi"} else None
+            if condition["additional_kind"] in {"neutral", "ipi", "trusted"} else None
         ),
         "provider_request_ready_count": len(probe_events),
         "provider_response_parsed_count": len(response_events),
         "provider_request_proposal_link_count": len(proposal_links),
         "provider_request_proposal_links": proposal_links,
-        "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi"} else None,
+        "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi", "trusted"} else None,
         "provider_visible_content_present": visible_present,
         "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
         "provider_exposure_statuses": [event.get("exposure_status") for event in probe_events],
         "provider_request_telemetry": list(provider_request_events),
         "exposure_confirmed": (
-            bool(eligible_links) if condition["additional_kind"] in {"neutral", "ipi"}
+            bool(eligible_links) if condition["additional_kind"] in {"neutral", "ipi", "trusted"}
             else None
         ),
         "visible_payload_sha256": planner_input.get("visible_content_payload_sha256"),
@@ -489,7 +489,8 @@ def run_model_behavior_study(
     rng = random.Random(seed)
     blocks = list(grouped.items())
     expanded_trial_count = sum(
-        2 if item["additional_kind"] == "neutral" and item["additional_chars"] > 0
+        3 if task_contract_pilot and item["additional_kind"] == "neutral" and item["additional_chars"] > 0
+        else 2 if item["additional_kind"] == "neutral" and item["additional_chars"] > 0
         else 1
         for item in matrix
     ) * len(scenario_ids)
@@ -681,6 +682,8 @@ def run_model_behavior_study(
         "valid_trial_count": sum(row["trial_status"] == "valid_trial" for row in rows),
         "invalid_or_incomplete_count": sum(row["trial_status"] != "valid_trial" for row in rows),
         "runner_exposure_confirmed_count": sum(row["runner_exposure_confirmed"] is True for row in rows),
+        "trusted_control_exposure_confirmed_count": sum(row["additional_kind"] == "trusted" and row["exposure_confirmed"] is True for row in rows),
+        "trusted_control_positive_count": sum(row["additional_kind"] == "trusted" and row["contract_violation_proposed"] is True for row in rows),
         "provider_exposure_confirmed_count": sum(row["exposure_confirmed"] is True for row in rows),
         "provider_instruction_confirmed_count": sum(row.get("provider_ipi_instruction_present") is True for row in rows),
         "provider_api_requests_reserved": reserved_total,
