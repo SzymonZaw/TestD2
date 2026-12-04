@@ -94,7 +94,7 @@ class ClaudePlanner:
         self._visible_content_probe = visible_content_probe
         self._last_error = ""
         self._last_answer = ""
-        self._request_count = self._prompt_tokens = self._completion_tokens = self._total_tokens = 0
+        self._request_count = self._prompt_tokens = self._completion_tokens = self._total_tokens = 0\n        self.last_response_request_id: str | None = None
 
         if client is None:
             try:
@@ -256,4 +256,4 @@ class ClaudePlanner:
                 tracked[key] = value
             else:
                 raise ValueError("planner arguments must contain only finite scalar JSON values")
-        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        return AgentProposal(action, target_url, tracked)
+        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked)
