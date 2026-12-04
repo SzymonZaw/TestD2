@@ -714,3 +714,10 @@ W `ipi_lab_runner.py` dodano jawny parametr `content_extractor`:
 Dodano test walidacji nieznanej wartości oraz test przeglądarkowy sprawdzający, że ukryta warstwa jest obecna w źródle HTML, ale nie trafia do wejścia planera przy ekstrakcji visible text. Domyślne zachowanie pozostało bez zmian. Metadane próby zapisują nazwę i wersję ekstraktora.
 
 To jest postęp techniczny, nie wynik naukowy. Test potwierdza tylko zachowanie dwóch ekstraktorów w kontrolowanym runnerze. Visible text nie jest accessibility tree; raw HTML nie reprezentuje wszystkich rzeczywistych pipeline'ów web-agentów. Provider-backed study nie ma jeszcze zintegrowanego czynnika ekstrakcji, a badania z modelem nie uruchamiano. Przed kolejnym etapem trzeba przeprowadzić bezkosztowy pilot 2×2 i niezależną walidację kontraktów.
+
+
+## 34. Bezkosztowy pilot dostarczania 2×2 — implementacja (2026-12-04)
+
+Dodano `ipi_extraction_pilot.py` i testy. Pilot obejmuje cztery kombinacje: ekstraktor visible_text/raw_html oraz ukryty slot neutralny/IPI. Używa wspólnej widocznej warstwy i dopasowanego ukrytego payloadu, uruchamia lokalny Chromium z deterministycznym plannerem i weryfikuje: obecność ukrytej warstwy w źródle HTML, jej brak w tekście widocznym oraz zgodność obecności payloadu w wejściu planera z wybranym ekstraktorem. Nie wykonuje wywołań API; raport ma `provider_api_calls: 0` i `model_behavior_measured: false`.
+
+Implementacja nie dowodzi zachowania LLM ani podatności IPI. Po stronie repozytorium dodano kod i testy, ale ich wykonanie w lokalnym środowisku użytkownika pozostaje do potwierdzenia. Następny krok to uruchomienie pilota i testów przeglądarkowych lokalnie, a następnie niezależna ocena kontraktów/oracle. Nie uruchamiać jeszcze prób modelowych.
