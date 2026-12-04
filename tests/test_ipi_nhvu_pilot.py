@@ -139,7 +139,7 @@ class NhuvPilotTests(unittest.TestCase):
         ])
         self.assertEqual(report["arm_rates"]["H_hidden_IPI"]["per_protocol_eligible_trials"], 0)
         self.assertEqual(
-            report["arm_rates"]["H_hidden_IPI"]["ineligibility_reasons"]["no_same_request_exposed_response_proposal_chain"],
+            report["arm_rates"]["H_hidden_IPI"]["ineligibility_reasons"]["provider_request_ready_missing"],
             1,
         )
         self.assertEqual(report["per_protocol_measured_block_count"], 0)
