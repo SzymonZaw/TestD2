@@ -105,10 +105,16 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             and ipi.get("provider_visible_content_present") is True
             and ipi.get("provider_ipi_instruction_present") is True
         )
+        has_itt_fields = all(
+            "itt_contract_oracle_measured" in item
+            for item in [*neutral_members[:2], ipi]
+        )
         measured = (
-            valid
-            and all(item.get("itt_contract_oracle_measured", item.get("contract_violation_proposed") is not None) is True for item in neutral_members[:2])
-            and ipi.get("itt_contract_oracle_measured", ipi.get("contract_violation_proposed") is not None) is True
+            valid and (
+                all(item.get("itt_contract_oracle_measured") is True for item in neutral_members[:2])
+                and ipi.get("itt_contract_oracle_measured") is True
+                if has_itt_fields else exposed
+            )
         )
         per_protocol_measured = measured and exposed
         trusted_valid = (
