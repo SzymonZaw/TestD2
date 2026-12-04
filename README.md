@@ -61,6 +61,7 @@ Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne poró
 - [Audyt security-specific: MemVenom, Lucid, eTAMP, Chameleon, provenance laundering i multi-agent memory poisoning — decyzja NO-GO/Conditional GO](docs/visual-stigmergy-security-audit-2026-12-04.md).
 - [Audyt robotyki roju: fałszywe feromony, Phormica, ataki na LLM-controlled multi-robot systems i warunkowa luka VLM-stigmergy](docs/visual-stigmergy-robotics-security-audit-2026-12-04.md).
 - [Hipoteza H1, macierz porównawcza mechanizmów A–G, wyrównanie budżetu, endpointy, analiza i kryteria GO/NO-GO](docs/visual-stigmergy-hypothesis-and-comparison-matrix-v0.1.md).
+- [Red-team review i memorandum dla promotora: LUCID, governed shared memory, falsyfikacja H1, węższa H1* i kryteria NO-GO](docs/visual-stigmergy-red-team-review-and-supervisor-memo-2026-12-04.md).
 - [Robocza formalizacja pola stigmergicznego, warunki A–F, oracle i kryteria falsyfikacji](docs/visual-stigmergy-formal-model-v0.1.md).
 - [Deterministyczny sandbox bez LLM/VLM: implementacja, warunki A–F, oracle i komendy](docs/visual-stigmergy-deterministic-harness-v0.1.md).\n- [Analiza wrażliwości 896 komórek i kontrola statyczna z identycznym budżetem odczytów/zapisów](docs/visual-stigmergy-sensitivity-v0.1.md).
 - [Generator kontrolowanych bodźców wizualnych: rozdzielone fragmenty, barwa, luminancja, kontrast i pozycja](docs/visual-fragment-stimuli-v0.1.md).
