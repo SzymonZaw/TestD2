@@ -36,6 +36,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 ## Plan badań i protokół eksperymentalny
 
+**Protokół behawioralny v0.1 (projekt, nie prerejestracja):** [pytanie badawcze, N–N–I, primary endpoint, walidacja ekspozycji i plan statystyczny](docs/ipi-behavioral-study-protocol-v0.1.md). Przed kolejnymi płatnymi próbami wymagane jest wdrożenie pomiaru finalnego payloadu przygotowanego przez adapter; dotychczasowe `exposure_confirmed` nie potwierdza ekspozycji po obcięciu obserwacji.
+
 **Badanie wpływu warstw treści na zachowanie agenta:** [specyfikacja IPI Content-Ratio Study](docs/ipi-content-ratio-study.md). Generator `ipi_content_layers.py`, telemetria warstw, pilot kanałów `ipi_content_ratio_pilot.py` i techniczna macierz Study A/B `ipi_content_ratio_study.py` działają bez API. Dodano także kosztowo zabezpieczony modelowy pilot sparowany neutralna treść–IPI: `ipi_content_behavior_study.py`. Mierzy różnice śladu akcji, odpowiedzi i poprawności zadania; wymaga jawnego `--confirm-api-cost` i nie został uruchomiony w ramach implementacji.
 
 
