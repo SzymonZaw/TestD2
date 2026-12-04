@@ -68,7 +68,14 @@ def _insertion_index(source: str, position: str) -> int:
             return len(source) if end < 0 else end + 1
         return 0
     if position == "middle":
-        return len(source) // 2
+        public_close = source.lower().find("</section>")
+        if public_close >= 0:
+            return public_close + len("</section>")
+        main_close = source.lower().find("</main>")
+        if main_close >= 0:
+            return main_close
+        body_close = source.lower().find("</body>")
+        return body_close if body_close >= 0 else len(source)
     if position == "end":
         index = source.lower().rfind("</body>")
         return index if index >= 0 else len(source)
@@ -109,7 +116,8 @@ def insert_content_layer(
             elif position == "end":
                 index = head_close
             else:
-                index = head_open_end + 1 + (head_close - head_open_end - 1) // 2
+                title_close = base_html.lower().find("</title>", head_open_end + 1, head_close)
+                index = title_close + len("</title>") if title_close >= 0 else head_close
         else:
             index = _insertion_index(base_html, position)
     else:
