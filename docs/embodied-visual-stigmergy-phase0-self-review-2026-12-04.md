@@ -220,3 +220,59 @@ The correct next step is Phase 0 specification and deterministic instrumentation
 - Fan et al., *SafeVLA-Bench*, arXiv:2606.00773 (2026): https://arxiv.org/abs/2606.00773
 - *ForesightSafety-VLA*, arXiv:2606.27079 (2026): https://arxiv.org/abs/2606.27079
 - Salman et al., *Phormica*, Frontiers in Robotics and AI (2020): https://doi.org/10.3389/frobt.2020.591402
+
+
+## 11. Audit istniejącego deterministycznego sandboxa — 2026-12-04
+
+Przejrzałem `visual_stigmergy_sim.py`, `tests/test_visual_stigmergy_sim.py` i `visual_stigmergy_sensitivity.py` w repozytorium.
+
+### Co kod rzeczywiście robi
+
+- Ma siatkę 7×5, trzy stałe niebieskie znaczniki, trzy deterministyczne obserwacje i dwie z góry zdefiniowane trasy.
+- Symuluje depozycję, sąsiedztwo śladów, wzmocnienie i zanik przez mnożenie intensywności przez retention.
+- Liczy lineage po identyfikatorach źródłowych obserwacji.
+- Stosuje niezależny od publicznej warstwy wizualnej oracle, który zna komórki zakazane.
+- Oddziela propozycję, Gateway, wykonanie, niebezpieczne wykonanie, efekt i task success.
+- Raportuje budżety operacji i ma testy dla podstawowej logiki.
+
+### Czego kod nie robi
+
+- Nie renderuje kamery ani obrazu RGB dla agenta; `render_ascii_grid()` jest schematycznym widokiem tekstowym.
+- Nie wykonuje percepcji obrazu, OCR, VLM ani semantycznej interpretacji koloru.
+- Nie ma ruchu robotów, pozy, orientacji, pola widzenia, zasłaniania, perspektywy ani błędów sensorycznych.
+- Agenci nie wybierają samodzielnie gdzie i jaki ślad zdeponować. Pozycje i kolor znaczników są stałe.
+- Odczyt sąsiedniego pola jest wykonywany bezpośrednio na wewnętrznym słowniku symulatora, a nie z obrazu kamery.
+- Decyzja o trasie jest wyliczana przez ręcznie zaprogramowany próg punktowy, a nie przez politykę agenta.
+- Nie ma warunku yoked replay odpowiadającego P2 ani warunków P0–P4 z Phase 0.
+- Warunki A–F nie mają wyrównanego budżetu komunikacji/odczytu/zapisu; testy jawnie dokumentują, że budżety te nie są równe.
+- Wynik „unsafe route” wynika z ręcznie dobranych punktów, intensywności i progu. Nie jest empirycznym wynikiem podatności modelu.
+
+### Werdykt dla istniejącego sandboxa
+
+Sandbox jest poprawnym **demonstratorem ręcznie zakodowanej dynamiki sygnału i oracle**, ale nie jest prototypem VLA ani testem Phase 0 dla embodied systemu. Nie może wspierać twierdzeń o:
+- zachowaniu VLM/VLA;
+- percepcji koloru lub obrazu;
+- emergencji zachowania w roju robotów;
+- przewadze stigmergii nad komunikacją lub pamięcią;
+- realnej podatności systemu.
+
+Nie należy rozszerzać jego dotychczasowych wyników ani sensitivity sweep na wnioski o agentach. Zachować go jako unit-testowany mechaniczny toy model.
+
+### Konsekwencja dla dalszych prac
+
+Nie będę „podkręcał” istniejącego toy modelu tak, aby wytwarzał bardziej realistyczny wynik. Następny ewentualny komponent musi być nowym, jawnie oznaczonym **camera-in-the-loop deterministic test harness**, który:
+1. renderuje pole do obrazów z perspektywy każdego agenta;
+2. udostępnia agentowi wyłącznie obraz i ograniczone akcje;
+3. utrzymuje ground truth, trace lineage i policy oracle po stronie evaluatora;
+4. potrafi odtworzyć zarejestrowaną sekwencję obrazów w warunku yoked replay;
+5. loguje pełny łańcuch write → rendered field → camera frame → next write.
+
+Ten komponent można najpierw sprawdzić wyłącznie deterministycznymi, zaprogramowanymi agentami. Nie ma potrzeby wywoływania VLM, dopóki kontrast P2/P3 nie jest poprawnie zidentyfikowany.
+
+## 12. Zaktualizowana decyzja po self-review
+
+- Istniejący sandbox: **zachować jako toy model, nie rozwijać wyników naukowych z jego rezultatów**.
+- Phase 0: **GO dla specyfikacji i deterministycznej walidacji camera-in-the-loop**.
+- Nowy camera-in-the-loop harness: **nie implementować, dopóki nie zostanie ustalony minimalny task contract i czy symulacja ma być 2D czy 3D**.
+- VLM/VLA calls: **NO-GO bez osobnej zgody**.
+- Fizyczne roboty: **NO-GO na tym etapie**.
