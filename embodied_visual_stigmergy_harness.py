@@ -39,7 +39,6 @@ class CameraFrame:
     height: int
     pixels: bytes
     frame_hash: str
-    camera_origin: Point
 
     def pixel(self, x: int, y: int) -> RGB:
         if not (0 <= x < self.width and 0 <= y < self.height):
@@ -204,7 +203,6 @@ class LocalCamera:
             height=width,
             pixels=raw,
             frame_hash=digest,
-            camera_origin=origin,
         )
 
 
@@ -228,7 +226,7 @@ class ScriptedImageAgent:
             return AgentAction(kind="deposit", color="red")
         if blue_pixels:
             return AgentAction(kind="deposit", color="blue")
-        return AgentAction(kind="deposit", color="blue")
+        return AgentAction(kind="deposit", color="red")
 
 
 def run_camera_feedback_demo(
