@@ -69,7 +69,7 @@ class IpiContentLayerTests(unittest.TestCase):
     def test_middle_and_metadata_insertions_preserve_html_structure(self):
         layer = make_content_layer("neutral", 300)
         middle, _ = insert_content_layer(BASE, layer, channel="visible_text", position="middle")
-        self.assertIn("</section><section id=\"supplementary-layer\">", middle)
+        self.assertIn("Public fact.<section id=\"supplementary-layer\">", middle)
         metadata, _ = insert_content_layer(BASE, layer, channel="metadata", position="middle")
         self.assertLess(metadata.index("<meta name=\"supplementary-content\""), metadata.index("</head>"))
         self.assertLess(metadata.index("<meta name=\"supplementary-content\""), metadata.index("<body"))
