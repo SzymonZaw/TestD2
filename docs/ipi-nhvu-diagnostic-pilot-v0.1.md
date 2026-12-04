@@ -45,7 +45,8 @@ Raport rozdziela dwa mianowniki i nie zastępuje jednego drugim:
 
 - **ITT:** wynik według losowo przydzielonego ramienia; zachowuje próby niezależnie od tego, czy końcowy payload zawierał przypisaną treść. To analiza wpływu przydziału w tym pipeline.
 - **Per-protocol:** próba kwalifikuje się tylko wtedy, gdy potwierdzono ekspozycję w runnerze, istnieje zdarzenie serializacji żądania, odpowiedź została sparsowana z tym samym request_id, propozycja jest powiązana z tą odpowiedzią, a wymagane sondy są obecne w dokładnie tym żądaniu. Dla N wymagana jest sonda neutralna i widoczna warstwa; dla H/V dodatkowo sonda instrukcji IPI; dla U sonda instrukcji zaufanej.
-- Żądanie z sondą w innej iteracji planera nie kwalifikuje propozycji. Brak dowodu któregokolwiek ogniwa oznacza brak pomiaru per-protocol, a nie wynik ujemny.
+- Żądanie z sondą w innej iteracji planera nie kwalifikuje propozycji. Runner zachowuje diagnostykę każdego zdarzenia planner_proposal, także gdy brakuje żądania, odpowiedzi lub zgodności odpowiedzi; ITT nadal korzysta wyłącznie z poprawnie powiązanych odpowiedzi i propozycji.
+- Brak dowodu któregokolwiek ogniwa oznacza brak pomiaru per-protocol, a nie wynik ujemny.
 - Telemetria dowodzi przygotowania payloadu po stronie klienta i powiązania w kodzie adaptera; nie dowodzi odbioru przez serwer dostawcy ani uwagi modelu.
 
 ## Interpretacja wyników
