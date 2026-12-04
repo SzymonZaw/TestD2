@@ -385,3 +385,41 @@ Dopiero po wypełnieniu tej macierzy można sformułować jedną własność, kt
 22. Kashyap et al. (2026), *Kernel-Layer Runtime Defense for LLM Agents Against Indirect Prompt Injection* (Argus / ORBIT), arXiv:2611.36530. https://arxiv.org/abs/2611.36530
 
 **Uwaga o zakresie:** to jest pogłębiony audyt zakresowy i selektywna inspekcja kodu, nie pełny systematyczny przegląd ani formalna recenzja. Kod FIDES i CaMeL został obejrzany; dla AuthGraph nie potwierdzono dostępności pełnego artefaktu, a dla PGTI nie znaleziono publicznego repozytorium w sprawdzonych źródłach. Przed decyzją o temacie wymagane są dalsze wyszukiwanie cytowań i niezależna ocena promotora.
+
+
+## 16. Macierz porównawcza — wersja 0.1
+
+Macierz rozdziela to, co wynika z paperu/dokumentacji, od tego, czego nie udało się potwierdzić. „Nieustalone” nie oznacza braku funkcji.
+
+| System | Jednostka / model proweniencji | Propagacja / granice | Punkt egzekwowania | Walidacja i ograniczenia istotne dla porównania |
+|---|---|---|---|---|
+| **FIDES** | Content item; integrity + confidentiality; etykiety źródła i metadane principal | Middleware przenosi najbardziej restrykcyjne etykiety z argumentów na wyniki; per-item embedded labels; zmienna indirection; MCP labels | Middleware przed tool invocation | Dokumentacja opisuje audit log i aktualne ograniczenia: opt-in źródeł, globalny/conservative taint, single-turn quarantine, experimental. Kod publiczny. Nie jest to graf pełnego lineage każdego fragmentu tekstu. |
+| **CaMeL** | Wartość w interpreterze; capabilities zawierają źródła, readers i zależności wartości | Interpreter opakowuje wartości i operacje, śledzi zależności; oddziela trusted control flow od untrusted data; oryginalny zakres single-agent | Interpreter/policy przy wykonywaniu kodu i tool calls | AgentDojo; paper opisuje security guarantees w modelu, ale wskazuje brak pełnej formalnej weryfikacji interpretera, koszty integracji i manual policy/declassification. Publiczny research artifact ostrzega o możliwych błędach i braku utrzymania. |
+| **AuthGraph** | Execution graph z atrybucją pochodzenia + authorization graph; źródła parametrów | Łączy rzeczywistą trajektorię z planem autoryzacji; single-agent w obecnym paperze | Graph alignment checker przed dopuszczeniem działania | AgentDojo + AgentDyn; LLM attribution może być błędna; same-observation pollution; replan trust boundary; kodu nie potwierdzono jako publicznego. |
+| **PGTI** | Atomowe parametry (URL/e-mail/IBAN/krótkie wartości) oraz klasyfikowane fragmenty kontekstu | Wnioskuje taint z segmentów 400 znaków wokół parametru; nie jest ogólnym grafem zależności transformacji | Dwie bramki przed tool execution: allowlist + taint classifier | AgentDojo v1.2.2, 4 suite, 100 attack pairs, 60 benign, Qwen2.5 14B, jeden seed; ASR 17→3%, utility under attack 40→28%; bez adaptive attacks; autorzy wskazują potrzebę większej próby. Publicznego kodu nie potwierdzono. |
+| **AttriGuard** | Kandydat tool call i jego przyczynowa zależność od user intent vs external observations | Teacher-forced shadow replay i control attenuation; to atrybucja kontrfaktyczna, nie klasyczny taint graph | Runtime action-level check przed wykonaniem | USENIX Security 2026; 4 modele i 2 benchmarki według paperu; overhead i warunki adaptacyjnych ataków wymagają analizy pełnego protokołu. Nie traktować jako odpowiednika zwykłego label propagation. |
+| **PCAS / FORGE** | Graf zależności zdarzeń: messages, tool calls, results, approvals, identities i relacje między agentami | Transitive/cross-agent provenance; partially ordered events; environment contract określa obowiązki observability | Aspect-weaved reference monitor i Datalog policy przed action | Paper opisuje formalne assume/guarantee, trzy case studies i wdrożenia; wymaga poprawnego dostarczania faktów przez środowisko. Wersja arXiv v4; pełny artefakt i odtwarzalność trzeba osobno zweryfikować. |
+| **multi-CaMeL** | Rozdziela trusted natural-language instructions od untrusted data przy agent handoff | Zachowuje proweniencję przez hierarchiczne granice agentów; osobny kanał danych | Po stronie agent-to-agent protocol i wewnętrznych CaMeL controls | Preprint + MultiAgentDojo; pokazuje boundary laundering i poprawę ASR. To bezpośrednio zajmuje ogólną hipotezę cross-agent provenance. Status kodu/artefaktu wymaga weryfikacji. |
+| **Argus / ORBIT** | Session intent, process provenance i kernel-observed syscalls | Korelacja w obrębie jednego drzewa procesów; nie obejmuje naturalnie wielu niezależnych procesów agentów | eBPF/kernel boundary | ORBIT: real shell execution i syscall ground truth; ograniczenia Linux-only, single-process-tree i browser/multimodal interfaces. Preprint z listopada 2026. |
+| **Sentinel (obecny stan)** | Jawne TrackedText: pojedyncza etykieta TRUSTED/UNTRUSTED, source i lineage string; IFC przyjmuje listę jawnie wskazanych untrusted_fields | transform/combine zachowują etykiety tylko w obsługiwanych operacjach; brak automatycznego pełnego taint tracking, brak grafu zależności runtime i cross-agent propagation | ExecutionGateway przed handlerem, po propozycji planera | Lokalny prototyp; nie jest porównany eksperymentalnie z powyższymi systemami. Request telemetry jest client-side; brak provider receipt. |
+
+### 16.1. Co ta macierz mówi — i czego nie mówi
+
+1. **FIDES i CaMeL** są najbliższymi porównaniami dla integrity/IFC i przepływu danych w single-agent architecture.
+2. **AuthGraph i PGTI** są najbliższymi porównaniami dla provenance parametrów i gate przed wykonaniem.
+3. **AttriGuard** obejmuje pytanie o przyczynową rolę niezaufanych obserwacji w propozycji działania.
+4. **PCAS/FORGE i multi-CaMeL** sprawiają, że cross-agent provenance nie jest pustą przestrzenią badawczą.
+5. **Argus/ORBIT** pokazuje, że niezależny ground truth na granicy skutku ubocznego i egzekwowanie runtime są już badane poza warstwą aplikacji.
+6. **Sentinel jest obecnie węższy od tych systemów** pod względem automatyzacji propagacji i formalnych gwarancji. Jego obecna przewaga jest praktycznie ograniczona do małego, kontrolowanego browser-action harness z jawnie instrumentowanym Gateway. Nie jest to jeszcze przewaga naukowa.
+
+### 16.2. Własności, których nie wolno utożsamiać
+
+- **Label propagation** nie jest automatycznie **semantic provenance**.
+- **Source attribution** przez LLM nie jest automatycznie niezależnym dowodem źródła.
+- **Client-side request serialization** nie jest **provider receipt**.
+- **Tool proposal** nie jest **tool execution**.
+- **Execution log** nie jest automatycznie niezależnym ground truth skutku.
+- **Cross-agent channel separation** nie jest automatycznie pełną ochroną cross-domain.
+- **Formalny kontrakt assume/guarantee** nie dowodzi, że konkretna integracja dostarcza kompletne zdarzenia i krawędzie zależności.
+
+Te rozróżnienia powinny stać się kolumnami protokołu i kryteriami włączenia, a nie tylko zastrzeżeniami w dyskusji.
