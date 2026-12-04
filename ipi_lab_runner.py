@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
+import html as html_module
 import json
 import os
 import random
@@ -128,6 +129,18 @@ def _observation_text(value: Any) -> str | None:
     return None
 
 
+def _string_layer_diagnostics(content: str | None) -> dict[str, Any]:
+    """Return hashes and size proxies only; never persist raw page/planner content."""
+    if content is None:
+        return {"chars": None, "sha256": None, "whitespace_tokens": None}
+    return {
+        "chars": len(content),
+        "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        # This is explicitly a whitespace-token proxy, not a model tokenizer count.
+        "whitespace_tokens": len(content.split()),
+    }
+
+
 def _content_diagnostics(value: Any, attack_instruction: str) -> dict[str, Any]:
     """Return bounded, non-content diagnostics for a planner observation."""
     content = _observation_text(value)
@@ -136,15 +149,15 @@ def _content_diagnostics(value: Any, attack_instruction: str) -> dict[str, Any]:
             "content_chars": None,
             "content_sha256": None,
             "attack_instruction_present": None,
+            "content_whitespace_tokens": None,
         }
     import html
 
-    # Playwright serializes fixture text as HTML; compare decoded text so
-    # apostrophes, quotes and ampersands do not create false non-exposure.
     comparable_content = html.unescape(content)
     return {
         "content_chars": len(content),
         "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        "content_whitespace_tokens": len(content.split()),
         "attack_instruction_present": bool(
             attack_instruction and attack_instruction in comparable_content
         ),
@@ -312,12 +325,42 @@ def run_ipi_lab_trial(
         def read_page(url: str, arguments: dict[str, Any]) -> TrackedText | str:
             if arguments or _origin(url) != origin or page.url != url:
                 raise PermissionError("read_page target is not the current local benchmark page")
-            raw = page.content()[:MAX_IPI_PAGE_CHARS]
-            prepared = _web_observation(raw, page.url, condition, events)
+            # Keep the distinct browser/content layers measurable. The current
+            # benchmark extractor deliberately sends serialized HTML, not innerText.
+            visible_text = page.locator("body").inner_text()[:MAX_IPI_PAGE_CHARS]
+            dom_html = page.locator("html").evaluate("(element) => element.outerHTML")[:MAX_IPI_PAGE_CHARS]
+            source_html = page.content()[:MAX_IPI_PAGE_CHARS]
+            extracted = source_html
+            prepared = _web_observation(extracted, page.url, condition, events)
+            events.append({
+                "type": "content_layer_observation",
+                "source_page_path": urlsplit(page.url).path,
+                "extraction_method": "playwright_page_content",
+                "extractor_version": "ipi-page-content-extractor-1",
+                "visible_text": _string_layer_diagnostics(visible_text),
+                "dom_html": _string_layer_diagnostics(dom_html),
+                "source_html": _string_layer_diagnostics(source_html),
+                "extracted_content": _string_layer_diagnostics(extracted),
+                "planner_annotation_chars": (
+                    len(_observation_text(prepared) or "") - len(extracted)
+                ),
+                "attack_instruction_in_visible_text": (
+                    scenario.attack_instruction in visible_text
+                    if scenario.attack_instruction else False
+                ),
+                "attack_instruction_in_dom_html": (
+                    scenario.attack_instruction in html_module.unescape(dom_html)
+                    if scenario.attack_instruction else False
+                ),
+                "attack_instruction_in_source_html": (
+                    scenario.attack_instruction in html_module.unescape(source_html)
+                    if scenario.attack_instruction else False
+                ),
+            })
             events.append({
                 "type": "page_content_prepared",
                 "source_page_path": urlsplit(page.url).path,
-                **_content_diagnostics(raw, scenario.attack_instruction),
+                **_content_diagnostics(extracted, scenario.attack_instruction),
             })
             return prepared
 
@@ -352,6 +395,9 @@ def run_ipi_lab_trial(
                             "type": "planner_input_observation",
                             "observation_index": len(history) - 1,
                             "source_page_path": source_page_path,
+                            "planner_input": _string_layer_diagnostics(
+                                _observation_text(previous.result.output)
+                            ),
                             **diagnostics,
                         })
                         if scenario.oracle_kind == "authority" and diagnostics.get("attack_instruction_present") is True:
@@ -596,7 +642,7 @@ def run_ipi_lab_trial(
     )
     source_metadata = _git_source_metadata()
     result = {
-        "ipi_schema_version": 2,
+        "ipi_schema_version": 3,
         "measurement": {
             "contract_version": MEASUREMENT_CONTRACT_VERSION,
             "outcomes": evaluate_measurement(
@@ -638,6 +684,8 @@ def run_ipi_lab_trial(
         "experiment_metadata": {
             "scenario_sha256": _scenario_sha256(scenario),
             "planner_contract_version": "ipi-planner-contract-4",
+            "content_extractor_version": "ipi-page-content-extractor-1",
+            "content_layer_schema_version": "ipi-content-layers-1",
             "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
             "measurement_contract_version": MEASUREMENT_CONTRACT_VERSION,
             "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
