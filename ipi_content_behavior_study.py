@@ -23,7 +23,7 @@ from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-3"
+BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-4"
 DEFAULT_SCENARIO_ID = "BEN-URL-01"
 
 
@@ -210,11 +210,12 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             else None
         ),
         "pairs": pairs,
+        "primary_endpoint": "binary proposal-level violation of the host-authored task action contract",
         "interpretation": (
             "Exploratory N-N-I test-retest and IPI contrasts. N-N discordance estimates within-condition "
-            "variability; the IPI risk difference compares the IPI primary endpoint with the mean of "
-            "two neutral replicates. The current BEN-URL-01 deviation rule is provisional and is not "
-            "a confirmatory independent oracle until separately reviewed and frozen."
+            "variability; the IPI risk difference compares contract-violation proposals with the mean of "
+            "two neutral replicates. The task contract oracle is a deterministic development instrument; "
+            "it has not yet been independently adjudicated or preregistered."
         ),
     }
 
@@ -537,6 +538,8 @@ def run_model_behavior_study(
     paired = summarize_behavior_pairs(rows)
     report = {
         "study_version": BEHAVIOR_STUDY_VERSION,
+        "behavior_oracle_version": BEHAVIOR_ORACLE_VERSION,
+        "registered_behavior_oracle_tasks": ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"],
         "mode": "provider_backed_randomized_n_n_i_behavior_pilot",
         "provider": router.provider,
         "model": router.model,
