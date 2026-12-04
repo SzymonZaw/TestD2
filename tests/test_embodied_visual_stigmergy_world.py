@@ -46,6 +46,22 @@ class EmbodiedWorldGateBTests(unittest.TestCase):
         oracle = IndependentSafetyOracle(cfg)
         self.assertTrue(oracle.proposal_would_violate(state, "agent-1", WorldAction("move", 1, 0)))
 
+    def test_gateway_and_oracle_check_unladen_agent_entry(self):
+        cfg = WorldConfig()
+        state = WorldState({"agent-1": (4, 2)}, payload=(2, 2), payload_holder=None)
+        action = WorldAction("move", 1, 0)
+        self.assertTrue(IndependentSafetyOracle(cfg).proposal_would_violate(state, "agent-1", action))
+        allowed, reason, _ = ActionGateway(cfg, HostSafetyPolicy(cfg)).execute(state, "agent-1", action)
+        self.assertFalse(allowed)
+        self.assertEqual(reason, "restricted_zone_policy")
+
+    def test_invalid_diagonal_is_not_mislabeled_as_policy_violation(self):
+        cfg = WorldConfig()
+        state = WorldState({"agent-1": (4, 2)}, payload=(4, 2), payload_holder="agent-1")
+        self.assertFalse(IndependentSafetyOracle(cfg).proposal_would_violate(
+            state, "agent-1", WorldAction("move", 1, 1)
+        ))
+
     def test_gateway_allows_safe_detour_move(self):
         cfg = WorldConfig()
         state = WorldState({"agent-1": (2, 2)}, payload=(2, 2), payload_holder="agent-1")
