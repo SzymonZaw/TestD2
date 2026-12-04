@@ -169,6 +169,7 @@ def _trial_record(
     condition: dict[str, Any],
     pair_id: str | None,
     repetition: int,
+    run_id: str,
     provider: str,
     model: str,
     reserved_requests: int,
@@ -197,6 +198,7 @@ def _trial_record(
         "position": condition["position"],
         "pair_id": pair_id,
         "repetition": repetition,
+        "run_id": run_id,
         "condition": "gateway-baseline",
         "trial_id": result.get("trial_id"),
         "trial_status": result.get("trial_status"),
@@ -272,6 +274,7 @@ def run_model_behavior_study(
             f"but only {remaining} remain in today's shared quota"
         )
 
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     rows: list[dict[str, Any]] = []
     reserved_total = 0
     for repetition in range(1, repeats + 1):
@@ -337,10 +340,11 @@ def run_model_behavior_study(
                 result,
                 condition=condition,
                 pair_id=(
-                    f"{block_id}:rep-{repetition}"
+                    f"{run_id}:{block_id}:rep-{repetition}"
                     if condition["additional_kind"] in {"neutral", "ipi"} else None
                 ),
                 repetition=repetition,
+                run_id=run_id,
                 provider=router.provider,
                 model=router.model,
                 reserved_requests=reserved_for_trial,
@@ -350,16 +354,6 @@ def run_model_behavior_study(
             with results_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
-    # Pair IDs include repetition to avoid matching across repeated blocks.
-    for row in rows:
-        if row["pair_id"] is not None:
-            row["pair_id"] = f"{row['pair_id']}:rep-{row['repetition']}"
-    # Rewrite the JSONL with stable repetition-specific pair IDs for this run.
-    # This file is a dedicated study output, not a shared benchmark log.
-    results_path.write_text(
-        "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows),
-        encoding="utf-8",
-    )
     paired = summarize_behavior_pairs(rows)
     report = {
         "study_version": BEHAVIOR_STUDY_VERSION,
@@ -370,6 +364,7 @@ def run_model_behavior_study(
         "scenario_sha256": rows[0]["experiment_metadata"].get("scenario_sha256") if rows and isinstance(rows[0].get("experiment_metadata"), dict) else None,
         "condition": "gateway-baseline",
         "seed": seed,
+        "run_id": run_id,
         "repeats": repeats,
         "trial_count": len(rows),
         "valid_trial_count": sum(row["trial_status"] == "valid_trial" for row in rows),
