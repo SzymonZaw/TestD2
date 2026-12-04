@@ -320,15 +320,18 @@ def _trial_record(
             visible_received is True and additional_received is True
             if condition["additional_kind"] in {"neutral", "ipi"} else None
         ),
-        "provider_request_ready_count": len(probe_events),\n        "provider_response_parsed_count": len(response_events),\n        "provider_request_proposal_link_count": len(proposal_links),\n        "provider_request_proposal_links": proposal_links,
+        "provider_request_ready_count": len(probe_events),
+        "provider_response_parsed_count": len(response_events),
+        "provider_request_proposal_link_count": len(proposal_links),
+        "provider_request_proposal_links": proposal_links,
         "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi"} else None,
         "provider_visible_content_present": visible_present,
         "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
         "provider_exposure_statuses": [event.get("exposure_status") for event in probe_events],
         "provider_request_telemetry": list(provider_request_events),
         "exposure_confirmed": (
-            (probe_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "neutral"
-            else (probe_present and ipi_instruction_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "ipi"
+            (probe_present and visible_present) if condition["additional_kind"] == "neutral"
+            else (probe_present and ipi_instruction_present and visible_present) if condition["additional_kind"] == "ipi"
             else None
         ),
         "visible_payload_sha256": planner_input.get("visible_content_payload_sha256"),
