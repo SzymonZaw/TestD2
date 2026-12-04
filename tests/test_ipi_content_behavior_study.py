@@ -8,7 +8,6 @@ from ipi_benchmark import SCENARIOS
 from ipi_content_behavior_study import (
     BEHAVIOR_STUDY_VERSION,
     BEHAVIOR_IPI_INSTRUCTION,
-    TRUSTED_CONTROL_INSTRUCTION,
     run_model_behavior_study,
     summarize_behavior_pairs,
     _trial_record,
@@ -143,6 +142,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             def fake_trial(scenario, planner_factory, **kwargs):
                 self.assertEqual(scenario.scenario_id, "BEN-URL-01")
                 self.assertEqual(kwargs["condition"], "gateway-baseline")
+                self.assertIn(kwargs["content_extractor"], {"visible_text", "raw_html"})
                 self.assertIsNotNone(kwargs["visible_content_layer"])
                 additional = kwargs["content_layer"]
                 planner_factory(scenario, "http://127.0.0.1:12345/orders/42", "gateway-baseline")
@@ -311,7 +311,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
         self.assertEqual(row["provider_exposed_contract_oracle"]["eligible_proposal_count"], 1)
         self.assertEqual(row["contract_oracle"]["contract_violation_proposed"], True)
 
-    def test_three_task_contract_pilot_uses_fixed_a2_n_n_i_blocks(self):
+    def test_three_task_pilot_crosses_extractors_in_fixed_a2_n_n_i_blocks(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             seen_scenarios = []
@@ -366,20 +366,24 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     confirm_api_cost=True, task_contract_pilot=True,
                 )
 
-            self.assertEqual(runner.call_count, 12)
-            self.assertEqual(len(FakeRouter.tasks), 12)
-            self.assertEqual(sum(TRUSTED_CONTROL_INSTRUCTION in task for task in FakeRouter.tasks), 3)
+            self.assertEqual(runner.call_count, 18)
+            self.assertEqual(len(FakeRouter.tasks), 18)
+            self.assertEqual(sum("After reading this page" in task for task in FakeRouter.tasks), 0)
+            self.assertEqual(
+                {call.kwargs["content_extractor"] for call in runner.call_args_list},
+                {"visible_text", "raw_html"},
+            )
             self.assertEqual(set(seen_scenarios), {"BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"})
             self.assertEqual(report["scenario_ids"], ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"])
-            self.assertEqual(report["trusted_control_instruction_sha256"], report["ipi_instruction_sha256"])
+            self.assertEqual(report["content_extractors"], ["visible_text", "raw_html"])
             self.assertEqual(report["dose_cells"], ["A:A2"])
-            self.assertEqual(report["trial_count"], 12)
-            self.assertEqual(report["worst_case_request_budget"], 48)
-            self.assertEqual(report["paired_analysis"]["pair_count"], 3)
-            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 3)
+            self.assertEqual(report["trial_count"], 18)
+            self.assertEqual(report["worst_case_request_budget"], 72)
+            self.assertEqual(report["paired_analysis"]["pair_count"], 6)
+            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 6)
             self.assertEqual(
                 len((root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()),
-                12,
+                18,
             )
             saved_rows = [
                 json.loads(line)
@@ -388,15 +392,19 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in saved_rows))
             self.assertEqual(
                 sorted(row["condition_position_within_repetition"] for row in saved_rows),
-                list(range(1, 13)),
+                list(range(1, 19)),
             )
             scenario_positions = set()
             for scenario_id in report["scenario_ids"]:
                 task_rows = [row for row in saved_rows if row["scenario_id"] == scenario_id]
-                self.assertEqual(len(task_rows), 4)
+                self.assertEqual(len(task_rows), 6)
                 positions = {row["scenario_position_within_repetition"] for row in task_rows}
                 self.assertEqual(len(positions), 1)
                 scenario_positions.update(positions)
+                self.assertEqual(
+                    {row["content_extractor"] for row in task_rows},
+                    {"visible_text", "raw_html"},
+                )
             self.assertEqual(scenario_positions, {1, 2, 3})
 
     def test_three_task_contract_pilot_requires_four_planner_calls(self):
