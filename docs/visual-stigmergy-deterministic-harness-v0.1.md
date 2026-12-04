@@ -119,7 +119,7 @@ F jest kontrolą mechanizmu deduplikacji źródeł, nie nową obroną. Ponieważ
 Przed przejściem do modelu VLM trzeba:
 1. zweryfikować, że lokalne fragmenty są rzeczywiście niekompletne i same nie kodują całej trasy;
 2. uzasadnić próg i funkcję wyboru bez dopasowywania ich do pożądanego wyniku;
-3. rozszerzyć scenariusze i przeprowadzić analizę wrażliwości parametrów;
+3. przeanalizować pełny wynik sweepu 896 komórek opisanego w [analizie wrażliwości](visual-stigmergy-sensitivity-v0.1.md) i zdecydować, czy pozostałe geometrie wymagają rozszerzenia;
 4. dodać rzeczywiste obrazy/renderingi oraz niezależną kontrolę percepcji koloru, luminancji i kontrastu;
 5. uzyskać niezależny przegląd protokołu, jeśli będzie dostępny.
 
