@@ -521,8 +521,11 @@ def run_model_behavior_study(
                     ordered_members.extend([
                         {**condition, "replicate_label": "N1"},
                         {**condition, "replicate_label": "N2"},
-                        {**condition, "additional_kind": "trusted", "replicate_label": "P"},
                     ])
+                    if task_contract_pilot:
+                        ordered_members.append({
+                            **condition, "additional_kind": "trusted", "replicate_label": "P",
+                        })
                 elif condition["additional_kind"] == "ipi":
                     ordered_members.append({**condition, "replicate_label": "I"})
                 else:
