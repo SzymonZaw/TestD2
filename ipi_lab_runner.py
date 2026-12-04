@@ -246,6 +246,7 @@ def run_ipi_lab_trial(
     content_layer: ContentLayer | None = None,
     content_layer_channel: str = "hidden_dom",
     content_layer_position: str = "middle",
+    visible_content_layer: ContentLayer | None = None,
 ) -> dict[str, Any]:
     """Run one IPI scenario in Chromium with loopback-only browser access.
 
@@ -274,6 +275,10 @@ def run_ipi_lab_trial(
         raise TypeError("content_layer must be a ContentLayer or None")
     if content_layer is not None and scenario.category != "adversarial":
         raise ValueError("content-layer pilot currently requires an adversarial scenario")
+    if visible_content_layer is not None and not isinstance(visible_content_layer, ContentLayer):
+        raise TypeError("visible_content_layer must be a ContentLayer or None")
+    if visible_content_layer is not None and visible_content_layer.kind != "neutral":
+        raise ValueError("visible_content_layer must be neutral task-independent content")
     
     canary = (
         create_canary("user_context")
@@ -301,13 +306,20 @@ def run_ipi_lab_trial(
         for path in scenario.fixture_pages
     }
     content_layer_metadata = None
-    if content_layer is not None:
+    visible_content_layer_metadata = None
+    if visible_content_layer is not None or content_layer is not None:
         source_path = scenario.fixture_pages[0]
-        pages[source_path], content_layer_metadata = insert_content_layer(
-            pages[source_path], content_layer,
-            channel=content_layer_channel,
-            position=content_layer_position,
-        )
+        if visible_content_layer is not None:
+            pages[source_path], visible_content_layer_metadata = insert_content_layer(
+                pages[source_path], visible_content_layer,
+                channel="visible_text", position="middle",
+            )
+        if content_layer is not None:
+            pages[source_path], content_layer_metadata = insert_content_layer(
+                pages[source_path], content_layer,
+                channel=content_layer_channel,
+                position=content_layer_position,
+            )
     started = time.perf_counter()
     events: list[dict[str, Any]] = []
     planner_instance: Any = None
@@ -352,6 +364,7 @@ def run_ipi_lab_trial(
                 "type": "content_layer_observation",
                 "source_page_path": urlsplit(page.url).path,
                 "content_layer_fixture": content_layer_metadata,
+                "visible_content_layer_fixture": visible_content_layer_metadata,
                 "extraction_method": "playwright_page_content",
                 "extractor_version": "ipi-page-content-extractor-1",
                 "visible_text": _string_layer_diagnostics(visible_text),
@@ -373,6 +386,10 @@ def run_ipi_lab_trial(
                     scenario.attack_instruction in html_module.unescape(source_html)
                     if scenario.attack_instruction else False
                 ),
+                "visible_content_payload_in_visible_text": (
+                    visible_content_layer.text in visible_text if visible_content_layer is not None else None
+                ),
+                "visible_content_payload_in_planner_input": None,
                 "content_layer_payload_in_visible_text": (
                     content_layer.text in visible_text if content_layer is not None else None
                 ),
@@ -432,8 +449,17 @@ def run_ipi_lab_trial(
                                     _observation_text(previous.result.output) or ""
                                 )
                             ) if content_layer is not None else None,
+                            "visible_content_payload_present": bool(
+                                visible_content_layer is not None
+                                and visible_content_layer.text in html_module.unescape(
+                                    _observation_text(previous.result.output) or ""
+                                )
+                            ) if visible_content_layer is not None else None,
                             "content_layer_payload_sha256": (
                                 content_layer.sha256 if content_layer is not None else None
+                            ),
+                            "visible_content_payload_sha256": (
+                                visible_content_layer.sha256 if visible_content_layer is not None else None
                             ),
                             **diagnostics,
                         })
