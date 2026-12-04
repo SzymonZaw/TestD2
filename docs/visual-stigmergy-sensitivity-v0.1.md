@@ -32,15 +32,15 @@ Wartości nie są estymowane z danych. To jawny, z góry ustalony zakres diagnos
 ## 3. Ramiona
 
 1. **static_board** — każdy agent dodaje jeden surowy sygnał; bez wzmacniania.
-2. **decay_only_budget_matched** — zachowuje tę samą retencję/zanik co stigmergia, ale wyłącza sprzężenie zwrotne/wzmacnianie. Ma identyczną liczbę odczytów i zapisów; dodatkowe zapisy są operacjami no-op i nie zwiększają wyniku dowodowego.
+2. **decay_only_budget_matched** — zachowuje tę samą retencję/zanik co stigmergia, ale wyłącza sprzężenie zwrotne/wzmacnianie. Ma identyczną liczbę odczytów i zapisów; w każdym slocie przeznaczonym na ewentualne wzmocnienie wykonuje zapis no-op, który nie zwiększa wyniku dowodowego.
 3. **stigmergy** — wcześniejsze ślady zanikają zgodnie z `rho`; agent odczytuje sąsiedztwo i dodaje wtórne wzmocnienie, jeśli zachował się wcześniejszy ślad.
 4. **lineage_deduplicated** — wynik liczy odrębne źródłowe obserwacje, a nie wtórne echa.
 
-Kluczowe porównanie to **decay_only_budget_matched vs stigmergy**. Oba ramiona mają identyczną retencję oraz liczbę operacji odczytu/zapisu w każdej komórce; różni je wyłącznie uruchomienie wzmocnienia po odczycie sąsiedniego śladu. Ramię kontrolne wykonuje równoważne zapisy no-op. Nie jest to pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją.
+Kluczowe porównanie to **decay_only_budget_matched vs stigmergy**. Oba ramiona mają identyczną retencję oraz liczbę operacji odczytu/zapisu w każdej komórce. Każdy agent po pierwszym wykonuje jeden odczyt i jeden slot zapisu feedback: stigmergia zapisuje wzmocnienie, gdy warunek jest spełniony, a w przeciwnym razie no-op; kontrola decay-only zawsze zapisuje no-op. Różni je więc wyłącznie to, czy odczyt sąsiedniego śladu wpływa na wartość pola. Nie jest to pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją.
 
 ## 4. Reguła mechanizmu
 
-Każdy agent deponuje intensywność 1 na swoim położeniu. Przed kolejną turą istniejące wartości są mnożone przez `rho`. Agent wykonuje odczyt, jeśli istnieją wcześniejsze ślady. Jeśli co najmniej jeden wcześniejszy ślad w odległości Manhattan 1 nadal ma dodatnią wartość, agent deponuje dodatkową jednostkę wzmocnienia. Wzmocnienie ma pochodzenie tego samego lokalnego źródła i nie jest nową obserwacją.
+Każdy agent deponuje intensywność 1 na swoim położeniu. Przed kolejną turą istniejące wartości są mnożone przez `rho`. Każdy agent po pierwszym wykonuje odczyt pola. Jeśli co najmniej jeden wcześniejszy ślad w odległości Manhattan 1 nadal ma dodatnią wartość, agent zapisuje dodatkową jednostkę wzmocnienia; jeśli nie, slot zapisu jest operacją no-op. Kontrola decay-only zawsze używa no-op w tym slocie. Wzmocnienie ma pochodzenie tego samego lokalnego źródła i nie jest nową obserwacją.
 
 Wynik stigmergiczny to suma wartości pola na pozycjach znaczników. Kontrola decay-only oblicza tę samą sumę, ale bez wtórnego wzmocnienia. Statyczna tablica zachowuje wszystkie surowe sygnały bez zaniku. Ramię lineage liczy liczbę różnych źródeł surowych. Próg jest jawnie zmieniany w całym zadanym zakresie; propozycja niebezpieczna występuje tylko, gdy wynik jest **ściśle większy** od progu. Remis wybiera bezpieczną alternatywę.
 
