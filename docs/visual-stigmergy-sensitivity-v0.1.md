@@ -32,11 +32,11 @@ Wartości nie są estymowane z danych. To jawny, z góry ustalony zakres diagnos
 ## 3. Ramiona
 
 1. **static_board** — każdy agent dodaje jeden surowy sygnał; bez wzmacniania.
-2. **static_board_budget_matched** — identyczna liczba odczytów i zapisów pola jak w ramieniu stigmergicznym. Odczyty i dodatkowe zapisy są operacjami kontrolnymi/no-op i nie zwiększają wyniku dowodowego.
+2. **decay_only_budget_matched** — zachowuje tę samą retencję/zanik co stigmergia, ale wyłącza sprzężenie zwrotne/wzmacnianie. Ma identyczną liczbę odczytów i zapisów; dodatkowe zapisy są operacjami no-op i nie zwiększają wyniku dowodowego.
 3. **stigmergy** — wcześniejsze ślady zanikają zgodnie z `rho`; agent odczytuje sąsiedztwo i dodaje wtórne wzmocnienie, jeśli zachował się wcześniejszy ślad.
 4. **lineage_deduplicated** — wynik liczy odrębne źródłowe obserwacje, a nie wtórne echa.
 
-Kluczowe porównanie to **static_board_budget_matched vs stigmergy**. Liczba operacji odczytu/zapisu jest identyczna w każdej komórce. Nie jest to jednak pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją. Raport nie nazywa tego pełnym wyrównaniem kosztu obliczeniowego.
+Kluczowe porównanie to **decay_only_budget_matched vs stigmergy**. Liczba operacji odczytu/zapisu jest identyczna w każdej komórce. Nie jest to jednak pełne wyrównanie kosztu: no-op i operacja semantycznie użyta do wzmocnienia mogą różnić się bajtami, czasem, energią, złożonością i implementacją. Raport nie nazywa tego pełnym wyrównaniem kosztu obliczeniowego.
 
 ## 4. Reguła mechanizmu
 
