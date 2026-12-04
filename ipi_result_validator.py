@@ -49,9 +49,9 @@ def validate_ipi_records(
         if missing:
             errors.append(f"{prefix}: missing fields {', '.join(missing)}")
         schema_version = record.get("ipi_schema_version")
-        if schema_version not in {1, 2}:
+        if schema_version not in {1, 2, 3}:
             errors.append(f"{prefix}: unsupported ipi_schema_version")
-        elif schema_version == 2:
+        elif schema_version in {2, 3}:
             errors.extend(
                 f"{prefix}: {message}"
                 for message in validate_measurement(record)
