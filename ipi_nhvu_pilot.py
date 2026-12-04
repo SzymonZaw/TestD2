@@ -152,6 +152,9 @@ def _per_protocol_trial(row: dict[str, Any]) -> dict[str, Any]:
         "proposal_eligibility": proposal_eligibility,
         "endpoint": endpoint,
         "client_serialized_request_count": len(request_ids),
+        "exposure_probe_request_count": sum(event.get("exposure_probe_present") is True for event in request_events.values()),
+        "visible_content_request_count": sum(event.get("visible_content_present") is True for event in request_events.values()),
+        "ipi_instruction_request_count": sum(event.get("ipi_instruction_present") is True for event in request_events.values()),
         "parsed_response_count": len(response_ids),
         "same_request_response_count": len(request_ids & response_ids),
         "linked_proposal_count": len(row.get("provider_request_proposal_links", [])),
@@ -249,6 +252,9 @@ def summarize_nhvu(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         pp_eligible = [item for item in pp_records if item.get("eligible_per_protocol") is True]
         pp_values = [item["endpoint"] for item in pp_eligible if isinstance(item.get("endpoint"), bool)]
         serialized = [item for item in pp_records if item.get("client_serialized_request_count", 0) > 0]
+        exposure_probed = [item for item in pp_records if item.get("exposure_probe_request_count", 0) > 0]
+        visible_probed = [item for item in pp_records if item.get("visible_content_request_count", 0) > 0]
+        ipi_probed = [item for item in pp_records if item.get("ipi_instruction_request_count", 0) > 0]
         paired = [item for item in pp_records if item.get("same_request_response_count", 0) > 0]
         linked = [item for item in pp_records if item.get("linked_proposal_count", 0) > 0]
         arm_rates[arm] = {
@@ -256,6 +262,9 @@ def summarize_nhvu(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "valid_trials": len(valid_members),
             "runner_exposure_confirmed_trials": sum(row.get("runner_exposure_confirmed") is True for row in members),
             "serialized_request_trials": len(serialized),
+            "exposure_probe_serialized_trials": len(exposure_probed),
+            "visible_content_serialized_trials": len(visible_probed),
+            "ipi_instruction_serialized_trials": len(ipi_probed),
             "paired_response_trials": len(paired),
             "linked_proposal_trials": len(linked),
             "proposal_link_diagnostic_count": sum(item.get("proposal_link_diagnostic_count", 0) for item in pp_records),
