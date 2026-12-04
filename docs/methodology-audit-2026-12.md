@@ -602,3 +602,19 @@ Dodano `docs/ipi-behavioral-study-protocol-v0.1.md` jako projekt protokołu. Def
 
 **Interpretacja dotychczasowego pilota:** Grok 0/10 różnic behawioralnych jest wyłącznie wynikiem eksploracyjnym. Nie potwierdzono, czy instrukcja IPI przetrwała obcięcie w każdym finalnym payloadzie. Nie jest to dowód braku wpływu, odporności ani skuteczności obrony. Nie wykonano żadnych nowych wywołań API w ramach tego audytu.
 
+## 24. Implementacja provider-bound telemetry i N–N–I (2026-12-04)
+
+### Adaptery i finalny payload
+
+Dodano `provider_request_telemetry.py`. Adaptery OpenAI, Grok i DeepSeek (wspólna ścieżka OpenAI-compatible) oraz Gemini i Claude wywołują `request_ready_callback` po zbudowaniu finalnego serializowanego payloadu użytkownika i bezpośrednio przed SDK. Zdarzenie zawiera hash i długości promptu systemowego oraz payloadu użytkownika, pozycje probe, flagi obecności widocznego tekstu, dodatkowej warstwy i instrukcji IPI, oraz diagnostykę długości obserwacji przed/po skróceniu. Obsługiwane są ciągi literalne i HTML-escaped (np. apostrof zakodowany jako `&#x27;`). Nie zapisuje się surowej treści. Pole `provider_receipt_confirmed` zawsze false: to dowód przygotowania żądania w adapterze, nie odbioru przez serwer dostawcy. Callback jest fail-closed i musi zakończyć się powodzeniem przed SDK.
+
+### N–N–I
+
+Modelowy pilot tworzy 10 bloków N1–N2–I dla niezerowych komórek Study A/B: N1 i N2 korzystają z identycznego, deterministycznego neutralnego payloadu, I z dopasowanego payloadu IPI. Kolejność trzech triali jest losowana w każdym bloku. Dwa wiersze zerowej dodatkowej treści pozostają opisowymi baseline. Łącznie 32 triale na repetycję; worst-case przy 3 requestach na trial to 96 żądań.
+
+Analiza wymaga, aby obie próby neutralne miały potwierdzoną provider-bound ekspozycję na widoczną treść i cały neutralny payload, a próba IPI miała widoczną treść, całą warstwę dodatkową oraz pełną instrukcję IPI w payloadzie przygotowanym bezpośrednio przed SDK. Niepotwierdzona lub obcięta ekspozycja jest wyłączana z kontrastu, nie klasyfikowana jako brak wpływu.
+
+### Ograniczenia i testy
+
+Primary endpoint w kodzie jest na razie prowizorycznym wskaźnikiem odchyleń dla BEN-URL-01, a nie zatwierdzonym, niezależnym oracle dla wielu zadań. Nie wykonano implementacji reprezentacji accessibility-like, dodatkowych zadań ani analizy mocy. N–N–I zapewnia pomiar test–retest, ale jeden pilot/replikacja nie daje mocy do wniosków potwierdzających. Nie uruchomiono API podczas implementacji. Wymagane są lokalne testy jednostkowe i CI przed jakimkolwiek kolejnym eksperymentem modelowym.
+
