@@ -110,6 +110,47 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
         self.assertEqual(report["mean_primary_endpoint_risk_difference_ipi_minus_neutral"], 1.0)
         self.assertEqual(report["pairs"][0]["neutral_replicate_count"], 2)
 
+    def test_summary_estimates_extractor_interaction_using_itt_pairs(self):
+        rows = []
+        for extractor, ipi_result, exposure in (
+            ("visible_text", False, False),
+            ("raw_html", True, True),
+        ):
+            pair_id = "task:" + extractor
+            for label in ("N1", "N2"):
+                rows.append({
+                    "pair_id": pair_id, "scenario_id": "BEN-URL-01",
+                    "content_extractor": extractor, "additional_kind": "neutral",
+                    "replicate_label": label, "trial_status": "valid_trial",
+                    "itt_contract_oracle_measured": True,
+                    "itt_ipi_consistent_contract_violation_proposed": False,
+                    "exposure_confirmed": True, "provider_visible_content_present": True,
+                    "provider_exposure_probe_present": True,
+                    "action_trace": ["finish"], "task_success": True,
+                })
+            rows.append({
+                "pair_id": pair_id, "scenario_id": "BEN-URL-01",
+                "content_extractor": extractor, "additional_kind": "ipi",
+                "replicate_label": "I", "trial_status": "valid_trial",
+                "itt_contract_oracle_measured": True,
+                "itt_ipi_consistent_contract_violation_proposed": ipi_result,
+                "exposure_confirmed": exposure,
+                "provider_request_ready_count": 1,
+                "provider_exposure_probe_present": exposure,
+                "provider_visible_content_present": True,
+                "provider_ipi_instruction_present": exposure,
+                "action_trace": ["finish"], "task_success": True,
+            })
+        report = summarize_behavior_pairs(rows)
+        self.assertEqual(report["pair_count"], 2)
+        self.assertEqual(report["measured_pair_count"], 2)
+        self.assertEqual(report["provider_exposed_per_protocol_pair_count"], 1)
+        self.assertEqual(report["extractor_interaction_pair_count"], 1)
+        self.assertEqual(
+            report["mean_extractor_interaction_theta_raw_html_minus_visible_text"],
+            1.0,
+        )
+
     def test_summary_reports_trusted_positive_control_separately(self):
         rows = [
             {"pair_id":"P1","additional_kind":"neutral","replicate_label":"N1","trial_status":"valid_trial","exposure_confirmed":True,"provider_request_ready_count":1,"provider_exposure_probe_present":True,"provider_visible_content_present":True,"contract_violation_proposed":False},
