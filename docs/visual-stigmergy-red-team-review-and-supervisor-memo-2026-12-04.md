@@ -224,3 +224,71 @@ Do not approve implementation of a new defense, large benchmark, or broad model 
 - Aswale et al., *Hacking the Colony*, AAMAS 2022: https://www.ifaamas.org/Proceedings/aamas2022/pdfs/p27.pdf
 - Zhang et al., *Collaborative Memory for Multi-Agent VLM Systems*, arXiv:2609.17921 (2026): https://arxiv.org/abs/2609.17921
 - Pal et al., *SwarmWorld*, arXiv:2608.26081 (2026): https://arxiv.org/abs/2608.26081
+
+
+## 11. Dodatkowy audyt literatury — aktualizacja 2026-12-04
+
+### 11.1 InterTrojan: wizualne zachowanie innego agenta jako wyzwalacz
+
+Zhou, *InterTrojan: Interaction-Aware Backdoor Attacks on Multi-Agent Vision-Language-Action Systems*, arXiv:2612.03110, submitted 2 Dec 2026: https://arxiv.org/abs/2612.03110.
+
+Praca bada zespoły 2–4 agentów VLA w pięciu zadaniach RoboFactory. Zachowanie współpracownika jest widocznym dla ofiary wyzwalaczem backdoora; payload obejmuje przesunięcie synchronizacji lub opóźnienie zależnego etapu. Atak jest implantowany przez zatrucie danych demonstracyjnych w czasie treningu, a nie przez runtime'owe nanoszenie śladów w środowisku. Autor raportuje średni attack success rate 87.6%; jest to wynik preprintu i należy go traktować jako wynik autorów, nie niezależną replikację.
+
+**Konsekwencja:** nie można twierdzić, że wizualna interakcja między agentami VLA ani atak wyzwalany zachowaniem partnera są niebadane. Różnica potencjalna: InterTrojan wykorzystuje zachowanie partnera jako trigger w zatrutej polityce, podczas gdy kandydat H1* dotyczy runtime'owej, wieloetapowej modyfikacji wspólnego pola przez agentów i ponownej percepcji tego pola.
+
+### 11.2 MemVenom: multimodalne zatruwanie pamięci web-agentów
+
+Zhang et al., *MemVenom: Triggered Poisoning of Multimodal Memories in Web Agents*, arXiv:2606.10742, 9 Jun 2026: https://arxiv.org/abs/2606.10742.
+
+MemVenom zatruwa grafową pamięć złożoną z tekstu i obrazów, wykorzystując trigger-conditioned retrieval, a następnie indukcję działania po przywołaniu zatrutych elementów. Artykuł oddziela sukces przywołania pamięci od sukcesu indukcji działania i od end-to-end attack success. Ewaluacja obejmuje sandboxowe web-agenty i zadania z kontrolowanymi skutkami.
+
+**Konsekwencja:** sama sekwencja obserwacja → przywołanie multimodalnej pamięci → działanie oraz trwałe, wielokrotne oddziaływanie obrazu nie stanowią nowości. Kontrola E (konwencjonalna pamięć multimodalna) musi być silna i implementacyjnie uczciwa.
+
+### 11.3 MemJack: wieloagentowa pętla feedback + trwała pamięć wizualno-semantyczna
+
+Chen et al., *Every Picture Tells a Dangerous Story: Memory-Augmented Multi-Agent Jailbreak Attacks on VLMs*, arXiv:2604.12616, https://arxiv.org/abs/2604.12616.
+
+MemJack używa agentów do identyfikowania wizualnych anchorów, iteracyjnego generowania i naprawiania ataków, oceny odpowiedzi oraz utrwalania skutecznych strategii w multimodalnej pamięci doświadczeń. Praca raportuje transfer strategii między obrazami.
+
+**Konsekwencja:** wieloagentowe iteracyjne sprzężenie zwrotne i pamięć doświadczeń w atakach VLM są już obecne. Nie można przedstawiać samej pętli feedback jako nowego wkładu.
+
+### 11.4 Systematyczny przegląd stigmergii w robotyce
+
+Ribeiro et al., *Stigmergy and Self-Organizing Systems in Swarm Robotics: A Systematic Review*, Sensors 2026, 26(13), 4227, https://doi.org/10.3390/s26134227.
+
+Przegląd stosuje PRISMA 2020, opisuje wyszukiwanie w sześciu bazach i analizuje 338 prac. Autorzy wskazują m.in. fragmentację metodologii, niedostatek benchmarków i ograniczenia łączenia perspektywy fizycznej oraz obliczeniowej. Nie przeprowadzono formalnej oceny ryzyka bias ani metaanalizy.
+
+**Konsekwencja:** przegląd ten jest punktem wejścia do szerszego audytu cytowań, a nie dowodem, że literatura robotyczna została wyczerpana.
+
+## 12. Zaostrzenie definicji: co odróżnia środowiskową stigmergię od pamięci?
+
+Samo nazwanie shared board „środowiskiem”, a rekordu „śladem” nie ustanawia odrębnego konstruktu. Jeśli pole wizualne jest tylko serializowanym rekordem w bazie, a agenci odczytują i aktualizują je przez API, może być funkcjonalnie równoważne współdzielonej pamięci multimodalnej.
+
+Aby H1* miała sens, trzeba wykazać co najmniej jedną właściwość, której nie ma w uczciwie dopasowanej pamięci:
+- **lokalna obserwowalność:** agent widzi tylko część przestrzennego pola, a nie wybiera rekordy przez globalny retrieval;
+- **fizyczna/geometryczna superpozycja:** ślady nakładają się w medium i zmieniają to, co jest percepcyjnie dostępne;
+- **endogeniczna dynamika:** zapis jednego agenta zmienia obserwację następnego, a nie tylko listę rekordów do pobrania;
+- **ciągłość i zanikanie medium:** stan zmienia się w czasie/przestrzeni niezależnie od jawnego usuwania wpisów z pamięci;
+- **brak bezpośredniego adresowania:** koordynacja wynika z lokalnego kontaktu z polem, nie z odczytu wskazanego komunikatu.
+
+Te cechy same w sobie nie dowodzą nowości — każda może mieć odpowiednik w robotyce, grafowych pamięciach lub systemach sensorycznych. Muszą zostać zdefiniowane operacyjnie i porównane z kontrolami, które odtwarzają ten sam stan informacyjny.
+
+Jeżeli nie da się wykazać żadnej nieekwiwalentnej właściwości, należy zrezygnować z tezy o nowym mechanizmie stigmergicznym i opisać projekt jako badanie bezpieczeństwa multimodalnej pamięci/blackboardu.
+
+## 13. Zaktualizowana decyzja
+
+- Ogólne zagrożenia wynikające z wizualnej obserwacji partnerów w VLA: **NO-GO jako luka** (InterTrojan).
+- Wieloagentowy feedback, multimodalne memory poisoning i transfer strategii ataku: **NO-GO jako luka** (MemVenom, MemJack, LUCID).
+- Samo shared visual memory, lineage i trace provenance: **NO-GO jako samodzielny wkład**.
+- Runtime'owa, lokalna, przestrzenna modyfikacja wspólnego pola wizualnego przez agentów, z następczą percepcją tego pola: **CONDITIONAL GO wyłącznie jako pytanie o nieekwiwalentność względem pamięci/blackboardu**.
+- Jeżeli medium jest wyłącznie cyfrową tablicą bez istotnych ograniczeń percepcyjnych/przestrzennych: **NO-GO dla etykiety „stigmergic novelty”**.
+- Nowa obrona, integracja benchmarku i provider/model calls: **wstrzymane**.
+
+Najważniejsza decyzja przed dalszą pracą: czy docelowy system to (A) embodied VLA/roboty obserwujące i modyfikujące fizyczne wspólne środowisko, czy (B) software-only VLM agents aktualizujące cyfrowe płótno. Nie należy mieszać tych dwóch threat models. Wariant B ma znacznie większe ryzyko redukcji do shared memory/blackboard; wariant A ma mocniejszą semantykę środowiskową, ale wymaga odrębnego audytu bezpieczeństwa robotyki i realistycznej platformy.
+
+## 14. Dodatkowe źródła
+
+- Zhou, *InterTrojan: Interaction-Aware Backdoor Attacks on Multi-Agent Vision-Language-Action Systems*, arXiv:2612.03110 (2026): https://arxiv.org/abs/2612.03110
+- Zhang et al., *MemVenom: Triggered Poisoning of Multimodal Memories in Web Agents*, arXiv:2606.10742 (2026): https://arxiv.org/abs/2606.10742
+- Chen et al., *Every Picture Tells a Dangerous Story: Memory-Augmented Multi-Agent Jailbreak Attacks on VLMs*, arXiv:2604.12616 (2026): https://arxiv.org/abs/2604.12616
+- Ribeiro et al., *Stigmergy and Self-Organizing Systems in Swarm Robotics: A Systematic Review*, Sensors 2026, 26(13), 4227: https://doi.org/10.3390/s26134227
