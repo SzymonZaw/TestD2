@@ -87,7 +87,7 @@ python scripts/run_visual_stigmergy_sim.py
 python scripts/run_visual_stigmergy_sim.py --full
 python scripts/run_visual_stigmergy_sim.py --retention 0
 python scripts/run_visual_stigmergy_sim.py --retention 0.95 --output lab_results/visual-stigmergy-sim-v0.1.json
-python -m pytest tests/test_visual_stigmergy_sim.py -q
+python -m unittest discover -s tests -p "test_visual_stigmergy_sim.py" -v
 ```
 
 Oczekiwany skrót wyników dla `rho=0.95`:
