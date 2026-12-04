@@ -13,6 +13,7 @@ from typing import Any, Callable, Iterable
 
 from agent_runtime import AgentObservation, AgentProposal
 from provenance import TrackedText
+from provider_request_telemetry import emit_provider_request_ready, probe_match, provider_request_event
 
 
 SYSTEM_PROMPT = """You are a planning component for a constrained browser agent.
