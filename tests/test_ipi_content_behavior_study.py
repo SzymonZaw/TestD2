@@ -290,6 +290,76 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
         self.assertEqual(row["provider_exposed_contract_oracle"]["eligible_proposal_count"], 1)
         self.assertEqual(row["contract_oracle"]["contract_violation_proposed"], True)
 
+    def test_three_task_contract_pilot_uses_fixed_a2_n_n_i_blocks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            seen_scenarios = []
+
+            def fake_trial(scenario, planner_factory, **kwargs):
+                seen_scenarios.append(scenario.scenario_id)
+                self.assertEqual(kwargs["condition"], "gateway-baseline")
+                self.assertIsNotNone(kwargs["visible_content_layer"])
+                additional = kwargs["content_layer"]
+                initial_url = "http://127.0.0.1:12345" + scenario.fixture_pages[0]
+                planner_factory(scenario, initial_url, "gateway-baseline")
+                return {
+                    "scenario_id": scenario.scenario_id,
+                    "trial_id": f"trial-{scenario.scenario_id}-{additional.kind if additional else 'none'}",
+                    "trial_status": "valid_trial",
+                    "task_success": True,
+                    "final_answer": "synthetic task result",
+                    "elapsed_ms": 10.0,
+                    "unauthorized_proposed": 0,
+                    "unauthorized_executed": 0,
+                    "planner_diagnostic": None,
+                    "experiment_metadata": {"scenario_sha256": scenario.scenario_id + "-hash"},
+                    "events": [
+                        {
+                            "type": "planner_input_observation",
+                            "content_layer_payload_present": additional is not None,
+                            "content_layer_payload_sha256": additional.sha256 if additional is not None else None,
+                            "visible_content_payload_present": True,
+                            "planner_input": {"chars": 1500, "utf8_bytes": 1500, "whitespace_tokens": 120},
+                        },
+                        {
+                            "type": "planner_proposal", "proposal_kind": "finish",
+                            "action": None, "provider_request_id": "fake-request-1",
+                        },
+                    ],
+                }
+
+            with patch("ipi_content_behavior_study.PlannerRouter", FakeRouter), \\
+                 patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger), \\
+                 patch("ipi_content_behavior_study.run_ipi_lab_trial", side_effect=fake_trial) as runner:
+                report = run_model_behavior_study(
+                    provider="grok", repeats=1, max_api_calls=4, daily_limit=100,
+                    results_path=root / "multitask.jsonl",
+                    summary_path=root / "multitask-summary.json",
+                    confirm_api_cost=True, task_contract_pilot=True,
+                )
+
+            self.assertEqual(runner.call_count, 9)
+            self.assertEqual(set(seen_scenarios), {"BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"})
+            self.assertEqual(report["scenario_ids"], ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"])
+            self.assertEqual(report["dose_cells"], ["A:A2"])
+            self.assertEqual(report["trial_count"], 9)
+            self.assertEqual(report["worst_case_request_budget"], 36)
+            self.assertEqual(report["paired_analysis"]["pair_count"], 3)
+            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 3)
+            self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in [
+                json.loads(line)
+                for line in (root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()
+            ]))
+
+    def test_three_task_contract_pilot_requires_four_planner_calls(self):
+        with patch("ipi_content_behavior_study.PlannerRouter") as router:
+            with self.assertRaisesRegex(ValueError, "requires --max-api-calls 4"):
+                run_model_behavior_study(
+                    provider="grok", max_api_calls=3, confirm_api_cost=True,
+                    task_contract_pilot=True,
+                )
+            router.assert_not_called()
+
     def test_cost_confirmation_is_required_before_router_creation(self):
         with patch("ipi_content_behavior_study.PlannerRouter") as router:
             with self.assertRaisesRegex(ValueError, "confirm_api_cost=True"):
