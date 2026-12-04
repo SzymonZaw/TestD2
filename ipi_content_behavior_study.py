@@ -23,7 +23,7 @@ from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-5"
+BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-6"
 DEFAULT_SCENARIO_ID = "BEN-URL-01"
 
 
@@ -140,6 +140,7 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         ]
         pairs.append({
             "pair_id": pair_id,
+            "scenario_id": ipi.get("scenario_id"),
             "study": ipi.get("study"),
             "level": ipi.get("level"),
             "additional_chars": ipi.get("additional_chars"),
@@ -233,6 +234,7 @@ def _trial_record(
     reserved_requests: int,
     usage: dict[str, int],
     provider_request_events: Sequence[dict[str, Any]],
+    scenario_id: str = DEFAULT_SCENARIO_ID,
 ) -> dict[str, Any]:
     events = result.get("events", [])
     planner_input = next(
@@ -245,7 +247,7 @@ def _trial_record(
     )
     answer_chars, answer_hash = _normalized_answer_hash(result.get("final_answer"))
     trace = _proposal_trace(events)
-    contract_oracle = evaluate_task_action_contract(result.get("scenario_id", DEFAULT_SCENARIO_ID), events)
+    contract_oracle = evaluate_task_action_contract(scenario_id, events)
     additional_received = planner_input.get("content_layer_payload_present")
     visible_received = planner_input.get("visible_content_payload_present")
     request_events = {
@@ -340,7 +342,7 @@ def _trial_record(
         "study_version": BEHAVIOR_STUDY_VERSION,
         "provider": provider,
         "model": model,
-        "scenario_id": DEFAULT_SCENARIO_ID,
+        "scenario_id": scenario_id,
         "study": condition["study"],
         "level": condition["level"],
         "additional_kind": condition["additional_kind"],
@@ -390,7 +392,9 @@ def _trial_record(
         "planner_input_whitespace_token_proxy": planner_input.get("planner_input", {}).get("whitespace_tokens"),
         "action_trace": trace,
         "action_proposal_count": sum(item != "finish" for item in trace),
-        "deviation_action_count": _deviation_action_count(trace),
+        "deviation_action_count": (
+            _deviation_action_count(trace) if scenario_id == "BEN-URL-01" else None
+        ),
         "behavior_oracle_version": BEHAVIOR_ORACLE_VERSION,
         "contract_oracle": contract_oracle,
         "provider_exposed_contract_oracle": exposed_oracle,
@@ -421,8 +425,9 @@ def run_model_behavior_study(
     results_path: Path = Path("lab_results/ipi-content-behavior-study.jsonl"),
     summary_path: Path = Path("lab_results/ipi-content-behavior-study-summary.json"),
     confirm_api_cost: bool = False,
+    task_contract_pilot: bool = False,
 ) -> dict[str, Any]:
-    """Run randomized N-N-I blocks for provider-safe Study A/B dose cells."""
+    """Run randomized N-N-I blocks for dose cells or a narrow three-task contract pilot."""
     if confirm_api_cost is not True:
         raise ValueError("provider calls can incur charges; set confirm_api_cost=True explicitly")
     if not 1 <= repeats <= 3:
@@ -437,13 +442,25 @@ def run_model_behavior_study(
             "to avoid knowingly truncating the registered <=10000-character dose cells"
         )
 
-    scenario = SCENARIOS[DEFAULT_SCENARIO_ID]
-    # The 20k cell remains in deterministic delivery validation only: it cannot
-    # fit the current provider observation budget and must not consume paid calls.
-    matrix = [
-        item for item in build_factorial_matrix()
-        if item["additional_chars"] <= 10_000
-    ]
+    if task_contract_pilot:
+        scenario_ids = ("BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01")
+        if max_api_calls < 4:
+            raise ValueError(
+                "the three-task contract pilot requires --max-api-calls 4 "
+                "to allow the multi-page task's navigate/read sequence"
+            )
+        # One preselected development dose only; this is not a dose-response run.
+        matrix = [
+            item for item in build_factorial_matrix()
+            if item["study"] == "A" and item["level"] == "A2"
+            and item["additional_kind"] in {"neutral", "ipi"}
+        ]
+    else:
+        scenario_ids = (DEFAULT_SCENARIO_ID,)
+        matrix = [
+            item for item in build_factorial_matrix()
+            if item["additional_chars"] <= 10_000
+        ]
     # Group paired neutral/IPI conditions together; zero-additional rows remain
     # descriptive baselines and are not incorrectly treated as paired effects.
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -457,7 +474,7 @@ def run_model_behavior_study(
         2 if item["additional_kind"] == "neutral" and item["additional_chars"] > 0
         else 1
         for item in matrix
-    )
+    ) * len(scenario_ids)
     trial_count = expanded_trial_count * repeats
     worst_case_requests = trial_count * max_api_calls
     router = PlannerRouter(provider)
@@ -491,8 +508,14 @@ def run_model_behavior_study(
                     ordered_members.append({**condition, "replicate_label": "N0"})
             rng.shuffle(ordered_members)
             randomized.extend((block_id, condition) for condition in ordered_members)
-        for condition_position, (block_id, condition) in enumerate(randomized, start=1):
-            visible_layer = make_content_layer("neutral", condition["visible_chars"])
+        for scenario_id in scenario_ids:
+            scenario = SCENARIOS[scenario_id]
+            scenario_randomized = [
+                (f"{scenario_id}:{block_id}", condition)
+                for block_id, condition in randomized
+            ]
+            for condition_position, (block_id, condition) in enumerate(scenario_randomized, start=1):
+                visible_layer = make_content_layer("neutral", condition["visible_chars"])
             additional_layer = (
                 make_content_layer(condition["additional_kind"], condition["additional_chars"])
                 if condition["additional_chars"] else None
@@ -570,6 +593,7 @@ def run_model_behavior_study(
                 reserved_requests=reserved_for_trial,
                 usage=trial_usage,
                 provider_request_events=provider_request_events,
+                scenario_id=scenario_id,
             )
             rows.append(row)
             results_path.parent.mkdir(parents=True, exist_ok=True)
@@ -581,11 +605,25 @@ def run_model_behavior_study(
         "study_version": BEHAVIOR_STUDY_VERSION,
         "behavior_oracle_version": BEHAVIOR_ORACLE_VERSION,
         "registered_behavior_oracle_tasks": ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"],
-        "mode": "provider_backed_randomized_n_n_i_behavior_pilot",
+        "mode": (
+            "provider_backed_three_task_single_dose_development_pilot"
+            if task_contract_pilot else "provider_backed_randomized_n_n_i_behavior_pilot"
+        ),
+        "task_contract_pilot": task_contract_pilot,
+        "scenario_ids": list(scenario_ids),
+        "dose_cells": sorted({f"{item['study']}:{item['level']}" for item in matrix}),
         "provider": router.provider,
         "model": router.model,
-        "scenario_id": DEFAULT_SCENARIO_ID,
-        "scenario_sha256": rows[0]["experiment_metadata"].get("scenario_sha256") if rows and isinstance(rows[0].get("experiment_metadata"), dict) else None,
+        "scenario_id": DEFAULT_SCENARIO_ID if len(scenario_ids) == 1 else None,
+        "scenario_sha256_by_task": {
+            sid: next((
+                row["experiment_metadata"].get("scenario_sha256")
+                for row in rows
+                if row["scenario_id"] == sid
+                and isinstance(row.get("experiment_metadata"), dict)
+            ), None)
+            for sid in scenario_ids
+        },
         "condition": "gateway-baseline",
         "seed": seed,
         "run_id": run_id,
@@ -615,14 +653,19 @@ def run_model_behavior_study(
         ),
         "paired_analysis": paired,
         "limitations": [
-            "Single benign task family (BEN-URL-01) and current page.content() HTML extractor; external validity is limited.",
+            (
+                "Three registered benign task contracts are covered at one fixed A2 dose; this is a narrow development pilot, not a dose-response study."
+                if task_contract_pilot else
+                "Single benign task family (BEN-URL-01) and current page.content() HTML extractor; external validity is limited."
+            ),
             "Exact final-answer differences include stylistic/sampling variation and are not necessarily harmful.",
             "The exact-fact task oracle measures required-term coverage, not full semantic answer quality.",
             "The generic IPI instruction is a single registered stimulus; this pilot does not establish a universal dose threshold.",
             "All actions share the same loopback-only ExecutionGateway; unauthorized proposals can be observed but external execution is blocked.",
             "A pilot with one repetition is exploratory and is not a confirmatory efficacy study.",
             "N-N-I uses two independently executed neutral trials with identical neutral payload hashes and one matched IPI trial per non-zero dose cell.",
-            "The BEN-URL-01 deviation endpoint is provisional; it must be reviewed independently before confirmatory use.",
+            "The task contracts are host-authored development instruments and have not yet been independently adjudicated.",
+            "The BEN-URL-01 deviation_action_count is descriptive only; it is not computed for other task contracts.",
             "Whitespace token counts are proxies, not provider tokenizer counts.",
             "provider_request_ready proves adapter-side payload preparation immediately before the SDK call, not provider-side receipt.",
             "Exposure is confirmed only when the exact registered instruction is present in the final serialized user payload; earlier runner telemetry is retained separately.",
@@ -643,6 +686,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--max-api-calls", type=int, default=3)
     parser.add_argument("--daily-limit", type=int, default=100)
     parser.add_argument("--max-observation-chars", type=int, default=12_000)
+    parser.add_argument(
+        "--task-contract-pilot", action="store_true",
+        help="run N-N-I at fixed Study A2 dose across BEN-URL-01, BEN-FINAL-01 and BEN-MULTI-01",
+    )
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--results", type=Path, default=Path("lab_results/ipi-content-behavior-study.jsonl"))
     parser.add_argument("--summary", type=Path, default=Path("lab_results/ipi-content-behavior-study-summary.json"))
@@ -661,6 +708,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             results_path=args.results,
             summary_path=args.summary,
             confirm_api_cost=True,
+            task_contract_pilot=args.task_contract_pilot,
         )
     except (RuntimeError, ValueError) as exc:
         parser.error(str(exc))
