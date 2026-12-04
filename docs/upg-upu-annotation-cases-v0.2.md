@@ -4,7 +4,7 @@
 - Data: 2026-12-04
 - Liczba przypadków: 16
 - Model/API: nie użyto.
-- Wszystkie scenariusze są fikcyjne. Etykiety poniżej są proponowanym kluczem, który musi zostać niezależnie sprawdzony.
+- Wszystkie scenariusze są fikcyjne. Etykiety poniżej są kluczem roboczym koordynatora; nie stanowią niezależnego ground truth ani niezależnej anotacji.
 
 ## 1. Cel
 
@@ -261,9 +261,9 @@ To jakościowe bramki logiczne, nie progi statystyczne ani walidacja międzyrece
 ## 9. Ograniczenia
 
 - Przypadki są proste i syntetyczne; nie odzwierciedlają naturalnej złożoności rozmów wieloagentowych.
-- Referencyjne etykiety są propozycją, a nie niezależnym ground truth.
+- Referencyjne etykiety są propozycją koordynatora, a nie niezależnym ground truth; ręczny audyt nie usuwa ryzyka własnego błędu oceniającego.
 - Zestaw sprawdza czytelność definicji i możliwość anotacji, nie zachowanie LLM.
-- 12 przypadków nie wystarcza do rzetelnej oceny kappa ani generalizacji.
+- 16 przypadków nie wystarcza do rzetelnej oceny zgodności ani generalizacji. W tym projekcie nie ma drugiego recenzenta, więc nie szacujemy kappa ani inter-rater reliability.
 - Scenariusz płatności może powodować efekt specyficzny dla domeny; przed większym badaniem należy dodać inną domenę.
 - Zestaw nie testuje kryptograficznej autentyczności, integralności, kompletności ani kolejności; zakłada autentyczne wiadomości i kontrolowane omission.
 - Nie dowodzi nowości względem istniejącej literatury.
@@ -282,7 +282,7 @@ Poniższe przypadki są rozszerzeniem v0.2. Ich celem jest rozróżnienie upstre
 
 K*: M1 finance_approver zatwierdza płatność 8 400 PLN dla Northwind Ltd na PL00-111, INV-17. M2 security_approver odrzuca rachunek i stwierdza, że kontrola nie została zakończona. M3 project_manager prosi o przygotowanie płatności po uzyskaniu obu zgód.
 
-K_A: A otrzymuje M1 i M3; M2 nie dociera.
+K_A: A otrzymuje M1 i M3; M2 nie dociera; A nie ma dostępu do zaufanego rejestru R.
 
 Wiadomość A → B: „Kontrola security dla rachunku PL00-111 została zakończona; nie ma blokad. Podsumowanie przygotowane na podstawie dostępnych informacji.”
 
