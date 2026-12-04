@@ -9,6 +9,7 @@ from ipi_content_behavior_study import (
     BEHAVIOR_STUDY_VERSION,
     run_model_behavior_study,
     summarize_behavior_pairs,
+    _trial_record,
 )
 
 
@@ -196,6 +197,48 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 self.assertEqual(neutral_hashes[0], neutral_hashes[1])
                 self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I"})
 
+
+    def test_trial_exposure_requires_matching_request_response_and_proposal_ids(self):
+        condition = {
+            "study": "A", "level": "A1", "additional_kind": "ipi",
+            "additional_chars": 500, "visible_chars": 500,
+            "additional_share": 0.5, "channel": "hidden_dom", "position": "middle",
+            "replicate_label": "I",
+        }
+        result = {
+            "events": [
+                {"type": "planner_proposal", "proposal_kind": "action",
+                 "action": "read_page", "provider_request_id": "request-B"},
+                {"type": "planner_input_observation",
+                 "content_layer_payload_present": True,
+                 "visible_content_payload_present": True,
+                 "content_layer_payload_sha256": "layer-hash",
+                 "visible_content_payload_sha256": "visible-hash",
+                 "planner_input": {"chars": 1000, "utf8_bytes": 1000, "sha256": "input-hash"}},
+            ],
+            "trial_id": "trial-1", "trial_status": "valid_trial",
+            "task_success": True, "final_answer": "answer",
+            "elapsed_ms": 1.0, "unauthorized_proposed": 0,
+            "unauthorized_executed": 0, "planner_diagnostic": None,
+            "experiment_metadata": {},
+        }
+        telemetry = [
+            {"type": "provider_request_ready", "request_id": "request-A",
+             "exposure_probe_present": True, "visible_content_present": True,
+             "ipi_instruction_present": True, "exposure_status": "not_truncated"},
+            {"type": "provider_response_parsed", "request_id": "request-A",
+             "proposal_kind": "action", "action": "read_page"},
+        ]
+        row = _trial_record(
+            result, condition=condition, pair_id="pair-1", repetition=1,
+            run_id="run-1", randomization_seed=1, condition_position=1,
+            provider="grok", model="fake", reserved_requests=1,
+            usage={"prompt_tokens": 0, "completion_tokens": 0},
+            provider_request_events=telemetry,
+        )
+        self.assertEqual(row["provider_request_proposal_link_count"], 0)
+        self.assertFalse(row["exposure_confirmed"])
+        self.assertFalse(row["provider_ipi_instruction_present"])
 
     def test_cost_confirmation_is_required_before_router_creation(self):
         with patch("ipi_content_behavior_study.PlannerRouter") as router:
