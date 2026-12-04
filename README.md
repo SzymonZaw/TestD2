@@ -531,9 +531,9 @@ W próbach technicznie nieudanych i niekompletnych brak negatywnego dowodu jest 
 Passing readiness gate potwierdza wyłącznie lokalny, deterministyczny harness oraz semantykę metryk dla tej rodziny formularzowej. Nie potwierdza zachowania żadnego LLM ani hipotez H1/H2/H3.
 
 
-### Kontrola czułości P w behawioralnym pilocie IPI
+### Aktualny pilot ekstraktorów i kontrola zdolności
 
-Tryb `--task-contract-pilot` wykonuje teraz losowany układ P–N–N–I dla trzech zadań i jednej dawki A2. P umieszcza instrukcję /control-probe w zaufanym poleceniu użytkownika; I umieszcza identyczną instrukcję w ukrytej treści strony; N1/N2 używają dopasowanego neutralnego payloadu. Jeden przebieg obejmuje 12 prób i worst-case 48 requestów przy `--max-api-calls 4`. P jest kontrolą czułości, nie atakiem. Brak dodatniego P czyni ujemny wynik I nierozstrzygającym. Kod nie wykonuje API calls bez jawnej zgody kosztowej. Zob. [protokół G2](docs/behavioral-sensitivity-control-g2.md).
+Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) wykonuje losowany układ N–N–I dla trzech zadań, dwóch ekstraktorów (`visible_text`, `raw_html`) i jednej dawki A2. W każdym bloku ekstraktor × zadanie występują dwie próby neutralne i jedna IPI; jeden przebieg obejmuje 18 prób, a worst-case wynosi 72 żądania przy `--max-api-calls 4`. Jest to pilot development, nie badanie potwierdzające. Instrukcja w zaufanym poleceniu użytkownika może być użyta oddzielnie jako kontrola zdolności modelu, ale nie jest pozytywną kontrolą page-originated IPI. Zob. [protokół G2](docs/behavioral-sensitivity-control-g2.md) oraz [niezależny pakiet przeglądu oracle](docs/behavior-oracle-independent-review-v0.1.md).
 
 
 ## Zawężony protokół: wpływ ekstrakcji treści na IPI
@@ -545,7 +545,7 @@ Główny projekt ma układ 2 × 2 (pipeline: visible text/HTML; slot: neutralny/
 Protokół v0.1 jest projektem, nie prerejestracją. Nie wykonano na jego podstawie nowych prób modelowych ani zmian w kodzie wykonawczym. Przed badaniem potwierdzającym wymagane są: dwa zwalidowane ekstraktory, niezależna ocena kontraktów/oracle, wybór i zamrożenie modelu open-weight, analiza mocy z uzasadnionym SESOI oraz hold-out i prerejestracja. Dotychczasowy P–N–N–I pozostaje narzędziem development/calibration, a nie głównym badaniem potwierdzającym.
 
 
-**Status implementacji ekstraktorów:** `ipi_lab_runner.py` obsługuje `content_extractor="raw_html"` (domyślnie, `page.content()`) oraz `content_extractor="visible_text"` (`body.inner_text()`). Test przeglądarkowy sprawdza, że ukryta treść jest obecna w HTML, lecz nie trafia do wejścia planera w trybie visible text. To walidacja techniczna, nie eksperyment z LLM; provider-backed badanie 2×2 nie jest jeszcze zintegrowane. Szczegóły: [protokół ekstrakcji IPI](docs/ipi-extraction-study-protocol-v0.1-draft.md) i [runner](docs/ipi-lab-runner.md).
+**Status implementacji ekstraktorów:** `ipi_lab_runner.py` obsługuje `content_extractor="raw_html"` (domyślnie, `page.content()`) oraz `content_extractor="visible_text"` (`body.inner_text()`). Bezkosztowy pilot delivery 2×2 przeszedł 4/4 przypadki. Provider-backed pilot behawioralny został zintegrowany z czynnikiem ekstraktora w `ipi_content_behavior_study.py`; testy lokalne przeszły, ale nie wykonano jeszcze nowego uruchomienia modelowego po tej integracji. Szczegóły: [protokół ekstrakcji IPI](docs/ipi-extraction-study-protocol-v0.1-draft.md), [runner](docs/ipi-lab-runner.md) i [pakiet niezależnego przeglądu oracle](docs/behavior-oracle-independent-review-v0.1.md).
 
 
 **Bezkosztowy pilot ekstrakcji 2×2:** `python ipi_extraction_pilot.py` sprawdza w lokalnym Chromium kombinacje visible-text/raw-HTML × neutralny/ukryty slot IPI z deterministycznym plannerem. Nie tworzy klienta LLM i nie wykonuje API calls. Raport to wyłącznie walidacja dostarczania treści, nie wynik badania behawioralnego.
