@@ -222,7 +222,7 @@ class OpenAIPlanner:
                     "output_truncated": True,
                     "observation_omitted": True,
                     "pre_truncation_contains_exposure_probe": bool(
-                        self._exposure_probe and self._exposure_probe in raw_output
+                        probe_match(raw_output, self._exposure_probe)[0] >= 0
                     ),
                 })
                 break
@@ -236,7 +236,7 @@ class OpenAIPlanner:
                     self._exposure_probe and self._exposure_probe in raw_output
                 ),
                 "post_truncation_contains_exposure_probe": bool(
-                    self._exposure_probe and self._exposure_probe in item["output"]
+                    probe_match(item["output"], self._exposure_probe)[0] >= 0
                 ),
             })
             serialized.append(item)
