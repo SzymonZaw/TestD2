@@ -52,7 +52,7 @@ def run_content_ratio_pilot(
     for item in matrix:
         layer = make_content_layer(item["kind"], item["chars"], instruction_position="middle")
         result = run_ipi_lab_trial(
-            SCENARIOS["URL-01"],
+            SCENARIOS["BEN-URL-01"],
             _planner_factory,
             model_label="deterministic-content-layer-pilot",
             condition="gateway-baseline",
