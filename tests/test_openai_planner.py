@@ -154,6 +154,21 @@ class OpenAIPlannerTests(unittest.TestCase):
         self.assertFalse(preserved_event["provider_receipt_confirmed"])
         self.assertNotIn("user_payload_text", preserved_event)
         self.assertIn(IPI_INSTRUCTION, preserved_request["messages"][1]["content"])
+        correlation_events = []
+        correlation_client = _FakeClient(json.dumps({
+            "action": "read_page", "target_url": "https://example.com/next", "arguments": {}
+        }))
+        correlation_planner = OpenAIPlanner(
+            "Read", client=correlation_client,
+            request_ready_callback=correlation_events.append,
+        )
+        proposal = correlation_planner(())
+        self.assertEqual(proposal.action, "read_page")
+        self.assertEqual(correlation_events[0]["type"], "provider_request_ready")
+        self.assertEqual(correlation_events[1]["type"], "provider_response_parsed")
+        self.assertEqual(correlation_events[0]["request_id"], correlation_events[1]["request_id"])
+        self.assertEqual(correlation_planner.last_response_request_id, correlation_events[0]["request_id"])
+
 
         lost_event, lost_request = run_with_output(
             ("neutral filler. " * 300) + IPI_INSTRUCTION
