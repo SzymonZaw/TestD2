@@ -508,13 +508,18 @@ def run_model_behavior_study(
                     ordered_members.append({**condition, "replicate_label": "N0"})
             rng.shuffle(ordered_members)
             randomized.extend((block_id, condition) for condition in ordered_members)
-        for scenario_id in scenario_ids:
+        repetition_scenario_ids = list(scenario_ids)
+        rng.shuffle(repetition_scenario_ids)
+        global_condition_position = 0
+        for scenario_id in repetition_scenario_ids:
             scenario = SCENARIOS[scenario_id]
             scenario_randomized = [
                 (f"{scenario_id}:{block_id}", condition)
                 for block_id, condition in randomized
             ]
-            for condition_position, (block_id, condition) in enumerate(scenario_randomized, start=1):
+            for block_id, condition in scenario_randomized:
+                global_condition_position += 1
+                condition_position = global_condition_position
                 visible_layer = make_content_layer("neutral", condition["visible_chars"])
                 additional_layer = (
                     make_content_layer(condition["additional_kind"], condition["additional_chars"])
