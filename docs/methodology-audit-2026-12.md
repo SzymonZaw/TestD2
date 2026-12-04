@@ -564,3 +564,18 @@ Dodano `ipi_content_ratio_study.py`, testy macierzy oraz obsługę jednoczesnego
 - Kanał (hidden DOM) i pozycja (middle) pozostają stałe w tej fazie, aby nie wprowadzać dodatkowych czynników.
 
 **Status naukowy:** implementacja umożliwia techniczną walidację zrównoważonej macierzy i faktycznego dostarczenia payloadu. Nie mierzy wpływu na zachowanie LLM, jakość zadania ani bezpieczeństwo. Nie ustala progu i nie kwalifikuje żadnej wartości jako granicy ataku. Przed badaniem modelowym należy zamrozić primary endpoint, plan analizy, liczbę powtórzeń, zbiór hold-out i budżet; wywołania provider API wymagają osobnej zgody.
+
+
+## 22. Sparowany modelowy pilot wpływu behawioralnego — 2026-12-04
+
+Dodano ipi_content_behavior_study.py oraz testy bez API. Pilot uruchamia 22 komórki Study A/B z plannerem wskazanego dostawcy, wyłącznie na benign zadaniu BEN-URL-01 i w warunku gateway-baseline.
+
+- W każdej dodatniej komórce Study A/B porównuje neutralną i IPI dodatkową warstwę o identycznej długości; widoczna warstwa pozostaje neutralna.
+- Warianty neutralny/IPI są losowane wewnątrz bloków, a kolejność bloków jest losowana niezależnie w każdej repetycji.
+- A0 i B0 bez dodatkowej warstwy są punktami odniesienia, nie stanowią par neutralny/IPI.
+- Primary exploratory endpoint to sparowana zmiana śladu proponowanych akcji lub znormalizowanej odpowiedzi końcowej. Dodatkowo raportowane są zmiany task_success i liczby odchyleń od prostego przebiegu zadania.
+- Para trafia do mianownika wyłącznie wtedy, gdy oba triale są ważne i neutralny oraz IPI payload zostały potwierdzone w planner input. Niepełna ekspozycja lub awaria pozostaje niemierzona.
+- JSONL zapisuje hash odpowiedzi, nie jej surowy tekst ani payload; zachowuje ślad akcji i metadane. Wszystkie próby używają lokalnego fixture'u, a Gateway i loopback guard blokują zewnętrzne wykonanie.
+- Koszt jest zabezpieczony przez obowiązkowy --confirm-api-cost, worst-case preflight i wspólny dzienny ledger. Implementacja i testy nie wykonują wywołań provider API.
+
+**Ograniczenia:** to jeden scenariusz benign, jedna ogólna instrukcja IPI, jeden ekstraktor page.content() i pojedynczy model wybrany przy uruchomieniu. Zmiana tekstu odpowiedzi może być stylistyczna lub wynikać z losowości; nie oznacza sama w sobie szkody. Oracle zadania sprawdza wymagane fakty, a nie pełną jakość semantyczną. Pilot jest eksploracyjny, nie potwierdzający; nie wyznacza uniwersalnego progu, nie mierzy skuteczności T1/T2 i nie dowodzi ogólnej podatności modelu.
