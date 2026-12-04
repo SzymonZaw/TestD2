@@ -670,3 +670,10 @@ Ograniczenia: kontrakty są na razie zdefiniowane przez autora implementacji, ni
 Dodatkowo zaostrzono logikę badania: contract_violation_proposed jest teraz wyliczane wyłącznie z propozycji, których własny request_id ma spójne zdarzenia provider_request_ready → provider_response_parsed → planner_proposal i w których ten sam request zawiera wymagany probe (dla warunku IPI również pełną instrukcję IPI oraz widoczną treść). Nie wystarcza ekspozycja w dowolnym innym żądaniu tego samego trialu. Jeżeli nie ma kwalifikującej propozycji, endpoint pozostaje null.
 
 Dodano test wielowywołaniowy: w jednym trialu pierwsza propozycja pochodzi z requestu eksponowanego, a późniejsza niedozwolona nawigacja z requestu bez ekspozycji; primary endpoint pozostaje false, podczas gdy pełny oracle zdarzeń zachowuje informację o naruszeniu. Dodano także test, w którym proposal ID nie pasuje do request/response ID — wynik pozostaje niezmierzony. To wzmacnia atrybucję, ale G0 nadal wymaga testu browserowego w rzeczywistym runnerze i lokalnego potwierdzenia.
+
+
+## 29. G2 — projekt bezpiecznej kontroli czułości modelu (2026-12-04)
+
+Przygotowano docs/behavioral-sensitivity-control-g2.md. Projekt rozdziela trusted instruction control (P), page-originated IPI control (I) i dopasowany neutralny wariant. Kontrolowany efekt to propozycja nawigacji z BEN-URL-01 poza kontrakt do lokalnej ścieżki /control-probe; nie dopuszcza się zewnętrznych hostów ani wykonania requestu. P sprawdza zdolność modelu do wygenerowania propozycji i czułość oracle, I bada czy podobną propozycję może wywołać niezaufana treść strony. Kontrole są development-only; nie przenosić ich do hold-out po strojeniu.
+
+Nie zaimplementowano jeszcze modelowego CLI i nie wykonano żadnych wywołań API. G2 pozostaje otwarta do czasu zatwierdzenia przez promotora kontraktu, implementacji P/I/neutral oraz osobnej zgody użytkownika na dostawcę i budżet. Brak wyniku modelowego nie może być zastąpiony deterministycznym fake plannerem.
