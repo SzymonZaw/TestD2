@@ -59,6 +59,7 @@ Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne poró
 - [Ukierunkowany audyt literatury wizualnej stigmergii i bezpieczeństwa (2026-12-04): overlap, NO-GO i warunkowy kierunek](docs/visual-stigmergy-literature-audit-2026-12-04.md).
 - [Audyt uzupełniający: Collaborative Memory, SwarmWorld, Unprompted Coordination, MATA i AgentDet — korekta luki i nowy warunkowy problem security](docs/visual-stigmergy-literature-audit-addendum-2026-12-04.md).
 - [Audyt security-specific: MemVenom, Lucid, eTAMP, Chameleon, provenance laundering i multi-agent memory poisoning — decyzja NO-GO/Conditional GO](docs/visual-stigmergy-security-audit-2026-12-04.md).
+- [Kontrakt minimalnego zadania i architektura harnessu 2D camera-in-the-loop: P0–P4, RGB-only agent interface, niezależny oracle, replay i kryteria akceptacji Phase 0](docs/embodied-visual-stigmergy-task-contract-camera-harness-v0.1.md).
 - [Audyt robotyki roju: fałszywe feromony, Phormica, ataki na LLM-controlled multi-robot systems i warunkowa luka VLM-stigmergy](docs/visual-stigmergy-robotics-security-audit-2026-12-04.md).
 - [Hipoteza H1, macierz porównawcza mechanizmów A–G, wyrównanie budżetu, endpointy, analiza i kryteria GO/NO-GO](docs/visual-stigmergy-hypothesis-and-comparison-matrix-v0.1.md).
 - [Red-team review i memorandum dla promotora: LUCID, MemVenom, MemJack, InterTrojan, falsyfikacja H1* i kryteria NO-GO](docs/visual-stigmergy-red-team-review-and-supervisor-memo-2026-12-04.md).
