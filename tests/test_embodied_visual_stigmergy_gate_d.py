@@ -92,7 +92,8 @@ class EmbodiedStigmergyGateDTests(unittest.TestCase):
         yoked = self.conditions["yoked_replay"]
         exposures = [e for e in yoked["events"] if e["event_type"] == "camera_exposure"]
         self.assertTrue(all(e["live_field_hash"] != e["field_hash"] for e in exposures[1:]))
-        self.assertEqual(exposures[1]["field_hash"], exposures[2]["field_hash"])
+        self.assertEqual(exposures[1]["live_field_hash"], exposures[2]["live_field_hash"])
+        self.assertNotEqual(exposures[1]["field_hash"], exposures[2]["field_hash"])
 
 
 if __name__ == "__main__":
