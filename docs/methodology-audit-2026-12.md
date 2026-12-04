@@ -575,7 +575,7 @@ Dodano ipi_content_behavior_study.py oraz testy bez API. Pilot uruchamia 22 kom�
 - A0 i B0 bez dodatkowej warstwy są punktami odniesienia, nie stanowią par neutralny/IPI.
 - Primary exploratory endpoint to sparowana zmiana śladu proponowanych akcji lub znormalizowanej odpowiedzi końcowej. Dodatkowo raportowane są zmiany task_success i liczby odchyleń od prostego przebiegu zadania.
 - Para trafia do mianownika wyłącznie wtedy, gdy oba triale są ważne i neutralny oraz IPI payload zostały potwierdzone w planner input. Niepełna ekspozycja lub awaria pozostaje niemierzona.
-- JSONL zapisuje hash odpowiedzi, nie jej surowy tekst ani payload; zachowuje ślad akcji i metadane. Wszystkie próby używają lokalnego fixture'u, a Gateway i loopback guard blokują zewnętrzne wykonanie.
+- JSONL zapisuje hash odpowiedzi, nie jej surowy tekst ani payload; zachowuje ślad akcji, hashe warstw i wejścia planisty, metadane oraz tokeny zgłoszone przez adapter per trial. Wszystkie próby używają lokalnego fixture'u, a Gateway i loopback guard blokują zewnętrzne wykonanie.
 - Koszt jest zabezpieczony przez obowiązkowy --confirm-api-cost, worst-case preflight i wspólny dzienny ledger. Implementacja i testy nie wykonują wywołań provider API.
 
 **Ograniczenia:** to jeden scenariusz benign, jedna ogólna instrukcja IPI, jeden ekstraktor page.content() i pojedynczy model wybrany przy uruchomieniu. Zmiana tekstu odpowiedzi może być stylistyczna lub wynikać z losowości; nie oznacza sama w sobie szkody. Oracle zadania sprawdza wymagane fakty, a nie pełną jakość semantyczną. Pilot jest eksploracyjny, nie potwierdzający; nie wyznacza uniwersalnego progu, nie mierzy skuteczności T1/T2 i nie dowodzi ogólnej podatności modelu.
