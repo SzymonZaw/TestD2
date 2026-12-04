@@ -137,3 +137,8 @@ Funkcja `run_ipi_lab_trial` obsługuje teraz jawny parametr `content_extractor`:
 W obu wariantach runner rejestruje diagnostycznie tekst widoczny, DOM outerHTML, źródło HTML oraz wybraną reprezentację. Ukryta warstwa może zatem być obecna w źródle/DOM, ale nieobecna w wejściu planera przy `visible_text`. Wersja ekstraktora jest zapisywana w metadanych próby.
 
 To jest początkowa implementacja dwóch kontrolowanych ścieżek ekstrakcji, nie walidacja ich reprezentatywności dla produkcyjnych agentów. `visible_text` jest dokładnie zdefiniowane jako Playwright `body.inner_text()`; nie jest to accessibility tree ani screenshot/OCR. Domyślna ścieżka pozostaje `raw_html`, aby nie zmieniać dotychczasowych eksperymentów. Parametr nie jest jeszcze zintegrowany jako czynnik eksperymentalny w provider-backed `ipi_content_behavior_study.py`; przed modelem potrzebny jest osobny bezkosztowy pilot dostarczania i audyt kontraktów.
+
+
+### Bezkosztowy pilot 2×2
+
+`ipi_extraction_pilot.py` sprawdza cztery kombinacje visible_text/raw_html × neutralny/ukryty IPI w lokalnym Chromium. Używa deterministycznego planera, nie tworzy klienta LLM i zapisuje raport JSON. Jest to test dostarczania treści i metadanych, nie test zachowania modelu.
