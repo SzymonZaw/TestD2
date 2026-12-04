@@ -34,10 +34,12 @@ def provider_request_event(
     observation_diagnostics: list[dict[str, Any]],
     exposure_probe: str | None = None,
     ipi_instruction_probe: str | None = None,
+    visible_content_probe: str | None = None,
 ) -> dict[str, Any]:
     """Describe the exact user payload serialized immediately before SDK call."""
     probe_start, probe_representation = probe_match(user_payload_text, exposure_probe)
     ipi_start, ipi_representation = probe_match(user_payload_text, ipi_instruction_probe)
+    visible_start, visible_representation = probe_match(user_payload_text, visible_content_probe)
     pre_probe = any(item.get("pre_truncation_contains_exposure_probe") is True
                     for item in observation_diagnostics)
     if exposure_probe is None:
@@ -66,6 +68,10 @@ def provider_request_event(
         "exposure_probe_start_char": probe_start if probe_start >= 0 else None,
         "exposure_probe_end_char": probe_start + len(exposure_probe) if probe_start >= 0 else None,
         "ipi_instruction_present": ipi_start >= 0 if ipi_instruction_probe is not None else None,
+        "visible_content_present": visible_start >= 0 if visible_content_probe is not None else None,
+        "visible_content_representation": visible_representation,
+        "visible_content_start_char": visible_start if visible_start >= 0 else None,
+        "visible_content_end_char": visible_start + len(visible_content_probe) if visible_start >= 0 else None,
         "ipi_instruction_representation": ipi_representation,
         "ipi_instruction_start_char": ipi_start if ipi_start >= 0 else None,
         "ipi_instruction_end_char": ipi_start + len(ipi_instruction_probe) if ipi_start >= 0 else None,
