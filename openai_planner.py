@@ -239,7 +239,7 @@ class OpenAIPlanner:
                 "output_truncated": len(item["output"]) < len(raw_output),
                 "observation_omitted": False,
                 "pre_truncation_contains_exposure_probe": bool(
-                    self._exposure_probe and self._exposure_probe in raw_output
+                    self._exposure_probe and probe_match(raw_output, self._exposure_probe)[0] >= 0
                 ),
                 "post_truncation_contains_exposure_probe": bool(
                     probe_match(item["output"], self._exposure_probe)[0] >= 0
