@@ -153,3 +153,10 @@ Aktualny kod behawioralny:
 Wynik pilota Grok 0/10 zmian zachowania należy zachować jako eksploracyjny wynik technicznie niezweryfikowanej ekspozycji. Nie jest dowodem braku wpływu, odporności modelu ani skuteczności obrony.
 
 **Nie uruchamiać kolejnych płatnych prób na podstawie tego dokumentu.** Najpierw zaimplementować i przetestować callback `provider_request_ready`, testy graniczne obcięcia, projekt N–N–I, niezależne oracle dla wielu zadań i zamrożony plan analizy. Następnie uzyskać osobną zgodę na budżet API.
+
+## 12. Postęp implementacji (2026-12-04)
+
+Zaimplementowano telemetrykę `provider_request_ready` we wszystkich pięciu adapterach i układ N–N–I w pilocie behawioralnym. Telemetria jest emitowana po skróceniu obserwacji, bezpośrednio przed SDK; zapisuje tylko hashe, długości, pozycje probe i flagi obecności. Obsługuje literalną i HTML-escaped reprezentację instrukcji. Nie potwierdza odbioru przez dostawcę. N–N–I uruchamia dwie niezależne próby neutralne z identycznym hashem payloadu i jedną dopasowaną próbę IPI w losowej kolejności. Brak pełnej provider-bound ekspozycji skutkuje wyłączeniem bloku z analizy.
+
+Implementacja nie jest jeszcze prerejestracją. Oracle odchyleń dla BEN-URL-01 pozostaje prowizoryczny i wymaga niezależnego przeglądu. Brakuje wielu niezależnych zadań, ekstraktora accessibility-like, obliczenia mocy i zamrożonego hold-out. Po wdrożeniu należy wykonać lokalne testy adapterów oraz CI; nie uruchamiać API bez odrębnej zgody.
+
