@@ -387,3 +387,10 @@ W `ipi_lab_runner.py` dodano parametr `content_extractor` z dwoma dozwolonymi wa
 Runner nadal rejestruje diagnostycznie widoczny tekst, DOM outerHTML i źródło HTML, a metadane zapisują wybraną ścieżkę i wersję ekstraktora. Dodano test jednostkowy odrzucający nieznany ekstraktor oraz test przeglądarkowy sprawdzający, że ukryta warstwa pozostaje w źródle HTML, ale nie trafia do wejścia planera przy `visible_text`.
 
 **Zakres tej implementacji jest ograniczony:** nie zmieniono domyślnego ekstraktora; nie zintegrowano jeszcze wyboru ekstraktora z provider-backed eksperymentem behawioralnym; nie przeprowadzono badania z LLM. Test przeglądarkowy potwierdza jedynie techniczne rozdzielenie reprezentacji w tym runnerze. E2 jest dokładnie zdefiniowany jako Playwright `page.content()), a E1 jako `body.inner_text()); nie należy utożsamiać E1 z accessibility tree ani screenshot/OCR.
+
+
+## 22. Bezkosztowy pilot dostarczania 2×2 — implementacja (2026-12-04)
+
+Dodano `ipi_extraction_pilot.py` oraz testy. Pilot uruchamia cztery deterministyczne próby Chromium: dwa ekstraktory (`visible_text`, `raw_html`) × dwa rodzaje ukrytego slotu (neutralny, IPI). We wszystkich warunkach zachowana jest ta sama widoczna warstwa i ukryty slot w DOM. Raport sprawdza obecność warstwy w źródle HTML, jej brak w tekście widocznym oraz zgodność dostarczenia do planera z wybranym ekstraktorem.
+
+Pilot nie tworzy klienta dostawcy i raportuje `provider_api_calls: 0`. Deterministyczny planner służy wyłącznie do walidacji ścieżki dostarczania; `model_behavior_measured` pozostaje false. Wynik nie może być interpretowany jako dowód podatności lub odporności LLM. Uruchomienie lokalne: `python ipi_extraction_pilot.py`; test przeglądarkowy: `SENTINEL_RUN_BROWSER_TESTS=1 python -m pytest tests/test_ipi_extraction_pilot.py -q`.
