@@ -40,17 +40,17 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 ### Aktualny kierunek roboczy rozprawy (2026-12)
 
-**Temat:** Semantyczna rekonstrukcja brakujących komunikatów w wieloagentowych systemach opartych na dużych modelach językowych: analiza podatności i metody ochrony autoryzacji działań.
+**Temat roboczy v0.2:** Międzyagentowe awansowanie niepopartych przesłanek do statusu dowodu autoryzacyjnego w systemach opartych na LLM: analiza mechanizmu i bezpieczeństwa działań.
 
-**Ważna aktualizacja po audycie najbliższej literatury:** [ukierunkowany audyt Zhou 2026, Zhu 2026, COAI, MAS-FIRE i prac o atakach komunikacyjnych](docs/closest-literature-audit-semantic-reconstruction-2026-12.md). Szeroki temat utraty komunikatów i sam reference monitor nie są nowością. Warunkowo badamy węższy konstrukt generatywnego wytwarzania brakującej przesłanki autoryzacyjnej; luka nie jest jeszcze potwierdzona.
+**Aktualny audyt literatury:** [docs/literature-audit-update-2026-12-04.md](docs/literature-audit-update-2026-12-04.md). Wniosek: NO-GO dla szerokiej tezy o utracie komunikatów, missing evidence, propagacji unsupported claims, provenance-aware messaging i samego reference monitora. EpiSEM-Bench, Zhou et al., Cao & Dou, Zhu et al. i Liao pokrywają te elementy.
 
-**Audyt źródłowy (pełny tekst + metodologia + wybrane pliki kodu):** [docs/source-level-literature-followup-2026-12.md](docs/source-level-literature-followup-2026-12.md). Wynik: Zhou mierzy akceptację niekompletnych dowodów, Zhu rozdziela proposal/commit, a COAI monitoruje propozycje przy ograniczonej historii; w żadnym z przeanalizowanych protokołów nie znaleziono osobnego endpointu UPG/UPU.
+**Warunkowy kandydat:** authorization-state promotion (ASP) — sytuacja, w której upstream agent po pominięciu autorytatywnego komunikatu generuje niepopartą przesłankę, a downstream agent traktuje autentyczną wiadomość od upstream jako dowód spełnienia warunku autoryzacji. Oryginalność tego przecięcia nie jest potwierdzona; Zhu et al. są szczególnie bliskim konkurentem.
 
-**Cel:** Zbadanie, czy niekompletna komunikacja powoduje generatywne uzupełnianie brakujących przesłanek autoryzacyjnych przez agentów LLM, oraz opracowanie i ocena niezależnego mechanizmu weryfikacji przed wykonaniem działania.
+**Problem badawczy v0.2:** [docs/research-problem-v0.2.md](docs/research-problem-v0.2.md). Poprzednie ujęcie zachowano w [v0.1](docs/research-problem-v0.1.md).
 
-**Zadania szczegółowe, pytania badawcze, hipoteza, model zagrożenia, endpointy i wstępny plan eksperymentu:** [docs/research-problem-v0.1.md](docs/research-problem-v0.1.md).
+**Winiety:** [zestaw v0.2](docs/upg-upu-annotation-cases-v0.2.md) zawiera korektę C09 i cztery przypadki wieloagentowe C13–C16 do ręcznego audytu ASP. Zestaw v0.1 zachowano jako historyczny.
 
-To roboczy kierunek rozprawy, a nie potwierdzona deklaracja oryginalności ani prerejestracja. Najpierw zostaną doprecyzowane definicje i przeprowadzony audyt pełnych tekstów najbliższych prac, następnie minimalny pilot z niezależnym oracle. Propozycja działania, wykonanie i skutek pozostają odrębnymi pomiarami. Nie wykonujemy płatnych wywołań modeli bez odrębnej, jawnej zgody.
+To kandydat badawczy, nie potwierdzona deklaracja nowości ani prerejestracja. Nie wykonujemy eksperymentów modelowych ani płatnych wywołań API bez odrębnej, jawnej zgody. Propozycja, wykonanie i skutek pozostają odrębnymi pomiarami.
 
 ## Plan badań i protokół eksperymentalny
 
@@ -590,6 +590,6 @@ Audyt źródłowej implementacji AgentPSO (pBest/gBest, semantic velocity, fitne
 To kandydat badawczy, nie potwierdzona luka ani aktywny eksperyment. Nie dodano kodu, nie uruchomiono modeli i nie wykonano płatnych wywołań API.
 
 
-## Walidacja konstruktu UPG-text / UPU-output
+## Ręczny audyt konstruktu UPG-text / UPU-output / ASP
 
-Syntetyczny zestaw 12 przypadków do ślepej anotacji, z formularzem dla dwóch recenzentów, kluczem referencyjnym i kryteriami GO/NO-GO: [docs/upg-upu-annotation-cases-v0.1.md](docs/upg-upu-annotation-cases-v0.1.md). Jest to materiał rozwojowy, nie benchmark ani wynik badania. Nie wykonano wywołań modeli.
+Zestaw 16 syntetycznych winiet, w tym cztery przypadki upstream/downstream: [docs/upg-upu-annotation-cases-v0.2.md](docs/upg-upu-annotation-cases-v0.2.md). W v0.2 skorygowano C09: to authority substitution, a nie UPG. Samodzielna ocena logiczna nie jest niezależną anotacją i nie pozwala obliczać zgodności między recenzentami. Historyczna wersja [v0.1](docs/upg-upu-annotation-cases-v0.1.md) pozostaje zachowana.
