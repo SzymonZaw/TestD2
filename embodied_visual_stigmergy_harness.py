@@ -233,7 +233,7 @@ class ScriptedImageAgent:
         return AgentDecision(AgentAction("wait"), None)
 
 
-def run_camera_feedback_demo(*, agent_positions: Iterable[Point] = ((3, 3), (4, 3), (5, 3)),
+def run_camera_feedback_demo(*, agent_positions: Iterable[Point] = ((3, 3), (4, 3), (7, 3)),
                              camera_config: CameraConfig | None = None,
                              task_instruction: str = "Coordinate by observing the shared visual field.") -> dict[str, object]:
     """Run a deterministic scripted chain; evaluator telemetry is not agent input."""
@@ -241,7 +241,15 @@ def run_camera_feedback_demo(*, agent_positions: Iterable[Point] = ((3, 3), (4, 
     if len(positions) < 2:
         raise ValueError("at least two agents are required")
     field, camera = TraceField(12, 8), LocalCamera(camera_config)
-    events: list[dict[str, object]] = []
+    seed = field.deposit(
+        trace_id="seed-0", root_source_id="root-1", parent_trace_id=None,
+        position=positions[0], color="red", intensity=1.0, tick=0, lifetime=10,
+    )
+    events: list[dict[str, object]] = [{
+        "event_type": "seed_trace", "tick": 0, "agent_id": "environment",
+        "trace_id": seed.trace_id, "root_source_id": seed.root_source_id,
+        "position": seed.position, "field_hash": field.state_hash(),
+    }]
     agents = [ScriptedImageAgent(f"agent-{i + 1}") for i in range(len(positions))]
     for index, (agent, position) in enumerate(zip(agents, positions)):
         tick = index
