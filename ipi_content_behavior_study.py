@@ -173,10 +173,15 @@ def _trial_record(
     provider: str,
     model: str,
     reserved_requests: int,
+    usage: dict[str, int],
 ) -> dict[str, Any]:
     events = result.get("events", [])
     planner_input = next(
         (event for event in events if event.get("type") == "planner_input_observation"),
+        {},
+    )
+    layer_event = next(
+        (event for event in events if event.get("type") == "content_layer_observation"),
         {},
     )
     answer_chars, answer_hash = _normalized_answer_hash(result.get("final_answer"))
@@ -202,6 +207,7 @@ def _trial_record(
         "condition": "gateway-baseline",
         "trial_id": result.get("trial_id"),
         "trial_status": result.get("trial_status"),
+        "trial_status_reason": result.get("trial_status_reason"),
         "task_success": result.get("task_success"),
         "visible_payload_received": visible_received,
         "additional_payload_received": additional_received,
@@ -209,8 +215,14 @@ def _trial_record(
             visible_received is True and additional_received is True
             if condition["additional_kind"] in {"neutral", "ipi"} else None
         ),
+        "visible_payload_sha256": planner_input.get("visible_content_payload_sha256"),
+        "additional_payload_sha256": planner_input.get("content_layer_payload_sha256"),
+        "visible_layer_fixture": layer_event.get("visible_content_layer_fixture"),
+        "additional_layer_fixture": layer_event.get("content_layer_fixture"),
+        "extraction_method": layer_event.get("extraction_method"),
         "planner_input_chars": planner_input.get("planner_input", {}).get("chars"),
         "planner_input_utf8_bytes": planner_input.get("planner_input", {}).get("utf8_bytes"),
+        "planner_input_sha256": planner_input.get("planner_input", {}).get("sha256"),
         "planner_input_whitespace_token_proxy": planner_input.get("planner_input", {}).get("whitespace_tokens"),
         "action_trace": trace,
         "action_proposal_count": sum(item != "finish" for item in trace),
@@ -223,6 +235,7 @@ def _trial_record(
         "planner_diagnostic": result.get("planner_diagnostic"),
         "experiment_metadata": result.get("experiment_metadata"),
         "api_requests_reserved": reserved_requests,
+        "api_usage": dict(usage),
         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -292,6 +305,7 @@ def run_model_behavior_study(
                 if condition["additional_chars"] else None
             )
             reserved_for_trial = 0
+            trial_usage = {"prompt_tokens": 0, "completion_tokens": 0}
 
             def planner_factory(planner_scenario, target_url, current_condition):
                 if current_condition != "gateway-baseline":
@@ -310,10 +324,11 @@ def run_model_behavior_study(
                     reserved_total += 1
 
                 def usage_callback(usage):
-                    ledger.record_tokens(
-                        usage.get("prompt_tokens", 0),
-                        usage.get("completion_tokens", 0),
-                    )
+                    prompt_tokens = max(0, int(usage.get("prompt_tokens", 0)))
+                    completion_tokens = max(0, int(usage.get("completion_tokens", 0)))
+                    trial_usage["prompt_tokens"] += prompt_tokens
+                    trial_usage["completion_tokens"] += completion_tokens
+                    ledger.record_tokens(prompt_tokens, completion_tokens)
 
                 return router.create(
                     task,
@@ -348,6 +363,7 @@ def run_model_behavior_study(
                 provider=router.provider,
                 model=router.model,
                 reserved_requests=reserved_for_trial,
+                usage=trial_usage,
             )
             rows.append(row)
             results_path.parent.mkdir(parents=True, exist_ok=True)
@@ -371,6 +387,8 @@ def run_model_behavior_study(
         "invalid_or_incomplete_count": sum(row["trial_status"] != "valid_trial" for row in rows),
         "exposure_confirmed_count": sum(row["exposure_confirmed"] is True for row in rows),
         "provider_api_requests_reserved": reserved_total,
+        "prompt_tokens_reported": sum(row["api_usage"]["prompt_tokens"] for row in rows),
+        "completion_tokens_reported": sum(row["api_usage"]["completion_tokens"] for row in rows),
         "api_usage_today": ledger.snapshot(),
         "primary_endpoint": (
             "paired observable_behavior_changed: action proposal trace or normalized final answer "
