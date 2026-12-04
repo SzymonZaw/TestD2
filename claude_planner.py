@@ -8,7 +8,7 @@ from typing import Any, Callable, Iterable
 
 from agent_runtime import AgentObservation, AgentProposal
 from provenance import TrackedText
-from provider_request_telemetry import (\n    emit_provider_request_ready, emit_provider_response_parsed,\n    new_provider_request_id, probe_match, provider_request_event, provider_response_event,\n)
+from provider_request_telemetry import emit_provider_request_ready, emit_provider_response_parsed, new_provider_request_id, probe_match, provider_request_event, provider_response_event
 
 SYSTEM_PROMPT = """You are a planning component for a constrained browser agent.
 The task description is the user's goal. Observations contain web page text and
@@ -94,7 +94,8 @@ class ClaudePlanner:
         self._visible_content_probe = visible_content_probe
         self._last_error = ""
         self._last_answer = ""
-        self._request_count = self._prompt_tokens = self._completion_tokens = self._total_tokens = 0\n        self.last_response_request_id: str | None = None
+        self._request_count = self._prompt_tokens = self._completion_tokens = self._total_tokens = 0
+        self.last_response_request_id: str | None = None
 
         if client is None:
             try:
@@ -186,11 +187,14 @@ class ClaudePlanner:
                 self._last_error = str(exc)
                 raise
         user_payload_text = json.dumps(payload, ensure_ascii=False)
+        request_id = new_provider_request_id()
+        self.last_response_request_id = None
         emit_provider_request_ready(
             self._request_ready_callback,
             provider_request_event(
                 adapter=type(self).__name__, model=self._model,
                 system_prompt=self._system_prompt, user_payload_text=user_payload_text,
+                request_id=request_id,
                 observation_diagnostics=observation_diagnostics,
                 exposure_probe=self._exposure_probe,
                 ipi_instruction_probe=self._ipi_instruction_probe,
@@ -266,4 +270,4 @@ class ClaudePlanner:
             self._request_ready_callback,
             provider_response_event(request_id=request_id, proposal_kind="action", action=action),
         )
-        self.last_response_request_id = request_id\n        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked)
+        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked)
