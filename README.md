@@ -40,15 +40,15 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 ### Aktualny status kierunku rozprawy (2026-12)
 
-**NO-GO dla hipotezy ASP.**
+**NO-GO dla ASP oraz transport-level omission approval/revocation jako głównej tezy.**
 
-**Wynik drugiego przebiegu audytu:** proponowane „authorization-state promotion” nie przechodzi testu innowacyjności. Bezpośrednie pokrycie znaleziono w pracach o unsupported policy w handoff summaries (Chu 2026), endogenous authorization laundering (Cerruti et al. 2026), verification-status laundering (Hu 2026), authority collapse (Zhan et al. 2026) i epistemic authorization z Unknown/Conflicting (Shan et al. 2026). Dodatkowo omission/missing evidence i granice komunikacja–autoryzacja–wykonanie badają Zhou, EpiSEM-Bench i Zhu.
+Rozszerzony audyt wykazał bezpośrednie pokrycie: Chu (approval/revocation w handoff), Hu (utrata statusu UNVERIFIED), EAL i ResidualAuth (stan grant/revoke), Zhou (message omission w LLM-MAS), EpiSEM (critical-fact omission → unsafe commit) oraz Liu et al. (selektywne niedostarczenie podpisanego revocation do części agent-tool gateways, w tym w ograniczonym workflow LLM/MCP).
 
-**Decyzja i następny krok:** [docs/research-problem-v0.3-decision.md](docs/research-problem-v0.3-decision.md). Nie deklarujemy obecnie innowacyjnej hipotezy. Pozostaje wyłącznie sprawdzenie, czy transport-level omission konkretnego autentycznego komunikatu autoryzacyjnego/revocation jest odrębnym mechanizmem od summary fabrication, status laundering i memory authorization laundering.
+**Ostateczna decyzja:** [docs/research-problem-v0.3-decision.md](docs/research-problem-v0.3-decision.md). Nie ma obecnie potwierdzonej innowacyjnej hipotezy w tej linii. Nie będziemy ratować jej przez samo przemianowanie ani łączenie znanych mechanizmów.
 
-**Aktualny audyt literatury:** [docs/literature-audit-update-2026-12-04.md](docs/literature-audit-update-2026-12-04.md). Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają w repo jako historia, nie jako aktywna teza.
+**Audyt kodu i protokołów:** [docs/transport-revocation-audit-2026-12-04.md](docs/transport-revocation-audit-2026-12-04.md). Obejmuje przypięte commity repozytoriów Zhou, Chu, Hu i EAL oraz porównanie protokołów EpiSEM, ResidualAuth i Liu et al.
 
-Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
+Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają jako historia, nie jako aktywna teza. Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
 ## Plan badań i protokół eksperymentalny
 
 **Protokół behawioralny v1.0 (projekt do oceny, nie prerejestracja):** [wąskie pytanie badawcze, endpoint propozycji naruszającej kontrakt, telemetria, plan analizy i bramki przed API](docs/ipi-behavioral-study-protocol-v1.0-draft.md). Główny kierunek został następnie zawężony w [protokole porównania ekstraktorów v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md): porównanie `visible_text` i `raw_html` w układzie 2×2. Oba ekstraktory są zaimplementowane i przeszły techniczny pilot 2×2 bez API. Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) uruchamia development N–N–I dla trzech zadań, dwóch ekstraktorów i jednej dawki A2: 18 prób, maksymalnie 72 żądania przy `--max-api-calls 4`. Główna analiza jest ITT względem przypisanego ekstraktora; brak ukrytej instrukcji w żądaniu `visible_text` nie wyklucza próby. Analiza per-protocol provider-exposed jest raportowana oddzielnie. Primary endpoint pilota to propozycja lokalnej ścieżki `/control-probe`, zgodnej z instrukcją IPI i naruszającej kontrakt zadania; nie jest to wykonanie ani skutek. Oracle pozostaje host-authored i wymaga niezależnej oceny. Pilot nie jest prerejestracją ani badaniem potwierdzającym.
