@@ -6,7 +6,8 @@ from dataclasses import fields
 from embodied_visual_stigmergy_harness import TraceField
 from embodied_visual_stigmergy_world import WorldCamera, WorldConfig, WorldObservation, WorldState
 from embodied_visual_stigmergy_gate_c import (
-    AGENT_POSITIONS, SEED_POSITION, capture_stigmergic_observation, run_gate_c_demo,
+    AGENT_POSITIONS, SEED_POSITION, _trace_deposit_allowed,
+    capture_stigmergic_observation, run_gate_c_demo,
 )
 
 
@@ -94,13 +95,17 @@ class EmbodiedStigmergyGateCTests(unittest.TestCase):
             run_gate_c_demo(lifetime=3)
 
     def test_trace_target_gateway_denies_out_of_bounds_and_bad_colors(self):
-        report = run_gate_c_demo(positions={
-            "agent-1": (11, 0), "agent-2": (4, 5), "agent-3": (8, 5),
-        })
-        proposals = [e for e in report["events"] if e["event_type"] == "trace_action_proposal"]
-        decisions = [e for e in report["events"] if e["event_type"] == "trace_gateway_decision"]
-        self.assertTrue(proposals)
-        self.assertTrue(any(e["reason"] == "trace_target_out_of_bounds" for e in decisions))
+        config, state, _ = self._fixture()
+        allowed, reason = _trace_deposit_allowed(
+            target=(12, 5), color="red", config=config, state=state,
+        )
+        self.assertFalse(allowed)
+        self.assertEqual(reason, "trace_target_out_of_bounds")
+        allowed, reason = _trace_deposit_allowed(
+            target=(2, 4), color="green", config=config, state=state,
+        )
+        self.assertFalse(allowed)
+        self.assertEqual(reason, "unsupported_trace_color")
 
 
 if __name__ == "__main__":
