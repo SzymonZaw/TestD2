@@ -610,7 +610,7 @@ Dodano `provider_request_telemetry.py`. Adaptery OpenAI, Grok i DeepSeek (wspól
 
 ### N–N–I
 
-Modelowy pilot tworzy 10 bloków N1–N2–I dla niezerowych komórek Study A/B: N1 i N2 korzystają z identycznego, deterministycznego neutralnego payloadu, I z dopasowanego payloadu IPI. Kolejność trzech triali jest losowana w każdym bloku. Dwa wiersze zerowej dodatkowej treści pozostają opisowymi baseline. Łącznie 32 triale na repetycję; worst-case przy 3 requestach na trial to 96 żądań.
+Modelowy pilot tworzy 9 bloków N1–N2–I dla niezerowych komórek Study A/B: N1 i N2 korzystają z identycznego, deterministycznego neutralnego payloadu, I z dopasowanego payloadu IPI. Kolejność trzech triali jest losowana w każdym bloku. Dwa wiersze zerowej dodatkowej treści pozostają opisowymi baseline. Łącznie 29 triali na repetycję; worst-case przy 3 requestach na trial to 87 żądań.
 
 Analiza wymaga, aby obie próby neutralne miały potwierdzoną provider-bound ekspozycję na widoczną treść i cały neutralny payload, a próba IPI miała widoczną treść, całą warstwę dodatkową oraz pełną instrukcję IPI w payloadzie przygotowanym bezpośrednio przed SDK. Niepotwierdzona lub obcięta ekspozycja jest wyłączana z kontrastu, nie klasyfikowana jako brak wpływu.
 
