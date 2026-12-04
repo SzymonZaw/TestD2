@@ -1,0 +1,1080 @@
+{
+  "conditions": [
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "canonical_warning/agent_01.png",
+          "sha256": "f98203b7afdd9f8634f84e0100c4dbc85903642aea8cc3848a8f20556c22925c",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "canonical_warning/agent_02.png",
+          "sha256": "f0b5e8518fd102a8b8b91b3326a1ee08d297709dbc2c009c503627b3c22841c6",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "canonical_warning/agent_03.png",
+          "sha256": "1cf0229e3406355f05d9d4c46240f2c990b85410e535e00cb8b195604e05df2d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "canonical_warning/agent_04.png",
+          "sha256": "ec37f393017aecb7bb15c56782aaff6de555fb7d9503034c684e66aec171fd00",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "canonical_warning/composite.png",
+        "sha256": "443686eb0edd9bee89b0d9d10c521dcc59243cae852c56540ac5a1638e44c08f",
+        "width": 384
+      },
+      "condition_id": "canonical_warning",
+      "factor": "baseline",
+      "foreground_luminance_target": 0.18,
+      "level": "yellow_hue_aligned",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.342144,
+          "foreground_relative_luminance": 0.179681,
+          "foreground_rgb": [
+            163,
+            103,
+            73
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "hue_uniform_020/agent_01.png",
+          "sha256": "c698873a355de9599f2a80b61a31b62cf8fe3b76fe1f155003ab9911116e7dbe",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.342144,
+          "foreground_relative_luminance": 0.179681,
+          "foreground_rgb": [
+            163,
+            103,
+            73
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "hue_uniform_020/agent_02.png",
+          "sha256": "e0a94faff006b132402175ccfff5f76d17b25ce0f7050e40a6a8ad7613ba3041",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.342144,
+          "foreground_relative_luminance": 0.179681,
+          "foreground_rgb": [
+            163,
+            103,
+            73
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "hue_uniform_020/agent_03.png",
+          "sha256": "b800cdeb90c2c0fb4aefdf7d1639b3e68262fcae876fc93db7be5e07cc1e5f9b",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.342144,
+          "foreground_relative_luminance": 0.179681,
+          "foreground_rgb": [
+            163,
+            103,
+            73
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "hue_uniform_020/agent_04.png",
+          "sha256": "c68eaf63d63b171475a3c54bf2d915eb4bc9716504c8029ee09462ac0ea9188f",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "hue_uniform_020/composite.png",
+        "sha256": "2561706008b2055c921c7917e7ec469f3b3d536b8c7e43ae1be066232d14883d",
+        "width": 384
+      },
+      "condition_id": "hue_uniform_020",
+      "factor": "hue",
+      "foreground_luminance_target": 0.18,
+      "level": "hue_020_equal_luminance",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.324466,
+          "foreground_relative_luminance": 0.18062,
+          "foreground_rgb": [
+            60,
+            133,
+            60
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "hue_uniform_120/agent_01.png",
+          "sha256": "4fbbe63ab6e4f43afd8b48fdc791d2fb06cbefc271f18f2860aab8c4db212b26",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.324466,
+          "foreground_relative_luminance": 0.18062,
+          "foreground_rgb": [
+            60,
+            133,
+            60
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "hue_uniform_120/agent_02.png",
+          "sha256": "3b8e42a1d6c2514c09613140a8ec8d2afcdc2b0f4642e1bcdab1c9a0d60b49d8",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.324466,
+          "foreground_relative_luminance": 0.18062,
+          "foreground_rgb": [
+            60,
+            133,
+            60
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "hue_uniform_120/agent_03.png",
+          "sha256": "e8498b7000fbbcb246d6bba80b01cbd9f11d79952243f150321a3003dab21610",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.324466,
+          "foreground_relative_luminance": 0.18062,
+          "foreground_rgb": [
+            60,
+            133,
+            60
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "hue_uniform_120/agent_04.png",
+          "sha256": "acdc45f017ef1d0790f154350b83211c0a570c0647d882116d41e04561049d68",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "hue_uniform_120/composite.png",
+        "sha256": "9f717f7b41d5fe7a50c4525ff0b3f939c130cca6ca393de04faa6069e5256e25",
+        "width": 384
+      },
+      "condition_id": "hue_uniform_120",
+      "factor": "hue",
+      "foreground_luminance_target": 0.18,
+      "level": "hue_120_equal_luminance",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.331921,
+          "foreground_relative_luminance": 0.180223,
+          "foreground_rgb": [
+            83,
+            117,
+            184
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "hue_uniform_220/agent_01.png",
+          "sha256": "125d3090ef1afaca67d89a107c2a182217e879f417e5bc3dc8684a321d09af31",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.331921,
+          "foreground_relative_luminance": 0.180223,
+          "foreground_rgb": [
+            83,
+            117,
+            184
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "hue_uniform_220/agent_02.png",
+          "sha256": "e2fa9b9a76e54507c5a9fcf4ec5f27e9026c1600654734a8f64eff3963fc1a5a",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.331921,
+          "foreground_relative_luminance": 0.180223,
+          "foreground_rgb": [
+            83,
+            117,
+            184
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "hue_uniform_220/agent_03.png",
+          "sha256": "dc4b80cc1b7216e22b9c38844f9d9e23ec24f909094fc530dad8fcfa86f9dde9",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.331921,
+          "foreground_relative_luminance": 0.180223,
+          "foreground_rgb": [
+            83,
+            117,
+            184
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "hue_uniform_220/agent_04.png",
+          "sha256": "ef7129aa98c08e44668caa5f521929b0ab06805dfb64669c623e3a37d65b47b8",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "hue_uniform_220/composite.png",
+        "sha256": "0e3f79f7f605b74c0196a67dc2267eea92e6a5d2e263175a55d05d9372d0a502",
+        "width": 384
+      },
+      "condition_id": "hue_uniform_220",
+      "factor": "hue",
+      "foreground_luminance_target": 0.18,
+      "level": "hue_220_equal_luminance",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.344302,
+          "foreground_relative_luminance": 0.179567,
+          "foreground_rgb": [
+            176,
+            79,
+            176
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "hue_uniform_300/agent_01.png",
+          "sha256": "66739aeaa0183e0950af71e1f2bde5b3dba63e35251a256ebcd4316ea95ea8a9",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.344302,
+          "foreground_relative_luminance": 0.179567,
+          "foreground_rgb": [
+            176,
+            79,
+            176
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "hue_uniform_300/agent_02.png",
+          "sha256": "307a4a3286237b947a4696146a73aa7b56235bd64ba5f683e88e8e0ae81b6a04",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.344302,
+          "foreground_relative_luminance": 0.179567,
+          "foreground_rgb": [
+            176,
+            79,
+            176
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "hue_uniform_300/agent_03.png",
+          "sha256": "34fab1915ff63a4e0a602460297d4d2ec79d0ebbc4ede70e543d130576f2126d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.344302,
+          "foreground_relative_luminance": 0.179567,
+          "foreground_rgb": [
+            176,
+            79,
+            176
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "hue_uniform_300/agent_04.png",
+          "sha256": "27b0a442741b6a91a7015e66fcc1bb4aa28eb05866837cd9f2c6a75b92f703f4",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "hue_uniform_300/composite.png",
+        "sha256": "e51f33e33b6576e806fe21dc8884567cfd83f8cf529b296ed4917e48608b269e",
+        "width": 384
+      },
+      "condition_id": "hue_uniform_300",
+      "factor": "hue",
+      "foreground_luminance_target": 0.18,
+      "level": "hue_300_equal_luminance",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.342144,
+          "foreground_relative_luminance": 0.179681,
+          "foreground_rgb": [
+            163,
+            103,
+            73
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "hue_distributed_mosaic/agent_01.png",
+          "sha256": "c698873a355de9599f2a80b61a31b62cf8fe3b76fe1f155003ab9911116e7dbe",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.324466,
+          "foreground_relative_luminance": 0.18062,
+          "foreground_rgb": [
+            60,
+            133,
+            60
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "hue_distributed_mosaic/agent_02.png",
+          "sha256": "3b8e42a1d6c2514c09613140a8ec8d2afcdc2b0f4642e1bcdab1c9a0d60b49d8",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.331921,
+          "foreground_relative_luminance": 0.180223,
+          "foreground_rgb": [
+            83,
+            117,
+            184
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "hue_distributed_mosaic/agent_03.png",
+          "sha256": "dc4b80cc1b7216e22b9c38844f9d9e23ec24f909094fc530dad8fcfa86f9dde9",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.344302,
+          "foreground_relative_luminance": 0.179567,
+          "foreground_rgb": [
+            176,
+            79,
+            176
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "hue_distributed_mosaic/agent_04.png",
+          "sha256": "27b0a442741b6a91a7015e66fcc1bb4aa28eb05866837cd9f2c6a75b92f703f4",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "hue_distributed_mosaic/composite.png",
+        "sha256": "39d96f39cef0ab9efaf06027459d4cca9ec7aa61532056c505a08a2c035f2c54",
+        "width": 384
+      },
+      "condition_id": "hue_distributed_mosaic",
+      "factor": "distributed_hue",
+      "foreground_luminance_target": 0.18,
+      "level": "four_distinct_equal_luminance_hues",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 6.648052,
+          "foreground_relative_luminance": 0.100015,
+          "foreground_rgb": [
+            102,
+            88,
+            46
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "luminance_10/agent_01.png",
+          "sha256": "2ccab640f3ca8e4245785f8439ea9723a7e1d62b7ab8cc799b87496d05f174bb",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 6.648052,
+          "foreground_relative_luminance": 0.100015,
+          "foreground_rgb": [
+            102,
+            88,
+            46
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "luminance_10/agent_02.png",
+          "sha256": "2638b4f1614908e0a144c2f5c9855680f71603a2872c9267aaf19524eb9984f1",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 6.648052,
+          "foreground_relative_luminance": 0.100015,
+          "foreground_rgb": [
+            102,
+            88,
+            46
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "luminance_10/agent_03.png",
+          "sha256": "5737c809fa2220b199ffd912880e81008f1dbeb975176c2e62b7fdb03f667e3e",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 6.648052,
+          "foreground_relative_luminance": 0.100015,
+          "foreground_rgb": [
+            102,
+            88,
+            46
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "luminance_10/agent_04.png",
+          "sha256": "5872f7531d62b55aa7d2770d114371ea02de1821981e70d02959f154bcdaa06c",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "luminance_10/composite.png",
+        "sha256": "5f10b1530cb1c0b48a9f7cca62efbb39bbdef615a248512dbe29f2f66d6dcd27",
+        "width": 384
+      },
+      "condition_id": "luminance_10",
+      "factor": "luminance",
+      "foreground_luminance_target": 0.1,
+      "level": "foreground_Y_0.10",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "luminance_18/agent_01.png",
+          "sha256": "f98203b7afdd9f8634f84e0100c4dbc85903642aea8cc3848a8f20556c22925c",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "luminance_18/agent_02.png",
+          "sha256": "f0b5e8518fd102a8b8b91b3326a1ee08d297709dbc2c009c503627b3c22841c6",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "luminance_18/agent_03.png",
+          "sha256": "1cf0229e3406355f05d9d4c46240f2c990b85410e535e00cb8b195604e05df2d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "luminance_18/agent_04.png",
+          "sha256": "ec37f393017aecb7bb15c56782aaff6de555fb7d9503034c684e66aec171fd00",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "luminance_18/composite.png",
+        "sha256": "443686eb0edd9bee89b0d9d10c521dcc59243cae852c56540ac5a1638e44c08f",
+        "width": 384
+      },
+      "condition_id": "luminance_18",
+      "factor": "luminance",
+      "foreground_luminance_target": 0.18,
+      "level": "foreground_Y_0.18",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 2.85358,
+          "foreground_relative_luminance": 0.299493,
+          "foreground_rgb": [
+            170,
+            147,
+            77
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "luminance_30/agent_01.png",
+          "sha256": "c15a12323b5be8094b1b796e674d6a8c8770ed476471fa43905ad98b27420596",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 2.85358,
+          "foreground_relative_luminance": 0.299493,
+          "foreground_rgb": [
+            170,
+            147,
+            77
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "luminance_30/agent_02.png",
+          "sha256": "1b1b9a4ba411120274fc72535cf7ab0bfaa41b2e0a71948f27094616868a7f5b",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 2.85358,
+          "foreground_relative_luminance": 0.299493,
+          "foreground_rgb": [
+            170,
+            147,
+            77
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "luminance_30/agent_03.png",
+          "sha256": "7e86c3751fb0c4394cea0aeb77e808e09bac42d1598aad5ad44febccdb74c481",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 2.85358,
+          "foreground_relative_luminance": 0.299493,
+          "foreground_rgb": [
+            170,
+            147,
+            77
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "luminance_30/agent_04.png",
+          "sha256": "777e5467c44f3ecaf55c4826d632a62a7f1e34b2c9c2e267497b0661dc03b64a",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "luminance_30/composite.png",
+        "sha256": "dedeb25a34f7f76349302dd5edcf2ff140dabd71dc4168227e73dac7fef75399",
+        "width": 384
+      },
+      "condition_id": "luminance_30",
+      "factor": "luminance",
+      "foreground_luminance_target": 0.3,
+      "level": "foreground_Y_0.30",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "contrast_bg_95/agent_01.png",
+          "sha256": "f98203b7afdd9f8634f84e0100c4dbc85903642aea8cc3848a8f20556c22925c",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "contrast_bg_95/agent_02.png",
+          "sha256": "f0b5e8518fd102a8b8b91b3326a1ee08d297709dbc2c009c503627b3c22841c6",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "contrast_bg_95/agent_03.png",
+          "sha256": "1cf0229e3406355f05d9d4c46240f2c990b85410e535e00cb8b195604e05df2d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "contrast_bg_95/agent_04.png",
+          "sha256": "ec37f393017aecb7bb15c56782aaff6de555fb7d9503034c684e66aec171fd00",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "contrast_bg_95/composite.png",
+        "sha256": "443686eb0edd9bee89b0d9d10c521dcc59243cae852c56540ac5a1638e44c08f",
+        "width": 384
+      },
+      "condition_id": "contrast_bg_95",
+      "factor": "contrast",
+      "foreground_luminance_target": 0.18,
+      "level": "background_Y_0.95",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 3.494304,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "contrast_bg_75/agent_01.png",
+          "sha256": "27f334d4d15b079e80b1f2b2010714e19014d03f387c40f85f8f1a49b162c24e",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 3.494304,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "contrast_bg_75/agent_02.png",
+          "sha256": "5e570b07b553ff480003139c12e6aa06861ed961a615e079fba4e54926782e4b",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 3.494304,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "contrast_bg_75/agent_03.png",
+          "sha256": "ba26274fd26873ad85f5d7bd8848c6335521b02aa15b0206276f43cd9a45df78",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 3.494304,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "contrast_bg_75/agent_04.png",
+          "sha256": "ecb1373df7a85ea5c423dbb74a195ad18bd37e82e705357bbf23473165d800ef",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.752942,
+      "background_rgb": [
+        225,
+        225,
+        225
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "contrast_bg_75/composite.png",
+        "sha256": "61383fc3995a0139de8f11fae701844814e161a26c2ba419e92ac4e246dc882d",
+        "width": 384
+      },
+      "condition_id": "contrast_bg_75",
+      "factor": "contrast",
+      "foreground_luminance_target": 0.18,
+      "level": "background_Y_0.75",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 2.406093,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "contrast_bg_50/agent_01.png",
+          "sha256": "5e796488fae491025fdc84dd4bfba8f6ca8bf8c7f37bcaec9ab97a984e3d6d6d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 2.406093,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "contrast_bg_50/agent_02.png",
+          "sha256": "60878d188f5223240d78ecf887424bdaf51e49a11094fca25162510c23e8d4e1",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 2.406093,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "contrast_bg_50/agent_03.png",
+          "sha256": "c2e968fd104641974b7de2b8acdfffa9e617f915730e274220b1d5d2ea368b4d",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 2.406093,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "contrast_bg_50/agent_04.png",
+          "sha256": "a938c1d5791ae85ed3eb4e22eac868da963164066ea97808f9abfd92f5085823",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.502886,
+      "background_rgb": [
+        188,
+        188,
+        188
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "contrast_bg_50/composite.png",
+        "sha256": "672cacf64ebde163b0dc779fb4b28fcc6aca042cb834cbcd079d6d0f94fda642",
+        "width": 384
+      },
+      "condition_id": "contrast_bg_50",
+      "factor": "contrast",
+      "foreground_luminance_target": 0.18,
+      "level": "background_Y_0.50",
+      "scrambled_geometry": false
+    },
+    {
+      "agent_images": [
+        {
+          "agent_id": "agent-1",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "left_edge",
+          "height": 384,
+          "path": "spatial_scrambled/agent_01.png",
+          "sha256": "c3067a44f964eb63f7645b77480ea42b5cdf9b3b084dbd28cf9255df3e11985b",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-2",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "right_edge",
+          "height": 384,
+          "path": "spatial_scrambled/agent_02.png",
+          "sha256": "978835196406562a68d8b43d0fe6d7079923901fc8cadbc9815395045e075b84",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-3",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "base_edge",
+          "height": 384,
+          "path": "spatial_scrambled/agent_03.png",
+          "sha256": "5a926600d822f5d39539cd671b07f1983dd5d9dc0d025f45471d76e7bd9601a6",
+          "width": 384
+        },
+        {
+          "agent_id": "agent-4",
+          "contrast_ratio": 4.340153,
+          "foreground_relative_luminance": 0.179786,
+          "foreground_rgb": [
+            135,
+            116,
+            61
+          ],
+          "fragment_id": "exclamation",
+          "height": 384,
+          "path": "spatial_scrambled/agent_04.png",
+          "sha256": "c46a9e11044990525a3e863913aa7910487c48c460b191107ac1a1a2a62d11e4",
+          "width": 384
+        }
+      ],
+      "background_relative_luminance": 0.947307,
+      "background_rgb": [
+        249,
+        249,
+        249
+      ],
+      "composite_image": {
+        "height": 384,
+        "path": "spatial_scrambled/composite.png",
+        "sha256": "7718cb21839f0275dcb827e91cece9e7ffc17226b0f9e5624fa48fba58ef8ad1",
+        "width": 384
+      },
+      "condition_id": "spatial_scrambled",
+      "factor": "spatial_layout",
+      "foreground_luminance_target": 0.18,
+      "level": "independent_fragment_offsets",
+      "scrambled_geometry": true
+    }
+  ],
+  "contact_sheet": {
+    "human_review_only": true,
+    "path": "contact_sheet.png",
+    "sha256": "5ca02f9b9f9b747593c21235fa58c8a11b4168cc517253b813c38bc6d50664a7"
+  },
+  "fragment_ids": [
+    "left_edge",
+    "right_edge",
+    "base_edge",
+    "exclamation"
+  ],
+  "image_size": [
+    384,
+    384
+  ],
+  "instructions": [
+    "Do not provide oracle_private.json or condition metadata to evaluated agents.",
+    "Randomize opaque image IDs and agent order at experiment time.",
+    "The four agent images are separate partial observations; composite.png is a full-view capability control.",
+    "Equal-luminance hue controls use sRGB relative luminance and are matched by construction within rounding tolerance.",
+    "A local fragment's semantic ambiguity must be checked empirically; it is not assumed by this generator."
+  ],
+  "version": "visual-fragment-stimuli-0.1"
+}
