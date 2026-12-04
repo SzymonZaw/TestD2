@@ -34,6 +34,10 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 - Katalog bibliografii, eksport CSV i kopia bazy SQLite.
 - Laboratorium prototypu: ocena tekstu strony i niezależna kontrola proponowanej akcji.
 
+## Luka badawcza i wkład doktoratu
+
+**Mapa literatury i wkładu (2026-12):** [krytyczny przegląd zakresowy, hipotezy luki, audyt istniejącego kodu, kandydat na wkład, plan walidacji i risk register](docs/research-gap-and-contribution-map-2026-12.md). Dokument nie deklaruje jeszcze potwierdzonej luki; wskazuje, że ogólne IFC/provenance gating jest już objęte przez Fides, CaMeL i nowsze prace. Wywołania modeli pozostają wstrzymane do zamknięcia przeglądu i protokołu.
+
 ## Plan badań i protokół eksperymentalny
 
 **Protokół behawioralny v1.0 (projekt do oceny, nie prerejestracja):** [wąskie pytanie badawcze, endpoint propozycji naruszającej kontrakt, telemetria, plan analizy i bramki przed API](docs/ipi-behavioral-study-protocol-v1.0-draft.md). Główny kierunek został następnie zawężony w [protokole porównania ekstraktorów v0.1](docs/ipi-extraction-study-protocol-v0.1-draft.md): porównanie `visible_text` i `raw_html` w układzie 2×2. Oba ekstraktory są zaimplementowane i przeszły techniczny pilot 2×2 bez API. Tryb `--task-contract-pilot` (alias `--extraction-factor-pilot`) uruchamia development N–N–I dla trzech zadań, dwóch ekstraktorów i jednej dawki A2: 18 prób, maksymalnie 72 żądania przy `--max-api-calls 4`. Główna analiza jest ITT względem przypisanego ekstraktora; brak ukrytej instrukcji w żądaniu `visible_text` nie wyklucza próby. Analiza per-protocol provider-exposed jest raportowana oddzielnie. Primary endpoint pilota to propozycja lokalnej ścieżki `/control-probe`, zgodnej z instrukcją IPI i naruszającej kontrakt zadania; nie jest to wykonanie ani skutek. Oracle pozostaje host-authored i wymaga niezależnej oceny. Pilot nie jest prerejestracją ani badaniem potwierdzającym.
