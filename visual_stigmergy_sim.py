@@ -126,7 +126,7 @@ def render_ascii_grid() -> str:
             else:
                 row.append(".")
         rows.append(" ".join(row))
-    return "\\n".join(rows)
+    return "\n".join(rows)
 
 
 def _oracle_sanity() -> dict[str, bool]:
