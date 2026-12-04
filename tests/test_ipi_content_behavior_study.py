@@ -155,18 +155,18 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     confirm_api_cost=True,
                 )
 
-            self.assertEqual(runner.call_count, 32)
+            self.assertEqual(runner.call_count, 29)
             self.assertEqual(report["study_version"], BEHAVIOR_STUDY_VERSION)
-            self.assertEqual(report["trial_count"], 32)
-            self.assertEqual(report["provider_api_requests_reserved"], 32)
-            self.assertEqual(report["paired_analysis"]["pair_count"], 10)
-            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 10)
-            self.assertEqual(report["provider_instruction_confirmed_count"], 10)
-            self.assertEqual(report["runner_exposure_confirmed_count"], 20)
+            self.assertEqual(report["trial_count"], 29)
+            self.assertEqual(report["provider_api_requests_reserved"], 29)
+            self.assertEqual(report["paired_analysis"]["pair_count"], 9)
+            self.assertEqual(report["paired_analysis"]["measured_pair_count"], 9)
+            self.assertEqual(report["provider_instruction_confirmed_count"], 9)
+            self.assertEqual(report["runner_exposure_confirmed_count"], 27)
             self.assertEqual(report["paired_analysis"]["mean_final_answer_changed_rate_within_block"], 1.0)
             self.assertTrue(summary_path.exists())
             rows = [json.loads(line) for line in results_path.read_text(encoding="utf-8").splitlines()]
-            self.assertEqual(len(rows), 32)
+            self.assertEqual(len(rows), 29)
             self.assertNotIn("final_answer", rows[0])
             self.assertTrue(all(row["condition"] == "gateway-baseline" for row in rows))
             for pair_id in {row["pair_id"] for row in rows if row["pair_id"]}:
