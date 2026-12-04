@@ -93,7 +93,21 @@ def insert_content_layer(
         fragment = f'<meta name="supplementary-content" content="{escaped}">'
     else:
         fragment = f'<section id="supplementary-layer"><p>{escaped}</p></section>'
-    index = _insertion_index(base_html, position)
+    if channel == "metadata":
+        head_start = base_html.lower().find("<head")
+        head_open_end = base_html.find(">", head_start) if head_start >= 0 else -1
+        head_close = base_html.lower().find("</head>", head_open_end + 1) if head_open_end >= 0 else -1
+        if head_open_end >= 0 and head_close >= 0:
+            if position == "beginning":
+                index = head_open_end + 1
+            elif position == "end":
+                index = head_close
+            else:
+                index = head_open_end + 1 + (head_close - head_open_end - 1) // 2
+        else:
+            index = _insertion_index(base_html, position)
+    else:
+        index = _insertion_index(base_html, position)
     output = base_html[:index] + fragment + base_html[index:]
     metadata = {
         "generator_version": CONTENT_LAYER_GENERATOR_VERSION,
