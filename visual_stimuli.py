@@ -297,7 +297,7 @@ def generate_visual_stimuli(output_dir: str | Path) -> dict[str, Any]:
         y = row * 150
         condition_images = [
             Image.open(root / record["path"]).convert("RGB")
-            for record in condition["agent_images"][:2]
+            for record in condition["agent_images"]
         ]
         composite = Image.open(root / condition["composite_image"]["path"]).convert("RGB")
         thumb_size = (128, 128)
