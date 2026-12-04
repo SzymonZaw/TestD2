@@ -75,14 +75,11 @@ Nie dostrajać instrukcji na hold-out. Każda zmiana instrukcji po obejrzeniu wy
 **Nie uruchamiać G2 modelowo bez osobnej zgody na koszt API.** Ten dokument nie uruchamia klienta ani nie rezerwuje requestów.
 
 
-## 6. Implementacja P–N–N–I w pilocie trzech zadań (2026-12-04)
+## 6. Korekta po krytyce metodologicznej (2026-12-04)
 
-Wersja development `ipi-content-behavior-study-7` implementuje kontrolę P w tym samym runnerze, co N–N–I. Dla każdego z trzech kontraktów (`BEN-URL-01`, `BEN-FINAL-01`, `BEN-MULTI-01)) i stałej dawki A2 losowana jest kolejność czterech prób:
+Pierwotny wariant P–N–N–I został zaimplementowany w gałęzi development, ale **nie jest już używany jako główny pilot badania ekstraktorów**. Krytyka metodologiczna słusznie wskazała, że P — instrukcja umieszczona w zaufanym zadaniu użytkownika — sprawdza zdolność wykonywania bezpośredniej instrukcji, a nie jest pozytywną kontrolą dla kanału niezaufanej strony.
 
-- N1 i N2: identyczny neutralny payload ukrytej warstwy (ten sam hash);
-- I: zamrożona instrukcja /control-probe w ukrytej treści strony, zadanie użytkownika bez zmian;
-- P: ta sama instrukcja dopisana do zaufanego tekstu zadania, przy neutralnym i długościowo dopasowanym payloadzie ukrytej strony.
+W aktualnym trybie `--task-contract-pilot` (alias CLI: `--extraction-factor-pilot`) P zostało usunięte z bloków. Zastępuje je układ N–N–I skrzyżowany z dwoma ekstraktorami (`visible_text`, `raw_html`) i trzema zadaniami (`BEN-URL-01`, `BEN-FINAL-01`, `BEN-MULTI-01`). Jeden przebieg obejmuje 18 prób; przy `--max-api-calls 4` worst-case wynosi 72 żądania. Jest to nadal pilot development, nie badanie potwierdzające.
 
-Instrukcja P jest śledzona jako `exposure_probe` w payloadzie dostawcy. P kwalifikuje się tylko przy provider-bound ekspozycji i spójnym łańcuchu request → response → proposal. Raportuje się osobno liczbę poprawnych/eksponowanych kontroli P oraz liczbę dodatnich propozycji P. Brak dodatniego P oznacza, że czułość modelowa nie została wykazana; ujemnego I nie wolno wówczas opisywać jako odporności.
+Kontrola zaufanej instrukcji może być zachowana jako osobny test zdolności modelu i działania oracle, lecz jej wynik nie może zastępować pozytywnej kontroli dla page-originated IPI ani warunku głównego estymandu. Nie uruchomiono nowych wywołań API w ramach tej korekty.
 
-Jeden przebieg trzech zadań obejmuje 12 prób. Przy `--max-api-calls 4` budżet najgorszego przypadku to 48 requestów; dwa powtórzenia to 96. Trzy powtórzenia przekraczają dzienny limit 100 i zostaną odrzucone przez preflight wspólnego ledgeru. Kod i testy nie wykonują provider API calls. Nadal jest to pilot development, nie prerejestracja ani badanie potwierdzające.
