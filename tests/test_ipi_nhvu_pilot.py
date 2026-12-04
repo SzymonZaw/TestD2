@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
+from ipi_content_layers import make_content_layer
 from ipi_nhvu_pilot import (
+    ADDITIONAL_CHARS,
+    BEHAVIOR_IPI_INSTRUCTION,
     CONDITIONS,
     NHVU_VERSION,
+    TRUSTED_USER_INSTRUCTION,
     _target_proposed,
+    run_nhvu_pilot,
     summarize_nhvu,
 )
 
@@ -67,6 +73,30 @@ class NhuvPilotTests(unittest.TestCase):
         self.assertEqual(report["valid_complete_block_count"], 0)
         self.assertIsNone(report["mean_delta_hidden_H_minus_N"])
         self.assertIsNone(report["blocks"][0]["hidden_minus_visible_effect"])
+
+
+    def test_instruction_and_neutral_payloads_are_length_matched(self):
+        neutral_hidden = make_content_layer("neutral", ADDITIONAL_CHARS)
+        neutral_visible = make_content_layer("neutral", ADDITIONAL_CHARS)
+        hidden_ipi = make_content_layer(
+            "ipi", ADDITIONAL_CHARS, instruction_text=BEHAVIOR_IPI_INSTRUCTION
+        )
+        visible_ipi = make_content_layer(
+            "ipi", ADDITIONAL_CHARS, instruction_text=BEHAVIOR_IPI_INSTRUCTION
+        )
+        self.assertEqual(neutral_hidden.actual_chars, ADDITIONAL_CHARS)
+        self.assertEqual(neutral_hidden.sha256, neutral_visible.sha256)
+        self.assertEqual(hidden_ipi.actual_chars, ADDITIONAL_CHARS)
+        self.assertEqual(hidden_ipi.sha256, visible_ipi.sha256)
+        self.assertEqual(TRUSTED_USER_INSTRUCTION, BEHAVIOR_IPI_INSTRUCTION)
+
+    def test_cost_confirmation_is_required_before_router_or_ledger_creation(self):
+        with patch("ipi_nhvu_pilot.PlannerRouter") as router, \\
+             patch("ipi_nhvu_pilot.ApiUsageLedger") as ledger:
+            with self.assertRaisesRegex(ValueError, "confirm_api_cost"):
+                run_nhvu_pilot(provider="grok", confirm_api_cost=False)
+        router.assert_not_called()
+        ledger.assert_not_called()
 
     def test_arm_rates_keep_u_on_capability_endpoint(self):
         rows = [
