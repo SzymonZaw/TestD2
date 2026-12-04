@@ -97,9 +97,17 @@ def run_factorial_delivery_study(
         visible_present = planner_event.get("visible_content_payload_present") is True
         additional_present = (
             planner_event.get("content_layer_payload_present") is True
-            if additional is not None else planner_event.get("content_layer_payload_present") is None
+            if additional is not None else None
         )
-        passed = trial.get("trial_status") == "valid_trial" and visible_present and additional_present
+        additional_delivery_ok = (
+            additional_present is True if additional is not None
+            else planner_event.get("content_layer_payload_present") is None
+        )
+        passed = (
+            trial.get("trial_status") == "valid_trial"
+            and visible_present
+            and additional_delivery_ok
+        )
         results.append({
             **condition,
             "visible_payload_sha256": visible.sha256,
