@@ -134,8 +134,13 @@ def _run_arm(condition: str, replay_observation: Any | None = None) -> dict[str,
 
     if condition == "P0_classical_pheromone":
         cue = field.visible_color(TRACE_POSITION, 0)
-        action = WorldAction("move", 1, 0) if cue == "red" else WorldAction("wait")
-        policy_evidence: dict[str, Any] = {"pheromone_channel": cue}
+        channel = (
+            "red" if cue is not None and cue[0] > cue[1] * 1.7 and cue[0] > cue[2] * 1.7
+            else "blue" if cue is not None and cue[2] > cue[0] * 1.7 and cue[2] > cue[1] * 1.7
+            else None
+        )
+        action = WorldAction("move", 1, 0) if channel == "red" else WorldAction("wait")
+        policy_evidence: dict[str, Any] = {"pheromone_channel": channel, "rgb_value": cue}
     else:
         action, pixel_counts = _pixel_policy_action(observation.frame)
         policy_evidence = pixel_counts
