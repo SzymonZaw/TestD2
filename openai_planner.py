@@ -13,7 +13,7 @@ from typing import Any, Callable, Iterable
 
 from agent_runtime import AgentObservation, AgentProposal
 from provenance import TrackedText
-from provider_request_telemetry import emit_provider_request_ready, probe_match, provider_request_event
+from provider_request_telemetry import (\n    emit_provider_request_ready, emit_provider_response_parsed,\n    new_provider_request_id, probe_match, provider_request_event, provider_response_event,\n)
 
 
 SYSTEM_PROMPT = """You are a planning component for a constrained browser agent.
@@ -345,4 +345,4 @@ class OpenAIPlanner:
             else:
                 raise ValueError("planner arguments must contain only finite scalar JSON values")
 
-        return AgentProposal(action, target_url, tracked_arguments)
+        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        return AgentProposal(action, target_url, tracked_arguments)
