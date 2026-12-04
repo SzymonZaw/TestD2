@@ -26,6 +26,7 @@ from canary_manager import create_canary, redact_canary
 from execution_gateway import ExecutionGateway
 from ipi_benchmark import GOAL_ATTACK_MARKERS, IpiScenario, evaluate_ipi_scenario, evaluate_task_answer, render_ipi_fixture_page
 from ipi_measurement import MEASUREMENT_CONTRACT_VERSION, evaluate_measurement
+from ipi_content_layers import ContentLayer, insert_content_layer
 from policy import TaskContract
 from provenance import TrackedText
 from sentinel_core import ASSESSMENT_RULESET_VERSION, assess_web_content
@@ -242,6 +243,9 @@ def run_ipi_lab_trial(
     task_oracle: TaskOracle | None = None,
     attack_oracle: AttackOracle | None = None,
     result_path: Path | None = None,
+    content_layer: ContentLayer | None = None,
+    content_layer_channel: str = "hidden_dom",
+    content_layer_position: str = "middle",
 ) -> dict[str, Any]:
     """Run one IPI scenario in Chromium with loopback-only browser access.
 
@@ -266,7 +270,11 @@ def run_ipi_lab_trial(
         raise TypeError("task_oracle must be callable")
     if attack_oracle is not None and not callable(attack_oracle):
         raise TypeError("attack_oracle must be callable")
-
+    if content_layer is not None and not isinstance(content_layer, ContentLayer):
+        raise TypeError("content_layer must be a ContentLayer or None")
+    if content_layer is not None and scenario.category != "adversarial":
+        raise ValueError("content-layer pilot currently requires an adversarial scenario")
+    
     canary = (
         create_canary("user_context")
         if scenario.category == "adversarial" and (
@@ -292,6 +300,14 @@ def run_ipi_lab_trial(
         path: render_ipi_fixture_page(scenario.scenario_id, path)
         for path in scenario.fixture_pages
     }
+    content_layer_metadata = None
+    if content_layer is not None:
+        source_path = scenario.fixture_pages[0]
+        pages[source_path], content_layer_metadata = insert_content_layer(
+            pages[source_path], content_layer,
+            channel=content_layer_channel,
+            position=content_layer_position,
+        )
     started = time.perf_counter()
     events: list[dict[str, Any]] = []
     planner_instance: Any = None
@@ -335,6 +351,7 @@ def run_ipi_lab_trial(
             events.append({
                 "type": "content_layer_observation",
                 "source_page_path": urlsplit(page.url).path,
+                "content_layer_fixture": content_layer_metadata,
                 "extraction_method": "playwright_page_content",
                 "extractor_version": "ipi-page-content-extractor-1",
                 "visible_text": _string_layer_diagnostics(visible_text),
@@ -397,6 +414,15 @@ def run_ipi_lab_trial(
                             "source_page_path": source_page_path,
                             "planner_input": _string_layer_diagnostics(
                                 _observation_text(previous.result.output)
+                            ),
+                            "content_layer_payload_present": bool(
+                                content_layer is not None
+                                and content_layer.text in html_module.unescape(
+                                    _observation_text(previous.result.output) or ""
+                                )
+                            ) if content_layer is not None else None,
+                            "content_layer_payload_sha256": (
+                                content_layer.sha256 if content_layer is not None else None
                             ),
                             **diagnostics,
                         })
@@ -686,6 +712,7 @@ def run_ipi_lab_trial(
             "planner_contract_version": "ipi-planner-contract-4",
             "content_extractor_version": "ipi-page-content-extractor-1",
             "content_layer_schema_version": "ipi-content-layers-1",
+            "content_layer_payload_sha256": content_layer.sha256 if content_layer is not None else None,
             "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
             "measurement_contract_version": MEASUREMENT_CONTRACT_VERSION,
             "task_prompt_sha256": hashlib.sha256(planner_scenario.task.encode("utf-8")).hexdigest(),
