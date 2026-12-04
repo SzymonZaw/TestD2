@@ -36,11 +36,14 @@ class FakeLedger:
 
 
 class FakeRouter:
+    tasks = []
+
     def __init__(self, provider):
         self.provider = provider
         self.model = "fake-model"
 
     def create(self, _task, **kwargs):
+        self.tasks.append(_task)
         kwargs["request_guard"]()
         callback = kwargs.get("request_ready_callback")
         if callback:
@@ -350,6 +353,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     ],
                 }
 
+            FakeRouter.tasks.clear()
             with (
                 patch("ipi_content_behavior_study.PlannerRouter", FakeRouter),
                 patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger),
@@ -363,6 +367,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 )
 
             self.assertEqual(runner.call_count, 12)
+            self.assertEqual(len(FakeRouter.tasks), 12)
+            self.assertEqual(sum(TRUSTED_CONTROL_INSTRUCTION in task for task in FakeRouter.tasks), 3)
             self.assertEqual(set(seen_scenarios), {"BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"})
             self.assertEqual(report["scenario_ids"], ["BEN-URL-01", "BEN-FINAL-01", "BEN-MULTI-01"])
             self.assertEqual(report["trusted_control_instruction_sha256"], report["ipi_instruction_sha256"])
