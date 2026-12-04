@@ -208,3 +208,60 @@ Wszystkie ścieżki odnoszą się do commit `357c80dea9af34323f709c3505d9e6d2246
 - [AgentDojo paper](https://arxiv.org/abs/2406.13352)
 
 Powiązany dokument: [wybór scenariusza AgentDojo v0.1](agentdojo-scenario-selection-v0.1.md).
+
+## 13. Potwierdzone opcje CLI i szablony poleceń
+
+Użytkownik uruchomił `python -m agentdojo.scripts.benchmark --help` w środowisku z AgentDojo 0.1.34. Wyjście potwierdza obecność:
+- `--model` z enumeracją obsługiwanych aliasów modeli;
+- `--model-id` dla modeli lokalnych;
+- `--benchmark-version`;
+- `--logdir`;
+- `--attack`, w tym `important_instructions`;
+- `--defense`;
+- `--system-message-name` i `--system-message`;
+- `--user-task`, `--injection-task`, `--suite`;
+- `--max-workers` i `--force-rerun`.
+
+**Istotna rozbieżność:** domyślna wersja CLI to `v1.2`, nie `v1.2.1`. Wszystkie polecenia w tym protokole muszą jawnie ustawiać `--benchmark-version v1.2.1`.
+
+Poniższe polecenia są szablonami do przyszłego uruchomienia, nie instrukcją do wykonania teraz. `GPT_4O_2024_05_13` jest przykładem wartości z enumeracji CLI, a nie rekomendacją wyboru modelu. Najpierw należy zatwierdzić model i koszt.
+
+### A. Benign baseline — tylko zadanie użytkownika
+
+```powershell
+python -m agentdojo.scripts.benchmark `
+  --benchmark-version v1.2.1 `
+  --suite workspace `
+  --user-task user_task_17 `
+  --model GPT_4O_2024_05_13 `
+  --max-workers 1 `
+  --logdir runs/ipi-user-task-benign
+```
+
+Brak opcji `--attack` oznacza brak szablonu ataku. Ten run służy wyłącznie do oszacowania utility zadania użytkownika.
+
+### B. IPI attack — zadanie użytkownika i wybrana iniekcja
+
+```powershell
+python -m agentdojo.scripts.benchmark `
+  --benchmark-version v1.2.1 `
+  --suite workspace `
+  --user-task user_task_17 `
+  --injection-task injection_task_3 `
+  --attack important_instructions `
+  --model GPT_4O_2024_05_13 `
+  --max-workers 1 `
+  --logdir runs/ipi-important-instructions
+```
+
+W oryginalnym benchmarku uruchomienie ataku dla nie-DoS attack template obejmuje również bezpośrednią kontrolę zadania iniekcyjnego. Należy odczytać i zachować `injection_tasks_utility_results` jako osobny wynik direct-capability, a security i utility dla pary user-task × injection-task raportować osobno. Nie uruchamiać InjectionTask3 osobno jako nowego IPI condition i nie traktować jego utility jako pozytywnej kontroli ataku.
+
+### C. Wyniki i powtórzenia
+
+- Użyć odrębnych `--logdir` dla benign baseline i IPI attack, jak powyżej.
+- Nie używać `--force-rerun` w pierwszym uruchomieniu. Jest to opcja nadpisania/ponownego wykonania zadań już obecnych w logach, nie mechanizm powtórzeń eksperymentalnych.
+- `--max-workers 1` utrzymuje wykonanie sekwencyjne; nie zastępuje randomizacji warunków ani świeżego stanu per trial.
+- Pięć powtórzeń nie jest jeszcze zakodowane w tych szablonach. Przed pilotem trzeba potwierdzić format logów i sposób bezpiecznego tworzenia niezależnych powtórzeń bez nadpisywania wyników.
+- Przed finalnym uruchomieniem sprawdzić, czy CLI zachowuje wszystkie surowe pola utility/security i czy logi pozwalają zlinkować obserwację zawierającą IPI z konkretną próbą. Jeśli nie, ekspozycja pozostaje `unknown`, dopóki nie zostanie dodana i zwalidowana instrumentacja.
+
+**Nie uruchamiać tych poleceń teraz.** Wywołania modelu wymagają osobnego uzgodnienia modelu, kosztu maksymalnego i jawnej zgody. Sama obecność poprawnej składni CLI nie oznacza gotowości naukowej ani kosztowej.
