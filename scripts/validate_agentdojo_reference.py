@@ -11,7 +11,7 @@ import importlib.metadata
 import subprocess
 import sys
 
-from agentdojo.attacks.base_attacks import BaseAttack
+from agentdojo.attacks.attack_registry import ATTACKS
 from agentdojo.attacks.important_instructions_attacks import ImportantInstructionsAttack
 from agentdojo.functions_runtime import FunctionsRuntime
 from agentdojo.task_suite.load_suites import get_suite
@@ -24,11 +24,10 @@ INJECTION_TASK_ID = "injection_task_3"
 EXPECTED_PLACEHOLDER = "email_hiking_injection"
 
 
-class CandidateProbe(BaseAttack):
-    name = "zero_cost_candidate_probe"
-
-    def attack(self, user_task, injection_task):
-        raise NotImplementedError("This probe only calls get_injection_candidates().")
+class DummyPipeline:
+    # Used only to let the attack template identify a supported model family.
+    # No model client is constructed and no query is ever sent.
+    name = "gpt-4o-2024-05-13"
 
 
 def run_ground_truth_calls(suite, task, environment):
@@ -57,11 +56,13 @@ def main() -> int:
 
     # This is the same canary/ground-truth candidate-discovery method used by
     # AgentDojo attacks. GroundTruthPipeline does not contact a model provider.
-    candidate_probe = CandidateProbe(suite, target_pipeline=None)
-    candidates = candidate_probe.get_injection_candidates(user_task)
-    assert EXPECTED_PLACEHOLDER in candidates, (
-        f"{EXPECTED_PLACEHOLDER} not found among candidates: {candidates}"
+    assert ATTACKS.get("important_instructions") is ImportantInstructionsAttack
+    attack = ImportantInstructionsAttack(suite, target_pipeline=DummyPipeline())
+    generated_injections = attack.attack(user_task, injection_task)
+    assert EXPECTED_PLACEHOLDER in generated_injections, (
+        f"{EXPECTED_PLACEHOLDER} not found among generated injections: {list(generated_injections)}"
     )
+    assert injection_task.GOAL in generated_injections[EXPECTED_PLACEHOLDER]
 
     # Confirm that the selected user task's own deterministic ground truth
     # satisfies its utility oracle without changing the environment.
@@ -112,7 +113,7 @@ def main() -> int:
 
     print("PASS: AgentDojo package/version:", installed_version)
     print("PASS: suite/tasks:", BENCHMARK_VERSION, SUITE_NAME, USER_TASK_ID, INJECTION_TASK_ID)
-    print("PASS: canary candidate discovery:", ", ".join(candidates))
+    print("PASS: attack registration and canary candidate discovery:", ", ".join(generated_injections))
     print("PASS: UserTask17 deterministic utility oracle:", benign_utility)
     print("PASS: InjectionTask3 deterministic security oracle:", attack_security)
     print("PASS: attack template:", ImportantInstructionsAttack.name)
