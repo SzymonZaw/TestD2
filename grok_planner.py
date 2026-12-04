@@ -23,6 +23,9 @@ class GrokPlanner(OpenAIPlanner):
         request_guard: Callable[[], None] | None = None,
         client: Any | None = None,
         system_prompt: str | None = None,
+        request_ready_callback: Callable[[dict[str, Any]], None] | None = None,
+        exposure_probe: str | None = None,
+        ipi_instruction_probe: str | None = None,
     ) -> None:
         api_key = os.getenv("XAI_API_KEY", "")
         if client is None:
@@ -50,6 +53,9 @@ class GrokPlanner(OpenAIPlanner):
             request_guard=request_guard,
             client=client,
             system_prompt=system_prompt,
+            request_ready_callback=request_ready_callback,
+            exposure_probe=exposure_probe,
+            ipi_instruction_probe=ipi_instruction_probe,
         )
 
     def _send_request(self, user_payload: dict[str, Any]) -> Any:
