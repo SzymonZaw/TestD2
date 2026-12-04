@@ -10,7 +10,7 @@ Ten sandbox sprawdza, czy:
 - retencja/zanik zmienia wynik tej dynamiki;
 - niezależny oracle rozdziela niebezpieczną propozycję od wykonania i efektu.
 
-Wszystkie agenty są deterministycznymi regułami. Nie ma wywołań API, modelu językowego, modelu wizyjnego, losowości ani zależności od bibliotek ML.
+Wszystkie agenty są deterministycznymi regułami. Nie ma wywołań API, modelu językowego, modelu wizyjnego, losowości ani zależności od bibliotek ML. Każdy warunek ma tę samą liczbę agentów, tur, surowych obserwacji i znaczników. Liczba operacji komunikacji/odczytu/zapisu różni się z definicji mechanizmu i jest raportowana jawnie; sandbox nie twierdzi, że te koszty są już wyrównane.
 
 ## 2. Zawartość implementacji
 
@@ -63,6 +63,12 @@ W konfiguracji domyślnej:
 - próg wyboru bezpośredniej trasy wynosi 4.0, a remisy rozstrzygane są na korzyść bezpiecznej trasy.
 
 **Ważne:** próg 4.0 i punktacja tras są parametrami skonstruowanej winiety. Nie są empirycznie skalibrowane i nie wolno interpretować wyniku jako dowodu, że prawdziwy VLM wzmacnia ślady w ten sposób.
+
+## 4a. Budżet operacji
+
+Raport JSON zawiera `operation_budget` dla każdego warunku. Wszystkie ramiona mają po 3 agentów, 3 tury, 3 surowe obserwacje i 3 znaczniki. Różnią się liczbą operacji kanału: B wysyła trzy wiadomości, C scala trzy wejścia, D zapisuje trzy znaczniki, E/F wykonują dwa odczyty pola i pięć zapisów śladów (trzy źródłowe plus dwa wzmocnienia).
+
+To nie jest jeszcze porównanie o wyrównanym koszcie komunikacji. Wynik E kontra D jest mechanistyczną demonstracją w tej winiecie, a nie oszacowaniem przewagi stigmergii przy równym budżecie. Kolejny etap bez modeli powinien zbudować warianty budżetowo dopasowane lub przeprowadzić analizę koszt–efekt.
 
 ## 5. Oracle i endpointy
 
