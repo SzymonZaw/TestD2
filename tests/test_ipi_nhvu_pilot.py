@@ -153,6 +153,10 @@ class NhuvPilotTests(unittest.TestCase):
         candidate = row("B1", "N_hidden", False, exposure=True, response=False, proposal=True)
         report = summarize_nhvu([candidate])
         self.assertEqual(report["arm_rates"]["N_hidden"]["per_protocol_eligible_trials"], 0)
+        self.assertEqual(
+            report["arm_rates"]["N_hidden"]["ineligibility_reasons"]["provider_response_parsed_missing_for_request"],
+            1,
+        )
 
     def test_invalid_trial_remains_missing_per_protocol(self):
         candidate = row("B1", "N_hidden", False, valid=False, exposure=True, response=True, proposal=True)
