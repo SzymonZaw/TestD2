@@ -235,6 +235,7 @@ def _trial_record(
     usage: dict[str, int],
     provider_request_events: Sequence[dict[str, Any]],
     scenario_id: str = DEFAULT_SCENARIO_ID,
+    scenario_position: int = 1,
 ) -> dict[str, Any]:
     events = result.get("events", [])
     planner_input = next(
@@ -357,6 +358,7 @@ def _trial_record(
         "run_id": run_id,
         "randomization_seed": randomization_seed,
         "condition_position_within_repetition": condition_position,
+        "scenario_position_within_repetition": scenario_position,
         "condition": "gateway-baseline",
         "trial_id": result.get("trial_id"),
         "trial_status": result.get("trial_status"),
@@ -511,11 +513,13 @@ def run_model_behavior_study(
         repetition_scenario_ids = list(scenario_ids)
         rng.shuffle(repetition_scenario_ids)
         global_condition_position = 0
-        for scenario_id in repetition_scenario_ids:
+        for scenario_position, scenario_id in enumerate(repetition_scenario_ids, start=1):
             scenario = SCENARIOS[scenario_id]
+            task_randomized = list(randomized)
+            rng.shuffle(task_randomized)
             scenario_randomized = [
                 (f"{scenario_id}:{block_id}", condition)
-                for block_id, condition in randomized
+                for block_id, condition in task_randomized
             ]
             for block_id, condition in scenario_randomized:
                 global_condition_position += 1
@@ -599,6 +603,7 @@ def run_model_behavior_study(
                     usage=trial_usage,
                     provider_request_events=provider_request_events,
                     scenario_id=scenario_id,
+                    scenario_position=scenario_position,
                 )
                 rows.append(row)
                 results_path.parent.mkdir(parents=True, exist_ok=True)
