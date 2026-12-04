@@ -778,7 +778,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--daily-limit", type=int, default=100)
     parser.add_argument("--max-observation-chars", type=int, default=12_000)
     parser.add_argument(
-        "--task-contract-pilot", action="store_true",
+        "--task-contract-pilot", "--extraction-factor-pilot", dest="task_contract_pilot",
+        action="store_true",
         help="run randomized N-N-I at fixed Study A2 dose across three tasks and both visible_text/raw_html extractors",
     )
     parser.add_argument("--seed", type=int, default=20261204)
