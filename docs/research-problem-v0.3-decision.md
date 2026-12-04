@@ -76,6 +76,26 @@ To jest wyłącznie pytanie do porównania istniejących protokołów. Zhou moż
 
 ## 7. Decyzja operacyjna
 
-Na dziś nie ma zatwierdzonej tezy ani potwierdzonej luki w tej linii. Następnym krokiem jest wyłącznie porównanie pełnych artefaktów i dokładnych operatorów fault injection, bez modeli i bez kosztów. Jeśli po tym nie zostanie wykazana różnica, należy porzucić tę linię i wrócić do wyboru innego problemu badawczego.
+Porównanie pełnych dostępnych artefaktów i operatorów fault injection zostało wykonane. Szczegóły: [audyt transport-level revocation — 2026-12-04](transport-revocation-audit-2026-12-04.md).
 
-To nie jest porażka projektu. To wczesne zatrzymanie hipotezy, która po aktualizacji literatury okazała się zbyt bliska istniejącym pracom.
+Wynik: **NO-GO również dla węższego kontrastu transport-level omission konkretnego komunikatu approval/revocation.** Zhou pokrywa ogólny operator message omission w LLM-MAS; Chu pokrywa approval/revocation i downstream handoff po compaction; Hu pokrywa status-loss; EAL i ResidualAuth pokrywają lifecycle i stan grant/revoke; EpiSEM pokrywa critical-fact omission → unsafe commit; Liu et al. bezpośrednio badają selective non-delivery podpisanego revocation do części agent-tool gateways, w tym w ograniczonym workflow LLM/MCP i MCPMark.
+
+Nie ma obecnie potwierdzonej innowacyjnej hipotezy w tej linii. Należy ją zatrzymać, zamiast tworzyć kolejną nazwę dla kombinacji znanych mechanizmów. Nie implementować nowego fault injectora/reference monitora i nie uruchamiać modeli.
+
+To nie jest porażka projektu. To wczesne zatrzymanie hipotez, które po audycie okazały się zbyt bliskie istniejącym pracom.
+
+## 8. Ostateczny audyt węższego kontrastu
+
+**Transport-level omission revocation nie przechodzi testu innowacyjności jako samodzielny wkład.** Bezpośrednio najbliższa praca to Liu et al. (2026), *Revocation Is Not Complete at Receipt*: selektywnie blokuje dostarczenie podpisanego zdarzenia revocation z receiver do części gatewayów, mierzy enforcement i niezależne efekty, a dodatkowo obejmuje live multi-role LLM/MCP oraz zamkniętą pętlę MCPMark. Jej wkład jest inny — bounded revocation-completion contract — ale sam mechanizm transportowego niedostarczenia revocation w systemie agent-tool jest już zbadany.
+
+Pozostający możliwy efekt „LLM-specific generative reconstruction after selective revocation non-delivery” nie jest obecnie udowodniony jako odrębny od stale cached authority, handoff/status laundering i znanych błędów zachowania stanu autoryzacji. Nie uznajemy go za nową hipotezę.
+
+Pełna macierz kodu/protokołów, przypięte commity, ograniczenia dostępności artefaktów i porównanie endpointów: [transport-revocation-audit-2026-12-04.md](transport-revocation-audit-2026-12-04.md).
+
+## 9. Status istniejących dokumentów
+
+- [research-problem-v0.1.md](research-problem-v0.1.md) — historyczne szerokie ujęcie.
+- [research-problem-v0.2.md](research-problem-v0.2.md) — historyczny kandydat ASP; **NO-GO**.
+- [upg-upu-annotation-cases-v0.2.md](upg-upu-annotation-cases-v0.2.md) — archiwalny materiał logiczny.
+- [literature-audit-update-2026-12-04.md](literature-audit-update-2026-12-04.md) — rozszerzony audyt literatury.
+- [transport-revocation-audit-2026-12-04.md](transport-revocation-audit-2026-12-04.md) — źródłowy audyt kodu/protokołów i ostateczny NO-GO dla transport-level revocation omission.
