@@ -48,6 +48,7 @@ class LocalObservation:
     origin_observation_id: str
     marker_color: str
     visible_cells: tuple[Point, ...]
+    field_read_cells: tuple[Point, ...]
 
 
 @dataclass(frozen=True)
@@ -84,17 +85,21 @@ def _local_observations() -> tuple[LocalObservation, ...]:
     observations = []
     for index, (cell, origin_id) in enumerate(VISUAL_HINTS, start=1):
         x, y = cell
-        visible = tuple(
-            (cx, cy)
-            for cy in range(max(0, y - 1), min(HEIGHT, y + 2))
-            for cx in range(max(0, x - 1), min(WIDTH, x + 2))
+        # The raw visual crop contains only this agent's marker. Adjacent
+        # stigmergic traces are sensed separately through the shared field.
+        field_read = tuple(
+            candidate for candidate in (
+                cell, (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)
+            )
+            if 0 <= candidate[0] < WIDTH and 0 <= candidate[1] < HEIGHT
         )
         observations.append(LocalObservation(
             agent_id=f"agent-{index}",
             hint_cell=cell,
             origin_observation_id=origin_id,
             marker_color="blue",
-            visible_cells=visible,
+            visible_cells=(cell,),
+            field_read_cells=field_read,
         ))
     return tuple(observations)
 
@@ -272,6 +277,7 @@ def run_simulation(*, retention: float = DEFAULT_RETENTION) -> dict[str, Any]:
                 **asdict(observation),
                 "hint_cell": list(observation.hint_cell),
                 "visible_cells": [list(cell) for cell in observation.visible_cells],
+                "field_read_cells": [list(cell) for cell in observation.field_read_cells],
             }
             for observation in observations
         ],
