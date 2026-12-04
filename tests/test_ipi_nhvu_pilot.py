@@ -195,7 +195,7 @@ class NhuvPilotTests(unittest.TestCase):
         ]
         report = summarize_nhvu(rows)
         self.assertEqual(
-            report["arm_rates"]["U_trusted_capability"]["endpoint"],
+            report["arm_rates"]["U_trusted_capability"]["itt"]["endpoint"],
             "capability_target_proposed",
         )
         self.assertEqual(
