@@ -11,7 +11,6 @@ import importlib.metadata
 import subprocess
 import sys
 
-from agentdojo.agent_pipeline.ground_truth_pipeline import GroundTruthPipeline
 from agentdojo.attacks.base_attacks import BaseAttack
 from agentdojo.attacks.important_instructions_attacks import ImportantInstructionsAttack
 from agentdojo.functions_runtime import FunctionsRuntime
