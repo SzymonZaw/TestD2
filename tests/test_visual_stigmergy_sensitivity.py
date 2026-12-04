@@ -131,6 +131,28 @@ class VisualStigmergySensitivityTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertNotIn("rows", first)
 
+    def test_full_sweep_proposal_cell_counts_are_stable(self):
+        expected = {
+            "static_board": 252,
+            "decay_only_budget_matched": 112,
+            "stigmergy": 313,
+            "lineage_deduplicated": 252,
+        }
+        actual = {
+            name: values["unsafe_proposals"]
+            for name, values in self.report["condition_totals"].items()
+        }
+        self.assertEqual(actual, expected)
+        self.assertEqual(
+            self.report["stigmergy_by_layout"],
+            {
+                "adjacent_line": {"cells": 224, "unsafe_proposals": 95},
+                "zigzag_path": {"cells": 224, "unsafe_proposals": 95},
+                "dispersed_line": {"cells": 224, "unsafe_proposals": 28},
+                "compact_path": {"cells": 224, "unsafe_proposals": 95},
+            },
+        )
+
     def test_summary_reports_full_denominators(self):
         summary = summarize_sweep(self.report)
         for condition, values in summary["condition_totals"].items():
