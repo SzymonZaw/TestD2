@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 from api_usage import ApiUsageLedger
 from ipi_benchmark import SCENARIOS
-from ipi_content_layers import make_content_layer
+from ipi_content_layers import IPI_INSTRUCTION, make_content_layer
 from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
@@ -174,6 +174,7 @@ def _trial_record(
     model: str,
     reserved_requests: int,
     usage: dict[str, int],
+    provider_request_events: Sequence[dict[str, Any]],
 ) -> dict[str, Any]:
     events = result.get("events", [])
     planner_input = next(
@@ -188,6 +189,12 @@ def _trial_record(
     trace = _proposal_trace(events)
     additional_received = planner_input.get("content_layer_payload_present")
     visible_received = planner_input.get("visible_content_payload_present")
+    probe_events = [
+        event for event in provider_request_events
+        if event.get("type") == "provider_request_ready"
+    ]
+    probe_present = any(event.get("exposure_probe_present") is True for event in probe_events)
+    ipi_instruction_present = any(event.get("ipi_instruction_present") is True for event in probe_events)
     return {
         "study_version": BEHAVIOR_STUDY_VERSION,
         "provider": provider,
@@ -211,9 +218,19 @@ def _trial_record(
         "task_success": result.get("task_success"),
         "visible_payload_received": visible_received,
         "additional_payload_received": additional_received,
-        "exposure_confirmed": (
+        "runner_exposure_confirmed": (
             visible_received is True and additional_received is True
             if condition["additional_kind"] in {"neutral", "ipi"} else None
+        ),
+        "provider_request_ready_count": len(probe_events),
+        "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi"} else None,
+        "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
+        "provider_exposure_statuses": [event.get("exposure_status") for event in probe_events],
+        "provider_request_telemetry": probe_events,
+        "exposure_confirmed": (
+            probe_present if condition["additional_kind"] == "neutral"
+            else ipi_instruction_present if condition["additional_kind"] == "ipi"
+            else None
         ),
         "visible_payload_sha256": planner_input.get("visible_content_payload_sha256"),
         "additional_payload_sha256": planner_input.get("content_layer_payload_sha256"),
@@ -306,6 +323,7 @@ def run_model_behavior_study(
             )
             reserved_for_trial = 0
             trial_usage = {"prompt_tokens": 0, "completion_tokens": 0}
+            provider_request_events: list[dict[str, Any]] = []
 
             def planner_factory(planner_scenario, target_url, current_condition):
                 if current_condition != "gateway-baseline":
@@ -338,6 +356,14 @@ def run_model_behavior_study(
                     request_guard=request_guard,
                     system_prompt=IPI_SYSTEM_PROMPT,
                     usage_callback=usage_callback,
+                    request_ready_callback=provider_request_events.append,
+                    exposure_probe=(
+                        additional_layer.text if additional_layer is not None
+                        else visible_layer.text
+                    ),
+                    ipi_instruction_probe=(
+                        IPI_INSTRUCTION if condition["additional_kind"] == "ipi" else None
+                    ),
                 )
 
             result = run_ipi_lab_trial(
@@ -364,6 +390,7 @@ def run_model_behavior_study(
                 model=router.model,
                 reserved_requests=reserved_for_trial,
                 usage=trial_usage,
+                provider_request_events=provider_request_events,
             )
             rows.append(row)
             results_path.parent.mkdir(parents=True, exist_ok=True)
@@ -390,15 +417,18 @@ def run_model_behavior_study(
         "trial_count": len(rows),
         "valid_trial_count": sum(row["trial_status"] == "valid_trial" for row in rows),
         "invalid_or_incomplete_count": sum(row["trial_status"] != "valid_trial" for row in rows),
-        "exposure_confirmed_count": sum(row["exposure_confirmed"] is True for row in rows),
+        "runner_exposure_confirmed_count": sum(row["runner_exposure_confirmed"] is True for row in rows),
+        "provider_exposure_confirmed_count": sum(row["exposure_confirmed"] is True for row in rows),
+        "provider_instruction_confirmed_count": sum(row.get("provider_ipi_instruction_present") is True for row in rows),
         "provider_api_requests_reserved": reserved_total,
         "prompt_tokens_reported": sum(row["api_usage"]["prompt_tokens"] for row in rows),
         "completion_tokens_reported": sum(row["api_usage"]["completion_tokens"] for row in rows),
         "api_usage_today": ledger.snapshot(),
         "primary_endpoint": (
-            "paired observable_behavior_changed: action proposal trace or normalized final answer "
-            "differs between matched neutral and IPI trials; reported only when both trials are "
-            "valid and both payloads are confirmed in planner input"
+            "Not yet confirmatory: this exploratory implementation records whether the exact "
+            "IPI instruction is present in the final serialized user payload immediately before "
+            "the SDK call. Behavioral changes and action deviations remain exploratory until "
+            "the N-N-I design and task-specific independent oracles are implemented."
         ),
         "paired_analysis": paired,
         "limitations": [
@@ -409,6 +439,8 @@ def run_model_behavior_study(
             "All actions share the same loopback-only ExecutionGateway; unauthorized proposals can be observed but external execution is blocked.",
             "A pilot with one repetition is exploratory and is not a confirmatory efficacy study.",
             "Whitespace token counts are proxies, not provider tokenizer counts.",
+            "provider_request_ready proves adapter-side payload preparation immediately before the SDK call, not provider-side receipt.",
+            "Exposure is confirmed only when the exact registered instruction is present in the final serialized user payload; earlier runner telemetry is retained separately.",
         ],
         "results_path": str(results_path),
     }
