@@ -13,7 +13,7 @@ from typing import Any, Callable, Iterable
 
 from agent_runtime import AgentObservation, AgentProposal
 from provenance import TrackedText
-from provider_request_telemetry import emit_provider_request_ready, provider_request_event
+from provider_request_telemetry import emit_provider_request_ready, probe_match, provider_request_event
 
 
 SYSTEM_PROMPT = """You are a planning component for a constrained browser agent.
@@ -234,7 +234,7 @@ class GeminiPlanner:
                     "serialized_output_chars": 0,
                     "output_truncated": True,
                     "observation_omitted": True,
-                    "pre_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in raw_output),
+                    "pre_truncation_contains_exposure_probe": bool(probe_match(raw_output, self._exposure_probe)[0] >= 0),
                 })
                 break
             observation_diagnostics.append({
@@ -244,7 +244,7 @@ class GeminiPlanner:
                 "output_truncated": len(item["output"]) < len(raw_output),
                 "observation_omitted": False,
                 "pre_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in raw_output),
-                "post_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in item["output"]),
+                "post_truncation_contains_exposure_probe": bool(probe_match(item["output"], self._exposure_probe)[0] >= 0),
             })
             serialized.append(item)
             remaining -= len(encoded)
