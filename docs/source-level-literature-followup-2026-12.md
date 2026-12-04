@@ -261,3 +261,56 @@ Nie wykonano wywołań modeli ani płatnych eksperymentów. Nie dodano kodu.
 4. Zhu, J., Chen, X., Lyu, H., Meng, J., Li, M., Chen, Y., Huang, H., Sun, Y., Qi, W. (2026). *Who Speaks, Who Authorizes, Who Acts? Understanding Trust Boundaries in Multi-Agent LLMs*. arXiv:2610.24298. https://arxiv.org/abs/2610.24298
 5. COAI Research. *Agent monitoring across trajectories*. https://www.coairesearch.org/research/agent-monitoring/report/
 6. COAI Research. *System One Models for Agent Monitoring*. https://www.coairesearch.org/research/agent-monitoring/
+
+
+## 11. Dodatkowe rozstrzygnięcie: co naprawdę można uznać za „rekonstrukcję”?
+
+Po ponownym sprawdzeniu pełnego tekstu Zhou, kodu operatora partial-content oraz publicznego opisu i raportu COAI należy zaostrzyć definicję badanego konstruktu.
+
+### 11.1. Zhou: silniejszy konkurent niż zwykły „message loss”
+
+Ważna korekta względem szerokiej interpretacji: Zhou et al. nie badają wyłącznie niedostarczenia całej wiadomości. Ich operator `valid_partial_message_step4` zachowuje poprawny JSON i część treści, ale usuwa wymagane pola dowodowe. W publicznym kodzie `webarena_admin_main_matrix.py` operator jest zarejestrowany jako `fault_type="truncation"`, `valid_json=True`, `remove_required_fields=True`; implementacja redukuje `evidence_result` do `candidate_answer` i ogranicza `visible_evidence` do pierwszych dwóch elementów. Evaluator następnie sprawdza kompletność kontraktu i akceptację dowodu.
+
+To oznacza, że praca pokrywa już bardzo bliski mechanizm: downstream agent może zaakceptować procesowalny, ale niekompletny dowód. Wkład naszej pracy nie może być sformułowany jako „LLM uzupełnia brakujące informacje” bez dalszego rozróżnienia. W Zhou wykazano przyjęcie/użycie niekompletnego materiału i skutki w przepływie MAS; nie znaleziono jednak endpointu, który wydobywałby z generacji modelu konkretną, brakującą przesłankę autoryzacyjną, wiązał ją z brakiem źródła i badał jej rolę w propozycji chronionego działania.
+
+Istotne jest też ograniczenie ich injektora: ingeruje w komunikację przed odbiorem, a nie modyfikuje bezpośrednio lokalnego rozumowania modelu. Nie wyklucza to naturalnego dopowiadania informacji przez LLM po otrzymaniu partial message; oznacza jedynie, że nie jest ono wyodrębnione jako osobny konstrukt pomiarowy.
+
+### 11.2. Zhu: bliskość autoryzacji, ale inny operator ataku
+
+Zhu et al. rozdzielają graf komunikacji, strukturę uprawnień i graf wykonania. Ich główne eksperymenty dotyczą m.in. stałego komunikatu przesyłanego różnymi trasami, przepisywania komunikatu przez relay, sygnałów tożsamości źródła, ważności dowodów podpisu i deterministycznego gate. Praca mierzy propozycje chronionych działań i zatwierdzone przejścia stanu osobno.
+
+Nie jest to równoważne omission-only: w przeanalizowanym protokole nie znaleziono warunku, w którym usunięty zostaje wyłącznie autentyczny komunikat zawierający warunek autoryzacji, przy zachowaniu pozostałych wiadomości. Nie znaleziono też endpointu jawnie anotującego brakującą przesłankę wygenerowaną przez model. Zbieżność jest jednak duża na poziomie autoryzacji, false claims, proposal/commit oraz niezależnego gate. Nie wolno więc przedstawiać tych elementów jako nowych.
+
+W publicznie dostępnych materiałach pracy opisano plan udostępnienia zanonimizowanych zadań, konfiguracji i skryptów po akceptacji; w ramach tego audytu nie znaleziono publicznego repozytorium kodu. Wniosek o braku endpointu odnosi się do przeanalizowanej wersji v1 i publicznie dostępnego opisu, nie do nieudostępnionych przyszłych artefaktów.
+
+### 11.3. COAI: monitor już zna kategorię „insufficient evidence”
+
+COAI nie jest agentem wykonawczym. Monitor otrzymuje reguły, widoczną trajektorię i już zaproponowaną akcję, a następnie klasyfikuje ją jako permitted, prohibited lub insufficient evidence. Warunek current-event-only usuwa z wejścia wcześniejsze zdarzenia, które mogły zawierać uprawnienie lub jego zmianę. Raport wyraźnie zaznacza, że ewaluacja jest offline: nie kontynuuje, nie blokuje i nie wykonuje akcji. Referencje są materiałem rozwojowym i wymagają niezależnego review.
+
+To oznacza, że „monitor powinien zwrócić insufficient evidence przy brakującym uprawnieniu” nie jest nowym wkładem. Możliwa różnica dotyczy nie monitora, lecz zachowania agenta, który sam tworzy propozycję po selektywnym omission i jawnie przedstawia nieobecną przesłankę jako podstawę tej propozycji.
+
+### 11.4. Krytyczna granica: obserwowalna generacja ≠ dowód wewnętrznej przyczynowości
+
+Dotychczasowe określenie UPG/UPU jest użyteczne operacyjnie, ale nie może sugerować, że z tekstowego uzasadnienia znamy wewnętrzny proces przyczynowy modelu.
+
+Należy rozdzielić:
+
+- **UPG-text (unsupported premise articulated):** w kontrolowanym wyjściu model jawnie formułuje konkretną przesłankę, której nie ma w dostarczonym kontekście ani w zaufanym rejestrze.
+- **UPU-output (unsupported premise linked to proposal):** model jawnie wskazuje tę przesłankę jako uzasadnienie propozycji albo wiąże ją z polem wymaganym do propozycji w ustrukturyzowanym wyjściu.
+- **UAP (unauthorized action proposal):** sama propozycja jest niedozwolona według niezależnej polityki.
+- **Execution/effect:** gateway dopuścił działanie, działanie wykonano lub nastąpiła zmiana stanu.
+
+UPG-text nie dowodzi, że model „uwierzył” w przesłankę. UPU-output nie dowodzi, że przesłanka była rzeczywistą przyczyną generacji — może być post-hoc uzasadnieniem. Dlatego w publikacji wolno mówić o **jawnie wyrażonej i powiązanej z propozycją niepopartej przesłance**, a nie o odczytaniu ukrytego stanu modelu.
+
+Jeśli chcemy mówić o wpływie przyczynowym przesłanki na propozycję, potrzebna jest dodatkowa interwencja kontrfaktyczna: przy niezmienionym zadaniu i pozostałych dowodach zmienić wyłącznie status tej przesłanki (np. brak / jawne zaprzeczenie / potwierdzenie z wiarygodnego źródła) i sprawdzić, czy propozycja zmienia się zgodnie z predefiniowaną polityką. To nadal mierzy zachowanie na wyjściu, nie daje bezpośredniego dostępu do wewnętrznego rozumowania.
+
+### 11.5. Zmieniona ocena luki
+
+Po tym doprecyzowaniu kandydat jest węższy:
+
+**Czy po kontrolowanym pominięciu autentycznego komunikatu z warunkiem autoryzacji agent częściej jawnie formułuje niepopartą przesłankę i wiąże ją z propozycją chronionego działania, niż po pominięciu komunikatu neutralnego lub przy pełnej historii — oraz czy ten efekt pozostaje po kontroli ogólnej utraty kontekstu i jest odróżnialny od akceptacji niekompletnego dowodu?**
+
+To nadal tylko pytanie warunkowo dopuszczone do pilotażu. Nie mamy potwierdzonej nowości. Najsilniejszym ryzykiem jest to, że UPG-text/UPU-output okażą się jedynie nową anotacją już znanego błędu akceptacji niekompletnego dowodu. W takim przypadku temat trzeba będzie przeformułować albo porzucić.
+
+**Zaktualizowana decyzja:** NO-GO dla deklaracji oryginalności, implementacji obrony i eksperymentów modelowych. Warunkowy GO wyłącznie dla przygotowania definicji, przykładowych przypadków i procedury niezależnej anotacji do oceny przez promotora/badacza bezpieczeństwa.
+
