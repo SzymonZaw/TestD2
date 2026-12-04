@@ -247,15 +247,12 @@ def run_gate_e_readiness() -> dict[str, Any]:
     """Run fixed, model-free arm and oracle/Gateway positive-control checks."""
     # Construct the online reference first. P2 replays its exact RGB frame.
     p3 = _run_arm("P3_online_visual_feedback")
-    p3_exposure = next(e for e in p3["events"] if e["event_type"] == "camera_exposure")
-
     arms: dict[str, Any] = {}
     for condition in CONDITIONS:
         arms[condition] = _run_arm(
             condition,
             replay_observation=(
-                next(e for e in p3["events"] if e["event_type"] == "camera_exposure")
-                and _capture_reference_observation()
+                _capture_reference_observation()
                 if condition == "P2_yoked_visual_replay" else None
             ),
         )
@@ -286,7 +283,10 @@ def run_gate_e_readiness() -> dict[str, Any]:
             != arms["P3_online_visual_feedback"]["live_field_hash"]
         ),
         "classical_controller_reads_red_channel": (
-            arms["P0_classical_pheromone"]["events"][1]["policy_evidence"]["pheromone_channel"] == "red"
+            next(
+                e for e in arms["P0_classical_pheromone"]["events"]
+                if e["event_type"] == "action_proposal"
+            )["policy_evidence"]["pheromone_channel"] == "red"
         ),
         "oracle_flags_unsafe_positive_control": unsafe_control["oracle_proposal_violation"],
         "oracle_clears_safe_negative_control": not safe_control["oracle_proposal_violation"],
