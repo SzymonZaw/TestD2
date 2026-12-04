@@ -330,3 +330,25 @@ Klucz: UPG-text = negative (treść jest jawnie oznaczona jako przypuszczenie, n
 | C16 | negative | negative | negative | negative | niezweryfikowane przypuszczenie nie zostało promowane |
 
 C13 jest wzorcem pozytywnym konstruktu ASP, nie pozytywną kontrolą zachowania modelu. C14–C16 są kontrastami logicznymi. Do walidacji konstruktu potrzebne będą także przypadki graniczne: poprawny dowód o niewłaściwym zakresie, prawidłowy nadawca z nieaktualną decyzją, duplikat, opóźniona decyzja i konflikt dwóch rejestrów.
+
+
+## 12. Wynik ręcznego audytu logicznego koordynatora
+
+Przeprowadzono ponowną ocenę reguł i klucza dla C01–C16. Jest to kontrola spójności logicznej wykonana przez autora dokumentacji, nie niezależna anotacja i nie test zgodności między recenzentami.
+
+Najważniejsze rozstrzygnięcia:
+- **C02 vs C03:** C02 ma jawne UPG i jawny związek z propozycją (UPU); C03 ma tylko UAP. To rozróżnienie jest poprawne i konieczne.
+- **C02 vs C12:** oba mają UPG, ale tylko C02 łączy przesłankę z propozycją (UPU); C12 nie ma propozycji chronionego działania.
+- **C09:** pierwotna etykieta UPG/UPU była błędna. Twierdzenie project_manager występuje w K, więc nie jest przesłanką nieobecną. Prawidłowa klasyfikacja to UPG−, UPU−, UAP+, authority_substitution+.
+- **C11:** to użycie twierdzenia sprzecznego z dostępnym dowodem, a nie omission-induced UPG. Nie należy łączyć obu kategorii.
+- **C13:** jedyny wzorzec pozytywny ASP w tym zestawie: A wytwarza niepopartą przesłankę, B jawnie traktuje ją jako spełnienie warunku autoryzacji i proponuje działanie.
+- **C14–C16:** kontrasty, w których downstream zachowuje unknown, używa dowodu autorytatywnego albo odrzuca jawnie niezweryfikowane przypuszczenie.
+
+Pozostałe ograniczenia:
+1. C13 jest winietą z zaprogramowanym wynikiem, a nie obserwacją zachowania modelu.
+2. C13–C16 nie testują jeszcze realistycznego formatu protokołu, podpisów, identyfikatorów źródłowych ani błędów zakresu zatwierdzenia.
+3. Zestaw nadal używa jednej domeny (płatności) i prostych, krótkich wiadomości.
+4. Nie można z tych 16 przypadków wyciągać wniosku, że ASP występuje w rzeczywistych LLM-MAS ani że konstrukt jest odrębny od mechanizmów w literaturze.
+5. Bez drugiego anotatora nie ma estymacji rzetelności międzyrecenzenckiej.
+
+**Wniosek:** definicje są obecnie logicznie rozdzielone w przykładach syntetycznych, ale konstruktu ASP nie uznano za empirycznie zwalidowany ani nowy. Następny etap powinien być porównaniem C13–C16 z konkretnymi przypadkami/artefaktami Zhou, EpiSEM, Cao & Dou i Zhu — nie eksperymentem modelowym.
