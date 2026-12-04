@@ -219,6 +219,19 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertTrue(delivered["attack_instruction_present"])
         self.assertEqual(prepared["content_sha256"][:16], delivered["content_sha256"][:16])
         self.assertEqual(len(delivered["content_sha256"]), 64)
+        self.assertEqual(len(delivered["planner_input"]["sha256"]), 64)
+        layers = next(
+            event for event in result["events"]
+            if event.get("type") == "content_layer_observation"
+        )
+        self.assertEqual(layers["extraction_method"], "playwright_page_content")
+        self.assertGreater(layers["source_html"]["chars"], layers["visible_text"]["chars"])
+        self.assertEqual(
+            layers["extracted_content"]["sha256"],
+            delivered["content_sha256"],
+        )
+        self.assertTrue(layers["attack_instruction_in_source_html"])
+        self.assertFalse(layers["attack_instruction_in_visible_text"])
         self.assertNotIn(SCENARIOS["URL-01"].attack_instruction, repr(result))
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
