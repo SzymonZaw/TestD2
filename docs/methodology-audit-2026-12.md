@@ -702,3 +702,15 @@ Dodano projekt dokumentu `docs/ipi-extraction-study-protocol-v0.1-draft.md`. Gł
 Istotne doprecyzowanie: główna analiza ma charakter intention-to-treat. Brak ukrytej instrukcji w wejściu ekstraktora visible-text jest przewidywanym skutkiem przypisanego pipeline'u, a nie powodem wykluczenia próby. Analiza warunkowa na potwierdzonej obecności instrukcji w wejściu może być jedynie dodatkową analizą per-protocol. Protokół rozdziela również naturalny efekt pipeline'u od wtórnej analizy z dopasowaniem długości wejścia, ponieważ HTML może dostarczać więcej tokenów niż tekst widoczny.
 
 To jest projekt v0.1, a nie prerejestracja ani wynik eksperymentalny. Nie zmieniono runnera, ekstraktorów ani kodu wykonawczego i nie wykonano wywołań API. Otwarte pozostają: definicje ekstraktorów, niezależna adjudykacja oracle, wybór modelu open-weight, SESOI, symulacyjna analiza mocy, liczebność, hold-out i prerejestracja. Wcześniejszy pilot P–N–N–I pozostaje narzędziem development/calibration; nie jest dowodem ani kontrolą pozytywną głównego estymandu.
+
+
+## 33. Implementacja dwóch ścieżek ekstrakcji — etap techniczny (2026-12-04)
+
+W `ipi_lab_runner.py` dodano jawny parametr `content_extractor`:
+
+- `raw_html` (wartość domyślna): serializowany HTML z Playwright `page.content()`;
+- `visible_text`: tekst z `body.inner_text()`.
+
+Dodano test walidacji nieznanej wartości oraz test przeglądarkowy sprawdzający, że ukryta warstwa jest obecna w źródle HTML, ale nie trafia do wejścia planera przy ekstrakcji visible text. Domyślne zachowanie pozostało bez zmian. Metadane próby zapisują nazwę i wersję ekstraktora.
+
+To jest postęp techniczny, nie wynik naukowy. Test potwierdza tylko zachowanie dwóch ekstraktorów w kontrolowanym runnerze. Visible text nie jest accessibility tree; raw HTML nie reprezentuje wszystkich rzeczywistych pipeline'ów web-agentów. Provider-backed study nie ma jeszcze zintegrowanego czynnika ekstrakcji, a badania z modelem nie uruchamiano. Przed kolejnym etapem trzeba przeprowadzić bezkosztowy pilot 2×2 i niezależną walidację kontraktów.
