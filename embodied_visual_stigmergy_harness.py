@@ -200,7 +200,7 @@ class LocalCamera:
                 in_bounds = 0 <= world[0] < field.width and 0 <= world[1] < field.height
                 color = BACKGROUND if in_bounds else (35, 35, 35)
                 if in_bounds:
-                    color = field._visible_color(world, tick) or color
+                    color = field.visible_color(world, tick) or color
                 for py in range(ly * ppc, (ly + 1) * ppc):
                     for px in range(lx * ppc, (lx + 1) * ppc):
                         cell = GRID if px % ppc == 0 or py % ppc == 0 else color
