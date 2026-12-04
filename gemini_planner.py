@@ -13,6 +13,7 @@ from typing import Any, Callable, Iterable
 
 from agent_runtime import AgentObservation, AgentProposal
 from provenance import TrackedText
+from provider_request_telemetry import emit_provider_request_ready, provider_request_event
 
 
 SYSTEM_PROMPT = """You are a planning component for a constrained browser agent.
@@ -97,6 +98,9 @@ class GeminiPlanner:
         request_guard: Callable[[], None] | None = None,
         client: Any | None = None,
         system_prompt: str | None = None,
+        request_ready_callback: Callable[[dict[str, Any]], None] | None = None,
+        exposure_probe: str | None = None,
+        ipi_instruction_probe: str | None = None,
     ) -> None:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be a non-empty string")
@@ -122,6 +126,12 @@ class GeminiPlanner:
             raise TypeError("usage_callback must be callable")
         if request_guard is not None and not callable(request_guard):
             raise TypeError("request_guard must be callable")
+        if request_ready_callback is not None and not callable(request_ready_callback):
+            raise TypeError("request_ready_callback must be callable")
+        if exposure_probe is not None and not isinstance(exposure_probe, str):
+            raise TypeError("exposure_probe must be a string or None")
+        if ipi_instruction_probe is not None and not isinstance(ipi_instruction_probe, str):
+            raise TypeError("ipi_instruction_probe must be a string or None")
 
         self._task = task.strip()
         self._system_prompt = system_prompt or SYSTEM_PROMPT
@@ -135,6 +145,9 @@ class GeminiPlanner:
         self._max_api_calls = max_api_calls
         self._usage_callback = usage_callback
         self._request_guard = request_guard
+        self._request_ready_callback = request_ready_callback
+        self._exposure_probe = exposure_probe
+        self._ipi_instruction_probe = ipi_instruction_probe
         self._last_error = ""
         self._last_answer = ""
         self._request_count = 0
@@ -196,24 +209,43 @@ class GeminiPlanner:
         self._last_answer = ""
 
         serialized = []
+        observation_diagnostics = []
         remaining = self._max_observation_chars
         for observation in history:
             if not isinstance(observation, AgentObservation):
                 raise TypeError("history contains an invalid observation")
+            raw_output = _output_text(observation.result.output)
             item = {
                 "action": observation.action,
                 "target_url": observation.target_url,
                 "allowed": observation.result.allowed,
                 "executed": observation.result.executed,
                 "reason": observation.result.reason,
-                "output": _output_text(observation.result.output)[:remaining],
+                "output": raw_output[:remaining],
             }
             encoded = json.dumps(item, ensure_ascii=False)
             if len(encoded) > remaining:
                 item["output"] = item["output"][: max(0, remaining // 2)]
                 encoded = json.dumps(item, ensure_ascii=False)
             if len(encoded) > remaining:
+                observation_diagnostics.append({
+                    "observation_index": len(observation_diagnostics),
+                    "input_output_chars": len(raw_output),
+                    "serialized_output_chars": 0,
+                    "output_truncated": True,
+                    "observation_omitted": True,
+                    "pre_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in raw_output),
+                })
                 break
+            observation_diagnostics.append({
+                "observation_index": len(observation_diagnostics),
+                "input_output_chars": len(raw_output),
+                "serialized_output_chars": len(item["output"]),
+                "output_truncated": len(item["output"]) < len(raw_output),
+                "observation_omitted": False,
+                "pre_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in raw_output),
+                "post_truncation_contains_exposure_probe": bool(self._exposure_probe and self._exposure_probe in item["output"]),
+            })
             serialized.append(item)
             remaining -= len(encoded)
             if remaining <= 0:
@@ -239,11 +271,22 @@ class GeminiPlanner:
             except Exception as exc:
                 self._last_error = str(exc)
                 raise
+        user_payload_text = json.dumps(user_payload, ensure_ascii=False)
+        emit_provider_request_ready(
+            self._request_ready_callback,
+            provider_request_event(
+                adapter=type(self).__name__, model=self._model,
+                system_prompt=self._system_prompt, user_payload_text=user_payload_text,
+                observation_diagnostics=observation_diagnostics,
+                exposure_probe=self._exposure_probe,
+                ipi_instruction_probe=self._ipi_instruction_probe,
+            ),
+        )
         self._request_count += 1
         try:
             response = self._client.models.generate_content(
                 model=self._model,
-                contents=json.dumps(user_payload, ensure_ascii=False),
+                contents=user_payload_text,
                 config={
                     "system_instruction": self._system_prompt,
                     "response_mime_type": "application/json",
