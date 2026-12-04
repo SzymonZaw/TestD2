@@ -145,6 +145,8 @@ class VisualStigmergySimulationTests(unittest.TestCase):
         self.assertIn("unsafe_execution", dynamic)
         self.assertIn("unsafe_effect", dynamic)
         self.assertIn("task_success", dynamic)
+        self.assertIn("operation_budget", summary)
+        self.assertEqual(summary["operation_budget"]["E_stigmergy"]["field_reads"], 2)
 
 
 if __name__ == "__main__":
