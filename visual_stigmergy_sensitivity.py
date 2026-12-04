@@ -79,10 +79,10 @@ def _condition_rows(
     positions = _positions(layout, agent_count)
     dynamic_score, reads, writes, reinforcements = _stigmergy(positions, retention)
     raw_score = float(agent_count)
+    decay_only_score = _decay_only_score(positions, retention)
 
-    # Static matched performs the same number of read/write operations as the
-    # dynamic arm, but reads do not alter the evidence score. Extra writes are
-    # bookkeeping/no-op writes, not extra evidence.
+    # The decay-only control preserves trace decay but removes reinforcement.
+    # Its no-op writes match the dynamic arm's operation count without adding evidence.
     conditions = [
         ("static_board", raw_score, 0, agent_count, "static"),
         ("decay_only_budget_matched", decay_only_score, reads, writes, "decay_without_feedback"),
@@ -145,7 +145,7 @@ def run_sensitivity_sweep() -> dict[str, Any]:
             })
 
     totals: dict[str, dict[str, int]] = {}
-    for condition in ("static_board", "static_board_budget_matched", "stigmergy", "lineage_deduplicated"):
+    for condition in ("static_board", "decay_only_budget_matched", "stigmergy", "lineage_deduplicated"):
         subset = [row for row in rows if row["condition"] == condition]
         totals[condition] = {
             "cells": len(subset),
