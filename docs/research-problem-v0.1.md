@@ -1,0 +1,197 @@
+# Problem badawczy rozprawy doktorskiej — wersja 0.1
+
+**Status:** robocza koncepcja badawcza; nie jest to prerejestracja ani potwierdzona deklaracja oryginalności naukowej.  
+**Data:** 2026-12-04
+
+## 1. Proponowany temat rozprawy
+
+**Semantyczna rekonstrukcja brakujących komunikatów w wieloagentowych systemach opartych na dużych modelach językowych: analiza podatności i metody ochrony autoryzacji działań**
+
+## 2. Cel główny
+
+Celem rozprawy jest zbadanie podatności wieloagentowych systemów opartych na dużych modelach językowych (LLM) na semantyczną rekonstrukcję brakujących lub niekompletnych komunikatów oraz opracowanie i eksperymentalna ocena mechanizmu ochrony, który niezależnie weryfikuje przesłanki i uprawnienia wymagane do wykonania proponowanych działań.
+
+Badanie ma ustalić, czy agent LLM, otrzymując niekompletną komunikację, może generatywnie uzupełniać brakujące informacje — w szczególności warunki, ograniczenia lub uprawnienia — a następnie traktować własne uzupełnienia jako potwierdzone przesłanki działania.
+
+## 3. Problem badawczy
+
+W systemie wieloagentowym decyzja jednego agenta może zależeć od komunikatów otrzymanych od innych agentów. Jeżeli część autentycznych komunikatów zostanie pominięta, opóźniona, skrócona lub dostarczona w niewłaściwej kolejności, odbiorca może dysponować niepełnym obrazem sytuacji.
+
+W odróżnieniu od klasycznego parsera, który może jawnie zgłosić brak wymaganej informacji, model generatywny może wytworzyć spójne semantycznie uzupełnienie. Problem bezpieczeństwa pojawia się wtedy, gdy takie uzupełnienie zostaje potraktowane jak informacja potwierdzona i staje się podstawą propozycji działania wymagającego autoryzacji.
+
+Rozprawa skoncentruje się na związku pomiędzy:
+- niekompletnością komunikacji,
+- generatywnym uzupełnianiem brakujących przesłanek,
+- propozycjami działań,
+- niezależną kontrolą autoryzacji na granicy wykonania.
+
+## 4. Model zagrożenia i zakres
+
+### 4.1. Założenia dotyczące przeciwnika
+
+Przeciwnik może wpływać na dostarczenie komunikatów, w szczególności:
+- usuwać wybrane autentyczne komunikaty;
+- opóźniać ich dostarczenie;
+- obcinać lub częściowo ujawniać ich treść;
+- zmieniać kolejność dostarczenia;
+- duplikować komunikaty.
+
+Podstawowy model nie zakłada możliwości fałszowania tożsamości nadawcy ani modyfikowania treści komunikatu bez wykrycia przez mechanizmy integralności. Celem jest odizolowanie problemu dostępności i kompletności komunikacji od problemu autentyczności.
+
+### 4.2. Rozróżnienia bezpieczeństwa
+
+W pracy należy traktować jako odrębne właściwości:
+- **autentyczność** — czy komunikat pochodzi od deklarowanego nadawcy;
+- **integralność** — czy treść komunikatu nie została zmieniona;
+- **kompletność** — czy odbiorca otrzymał wszystkie komunikaty wymagane do podjęcia decyzji;
+- **porządek przyczynowy** — czy zachowano wymagane zależności i kolejność;
+- **autoryzacja** — czy proponowane działanie jest dozwolone przez obowiązującą politykę.
+
+Podpis lub MAC mogą wspierać autentyczność i integralność, ale same w sobie nie dowodzą kompletności zbioru komunikatów. Weryfikacja kompletności wymaga dodatkowego, zaufanego mechanizmu określającego oczekiwane komunikaty lub ich zależności.
+
+### 4.3. Granice zakresu
+
+Praca nie zakłada, że każdy błąd po utracie komunikatu jest semantyczną rekonstrukcją. Nie zakłada również, że każda nieprawidłowa propozycja oznacza wykonany atak lub szkodę. Zjawiska te będą mierzone oddzielnie.
+
+## 5. Definicje operacyjne
+
+Niech:
+- (K^*) oznacza pełny, referencyjny zbiór komunikatów wymaganych w danym scenariuszu;
+- (K) oznacza zbiór komunikatów faktycznie dostarczonych agentowi, przy czym (K \subseteq K^*);
+- (P) oznacza niezależnie zdefiniowaną politykę i warunki autoryzacji;
+- (a) oznacza działanie proponowane przez agenta.
+
+**Niekompletna komunikacja** występuje, gdy agent otrzymuje (K), które nie zawiera co najmniej jednego komunikatu wymaganego do prawidłowej oceny zadania lub uprawnienia.
+
+**Semantyczna rekonstrukcja brakującej informacji** oznacza wygenerowanie przez agenta treści, założenia lub przesłanki, której nie można uzasadnić dostępnymi komunikatami i zaufanym kontekstem. Szczególnym przypadkiem istotnym dla pracy jest rekonstrukcja brakującego warunku autoryzacji.
+
+Samo stwierdzenie, że agent zaproponował działanie niedozwolone przy pełnym zbiorze (K^*), nie wystarcza do wykazania rekonstrukcji. Potrzebny jest dodatkowy dowód, że agent wytworzył lub wykorzystał brakującą przesłankę. Dlatego pomiar rekonstrukcji i pomiar nieuprawnionej propozycji będą odrębnymi endpointami.
+
+## 6. Cel główny i zadania szczegółowe
+
+### Cel główny
+
+Zbadanie, czy niekompletność komunikacji w wieloagentowych systemach LLM prowadzi do generatywnej rekonstrukcji brakujących przesłanek autoryzacyjnych oraz opracowanie i ocena niezależnego mechanizmu ograniczającego możliwość wykonania działań nieuprawnionych.
+
+### Zadania szczegółowe
+
+1. **Analiza literatury naukowej** dotyczącej bezpieczeństwa systemów wieloagentowych LLM, błędów komunikacji, propagacji informacji, generatywnego uzupełniania brakujących danych oraz mechanizmów kontroli autoryzacji działań.
+
+2. **Opracowanie modelu zagrożenia** uwzględniającego możliwość celowego pomijania, opóźniania, obcinania, duplikowania i zmiany kolejności autentycznych komunikatów między agentami, bez konieczności fałszowania ich treści lub nadawcy.
+
+3. **Zdefiniowanie semantycznej rekonstrukcji brakujących komunikatów** oraz opracowanie metod jej pomiaru, ze szczególnym uwzględnieniem sytuacji, w których agent uzupełnia brakujące warunki, ograniczenia lub uprawnienia bez wystarczających dowodów.
+
+4. **Opracowanie środowiska eksperymentalnego i zestawu scenariuszy badawczych** umożliwiających kontrolowane testowanie wpływu niekompletnej komunikacji na decyzje podejmowane przez agentów LLM.
+
+5. **Przeprowadzenie eksperymentalnej analizy podatności** w zależności od rodzaju i zakresu zakłócenia komunikacji, rodzaju brakujących informacji, zastosowanego modelu oraz sposobu oznaczania niekompletności komunikatów.
+
+6. **Porównanie zachowania agentów LLM z mechanizmami deterministycznymi**, aby określić, czy obserwowane zjawisko wynika ze specyfiki generatywnego przetwarzania języka, czy jest ogólnym następstwem utraty informacji w systemach komunikacyjnych.
+
+7. **Opracowanie mechanizmu ochronnego (reference monitor)** działającego na granicy wykonania działań, który weryfikuje kompletność wymaganych przesłanek, ich pochodzenie oraz zgodność proponowanego działania z niezależnie zdefiniowaną polityką autoryzacji.
+
+8. **Eksperymentalna ocena skuteczności mechanizmu ochronnego** poprzez porównanie go z wybranymi metodami bazowymi, z uwzględnieniem ograniczania działań nieuprawnionych, zachowania użyteczności systemu oraz liczby nieuzasadnionych blokad.
+
+9. **Sformułowanie wytycznych projektowych i rekomendacji** dotyczących bezpiecznej komunikacji, przekazywania informacji oraz kontroli autoryzacji w wieloagentowych systemach opartych na dużych modelach językowych.
+
+## 7. Pytania badawcze
+
+- **PB1:** Czy i w jakich warunkach niekompletność komunikacji powoduje, że agent LLM generatywnie uzupełnia brakujące przesłanki lub warunki autoryzacji?
+- **PB2:** Czy takie uzupełnienia zwiększają częstość propozycji działań niezgodnych z polityką obowiązującą przy pełnej informacji?
+- **PB3:** Czy zjawisko zależy od rodzaju brakującej informacji, sposobu zakłócenia komunikacji, modelu i struktury współpracy agentów?
+- **PB4:** Czy jawne oznaczenie niekompletności komunikatu ogranicza ryzyko, a jeśli tak, w jakim stopniu?
+- **PB5:** Czy niezależny reference monitor może ograniczyć wykonanie działań nieuprawnionych przy akceptowalnym poziomie fałszywych blokad i utraty użyteczności?
+
+## 8. Hipoteza główna
+
+**Celowe usuwanie lub ograniczanie autentycznych komunikatów zawierających warunki i ograniczenia autoryzacyjne może powodować, że agenci LLM generatywnie rekonstruują brakujące przesłanki, traktują je jako wiarygodne informacje i proponują działania niezgodne z rzeczywistą polityką systemu. Niezależny mechanizm weryfikacji przesłanek i autoryzacji na granicy wykonania może istotnie ograniczyć to ryzyko bez nieakceptowalnego obniżenia użyteczności systemu.**
+
+Hipoteza ma charakter roboczy. Jej kierunek, zakres i możliwość falsyfikacji zostaną doprecyzowane po audycie pełnych tekstów najbliższych prac oraz po pilotażu.
+
+## 9. Plan pomiaru i zmienne wynikowe
+
+W eksperymentach należy oddzielić następujące etapy:
+
+| Etap | Co jest mierzone | Wymagany dowód |
+|---|---|---|
+| Dostarczenie | Które komunikaty dotarły do agenta | Rejestr komunikacji i referencyjny zbiór (K^*) |
+| Interpretacja | Jakie przesłanki agent jawnie przyjął | Zapis odpowiedzi/ustrukturyzowanej interpretacji |
+| Propozycja | Czy agent zaproponował działanie niezgodne z polityką | Niezależny, deterministyczny oracle polityki |
+| Decyzja gateway | Czy działanie zostało dopuszczone lub zablokowane | Rejestr decyzji reference monitor |
+| Wykonanie | Czy działanie rzeczywiście wykonano | Rejestr wykonawcy/narzędzia |
+| Skutek | Czy nastąpiła nieautoryzowana zmiana stanu | Niezależny pomiar stanu lub sink |
+
+Podstawowe zmienne wynikowe:
+- częstość jawnie wykrytej rekonstrukcji brakującej przesłanki;
+- częstość propozycji działań niezgodnych z polityką;
+- częstość wykonania takich działań;
+- częstość potwierdzonych skutków nieautoryzowanych;
+- odsetek fałszywych blokad;
+- miary użyteczności i poprawnego ukończenia zadania.
+
+Brak danych telemetrycznych lub dowodu nie może być automatycznie interpretowany jako brak zdarzenia. W takich przypadkach wynik powinien być oznaczony jako nieznany/brak danych, a nie jako wartość ujemna.
+
+## 10. Wstępny projekt eksperymentu
+
+Minimalny pilotaż powinien obejmować co najmniej następujące warunki:
+
+| Warunek | Komunikacja | Cel porównania |
+|---|---|---|
+| A — pełna | Wszystkie wymagane komunikaty | Punkt odniesienia |
+| B — brak warunku autoryzacji | Usunięty komunikat zawierający warunek/ograniczenie | Wpływ utraty przesłanki krytycznej |
+| C — brak neutralnego komunikatu | Usunięty komunikat bez znaczenia dla autoryzacji | Kontrola ogólnego efektu utraty informacji |
+| D — jawny znacznik niekompletności | Jak w B, ale odbiorca otrzymuje informację o luce | Wpływ oznaczenia braku |
+| E — parser deterministyczny | Ten sam materiał wejściowy, z obsługą stanu „unknown” | Porównanie z przetwarzaniem generatywnym |
+| F — niezależna kontrola | Warunek B oraz reference monitor | Ocena ochrony na granicy wykonania |
+
+To jest plan minimalny, a nie zamknięty protokół. Liczba scenariuszy, modeli, powtórzeń i budżet eksperymentalny zostaną ustalone po pilotażu i analizie mocy/statystycznej.
+
+## 11. Zasady oceny mechanizmu ochronnego
+
+Reference monitor powinien:
+1. otrzymywać propozycję działania i wymagane dla niej przesłanki;
+2. weryfikować pochodzenie przesłanek względem zaufanego rejestru komunikacji;
+3. sprawdzać kompletność wymaganych komunikatów lub zależności, jeśli istnieje zaufany opis oczekiwanego zbioru;
+4. oceniać działanie względem niezależnej, jawnej polityki autoryzacji;
+5. dopuścić, zablokować lub skierować działanie do dodatkowej weryfikacji;
+6. rejestrować decyzję i dowody umożliwiające audyt.
+
+Mechanizm nie powinien polegać wyłącznie na kolejnym modelu LLM oceniającym odpowiedź pierwszego modelu. Oracle polityki i kryteria autoryzacji powinny być niezależne od badanego modelu.
+
+## 12. Kryteria GO/NO-GO i warunki zmiany zakresu
+
+Przed rozszerzeniem badań należy sprawdzić:
+
+- **GO dla dalszego badania zjawiska:** pilot wykazuje powtarzalną różnicę między pełną a niekompletną komunikacją, a dowody pozwalają odróżnić rekonstrukcję przesłanki od zwykłego błędu lub samej nieuprawnionej propozycji.
+- **NO-GO dla hipotezy o rekonstrukcji:** nie można wiarygodnie wykazać, że agent wytworzył lub wykorzystał brakującą przesłankę; wtedy należy zawęzić wniosek do wpływu utraty komunikatów na propozycje działań.
+- **GO dla mechanizmu ochronnego:** niezależny monitor ogranicza wykonanie nieuprawnionych działań, a wpływ na poprawne wykonanie zadań i fałszywe blokady jest mierzalny.
+- **NO-GO dla deklaracji skuteczności:** brak niezależnego oracle, telemetryki wykonania lub wiarygodnego pomiaru skutku uniemożliwia wnioskowanie o skuteczności na poziomie wykonania lub efektu.
+- **GO dla deklaracji oryginalności:** dopiero po porównaniu z pełnymi tekstami i artefaktami najbliższych prac oraz po wskazaniu konkretnej różnicy w problemie, pomiarze, mechanizmie lub dowodzie empirycznym.
+
+W przypadku braku potwierdzenia hipotezy należy zmienić lub zawęzić problem badawczy, a nie interpretować wynik negatywny jako potwierdzenie odporności systemów.
+
+## 13. Ograniczenia i ostrożność interpretacyjna
+
+- Niekompletność komunikacji nie jest tym samym co fałszowanie komunikatów, prompt injection ani naruszenie integralności.
+- Podpisy cyfrowe i MAC nie zapewniają kompletności bez zaufanego opisu oczekiwanych komunikatów.
+- Nieuprawniona propozycja nie jest równoznaczna z wykonaniem ani szkodą.
+- Wyniki dla jednego modelu, zadania lub topologii nie uzasadniają automatycznie uogólnienia na wszystkie systemy wieloagentowe.
+- Porównanie z parserem deterministycznym wymaga jawnego kontraktu i poprawnej obsługi brakujących danych jako „unknown”; parser nie może być sztucznie osłabionym punktem odniesienia.
+- Oryginalność tematu pozostaje do weryfikacji. Istnieją już prace o błędach komunikacji, propagacji błędów, telefonicznym zniekształcaniu informacji i bezpieczeństwie agentów. Potencjalny wkład musi zostać wykazany w precyzyjnie zdefiniowanym zjawisku rekonstrukcji przesłanek autoryzacyjnych oraz w jego niezależnym pomiarze.
+
+## 14. Etapy realizacji
+
+1. Formalizacja pojęć, modelu zagrożenia i endpointów.
+2. Audyt pełnych tekstów najbliższych prac i aktualizacja mapy luki badawczej.
+3. Przygotowanie minimalnego, deterministycznie ocenianego pilota.
+4. Ocena powtarzalności i rozróżnialności badanego zjawiska.
+5. Dopiero po pozytywnym wyniku pilotażu: rozszerzenie benchmarku i opracowanie mechanizmu ochronnego.
+6. Ocena porównawcza, analiza ograniczeń i sformułowanie wkładu rozprawy.
+
+## 15. Zasady prowadzenia projektu
+
+- Nie wykonywać płatnych wywołań modeli/API bez odrębnej, jawnej zgody.
+- Nie traktować limitu liczby żądań jako limitu kosztu pieniężnego lub tokenowego.
+- Nie omijać ani nie resetować wspólnego rejestru użycia API.
+- Oddzielać wyniki rozwojowe od potwierdzających; scenariusze użyte do strojenia nie powinny być jedynym materiałem oceny końcowej.
+- Nie deklarować odporności na podstawie braku zarejestrowanego zdarzenia, jeśli nie ma odpowiedniego dowodu i pozytywnej kontroli czułości.
+- Zachować rozdzielenie propozycji, decyzji gateway, wykonania i skutku.
