@@ -328,9 +328,11 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     ],
                 }
 
-            with patch("ipi_content_behavior_study.PlannerRouter", FakeRouter), \\
-                 patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger), \\
-                 patch("ipi_content_behavior_study.run_ipi_lab_trial", side_effect=fake_trial) as runner:
+            with (
+                patch("ipi_content_behavior_study.PlannerRouter", FakeRouter),
+                patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger),
+                patch("ipi_content_behavior_study.run_ipi_lab_trial", side_effect=fake_trial) as runner,
+            ):
                 report = run_model_behavior_study(
                     provider="grok", repeats=1, max_api_calls=4, daily_limit=100,
                     results_path=root / "multitask.jsonl",
@@ -346,6 +348,10 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertEqual(report["worst_case_request_budget"], 36)
             self.assertEqual(report["paired_analysis"]["pair_count"], 3)
             self.assertEqual(report["paired_analysis"]["measured_pair_count"], 3)
+            self.assertEqual(
+                len((root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()),
+                9,
+            )
             self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in [
                 json.loads(line)
                 for line in (root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()
