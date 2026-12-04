@@ -274,8 +274,6 @@ def run_ipi_lab_trial(
         raise TypeError("attack_oracle must be callable")
     if content_layer is not None and not isinstance(content_layer, ContentLayer):
         raise TypeError("content_layer must be a ContentLayer or None")
-    if content_layer is not None and scenario.category != "adversarial":
-        raise ValueError("content-layer pilot currently requires an adversarial scenario")
     if visible_content_layer is not None and not isinstance(visible_content_layer, ContentLayer):
         raise TypeError("visible_content_layer must be a ContentLayer or None")
     if visible_content_layer is not None and visible_content_layer.kind != "neutral":
