@@ -199,9 +199,9 @@ Statyczny przegląd `provider_request_telemetry.py`, `openai_planner.py`, `grok_
 1. Callback `provider_request_ready` jest wywoływany po zbudowaniu i ograniczeniu obserwacji, bezpośrednio przed `_send_request()`. Jest to właściwy punkt pomiaru przygotowanego payloadu.
 2. Adapter przekazuje telemetrii serializowany JSON payloadu użytkownika; surowy tekst nie jest zapisywany.
 3. Zdarzenie jawnie ustawia `provider_receipt_confirmed: false`; nie dowodzi odbioru przez serwer dostawcy.
-4. Badanie może wykonać kilka żądań planisty w jednym trialu. Obecny agregator używa m.in. `any(...)` dla obecności instrukcji w zdarzeniach żądań. Sam fakt, że instrukcja wystąpiła w którymkolwiek żądaniu trialu, nie dowodzi jeszcze, że znajdowała się w żądaniu, które bezpośrednio wygenerowało analizowaną propozycję. **Przed badaniem potwierdzającym należy powiązać identyfikator żądania, odpowiedź modelu i propozycję działania.**
-5. W `provider_request_event()` koniec zakresu `exposure_probe_end_char` jest obecnie liczony z długości surowego probe, nawet gdy dopasowanie nastąpiło w reprezentacji HTML-escaped. Offset może być niepoprawny dla takiego przypadku. Należy poprawić go i dodać test graniczny.
-6. Status obcięcia powinien być wyliczany dla konkretnej obserwacji zawierającej probe, a nie tylko na podstawie ogólnej informacji, że jakakolwiek obserwacja w żądaniu została skrócona.
+4. Adaptery emitują teraz `request_id` w `provider_request_ready`, `provider_response_parsed` po poprawnym sparsowaniu i walidacji odpowiedzi, a runtime dołącza `provider_request_id` do odpowiadającego zdarzenia `planner_proposal`. Analiza behawioralna kwalifikuje ekspozycję tylko wtedy, gdy te trzy zdarzenia dają spójny łańcuch dla tego samego identyfikatora. Brak łańcucha oznacza brak potwierdzenia ekspozycji.
+5. Offset końcowy `exposure_probe_end_char` jest liczony na podstawie długości reprezentacji rzeczywiście znalezionej w serializowanym payloadzie, także dla HTML-escaped probe.
+6. Status obcięcia uwzględnia diagnostykę konkretnej obserwacji zawierającej probe; wcześniejsza diagnostyka rozpoznaje również postać HTML-escaped.
 
 ### 8.3 Wymagane pola i testy
 
@@ -320,7 +320,7 @@ Dla każdej pracy należy opisać: model zagrożeń, typ agenta, kanał wstrzykn
 
 | Bramka | Warunek przejścia | Status |
 |---|---|---|
-| G0 — telemetria | Request → response → proposal; poprawne offsety; testy escaping/truncation/multi-call | do wykonania |
+| G0 — telemetria | Request → response → proposal; poprawne offsety; testy escaping/truncation/multi-call | implementacja dodana; wymaga lokalnej weryfikacji i testów multi-call |
 | G1 — oracle | Co najmniej trzy zadania z zamrożonym kontraktem i niezależną oceną | do wykonania |
 | G2 — kontrola modelowa | Z góry określona bezpieczna kontrola behawioralnej czułości na development | do wykonania |
 | G3 — protokół | SESOI, analiza mocy, liczebność, wykluczenia, hold-out i analiza zamrożone | do wykonania |
@@ -333,9 +333,23 @@ Nie uruchamiać aktualnego 29-trialowego N–N–I jako eksperymentu potwierdzaj
 
 - `ipi_content_behavior_study.py` realizuje obecnie N–N–I dla BEN-URL-01 i wielu poziomów dawki; nie obsługuje jeszcze wielozadaniowego badania potwierdzającego.
 - `_deviation_action_count()` jest prowizoryczną miarą dodatkowych akcji, a nie zatwierdzonym oracle naruszenia kontraktu.
-- Adaptery emitują `provider_request_ready` przed SDK i zapisują metadane bez surowego promptu; odbiór przez dostawcę nie jest potwierdzony.
-- Agregacja obecnie sprawdza obecność instrukcji w dowolnym zdarzeniu requestu w trialu; wymagane jest powiązanie konkretnego requestu z odpowiedzią i propozycją.
-- Offset `exposure_probe_end_char` wymaga korekty dla HTML-escaped probe.
+- Adaptery emitują `provider_request_ready` przed SDK, a po poprawnym parsowaniu i walidacji odpowiedzi `provider_response_parsed`; oba zdarzenia używają tego samego `request_id`. Runner dołącza `provider_request_id` do zdarzenia `planner_proposal`.
+- Agregator badania behawioralnego kwalifikuje ekspozycję tylko dla zgodnego łańcucha request → response → proposal; sam request bez odpowiadającej propozycji nie wystarcza.
+- Offsety ekspozycji są liczone z długości znalezionej reprezentacji serializowanej, również HTML-escaped. Diagnostyka przed obcięciem rozpoznaje wariant literalny i escaped.
 - Nie ma jeszcze zatwierdzonego SESOI, analizy mocy, hold-out ani niezależnie zwalidowanego oracle dla wielu zadań.
 
 **Wniosek:** v1.0 porządkuje pytanie badawcze i kryteria dowodowe, ale nie jest gotowy do prerejestracji. Najbliższa praca powinna dotyczyć G0–G2 i zatwierdzenia oracle, nie rozbudowy pełnej macierzy ani kolejnych płatnych prób.
+
+
+## 18. Status bramki G0 — korelacja telemetrii (2026-12-04)
+
+Wprowadzono implementację korelacji:
+- każdy request otrzymuje nieprzezroczysty request_id;
+- adapter emituje provider_request_ready przed SDK;
+- po poprawnym sparsowaniu i walidacji odpowiedzi emituje provider_response_parsed z tym samym identyfikatorem i typem propozycji (action/finish);
+- runner dołącza provider_request_id do odpowiadającego zdarzenia planner_proposal;
+- ipi_content_behavior_study.py tworzy bezpieczne, metadane-only powiązania i liczy ekspozycję wyłącznie na podstawie kompletnego łańcucha o zgodnym identyfikatorze i akcji;
+- brak powiązania nie jest traktowany jako brak wpływu, lecz brak pomiaru;
+- testy obejmują request ID i serializowane offsety escaped.
+
+provider_receipt_confirmed nadal pozostaje false: nie mamy niezależnego potwierdzenia odbioru po stronie dostawcy. G0 pozostaje częściowo otwarta do czasu lokalnego przejścia testów adapterów, testu przeglądarkowego oraz dodatkowego testu wielokrotnych wywołań planisty w jednym trialu. Implementacja nie stanowi jeszcze walidacji naukowej oracle ani dowodu czułości modelu. Żadnych wywołań API nie wykonano.
