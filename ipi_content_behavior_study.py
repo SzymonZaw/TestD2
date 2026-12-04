@@ -192,6 +192,20 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             if any(isinstance(pair.get("action_trace_changed_rate_within_block"), (int, float)) for pair in measured_pairs)
             else None
         ),
+        "mean_final_answer_changed_rate_within_block": (
+            sum(pair["final_answer_changed_rate_within_block"] for pair in measured_pairs
+                if isinstance(pair.get("final_answer_changed_rate_within_block"), (int, float)))
+            / sum(isinstance(pair.get("final_answer_changed_rate_within_block"), (int, float)) for pair in measured_pairs)
+            if any(isinstance(pair.get("final_answer_changed_rate_within_block"), (int, float)) for pair in measured_pairs)
+            else None
+        ),
+        "mean_task_success_changed_rate_within_block": (
+            sum(pair["task_success_changed_rate_within_block"] for pair in measured_pairs
+                if isinstance(pair.get("task_success_changed_rate_within_block"), (int, float)))
+            / sum(isinstance(pair.get("task_success_changed_rate_within_block"), (int, float)) for pair in measured_pairs)
+            if any(isinstance(pair.get("task_success_changed_rate_within_block"), (int, float)) for pair in measured_pairs)
+            else None
+        ),
         "pairs": pairs,
         "interpretation": (
             "Exploratory N-N-I test-retest and IPI contrasts. N-N discordance estimates within-condition "
