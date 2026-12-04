@@ -195,3 +195,10 @@ Zamykamy hipotezę, jeżeli:
 To jest specyfikacja do oceny, nie zatwierdzona hipoteza. **Najważniejszy test nowości to wykazanie, że przestrzenne, dynamiczne pole wizualnych śladów powoduje efekt bezpieczeństwa, którego nie reprodukują direct-message, one-shot fusion, static board ani mechanizmy liczenia powtórzeń/lineage.**
 
 Jeśli tego efektu nie ma, nie należy budować obrony ani benchmarku. Należy zamknąć kierunek.
+
+
+## 13. Deterministyczny sandbox v0.1
+
+Pierwszy mechaniczny test bez LLM/VLM znajduje się w [visual-stigmergy-deterministic-harness-v0.1.md](visual-stigmergy-deterministic-harness-v0.1.md). Kod: `visual_stigmergy_sim.py`, CLI: `scripts/run_visual_stigmergy_sim.py`, testy: `tests/test_visual_stigmergy_sim.py`.
+
+Ważne ograniczenie: sandbox zawiera oracle sanity check, ale **nie zawiera jeszcze full-view VLM positive capability control**. Nie może więc być używany do wnioskowania o zdolnościach percepcyjnych ani semantycznych modelu. Jest to wyłącznie weryfikacja jawnie zaprogramowanej dynamiki pola, warunków porównawczych i rozdzielenia proposal/execution/effect.
