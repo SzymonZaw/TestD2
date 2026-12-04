@@ -418,6 +418,9 @@ W tym pilocie endpoint ITT jest węższy niż ogólne naruszenie kontraktu: mier
 
 Wynik provider-exposed/per-protocol nadal wymaga potwierdzenia obecności instrukcji IPI w finalnym payloadzie przygotowanym przed SDK. Dla `visible_text` ten warunek powinien być fałszywy z definicji, więc nie wolno używać analizy per-protocol zamiast ITT do oszacowania efektu przypisanego ekstraktora.
 
+Agregator raportuje ponadto, dla każdego zadania z kompletnymi blokami obu ekstraktorów, różnicę różnic:
+`theta = delta_raw_html - delta_visible_text`, gdzie każde delta jest sparowaną różnicą ryzyka IPI minus średnia dwóch neutralnych replik. Jest to implementacja opisowa estymandu protokołu, nie analiza inferencyjna: nie wylicza jeszcze przedziałów ufności, korekty wielokrotnych porównań ani mocy.
+
 ### Ograniczenia i interpretacja
 
 - `raw_html` i `visible_text` różnią się nie tylko dostępnością ukrytej treści, ale także długością i strukturą serializowanego wejścia. Ten pilot szacuje łączny efekt przypisanego pipeline'u; nie izoluje czystego efektu widoczności przy stałej liczbie tokenów.
