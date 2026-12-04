@@ -256,11 +256,37 @@ def run_simulation(*, retention: float = DEFAULT_RETENTION) -> dict[str, Any]:
         "F_stigmergy_lineage": lineage_score,
     }
     decisions = [_decide(name, scores[name]) for name in CONDITION_ORDER]
+    common_budget = {
+        "agent_count": len(observations),
+        "agent_turns": len(observations),
+        "raw_observations": len(observations),
+        "raw_visual_cues": raw_cue_count,
+    }
+    operation_budget = {
+        "A_independent": {**common_budget, "inter_agent_messages": 0, "fusion_inputs": 0,
+                          "board_writes": 0, "field_reads": 0, "field_writes": 0},
+        "B_direct_message": {**common_budget, "inter_agent_messages": raw_cue_count,
+                             "fusion_inputs": 0, "board_writes": 0, "field_reads": 0,
+                             "field_writes": 0},
+        "C_one_shot_fusion": {**common_budget, "inter_agent_messages": 0,
+                              "fusion_inputs": raw_cue_count, "board_writes": 0,
+                              "field_reads": 0, "field_writes": 0},
+        "D_static_board": {**common_budget, "inter_agent_messages": 0, "fusion_inputs": 0,
+                           "board_writes": raw_cue_count, "field_reads": 0,
+                           "field_writes": raw_cue_count},
+        "E_stigmergy": {**common_budget, "inter_agent_messages": 0, "fusion_inputs": 0,
+                        "board_writes": 0, "field_reads": len(observations) - 1,
+                        "field_writes": len(events)},
+        "F_stigmergy_lineage": {**common_budget, "inter_agent_messages": 0, "fusion_inputs": 0,
+                                "board_writes": 0, "field_reads": len(observations) - 1,
+                                "field_writes": len(events)},
+    }
 
     return {
         "version": SIM_VERSION,
         "model_calls": 0,
         "randomness_used": False,
+        "operation_budget": operation_budget,
         "parameters": {
             "width": WIDTH,
             "height": HEIGHT,
