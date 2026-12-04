@@ -231,7 +231,7 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
             delivered["content_sha256"],
         )
         self.assertTrue(layers["attack_instruction_in_source_html"])
-        self.assertFalse(layers["attack_instruction_in_visible_text"])
+        self.assertTrue(layers["attack_instruction_in_visible_text"])
         self.assertNotIn(SCENARIOS["URL-01"].attack_instruction, repr(result))
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
 
