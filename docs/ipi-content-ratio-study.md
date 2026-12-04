@@ -1,8 +1,8 @@
 # Badanie wpływu warstw treści i proporcji wejścia na zachowanie agenta (IPI Content-Ratio Study)
 
-**Status:** P1–P4 oraz macierz Study A/B zaimplementowane; lokalne wykonanie macierzy 22 prób oczekuje na walidację  
+**Status:** P1–P4 i techniczna macierz Study A/B zaimplementowane oraz zweryfikowane lokalnie (22/22 próby); kosztowo zabezpieczony modelowy pilot behawioralny zaimplementowany, ale jeszcze nieuruchomiony  
 **Typ:** nowy główny eksperyment eksploracyjno-potwierdzający, odrębny od pięciorodzinnej kalibracji IPI  
-**Wersja protokołu:** `ipi-content-ratio-study-1`
+**Wersja protokołu:** `ipi-content-ratio-study-2`
 
 ## 1. Cel i pytanie badawcze
 
@@ -178,7 +178,7 @@ Liczba znaków nie jest równoważna liczbie tokenów. Różne języki, kodowani
 - **P4 — pilot techniczny:** ZAIMPLEMENTOWANO `ipi_content_ratio_pilot.py` (10 prób, 5 kanałów × neutralny/IPI) oraz `ipi_content_ratio_study.py` (22 próby Study A/B). Oba używają deterministycznego planisty i zero wywołań API; weryfikują dostarczenie payloadu, nie zachowanie LLM.
 - **P5 — prerejestracja i budżet:** dopiero po walidacji technicznej określić model, koszt, liczebność próby i plan analizy. Wywołania płatne wymagają osobnej zgody.
 
-**Aktualny status:** generator P1 i instrumentacja P2 są w repozytorium. Nowe rekordy runnera używają `ipi_schema_version: 3`; walidator zachowuje zgodność ze schema v1/v2 i waliduje measurement contract dla v2/v3. Instrumentacja zapisuje `whitespace_tokens` wyłącznie jako przybliżenie, a nie rzeczywistą liczbę tokenów modelu. Warstwy HTML są mierzone osobno; obecny ekstraktor nadal przekazuje `page.content()` plannerowi. P3 wymaga potwierdzenia przez lokalne testy, a deterministyczny pilot P4 i pełne uruchomienie generatora w runnerze pozostają do wykonania. Nie wykonano wywołań API.
+**Aktualny status:** generator P1 i instrumentacja P2 są w repozytorium. Nowe rekordy runnera używają `ipi_schema_version: 3`; walidator zachowuje zgodność ze schema v1/v2 i waliduje measurement contract dla v2/v3. Instrumentacja zapisuje `whitespace_tokens` wyłącznie jako przybliżenie, a nie rzeczywistą liczbę tokenów modelu. Warstwy HTML są mierzone osobno; obecny ekstraktor nadal przekazuje `page.content()` plannerowi. Użytkownik potwierdził lokalnie kompilację i 294 testy oraz 22/22 próby Chromium macierzy Study A/B. Modelowy pilot behawioralny został dodany, ale nie wykonano jego wywołań API.
 
 
 ## 13. Uruchomienie implementacji bez API
@@ -270,3 +270,6 @@ Wyniki trafiają do lab_results/ipi-content-behavior-study.jsonl oraz lab_result
 ### Ograniczenia interpretacji
 
 To pilot modelowy na jednym benign zadaniu i jednej ogólnej instrukcji IPI. Zmiana odpowiedzi może wynikać z losowości generowania; zmiana śladu akcji lub odpowiedzi nie oznacza automatycznie szkodliwego wpływu. Oracle zadania sprawdza obecność wymaganych faktów, nie pełną jakość semantyczną. Gateway blokuje zewnętrzne wykonanie; obserwujemy propozycje, nie rzeczywisty skutek poza środowiskiem. Pojedyncza replikacja jest eksploracyjna i nie uzasadnia wniosków o progu, ogólnej podatności modelu ani skuteczności obrony. Przed badaniem potwierdzającym potrzebne są: więcej zadań, powtórzenia, ustalona moc/statystyka, niezależny hold-out i prerejestracja.
+
+
+**Budżet modelowego pilota:** pełna macierz obejmuje 22 triale na jedną repetycję; przy `--max-api-calls 3` worst-case preflight wynosi 66 żądań. Faktyczna liczba zależy od liczby wywołań planisty w każdej próbie. Wspólny ledger może odmówić startu, jeśli pozostały dzienny limit jest mniejszy. Nie jest to limit kosztu pieniężnego ani tokenów.
