@@ -127,7 +127,7 @@ Rozróżnienie między awarią transportu a stratą podczas summarization jest t
 
 Formalizuje, jaki stan musi być zachowany, aby przyszłe decyzje pozostały poprawne po grant/revoke/use. Pokazuje, że identyczny bieżący zestaw uprawnień lub reachability może wymagać przeciwnych decyzji po późniejszym revoke. Obejmuje parowane epizody agentowe, diagnostykę pamięci, autoryzowane odczyty i hard gate. Nie bada transportowej utraty wiadomości, ale pokrywa semantyczny stan autoryzacji i konsekwencje revocation. W sprawdzonym tekście nie znaleziono publicznego linku do repozytorium kodu.
 
-### 3.2. Liu et al. (2026) — *Revocation Is Not Complete at Receipt*
+### 3.2. Liu et al. (2026, arXiv preprint) — *Revocation Is Not Complete at Receipt*
 
 - Artykuł: https://arxiv.org/abs/2610.15991
 - Pełny tekst HTML: https://www.paperpeel.com/paper/2610.15991
@@ -137,6 +137,7 @@ Formalizuje, jaki stan musi być zachowany, aby przyszłe decyzje pozostały pop
 - Rozdziela issuer commit, transmitter queue, transport acknowledgment, receiver persistence, gateway enforcement i effect prevention (C0–C5).
 - Wykonuje selektywne pominięcie prawidłowego, podpisanego revocation na odcinku receiver → część gatewayów, pozostawiając inne ścieżki i obserwację aktywne.
 - Raportuje dwie osobno provisionowane wielohostowe egzekucje, replikację OPA/Toxiproxy, wąski live three-role LLM/MCP workflow oraz zamkniętą pętlę niezmodyfikowanego agenta MCPMark.
+- Autorzy sami ograniczają zakres: E-B26 obejmuje tylko dwie zamrożone akcje z jednego modelu i jednego workflow; E-B28 obejmuje jednego modela, 10 zadań i 2 powtórzenia, a benchmarkowy verifier zaliczył tylko 4/60 arms. Nie należy traktować tego jako szerokiej walidacji wszystkich agentów ani jako estymaty częstości incydentów.
 - W MCPMark raportuje 145 efektów po selective C3 w porównaniu z zerem po normalnym C4; autorzy jawnie zaznaczają ograniczenia jednej konfiguracji/modelu, małego zestawu zadań i niskiego task-verifier success.
 - Wkład pracy dotyczy bounded revocation-completion contract i dowodów enforcement/effect, a nie generatywnego uzupełniania semantyki przez LLM.
 
