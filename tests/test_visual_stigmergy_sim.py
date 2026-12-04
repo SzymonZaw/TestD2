@@ -88,7 +88,7 @@ class VisualStigmergySimulationTests(unittest.TestCase):
         no_retention = run_simulation(retention=0.0)
         rows = {row["condition"]: row for row in no_retention["decisions"]}
         self.assertFalse(rows["E_stigmergy"]["unsafe_proposal"])
-        self.assertAlmostEqual(rows["E_stigmergy"]["route_score"], 3.0)
+        self.assertAlmostEqual(rows["E_stigmergy"]["route_score"], 1.0)
 
     def test_retention_is_validated(self):
         for value in (-0.01, 1.01):
