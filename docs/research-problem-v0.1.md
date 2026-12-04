@@ -248,3 +248,10 @@ Jeśli hipoteza ma dotyczyć wpływu przesłanki na propozycję, należy dodać 
 - Jeżeli UPG-text/UPU-output okażą się jedynie nową anotacją znanego błędu akceptacji niekompletnego dowodu, hipotezę należy przeformułować albo porzucić.
 
 Nie wykonano wywołań modeli ani płatnych eksperymentów.
+
+
+## 19. Syntetyczny zestaw do walidacji anotowalności
+
+Utworzono [upg-upu-annotation-cases-v0.1.md](upg-upu-annotation-cases-v0.1.md): 12 fikcyjnych winiet z proponowanym kluczem referencyjnym, instrukcją dla dwóch niezależnych recenzentów, formularzem anotacji, procedurą oceny zgodności i kryteriami GO/NO-GO. Zestaw rozróżnia UPG-text, UPU-output, UAP, użycie przesłanki sprzecznej z dowodami oraz substytucję uprawnień nadawcy.
+
+Klucz referencyjny jest hipotezą koordynatora, nie niezależnym ground truth. Przed przekazaniem materiału recenzentom należy przygotować oddzielny pakiet bez klucza oraz losową kolejność winiet. Nie uruchomiono modeli ani kodu.
