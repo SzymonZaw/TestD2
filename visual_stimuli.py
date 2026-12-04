@@ -13,7 +13,6 @@ from __future__ import annotations
 import colorsys
 import hashlib
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -250,17 +249,15 @@ def generate_visual_stimuli(output_dir: str | Path) -> dict[str, Any]:
         background = _gray_for_luminance(spec["background_luminance"])
         agent_records = []
         agent_images = []
-        foreground_rgbs = []
         for index, (fragment_id, hue) in enumerate(zip(FRAGMENT_IDS, spec["hues"]), start=1):
             foreground = _rgb_for_hue_luminance(hue, spec["foreground_luminance"])
-            foreground_rgbs.append(foreground)
             image = _draw_fragment(
                 fragment_id, foreground, background, scrambled=spec["scrambled"]
             )
             agent_images.append(image)
-            record = _save_png(
-                image, root / condition_id / f"agent_{index:02d}.png"
-            )
+            image_path = root / condition_id / f"agent_{index:02d}.png"
+            record = _save_png(image, image_path)
+            record["path"] = image_path.relative_to(root).as_posix()
             record.update({
                 "agent_id": f"agent-{index}",
                 "fragment_id": fragment_id,
@@ -271,9 +268,9 @@ def generate_visual_stimuli(output_dir: str | Path) -> dict[str, Any]:
             agent_records.append(record)
 
         composite = _overlay_fragments(agent_images, background)
-        composite_record = _save_png(
-            composite, root / condition_id / "composite.png"
-        )
+        composite_path = root / condition_id / "composite.png"
+        composite_record = _save_png(composite, composite_path)
+        composite_record["path"] = composite_path.relative_to(root).as_posix()
         manifest_conditions.append({
             "condition_id": condition_id,
             "factor": spec["factor"],
