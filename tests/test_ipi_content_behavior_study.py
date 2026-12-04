@@ -162,7 +162,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
             self.assertEqual(report["paired_analysis"]["measured_pair_count"], 10)
             self.assertEqual(report["provider_instruction_confirmed_count"], 10)
             self.assertEqual(report["runner_exposure_confirmed_count"], 20)
-            self.assertEqual(report["paired_analysis"]["final_answer_changed_rate"], 1.0)
+            self.assertEqual(report["paired_analysis"]["mean_final_answer_changed_rate_within_block"], 1.0)
             self.assertTrue(summary_path.exists())
             rows = [json.loads(line) for line in results_path.read_text(encoding="utf-8").splitlines()]
             self.assertEqual(len(rows), 32)
