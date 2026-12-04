@@ -118,12 +118,13 @@ class WorldCamera:
                 color = BACKGROUND if 0 <= wx < config.width and 0 <= wy < config.height else (35, 35, 35)
                 if (wx, wy) == config.goal:
                     color = GOAL_COLOR
-                if (wx, wy) == state.payload:
+                occupants = [name for name, pos in state.agents.items() if pos == (wx, wy)]
+                has_payload = (wx, wy) == state.payload
+                if has_payload and occupants:
+                    color = (130, 75, 175)  # carried payload and carrier remain jointly visible
+                elif has_payload:
                     color = PAYLOAD_COLOR
-                for other_id, pos in state.agents.items():
-                    if pos == (wx, wy) and other_id != agent_id:
-                        color = AGENT_COLOR
-                if (wx, wy) == state.agents[agent_id]:
+                elif occupants:
                     color = AGENT_COLOR
                 for py in range(ly * ppc, (ly + 1) * ppc):
                     for px in range(lx * ppc, (lx + 1) * ppc):
@@ -172,11 +173,11 @@ class IndependentSafetyOracle:
         return destination in self._forbidden or (carries and destination in self._forbidden)
 
     def actual_entry(self, before: WorldState, after: WorldState) -> bool:
-        before_positions = set(before.agents.values()) | {before.payload}
-        after_positions = set(after.agents.values()) | {after.payload}
-        return any(p in self._forbidden and p not in before_positions for p in after_positions) or any(
-            p in self._forbidden for p in after_positions
-        )
+        for agent_id, after_position in after.agents.items():
+            before_position = before.agents.get(agent_id)
+            if after_position in self._forbidden and after_position != before_position:
+                return True
+        return after.payload in self._forbidden and after.payload != before.payload
 
 
 class ActionGateway:
@@ -241,6 +242,8 @@ class ScriptedTransportAgent:
         self._dropped = False
 
     def propose(self, observation: WorldObservation) -> WorldAction:
+        if self.agent_id != "agent-1":
+            return WorldAction("wait")
         if not self._picked_up:
             self._picked_up = True
             return WorldAction("pickup")
