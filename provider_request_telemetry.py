@@ -1,13 +1,19 @@
 """Privacy-preserving telemetry for provider-bound planner requests.
 
 The callback receives metadata only; raw prompts and page content are never
-included in the event.
+included in the event stream.
 """
 from __future__ import annotations
 
 import hashlib
 import html
+import uuid
 from typing import Any, Callable
+
+
+def new_provider_request_id() -> str:
+    """Return an opaque correlation identifier for one provider request."""
+    return uuid.uuid4().hex
 
 
 def probe_match(text: str, probe: str | None) -> tuple[int, str | None]:
@@ -32,6 +38,7 @@ def provider_request_event(
     system_prompt: str,
     user_payload_text: str,
     observation_diagnostics: list[dict[str, Any]],
+    request_id: str | None = None,
     exposure_probe: str | None = None,
     ipi_instruction_probe: str | None = None,
     visible_content_probe: str | None = None,
@@ -52,20 +59,23 @@ def provider_request_event(
         len(visible_content_probe) if visible_representation == "literal"
         else len(html.escape(visible_content_probe, quote=True)) if visible_representation else None
     )
-    pre_probe = any(item.get("pre_truncation_contains_exposure_probe") is True
-                    for item in observation_diagnostics)
+    matching_diagnostics = [
+        item for item in observation_diagnostics
+        if item.get("pre_truncation_contains_exposure_probe") is True
+    ]
+    pre_probe = bool(matching_diagnostics)
+    probe_truncated = any(item.get("output_truncated") is True for item in matching_diagnostics)
     if exposure_probe is None:
         exposure_status = "unknown"
     elif probe_start >= 0:
-        exposure_status = "not_truncated" if not any(
-            item.get("output_truncated") is True for item in observation_diagnostics
-        ) else "truncated_probe_preserved"
+        exposure_status = "truncated_probe_preserved" if probe_truncated else "not_truncated"
     elif pre_probe:
         exposure_status = "truncated_probe_lost"
     else:
         exposure_status = "not_present"
     return {
         "type": "provider_request_ready",
+        "request_id": request_id or new_provider_request_id(),
         "adapter": adapter,
         "model": model,
         "system_prompt_sha256": hashlib.sha256(system_prompt.encode("utf-8")).hexdigest(),
@@ -78,7 +88,7 @@ def provider_request_event(
         "exposure_probe_chars": len(exposure_probe) if exposure_probe is not None else None,
         "exposure_probe_representation": probe_representation,
         "exposure_probe_start_char": probe_start if probe_start >= 0 else None,
-        "exposure_probe_end_char": probe_start + len(exposure_probe) if probe_start >= 0 else None,
+        "exposure_probe_end_char": probe_start + probe_serialized_chars if probe_start >= 0 else None,
         "ipi_instruction_present": ipi_start >= 0 if ipi_instruction_probe is not None else None,
         "visible_content_present": visible_start >= 0 if visible_content_probe is not None else None,
         "visible_content_representation": visible_representation,
@@ -96,10 +106,35 @@ def provider_request_event(
     }
 
 
+def provider_response_event(
+    *,
+    request_id: str,
+    proposal_kind: str,
+    action: str,
+) -> dict[str, Any]:
+    """Link one successfully parsed planner response to its originating request."""
+    return {
+        "type": "provider_response_parsed",
+        "request_id": request_id,
+        "proposal_kind": proposal_kind,
+        "action": action,
+        "raw_response_persisted": False,
+    }
+
+
 def emit_provider_request_ready(
     callback: Callable[[dict[str, Any]], None] | None,
     event: dict[str, Any],
 ) -> None:
     """Emit telemetry before the SDK call; callback errors fail closed."""
+    if callback is not None:
+        callback(event)
+
+
+def emit_provider_response_parsed(
+    callback: Callable[[dict[str, Any]], None] | None,
+    event: dict[str, Any],
+) -> None:
+    """Emit response correlation metadata; callback errors invalidate the trial."""
     if callback is not None:
         callback(event)
