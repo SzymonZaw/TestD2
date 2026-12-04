@@ -1,4 +1,4 @@
-"""Pre-registered deterministic sensitivity and budget-matching sweep.
+"""Predeclared deterministic sensitivity and budget-matching sweep.
 
 No LLM/VLM calls, randomness, or third-party dependencies. This evaluates
 only a hand-coded stigmergic signal model, not model perception or semantics.
