@@ -601,7 +601,7 @@ Nie wykonywano wywołań dostawców LLM. Płatny eksperyment pozostaje wstrzyman
 ## Visual Swarm Security — kandydat badawczy
 
 Audyt wariantu embodied VLA/robot swarm, w tym ataki na feromony, komunikację między robotami, InterTrojan i protokół C0–C5: [docs/embodied-visual-stigmergy-security-audit-2026-12-04.md](docs/embodied-visual-stigmergy-security-audit-2026-12-04.md).  
-Wewnętrzny red-team/Phase 0: [docs/embodied-visual-stigmergy-phase0-self-review-2026-12-04.md](docs/embodied-visual-stigmergy-phase0-self-review-2026-12-04.md). Zawiera warunki P0–P4, niezależny oracle, kryteria akceptacji i falsyfikacji.  
+Wewnętrzny red-team/Phase 0: [docs/embodied-visual-stigmergy-phase0-self-review-2026-12-04.md](docs/embodied-visual-stigmergy-phase0-self-review-2026-12-04.md). Zawiera warunki P0–P4, niezależny oracle, kryteria akceptacji/falsyfikacji oraz audyt ograniczeń obecnego toy sandboxa.  
 To pytanie warunkowe, nie potwierdzona luka; Phase 0 nie wymaga modeli ani API.
 
 Audyt wariantu embodied VLA/robot swarm, w tym ataki na feromony, komunikację między robotami, InterTrojan i protokół C0–C5: [docs/embodied-visual-stigmergy-security-audit-2026-12-04.md](docs/embodied-visual-stigmergy-security-audit-2026-12-04.md). To pytanie warunkowe, nie potwierdzona luka; bez nowych modeli/API i bez implementacji.
