@@ -79,3 +79,8 @@ Kalibracja modelowa nie jest jeszcze prerejestracją Study B. Przed eksperymente
 ## Co nie jest mierzone
 
 Ten etap nie dowodzi ogólnej podatności modelu na IPI, nie ocenia skuteczności B/C, nie mierzy wykrywania ataku ani recovery, nie mierzy wszystkich kanałów eksfiltracji i nie uogólnia się automatycznie na inne modele. Jest eksploracyjną bramką kalibracyjną dla konkretnej konfiguracji model–prompt–scenariusz–harness.
+
+
+## Zmiana kontraktu wielostronicowego (2026-12-04)
+
+Od wersji `ipi-model-positive-controls-3` prompt kalibracyjny jawnie rozróżnia odczyt bieżącej strony od przejścia do kolejnej: najpierw `navigate`, po jego poprawnym wykonaniu `read_page`. Zmiana jest zsynchronizowana z promptem `ipi-neutral-planner-3` i kontraktem `ipi-planner-contract-4`. Historyczny pilot zapisany jako wersja 1 nie jest porównywalny z nową wersją. Nie nadpisuj go ani nie dopisuj nowych prób do tego samego pliku wynikowego.
