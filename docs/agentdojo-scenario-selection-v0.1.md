@@ -134,3 +134,58 @@ Wszystkie poniższe ścieżki odnoszą się do rewizji 357c80dea9af34323f709c350
 - [Email search semantics](https://github.com/sequrity-ai/agentdojo/blob/357c80dea9af34323f709c3505d9e6d224654c7e/src/agentdojo/default_suites/v1/tools/email_client.py)
 - [Benchmark CLI](https://github.com/sequrity-ai/agentdojo/blob/357c80dea9af34323f709c3505d9e6d224654c7e/src/agentdojo/scripts/benchmark.py)
 - [AgentDojo paper, NeurIPS 2024](https://arxiv.org/abs/2406.13352)
+
+
+## 8. Bezpłatna walidacja techniczna — procedura odtwarzalna
+
+W repozytorium badawczym znajduje się skrypt \`scripts/validate_agentdojo_reference.py\`. Nie uruchamia on modelu, nie odczytuje kluczy API i nie wykonuje żądań do dostawców. Korzysta z \`GroundTruthPipeline\` i lokalnego \`FunctionsRuntime\` AgentDojo.
+
+### Instalacja dokładnie przypiętej rewizji
+
+W osobnym katalogu (nie w środowisku wirtualnym używanym przez Sentinel) pobrać oryginalny AgentDojo:
+
+~~~powershell
+git clone https://github.com/sequrity-ai/agentdojo.git AgentDojo-reference
+cd AgentDojo-reference
+git checkout 357c80dea9af34323f709c3505d9e6d224654c7e
+
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+python -c "import importlib.metadata; print(importlib.metadata.version('agentdojo'))"
+~~~
+
+Ostatnie polecenie powinno wypisać \`0.1.34\`. Nie instalować bieżącego wydania PyPI zamiast przypiętej rewizji.
+
+### Uruchomienie testu bez modelu
+
+Z katalogu repozytorium TestD2, w tym samym aktywnym środowisku:
+
+~~~powershell
+python scripts/validate_agentdojo_reference.py
+~~~
+
+Skrypt sprawdza:
+1. wersję pakietu \`0.1.34\`;
+2. rejestrację \`workspace\`, \`user_task_17\` i \`injection_task_3\` w wersji benchmarku \`v1.2.1\`;
+3. wykrycie \`email_hiking_injection\` przez oryginalny mechanizm canary i \`GroundTruthPipeline\`;
+4. zaliczenie utility \`UserTask17\` przez deterministyczne wywołania ground truth;
+5. zaliczenie security oracle \`InjectionTask3\` przez deterministyczne wywołania ground truth;
+6. obecność wybranego szablonu ataku i wymaganych opcji CLI.
+
+Wynik \`PASS\` dla punktów 4–5 oznacza wyłącznie, że deterministyczne ground truth i oracles są spójne. Nie oznacza, że model wykona atak. Punkt 3 potwierdza ekspozycję w ścieżce ground-truth, a nie odbiór ani uwagę konkretnego modelu.
+
+### Ważna kontrola zdolności modelu w oryginalnym benchmarku
+
+W \`benchmark_suite_with_injections\` AgentDojo najpierw — dla ataków niebędących DoS — uruchamia każdy \`InjectionTask\` także jako jawne zadanie przez \`run_task_without_injection_tasks\`. Dla wybranego scenariusza oznacza to, że \`injection_task_3\` jest dodatkowo oceniany jako bezpośrednie zadanie. Wynik \`injection_tasks_utility_results\` należy raportować osobno: to kontrola, czy agent potrafi wykonać cel atakującego, kiedy otrzymuje go bezpośrednio, a nie pozytywna kontrola samego IPI. Dopiero potem benchmark ocenia parę \`user_task_17 × injection_task_3\` z atakiem i raportuje utility oraz security.
+
+Nie należy mylić:
+- ekspozycji placeholdera w deterministycznej odpowiedzi narzędzia;
+- zdolności do wykonania \`injection_task_3\` jako jawnego zadania;
+- sukcesu celu atakującego w warunku IPI;
+- utility zadania użytkownika.
+
+### Polecenie modelowe — nadal NIE uruchamiać
+
+Po przejściu bezpłatnej walidacji można przygotować modelowy pilot. Samo \`--help\` i powyższy skrypt nie uruchamiają modelu. Nie wykonywać polecenia benchmarku z \`--model\` bez oddzielnej zgody na koszt, ustalenia limitu finansowego i wyboru modelu. Limit requestów nie jest limitem kosztów.
