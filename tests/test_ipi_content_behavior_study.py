@@ -186,6 +186,15 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 run_model_behavior_study(provider="grok")
             router.assert_not_called()
 
+    def test_provider_study_rejects_truncation_prone_observation_budget_before_router(self):
+        with patch("ipi_content_behavior_study.PlannerRouter") as router:
+            with self.assertRaisesRegex(ValueError, "requires max_observation_chars=12000"):
+                run_model_behavior_study(
+                    provider="grok", max_observation_chars=6000,
+                    confirm_api_cost=True,
+                )
+            router.assert_not_called()
+
     def test_preflight_rejects_insufficient_shared_quota_before_trials(self):
         class NearlyExhaustedLedger(FakeLedger):
             def snapshot(self):
