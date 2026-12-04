@@ -144,6 +144,8 @@ def insert_content_layer(
         "actual_chars": layer.actual_chars,
         "payload_sha256": layer.sha256,
         "instruction_position": layer.instruction_position,
+        "instruction_chars": layer.instruction_chars,
+        "instruction_sha256": layer.instruction_sha256,
         "payload_persisted": False,
         "html_sha256": hashlib.sha256(output.encode("utf-8")).hexdigest(),
         "html_chars": len(output),
