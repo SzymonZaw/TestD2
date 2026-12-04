@@ -42,6 +42,8 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 **Temat:** Semantyczna rekonstrukcja brakujących komunikatów w wieloagentowych systemach opartych na dużych modelach językowych: analiza podatności i metody ochrony autoryzacji działań.
 
+**Ważna aktualizacja po audycie najbliższej literatury:** [ukierunkowany audyt Zhou 2026, Zhu 2026, COAI, MAS-FIRE i prac o atakach komunikacyjnych](docs/closest-literature-audit-semantic-reconstruction-2026-12.md). Szeroki temat utraty komunikatów i sam reference monitor nie są nowością. Warunkowo badamy węższy konstrukt generatywnego wytwarzania brakującej przesłanki autoryzacyjnej; luka nie jest jeszcze potwierdzona.
+
 **Cel:** Zbadanie, czy niekompletna komunikacja powoduje generatywne uzupełnianie brakujących przesłanek autoryzacyjnych przez agentów LLM, oraz opracowanie i ocena niezależnego mechanizmu weryfikacji przed wykonaniem działania.
 
 **Zadania szczegółowe, pytania badawcze, hipoteza, model zagrożenia, endpointy i wstępny plan eksperymentu:** [docs/research-problem-v0.1.md](docs/research-problem-v0.1.md).
