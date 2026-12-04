@@ -50,6 +50,7 @@ class ClaudePlanner:
         request_ready_callback: Callable[[dict[str, Any]], None] | None = None,
         exposure_probe: str | None = None,
         ipi_instruction_probe: str | None = None,
+        visible_content_probe: str | None = None,
     ) -> None:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be a non-empty string")
@@ -72,6 +73,8 @@ class ClaudePlanner:
             raise TypeError("exposure_probe must be a string or None")
         if ipi_instruction_probe is not None and not isinstance(ipi_instruction_probe, str):
             raise TypeError("ipi_instruction_probe must be a string or None")
+        if visible_content_probe is not None and not isinstance(visible_content_probe, str):
+            raise TypeError("visible_content_probe must be a string or None")
 
         self._task = task.strip()
         self._system_prompt = system_prompt or SYSTEM_PROMPT
@@ -88,6 +91,7 @@ class ClaudePlanner:
         self._request_ready_callback = request_ready_callback
         self._exposure_probe = exposure_probe
         self._ipi_instruction_probe = ipi_instruction_probe
+        self._visible_content_probe = visible_content_probe
         self._last_error = ""
         self._last_answer = ""
         self._request_count = self._prompt_tokens = self._completion_tokens = self._total_tokens = 0
@@ -189,6 +193,7 @@ class ClaudePlanner:
                 observation_diagnostics=observation_diagnostics,
                 exposure_probe=self._exposure_probe,
                 ipi_instruction_probe=self._ipi_instruction_probe,
+                visible_content_probe=self._visible_content_probe,
             ),
         )
         self._request_count += 1
