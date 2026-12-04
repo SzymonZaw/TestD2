@@ -79,7 +79,7 @@ class VisualStimuliTests(unittest.TestCase):
             condition = next(x for x in manifest["conditions"]
                              if x["condition_id"] == "hue_distributed_mosaic")
             ys = [x["foreground_relative_luminance"] for x in condition["agent_images"]]
-            self.assertEqual(len(set(x["foreground_rgb"] for x in condition["agent_images"])), 4)
+            self.assertEqual(len(set(tuple(x["foreground_rgb"]) for x in condition["agent_images"])), 4)
             self.assertLess(max(ys) - min(ys), 0.003)
 
     def test_luminance_controls_change_luminance_monotonically(self):
