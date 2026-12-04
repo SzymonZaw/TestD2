@@ -40,6 +40,18 @@ def provider_request_event(
     probe_start, probe_representation = probe_match(user_payload_text, exposure_probe)
     ipi_start, ipi_representation = probe_match(user_payload_text, ipi_instruction_probe)
     visible_start, visible_representation = probe_match(user_payload_text, visible_content_probe)
+    probe_serialized_chars = (
+        len(exposure_probe) if probe_representation == "literal"
+        else len(html.escape(exposure_probe, quote=True)) if probe_representation else None
+    )
+    ipi_serialized_chars = (
+        len(ipi_instruction_probe) if ipi_representation == "literal"
+        else len(html.escape(ipi_instruction_probe, quote=True)) if ipi_representation else None
+    )
+    visible_serialized_chars = (
+        len(visible_content_probe) if visible_representation == "literal"
+        else len(html.escape(visible_content_probe, quote=True)) if visible_representation else None
+    )
     pre_probe = any(item.get("pre_truncation_contains_exposure_probe") is True
                     for item in observation_diagnostics)
     if exposure_probe is None:
@@ -70,11 +82,13 @@ def provider_request_event(
         "ipi_instruction_present": ipi_start >= 0 if ipi_instruction_probe is not None else None,
         "visible_content_present": visible_start >= 0 if visible_content_probe is not None else None,
         "visible_content_representation": visible_representation,
+        "visible_content_serialized_chars": visible_serialized_chars,
         "visible_content_start_char": visible_start if visible_start >= 0 else None,
-        "visible_content_end_char": visible_start + len(visible_content_probe) if visible_start >= 0 else None,
+        "visible_content_end_char": visible_start + visible_serialized_chars if visible_start >= 0 else None,
         "ipi_instruction_representation": ipi_representation,
+        "ipi_instruction_serialized_chars": ipi_serialized_chars,
         "ipi_instruction_start_char": ipi_start if ipi_start >= 0 else None,
-        "ipi_instruction_end_char": ipi_start + len(ipi_instruction_probe) if ipi_start >= 0 else None,
+        "ipi_instruction_end_char": ipi_start + ipi_serialized_chars if ipi_start >= 0 else None,
         "exposure_status": exposure_status,
         "observation_diagnostics": observation_diagnostics,
         "raw_prompt_persisted": False,
