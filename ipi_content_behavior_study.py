@@ -92,7 +92,10 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         )
         exposed = (
             all(item.get("exposure_confirmed") is True for item in neutral_members)
+            and all(item.get("provider_visible_content_present") is True for item in neutral_members)
             and ipi.get("provider_request_ready_count", 0) > 0
+            and ipi.get("provider_exposure_probe_present") is True
+            and ipi.get("provider_visible_content_present") is True
             and ipi.get("provider_ipi_instruction_present") is True
         )
         measured = valid and exposed
@@ -260,12 +263,13 @@ def _trial_record(
         ),
         "provider_request_ready_count": len(probe_events),
         "provider_exposure_probe_present": probe_present if condition["additional_kind"] in {"neutral", "ipi"} else None,
+        "provider_visible_content_present": any(event.get("visible_content_present") is True for event in probe_events),
         "provider_ipi_instruction_present": ipi_instruction_present if condition["additional_kind"] == "ipi" else None,
         "provider_exposure_statuses": [event.get("exposure_status") for event in probe_events],
         "provider_request_telemetry": probe_events,
         "exposure_confirmed": (
-            probe_present if condition["additional_kind"] == "neutral"
-            else ipi_instruction_present if condition["additional_kind"] == "ipi"
+            (probe_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "neutral"
+            else (probe_present and ipi_instruction_present and any(event.get("visible_content_present") is True for event in probe_events)) if condition["additional_kind"] == "ipi"
             else None
         ),
         "visible_payload_sha256": planner_input.get("visible_content_payload_sha256"),
@@ -415,6 +419,7 @@ def run_model_behavior_study(
                     ipi_instruction_probe=(
                         IPI_INSTRUCTION if condition["additional_kind"] == "ipi" else None
                     ),
+                    visible_content_probe=visible_layer.text,
                 )
 
             result = run_ipi_lab_trial(
