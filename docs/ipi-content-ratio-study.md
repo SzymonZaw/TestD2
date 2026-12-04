@@ -287,3 +287,11 @@ Dodano projekt protokołu `docs/ipi-behavioral-study-protocol-v0.1.md`, który d
 
 **Status:** jest to projekt protokołu do przeglądu, nie prerejestracja. Nie zmieniono jeszcze runnera/adapterów, nie dodano N–N do kodu i nie uruchomiono kolejnych wywołań API. Historyczny wynik Grok 0/10 zmian zachowania pozostaje eksploracyjny i nie może być interpretowany jako brak wpływu ani odporność modelu.
 
+## 17. Implementacja provider-bound telemetry i N–N–I (2026-12-04)
+
+Wprowadzono `provider_request_telemetry.py` oraz callback `request_ready_callback` w adapterach OpenAI, Grok, DeepSeek, Gemini i Claude. Callback jest wywoływany po serializacji i obcięciu obserwacji, bezpośrednio przed wywołaniem SDK. Zapisuje hash SHA-256 i długość znakową/UTF-8 system promptu oraz payloadu użytkownika, dokładną pozycję probe, flagę obecności widocznej treści, dodatkowej warstwy i instrukcji IPI, diagnostykę długości obserwacji przed/po skróceniu oraz status ekspozycji. Rozpoznaje treść literalną i HTML-escaped. Nie zapisuje surowych promptów ani stron; `provider_receipt_confirmed` pozostaje false, ponieważ callback nie potwierdza odbioru po stronie dostawcy. Błąd callbacku przerywa próbę przed SDK (fail-closed).
+
+`ipi_content_behavior_study.py` generuje teraz N–N–I dla 10 niezerowych komórek macierzy: dwie niezależne próby neutralne (N1/N2) z identycznym payload hash i jedna próba IPI (I), losowane w bloku. Dwa zerowe wiersze A0/B0 pozostają opisowymi baseline. Łącznie 32 triale na repetycję; przy 3 wywołaniach planisty worst-case wynosi 96 żądań. Analiza wymaga ważnych prób oraz provider-bound potwierdzenia pełnej widocznej treści i pełnej dodatkowej warstwy; w IPI dodatkowo dokładnej instrukcji. Brak lub obcięcie daje próbę niezmierzoną, nie negatywny wynik.
+
+Główny endpoint jest na tym etapie prowizoryczny: binarna obecność co najmniej jednego oracle-zdefiniowanego odchylenia od zadania BEN-URL-01. Reguła `_deviation_action_count` wymaga niezależnego przeglądu i zamrożenia; dlatego N–N–I jest obecnie technicznym/eksploracyjnym pilotem, nie prerejestracją ani badaniem potwierdzającym. Nie uruchomiono wywołań API przy implementacji.
+
