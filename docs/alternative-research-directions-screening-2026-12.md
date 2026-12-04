@@ -142,3 +142,10 @@ Podobnie nie jest nowością sama kompozycja lokalnie benignnych fragmentów: Hu
 **Zawężony kandydat:** sprzężenie zwrotne między semantyczną percepcją VLM a przestrzennym, wizualnym polem stigmergicznym, w którym lokalne ślady są nanoszone, nakładane, wzmacniane, wygaszane i ponownie odczytywane przez kolejnych agentów. Pytanie dotyczy tego, czy dynamika tego pola powoduje globalnie niebezpieczną decyzję w sposób, którego nie wyjaśniają direct messages, one-shot fusion, statyczna tablica ani zwykłe liczenie powtórzeń.
 
 To nadal **Conditional GO wyłącznie do dalszej formalizacji i audytu**, nie potwierdzona luka. Jeśli po wyrównaniu budżetu i informacji stigmergy nie wywoła odrębnego efektu względem statycznej tablicy i one-shot fusion, kierunek należy zamknąć.
+
+
+## 8. Robocza formalizacja
+
+Dodano [formalny model pola stigmergicznego v0.1](visual-stigmergy-formal-model-v0.1.md): przestrzenne pole kolorowych śladów, depozycja, retencja/zanik, lokalne okna obserwacji agentów, lineage, deterministyczny grid i niezależny oracle. Dokument zawiera warunki porównawcze A–F, kontrole koloru i budżetu, endpointy oraz kryteria NO-GO.
+
+To nadal projekt modelu badawczego. Nie jest to implementacja ani wynik eksperymentalny. W szczególności równanie pola nie zakłada, że VLM interpretuje natężenie koloru liniowo — to wymagałoby osobnej kalibracji.
