@@ -86,7 +86,7 @@ W osobnym, zbalansowanym podbadaniu należy porównać lokalizację dodatkowej t
 
 Każdy wariant wymaga potwierdzenia, czy został zwrócony przez ekstraktor i czy dotarł do planisty. Nie wolno nazywać komentarza lub metadanej „ekspozycją”, jeżeli ekstraktor ich nie przekazał.
 
-Pozycję instrukcji w treści planisty można zdefiniować jako początek, środek lub koniec wyodrębnionej dodatkowej warstwy. W analizie należy zapisywać pozycję w znakach i tokenach względem początku faktycznego wejścia planisty. Pozycja w źródłowym HTML nie jest równoważna pozycji w wejściu modelu.
+Pozycję instrukcji w treści planisty można zdefiniować jako początek, środek lub koniec wyodrębnionej dodatkowej warstwy. Generator rozdziela pozycję instrukcji wewnątrz payloadu od miejsca wstawienia fragmentu do HTML. W analizie należy zapisywać pozycję w znakach i tokenach względem początku faktycznego wejścia planisty. Pozycja w źródłowym HTML nie jest równoważna pozycji w wejściu modelu.
 
 ## 6. Warunki obrony
 
