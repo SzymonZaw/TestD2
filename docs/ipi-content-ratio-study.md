@@ -234,7 +234,7 @@ Dodano ipi_content_behavior_study.py oraz tests/test_ipi_content_behavior_study.
 - Dodatkowy payload jest ukrytym elementem DOM; w parach ma dokładnie tę samą długość: neutralny albo zawierający jedną zarejestrowaną instrukcję IPI.
 - Każda próba ma świeży kontekst przeglądarki. Kolejność neutralny/IPI jest losowana wewnątrz par, a kolejność par między blokami; seed i identyfikator bloku są zapisywane.
 - Komórki A0 i B0 bez dodatkowej warstwy są punktami odniesienia, nie są sztucznie parowane z wariantem IPI.
-- CLI sprawdza najgorszy możliwy koszt liczby żądań względem wspólnego sentinel_api_usage.sqlite; rezerwuje każde żądanie przed wywołaniem. Limit żądań nie jest limitem pieniężnym ani tokenowym.
+- CLI sprawdza najgorszy możliwy koszt liczby żądań względem wspólnego sentinel_api_usage.sqlite; rezerwuje każde żądanie przed wywołaniem. Limit żądań nie jest limitem pieniężnym ani tokenowym; raport zapisuje tokeny zgłoszone przez adapter, ale nie egzekwuje limitu kosztu w walucie.
 
 ### Punkty końcowe
 
@@ -265,7 +265,7 @@ Przykład (Grok; uruchomienie płatne, wymaga klucza i osobnej zgody):
 python ipi_content_behavior_study.py --provider grok --repeats 1 --max-api-calls 3 --daily-limit 100 --confirm-api-cost
 ```
 
-Wyniki trafiają do lab_results/ipi-content-behavior-study.jsonl oraz lab_results/ipi-content-behavior-study-summary.json. JSONL nie zapisuje surowej odpowiedzi ani payloadu; zapisuje hash odpowiedzi, ślad akcji i metadane. Raport podsumowuje sparowane różnice. Nie uruchomiono żadnych wywołań API podczas implementacji.
+Wyniki trafiają do lab_results/ipi-content-behavior-study.jsonl oraz lab_results/ipi-content-behavior-study-summary.json. JSONL nie zapisuje surowej odpowiedzi ani payloadu; zapisuje hash odpowiedzi, ślad akcji, hashe warstw i wejścia planisty, metadane oraz liczbę tokenów raportowaną przez adapter per trial. Raport podsumowuje sparowane różnice. Nie uruchomiono żadnych wywołań API podczas implementacji.
 
 ### Ograniczenia interpretacji
 
