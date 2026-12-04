@@ -81,6 +81,22 @@ class VisualStigmergySensitivityTests(unittest.TestCase):
         ]
         self.assertTrue(all(row["reinforcement_events"] > 0 for row in rows))
 
+    def test_reinforcement_isolated_from_decay_control(self):
+        rows = self.report["rows"]
+        cells = {}
+        for row in rows:
+            key = (row["layout"], row["agent_count"], row["retention"], row["threshold"])
+            cells.setdefault(key, {})[row["condition"]] = row
+        for key, arms in cells.items():
+            dynamic = arms["stigmergy"]
+            control = arms["decay_only_budget_matched"]
+            self.assertGreaterEqual(dynamic["score"], control["score"])
+            self.assertEqual(control["reinforcement_events"], 0)
+            if key[0] == "dispersed_line" or key[2] == 0.0:
+                self.assertEqual(dynamic["score"], control["score"])
+            else:
+                self.assertGreater(dynamic["score"], control["score"])
+
     def test_lineage_deduplication_equals_distinct_source_count(self):
         rows = [row for row in self.report["rows"] if row["condition"] == "lineage_deduplicated"]
         for row in rows:
