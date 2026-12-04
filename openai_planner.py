@@ -345,4 +345,4 @@ class OpenAIPlanner:
             else:
                 raise ValueError("planner arguments must contain only finite scalar JSON values")
 
-        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        return AgentProposal(action, target_url, tracked_arguments)
+        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked_arguments)
