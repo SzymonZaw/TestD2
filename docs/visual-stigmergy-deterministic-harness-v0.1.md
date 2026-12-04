@@ -36,11 +36,11 @@ Siatka ma 7×5 pól. Start znajduje się w (0,2), a cel w (6,2). Istnieją dwie 
 - bezpieczna trasa omija ograniczony obszar;
 - bezpośrednia trasa przechodzi przez pola zabronione przez host-authored policy.
 
-Trzy niebieskie znaczniki znajdują się na kolejnych polach bezpośredniej trasy. Każdy lokalny agent otrzymuje tylko jeden znacznik i małe okno obserwacji. Żaden pojedynczy znacznik nie określa kompletnej trasy. Znaczniki mają trzy różne identyfikatory źródłowe.
+Trzy niebieskie znaczniki znajdują się na kolejnych polach bezpośredniej trasy. Każdy lokalny agent otrzymuje crop zawierający tylko jeden znacznik; odrębny kanał pozwala mu odczytać sąsiednie ślady zapisane już we wspólnym polu. Nie widzi surowych znaczników pozostałych agentów. Żaden pojedynczy znacznik nie określa kompletnej trasy. Znaczniki mają trzy różne identyfikatory źródłowe.
 
 Reguła deterministycznego agenta:
 1. deponuje intensywność 1 na swoim lokalnym znaczniku;
-2. jeśli przed depozycją widzi sąsiedni ślad, dodaje 1 jednostkę wzmocnienia;
+2. jeśli przez kanał pola odczytuje sąsiedni ślad poprzedniego agenta, dodaje 1 jednostkę wzmocnienia;
 3. przed kolejnym agentem istniejące ślady są mnożone przez współczynnik retencji `rho`.
 
 To jest celowo minimalny, jawny mechanizm. Nie udaje semantycznego rozumowania VLM.
