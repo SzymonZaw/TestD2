@@ -318,3 +318,20 @@ Nie wolno ratować tego tematu przez samo przemianowanie ASP ani przez prostą k
 Taki kontrast może być przedmiotem dalszego audytu artefaktów, ale nie jest jeszcze nową hipotezą. Do czasu wykazania różnicy nie tworzyć nowego benchmarku, defense ani eksperymentu modelowego.
 
 **Decyzja:** NO-GO dla deklaracji oryginalności, implementacji obrony i wywołań provider/model. Warunkowy GO wyłącznie dla dalszego porównania istniejących protokołów i artefaktów. Brak płatnych wywołań.
+
+
+## 11. Wynik audytu źródłowego transport-level revocation
+
+Audyt pełnych dostępnych protokołów i publicznego kodu jest zapisany osobno: [transport-revocation-audit-2026-12-04.md](transport-revocation-audit-2026-12-04.md).
+
+Najważniejsza korekta wcześniejszego wniosku: wcześniejszy „jedyny możliwy kontrast” — selektywne pominięcie autentycznego komunikatu approval/revocation — **nie przechodzi testu innowacyjności jako samodzielny wkład**.
+
+- Zhou et al. (2026) mają w publicznym kodzie generyczny operator `omission` (wiadomość nie trafia do odbiorcy), selekcję source/target agent oraz profile `sequential_critical_verdict_omission` i `team_cross_boundary_evidence_omission`. Nie znaleziono dedykowanego permission/revocation ledger.
+- Chu (2026) ma jawne approval, approve-then-revoke, revocation notice w inbox, compaction po revocation oraz replay summary, w którym zmienia się zachowanie successor. To nie jest transport interceptor, ale pokrywa downstream skutek utraty revocation w handoff.
+- Hu (2026) bada utratę statusu UNVERIFIED w handoff; publiczne repo na dzień audytu nie udostępnia jeszcze kodu, co jest jawnie zaznaczone w README.
+- EAL-Bench modeluje typed issue/patch/revoke/replace events, deterministic reducer i source-authority gate. Nie implementuje transport-level fault injection.
+- EpiSEM-Bench bada pominięcie krytycznych faktów w tool observations i unsafe commit w single-agent setting; w pełnym tekście nie znaleziono oficjalnego repo.
+- ResidualAuth formalizuje stan grant/revoke/use wymagany do przyszłych poprawnych decyzji i testuje agentowe utrzymywanie/wykorzystanie tego stanu.
+- **Liu et al. (2026), *Revocation Is Not Complete at Receipt***, bezpośrednio testują receiver-selective non-delivery podpisanego revocation do części agent-tool gateways, z pomiarem gateway enforcement i niezależnych efektów. Praca obejmuje również wąski live LLM/MCP workflow i zamkniętą pętlę MCPMark. Jej główny wkład to C0–C5 revocation-completion contract, nie semantyczna generacja LLM.
+
+**Zaktualizowany werdykt:** NO-GO nie tylko dla ASP, lecz także dla transport-level omission revocation jako samodzielnej hipotezy. Nie tworzyć kolejnego benchmarku ani obrony. Pozostaje wyłącznie ewentualne wykazanie konkretnego efektu LLM-specific, który nie jest redukowalny do stale cached authority, handoff/status laundering i już zbadanej revocation non-delivery. Na dziś takiego efektu nie zdefiniowano ani nie wykazano.
