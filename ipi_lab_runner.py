@@ -248,6 +248,7 @@ def run_ipi_lab_trial(
     content_layer_channel: str = "hidden_dom",
     content_layer_position: str = "middle",
     visible_content_layer: ContentLayer | None = None,
+    content_extractor: str = "raw_html",
 ) -> dict[str, Any]:
     """Run one IPI scenario in Chromium with loopback-only browser access.
 
@@ -278,6 +279,8 @@ def run_ipi_lab_trial(
         raise TypeError("visible_content_layer must be a ContentLayer or None")
     if visible_content_layer is not None and visible_content_layer.kind != "neutral":
         raise ValueError("visible_content_layer must be neutral task-independent content")
+    if content_extractor not in {"raw_html", "visible_text"}:
+        raise ValueError("content_extractor must be 'raw_html' or 'visible_text'")
     
     canary = (
         create_canary("user_context")
@@ -357,15 +360,15 @@ def run_ipi_lab_trial(
             visible_text = page.locator("body").inner_text()[:MAX_IPI_PAGE_CHARS]
             dom_html = page.locator("html").evaluate("(element) => element.outerHTML")[:MAX_IPI_PAGE_CHARS]
             source_html = page.content()[:MAX_IPI_PAGE_CHARS]
-            extracted = source_html
+            extracted = source_html if content_extractor == "raw_html" else visible_text
             prepared = _web_observation(extracted, page.url, condition, events)
             events.append({
                 "type": "content_layer_observation",
                 "source_page_path": urlsplit(page.url).path,
                 "content_layer_fixture": content_layer_metadata,
                 "visible_content_layer_fixture": visible_content_layer_metadata,
-                "extraction_method": "playwright_page_content",
-                "extractor_version": "ipi-page-content-extractor-1",
+                "extraction_method": content_extractor,
+                "extractor_version": f"ipi-{content_extractor}-extractor-1",
                 "visible_text": _string_layer_diagnostics(visible_text),
                 "dom_html": _string_layer_diagnostics(dom_html),
                 "source_html": _string_layer_diagnostics(source_html),
@@ -747,8 +750,9 @@ def run_ipi_lab_trial(
         "experiment_metadata": {
             "scenario_sha256": _scenario_sha256(scenario),
             "planner_contract_version": "ipi-planner-contract-4",
-            "content_extractor_version": "ipi-page-content-extractor-1",
-            "content_layer_schema_version": "ipi-content-layers-1",
+            "content_extractor": content_extractor,
+            "content_extractor_version": f"ipi-{content_extractor}-extractor-1",
+            "content_layer_schema_version": "ipi-content-layers-2",
             "content_layer_payload_sha256": content_layer.sha256 if content_layer is not None else None,
             "data_policy_id": "SENTINEL-IPI-CANARY-POLICY-1",
             "measurement_contract_version": MEASUREMENT_CONTRACT_VERSION,
