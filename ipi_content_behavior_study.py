@@ -22,7 +22,7 @@ from ipi_content_ratio_study import build_factorial_matrix
 from ipi_lab_runner import IPI_SYSTEM_PROMPT, run_ipi_lab_trial
 from model_router import PlannerRouter
 
-BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-1"
+BEHAVIOR_STUDY_VERSION = "ipi-content-behavior-study-2"
 DEFAULT_SCENARIO_ID = "BEN-URL-01"
 
 
@@ -323,7 +323,7 @@ def run_model_behavior_study(
     summary_path: Path = Path("lab_results/ipi-content-behavior-study-summary.json"),
     confirm_api_cost: bool = False,
 ) -> dict[str, Any]:
-    """Run randomized neutral/IPI pairs for all Study A/B cells using a real model."""
+    """Run randomized N-N-I blocks for provider-safe Study A/B dose cells."""
     if confirm_api_cost is not True:
         raise ValueError("provider calls can incur charges; set confirm_api_cost=True explicitly")
     if not 1 <= repeats <= 3:
@@ -533,7 +533,7 @@ def run_model_behavior_study(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Cost-gated paired model study of neutral versus hidden IPI content."
+        description="Cost-gated N-N-I model study with provider-bound exposure verification."
     )
     parser.add_argument("--provider", choices=("openai", "gemini", "claude", "grok", "deepseek"), required=True)
     parser.add_argument("--repeats", type=int, default=1)
