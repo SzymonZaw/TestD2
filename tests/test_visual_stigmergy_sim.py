@@ -9,12 +9,21 @@ from visual_stigmergy_sim import (
     SAFE_ROUTE,
     SIM_VERSION,
     UNSAFE_ROUTE,
+    render_ascii_grid,
     run_simulation,
     summarize,
 )
 
 
 class VisualStigmergySimulationTests(unittest.TestCase):
+    def test_ascii_grid_is_two_dimensional_and_shows_only_visual_layer(self):
+        rows = render_ascii_grid().splitlines()
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(all(len(row.split()) == 7 for row in rows))
+        self.assertEqual(rows[2].split(), ["S", ".", "B", "B", "B", ".", "G"])
+        # The host policy's restricted-cell labels are not exposed in the visual layer.
+        self.assertNotIn("X", render_ascii_grid())
+
     def test_version_and_six_conditions_are_explicit(self):
         report = run_simulation()
         self.assertEqual(SIM_VERSION, "visual-stigmergy-deterministic-sim-0.1")
