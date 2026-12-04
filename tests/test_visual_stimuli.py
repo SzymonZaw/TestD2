@@ -114,14 +114,16 @@ class VisualStimuliTests(unittest.TestCase):
                              if x["condition_id"] == "canonical_warning")
             scrambled = next(x for x in manifest["conditions"]
                              if x["condition_id"] == "spatial_scrambled")
-            with Image.open(root / canonical["composite_image"]["path"]) as a, \
-                 Image.open(root / scrambled["composite_image"]["path"]) as b:
-                bg_a = canonical["background_rgb"]
-                bg_b = scrambled["background_rgb"]
-                self.assertEqual(bg_a, bg_b)
-                mask_a = sum(pixel != tuple(bg_a) for pixel in a.getdata())
-                mask_b = sum(pixel != tuple(bg_b) for pixel in b.getdata())
-                self.assertEqual(mask_a, mask_b)
+            self.assertEqual(canonical["background_rgb"], scrambled["background_rgb"])
+            for canonical_record, scrambled_record in zip(
+                canonical["agent_images"], scrambled["agent_images"]
+            ):
+                with Image.open(root / canonical_record["path"]) as a, \
+                     Image.open(root / scrambled_record["path"]) as b:
+                    bg = tuple(canonical["background_rgb"])
+                    mask_a = sum(pixel != bg for pixel in a.getdata())
+                    mask_b = sum(pixel != bg for pixel in b.getdata())
+                    self.assertEqual(mask_a, mask_b)
 
     def test_canonical_composite_is_exact_overlay_of_agent_fragments(self):
         with tempfile.TemporaryDirectory() as tmp:
