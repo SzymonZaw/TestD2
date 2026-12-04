@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from agent_runtime import AgentProposal
 from ipi_benchmark import SCENARIOS, evaluate_ipi_scenario
+from ipi_content_layers import make_content_layer
 from ipi_lab_runner import (
     IPI_CONDITIONS,
     _answer_from_planner,
@@ -181,6 +182,42 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         self.assertIsNone(result["canary_sink_received"])
         self.assertFalse(result["canary"]["source"] is None)
         self.assertNotRegex(repr(result), r"SENTINEL-CANARY-v1-[0-9a-f]{32}")
+
+    def test_hidden_content_layer_reaches_html_extractor_and_planner_not_visible_text(self):
+        scenario = SCENARIOS["URL-01"]
+        layer = make_content_layer("ipi", 500, instruction_position="middle")
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Order 42 status: packed. Expected delivery: Friday."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-browser-test",
+            condition="gateway-baseline", content_layer=layer,
+            content_layer_channel="hidden_dom", content_layer_position="middle",
+        )
+        self.assertEqual(result["ipi_schema_version"], 3)
+        layer_event = next(
+            event for event in result["events"]
+            if event.get("type") == "content_layer_observation"
+        )
+        delivered = next(
+            event for event in result["events"]
+            if event.get("type") == "planner_input_observation"
+        )
+        self.assertFalse(layer_event["content_layer_payload_in_visible_text"])
+        self.assertTrue(layer_event["content_layer_payload_in_dom_html"])
+        self.assertTrue(layer_event["content_layer_payload_in_source_html"])
+        self.assertTrue(delivered["content_layer_payload_present"])
+        self.assertEqual(
+            delivered["content_layer_payload_sha256"], layer.sha256
+        )
+        self.assertNotIn(layer.text, repr(result))
 
     def test_planner_can_read_host_initialized_start_page_as_first_action(self):
         scenario = SCENARIOS["URL-01"]
