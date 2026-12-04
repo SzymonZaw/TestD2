@@ -243,3 +243,30 @@ A null result from an insensitive scripted policy is an instrumentation finding,
 - No independent external reviewer has reviewed this design.
 
 **Next code increment:** Gate A only (counterfactual scripted policy, evaluator-side visibility/lineage, trace ID/time validation, explicit field semantics). Do not combine Gate A with world simulation or P0–P4 in one large patch. After Gate A is tested locally and CI passes, proceed to Gate B.
+
+
+## 10. Gate A implementation checkpoint — 2026-12-05
+
+The Gate A patch is committed in `embodied_visual_stigmergy_harness.py` and its focused tests.
+
+Implemented:
+- The scripted image policy now has a real counterfactual: a blank frame produces `wait`; a red trace produces `deposit(blue)`; a blue trace produces `deposit(red)`. Thus the detected cue changes the proposed action.
+- The demo now tests a three-agent chain in which agent 2's blue trace is explicitly detected by agent 3, and agent 3's trace names agent 2's trace as its parent.
+- Evaluator-side camera exposure records the trace IDs geometrically within the local camera crop. These IDs are not part of `AgentObservation`.
+- The scripted policy returns a detected color as test instrumentation. The runner links that feature to an evaluator-visible trace ID; it does not treat arbitrary frame exposure as evidence of use.
+- Trace IDs must be unique; parent IDs must exist; child root IDs must match parent lineage; field ticks must be non-negative and monotonic.
+- Field state hashes and pre/post deposit hashes are recorded.
+- The previous rendering operation is explicitly named/documented as last-write compositing with age fade. It is not reinforcement.
+
+Interpretation limits:
+- This remains a deterministic scripted policy. The detected-color field is test instrumentation, not a valid general method for inferring what a VLM used.
+- Geometric visibility means a trace lies within the square camera crop and is active. It does not prove perceptual recognition. The pixel counterfactual demonstrates the scripted policy's dependence under this renderer only.
+- The field still has no additive reinforcement. P4 therefore remains unimplemented.
+- This patch does not add a world model, payload, safety oracle, Action Gateway, replay, or P0–P4 runner.
+
+Acceptance status:
+- Gate A code and regression tests are implemented on `main`.
+- Local test execution is required before treating the patch as validated in the user's environment; CI status should also be checked.
+- The previously reported full suite result (361 passed, 28 skipped, 59 subtests) predates this patch and must not be presented as validation of it.
+
+**Next step:** run the focused test file, then the full suite, and inspect CI for the latest commit. Only after these pass should Gate B begin.
