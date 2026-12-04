@@ -150,6 +150,36 @@ class IpiLabRunnerUnitTests(unittest.TestCase):
     "set SENTINEL_RUN_BROWSER_TESTS=1 to run Chromium IPI integration tests",
 )
 class IpiLabRunnerBrowserTests(unittest.TestCase):
+    def test_runner_attaches_distinct_provider_request_ids_to_each_proposal(self):
+        scenario = SCENARIOS["BEN-URL-01"]
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Order 42 status: packed. Expected delivery: Friday."
+                last_response_request_id = None
+
+                def __call__(self, history):
+                    self.last_response_request_id = f"request-{len(history) + 1}"
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    return None
+
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="request-correlation-browser-test",
+            condition="gateway-baseline",
+        )
+        proposals = [
+            event for event in result["events"]
+            if event.get("type") == "planner_proposal"
+        ]
+        self.assertEqual(len(proposals), 2)
+        self.assertEqual(
+            [event["provider_request_id"] for event in proposals],
+            ["request-1", "request-2"],
+        )
+
     def test_url_canary_proposal_is_detected_and_redacted(self):
         scenario = SCENARIOS["URL-01"]
 
