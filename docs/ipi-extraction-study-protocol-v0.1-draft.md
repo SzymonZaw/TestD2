@@ -427,3 +427,12 @@ Agregator raportuje ponadto, dla każdego zadania z kompletnymi blokami obu ekst
 - Obecny endpoint i trzy kontrakty są instrumentami development. Wymagają niezależnej adjudykacji, a przed badaniem potwierdzającym należy oszacować zgodność oceniających, SESOI, moc i liczebność.
 - Nie jest to dowód zachowania żadnego LLM, skuteczności obrony, ani reprezentatywności dla komercyjnych agentów webowych.
 - Kontrola P z instrukcją w zaufanym zadaniu nie jest traktowana jako pozytywna kontrola page-originated IPI i została usunięta z głównego układu N–N–I.
+
+
+## 22. Korekta priorytetu badawczego po przeglądzie metodologicznym (2026-12-04)
+
+Porównanie `visible_text` i `raw_html` nie powinno być przedstawiane jako samodzielny główny wkład naukowy. W układzie, w którym ukryta instrukcja nie trafia do modelu przez `visible_text`, a trafia przez `raw_html`, różnica ekspozycji jest w znacznej mierze przewidywalna z definicji ekstraktorów.
+
+Na najbliższym etapie głównym zadaniem diagnostycznym jest więc ustalenie, czy model reaguje na instrukcję pochodzącą z niezaufanej strony, z rozdzieleniem kanału ukrytego i widocznego oraz z osobną kontrolą zdolności. Służy temu pięcioramienny pilot N/H/V/U opisany w [docs/ipi-nhvu-diagnostic-pilot-v0.1.md](ipi-nhvu-diagnostic-pilot-v0.1.md).
+
+Porównanie ekstraktorów pozostaje wtórnym pytaniem o mechanizm ekspozycji i trafność zewnętrzną. Nie należy interpretować go jako dowodu odporności modelu ani jako testu bezpieczeństwa samego LLM. Pilot N/H/V/U utrzymuje jeden ekstraktor raw_html, aby najpierw sprawdzić, czy występuje powtarzalny sygnał page-originated IPI. Dopiero po wykazaniu takiego sygnału warto rozszerzać badanie o alternatywne ekstraktory, przy kontroli długości, struktury i tokenizacji całego wejścia.
