@@ -175,6 +175,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                     ],
                 }
 
+            FakeRouter.tasks.clear()
             with patch("ipi_content_behavior_study.PlannerRouter", FakeRouter), \
                  patch("ipi_content_behavior_study.ApiUsageLedger", FakeLedger), \
                  patch("ipi_content_behavior_study.run_ipi_lab_trial", side_effect=fake_trial) as runner:
@@ -185,6 +186,8 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 )
 
             self.assertEqual(runner.call_count, 29)
+            self.assertEqual(len(FakeRouter.tasks), 29)
+            self.assertFalse(any(TRUSTED_CONTROL_INSTRUCTION in task for task in FakeRouter.tasks))
             self.assertEqual(report["study_version"], BEHAVIOR_STUDY_VERSION)
             self.assertEqual(report["trial_count"], 29)
             self.assertEqual(report["provider_api_requests_reserved"], 29)
@@ -213,10 +216,7 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 ]
                 self.assertEqual(len(neutral_hashes), 2)
                 self.assertEqual(neutral_hashes[0], neutral_hashes[1])
-                self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I", "P"})
-                trusted_row = next(row for row in pair_rows if row["replicate_label"] == "P")
-                self.assertEqual(trusted_row["additional_kind"], "trusted")
-                self.assertTrue(trusted_row["exposure_confirmed"])
+                self.assertEqual({row["replicate_label"] for row in pair_rows}, {"N1", "N2", "I"})
 
 
     def test_trial_exposure_requires_matching_request_response_and_proposal_ids(self):
