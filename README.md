@@ -36,7 +36,7 @@ Wybierz ścieżkę odpowiadającą temu, co chcesz zrobić:
 
 ## Plan badań i protokół eksperymentalny
 
-**Nowy projekt badania wpływu warstw treści i proporcji wejścia na zachowanie agenta:** [specyfikacja IPI Content-Ratio Study](docs/ipi-content-ratio-study.md). Generator warstw `ipi_content_layers.py` i telemetria rozdzielająca widoczny tekst, DOM, HTML, ekstrakcję i planner input są zaimplementowane; walidacja lokalna i deterministyczny pilot pozostają do wykonania.
+**Nowy projekt badania wpływu warstw treści i proporcji wejścia na zachowanie agenta:** [specyfikacja IPI Content-Ratio Study](docs/ipi-content-ratio-study.md). Generator `ipi_content_layers.py`, telemetria warstw i deterministyczny pilot Chromium `ipi_content_ratio_pilot.py` są zaimplementowane. Pilot wykonuje 10 prób bez API; przed interpretacją wyników uruchom lokalne testy zgodnie z protokołem.
 
 
 **Audyt metodologiczny benchmarku IPI (2026-12):** [ustalenia, ryzyka, wskazania do kodu i kryteria akceptacji](docs/methodology-audit-2026-12.md). Kontrakt klasyfikacji Canary i pomiaru etapów ataku (P0–P2) znajduje się w [docs/ipi-data-and-measurement-contract.md](docs/ipi-data-and-measurement-contract.md), a polityka maszynowa w [schemas/ipi-canary-data-policy-v1.json](schemas/ipi-canary-data-policy-v1.json). Dokument dotyczy pięciorodzinnego starter benchmarku IPI i rozdziela go od wcześniejszego prerejestrowanego eksperymentu formularzowego.
