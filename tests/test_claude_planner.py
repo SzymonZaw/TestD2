@@ -57,8 +57,10 @@ class ClaudePlannerTests(unittest.TestCase):
             ipi_instruction_probe="instruction-not-in-payload",
         )
         planner(())
-        self.assertEqual(len(events), 1)
+        self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["type"], "provider_request_ready")
+        self.assertEqual(events[1]["type"], "provider_response_parsed")
+        self.assertEqual(events[0]["request_id"], events[1]["request_id"])
         self.assertEqual(events[0]["adapter"], "ClaudePlanner")
         self.assertFalse(events[0]["ipi_instruction_present"])
         self.assertFalse(events[0]["raw_prompt_persisted"])
