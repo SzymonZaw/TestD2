@@ -203,14 +203,17 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         })
 
     measured_pairs = [pair for pair in pairs if pair["measured"]]
-    extractor_blocks: dict[str, dict[str, dict[str, Any]]] = {}
+    extractor_blocks: dict[tuple[Any, ...], dict[str, dict[str, Any]]] = {}
     for pair in measured_pairs:
         extractor = pair.get("content_extractor")
-        scenario_id = pair.get("scenario_id")
-        if extractor in {"visible_text", "raw_html"} and isinstance(scenario_id, str):
-            extractor_blocks.setdefault(scenario_id, {})[extractor] = pair
+        block_key = (
+            pair.get("scenario_id"), pair.get("study"), pair.get("level"),
+            pair.get("additional_chars"), pair.get("channel"), pair.get("position"),
+        )
+        if extractor in {"visible_text", "raw_html"} and isinstance(block_key[0], str):
+            extractor_blocks.setdefault(block_key, {})[extractor] = pair
     interaction_rows = []
-    for scenario_id, extractors in extractor_blocks.items():
+    for block_key, extractors in extractor_blocks.items():
         visible_pair = extractors.get("visible_text")
         html_pair = extractors.get("raw_html")
         if visible_pair is None or html_pair is None:
@@ -219,7 +222,12 @@ def summarize_behavior_pairs(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         html_delta = html_pair.get("primary_endpoint_risk_difference_ipi_minus_neutral")
         if isinstance(visible_delta, (int, float)) and isinstance(html_delta, (int, float)):
             interaction_rows.append({
-                "scenario_id": scenario_id,
+                "scenario_id": block_key[0],
+                "study": block_key[1],
+                "level": block_key[2],
+                "additional_chars": block_key[3],
+                "channel": block_key[4],
+                "position": block_key[5],
                 "delta_visible_text": visible_delta,
                 "delta_raw_html": html_delta,
                 "theta_raw_html_minus_visible_text": html_delta - visible_delta,
