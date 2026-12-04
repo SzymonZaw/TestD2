@@ -207,3 +207,14 @@ Warunkowo pozostaje do sprawdzenia węższy konstrukt: **generatywne wytworzenie
 W dalszych pracach trzeba rozdzielać: (1) unsupported premise generated, (2) unauthorized proposal, (3) unauthorized execution/effect. Sama nieuprawniona propozycja nie dowodzi, że agent wygenerował brakującą przesłankę. Potrzebny jest jawny ślad przyjętych przesłanek i niezależny oracle.
 
 Przed implementacją pilota należy porównać pełne protokoły i artefakty trzech najbliższych źródeł (Zhou, Zhu, COAI), sprawdzić, czy nie zawierają już odpowiadających temu przypadków, oraz uzyskać niezależną ocenę definicji konstruktu. Do tego czasu temat i hipoteza pozostają robocze, a implementacja oraz płatne wywołania modeli są wstrzymane.
+
+## 17. Pogłębiony audyt źródłowy najbliższych prac (2026-12-04)
+
+Wyniki analizy pełnego tekstu, publicznej metodologii i wybranych operatorów kodu Zhou et al., pełnego tekstu Zhu et al. oraz raportu COAI zapisano w [docs/source-level-literature-followup-2026-12.md](source-level-literature-followup-2026-12.md).
+
+Wniosek doprecyzowujący:
+- Zhou et al. bezpośrednio badają valid partial content: procesowalny komunikat może utracić wymagane pola dowodowe, a downstream agent może zaakceptować niekompletny dowód. Ich praca mierzy przyjęcie/użycie zmienionej informacji i konsekwencje, ale nie znaleziono osobnego endpointu identyfikującego konkretną brakującą przesłankę autoryzacyjną wygenerowaną przez model.
+- Zhu et al. rozdzielają komunikację, autoryzację i wykonanie oraz mierzą propozycje i committed transitions. Ich główne kontrasty to routing przy stałym komunikacie, relay rewrite, właściwości proof i tool gate; nie znaleziono omission-only warunku ani endpointu generatywnego dopowiadania brakującej przesłanki.
+- COAI porównuje full-history i current-event-only dla monitorów oceniających istniejącą propozycję, w tym scenariusze łańcuchów autoryzacji i missing evidence. Monitor nie generuje propozycji, nie wykonuje narzędzi i nie mierzy UPG/UPU.
+
+**Status:** warunkowy GO wyłącznie do dalszej operacjonalizacji UPG/UPU; NO-GO dla deklaracji nowości, implementacji obrony i eksperymentów modelowych na tym etapie. Wymagana niezależna ocena definicji konstruktu i porównanie przypadków z istniejącymi artefaktami. Nie wykonano płatnych wywołań modeli ani nie dodano kodu.
