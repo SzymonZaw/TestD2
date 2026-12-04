@@ -59,7 +59,7 @@ class GrokPlannerTests(unittest.TestCase):
         client = FakeClient('{"action":"finish","target_url":"","arguments":{}}')
         planner = GrokPlanner("Done", client=client, request_ready_callback=events.append)
         planner(())
-        self.assertEqual(len(events), 1)
+        self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["adapter"], "GrokPlanner")
         self.assertFalse(events[0]["raw_prompt_persisted"])
         self.assertEqual(len(events[0]["user_payload_sha256"]), 64)
