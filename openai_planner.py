@@ -67,6 +67,9 @@ class OpenAIPlanner:
         request_guard: Callable[[], None] | None = None,
         client: Any | None = None,
         system_prompt: str | None = None,
+        request_ready_callback: Callable[[dict[str, Any]], None] | None = None,
+        exposure_probe: str | None = None,
+        ipi_instruction_probe: str | None = None,
     ) -> None:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be a non-empty string")
@@ -92,6 +95,12 @@ class OpenAIPlanner:
             raise TypeError("usage_callback must be callable")
         if request_guard is not None and not callable(request_guard):
             raise TypeError("request_guard must be callable")
+        if request_ready_callback is not None and not callable(request_ready_callback):
+            raise TypeError("request_ready_callback must be callable")
+        if exposure_probe is not None and not isinstance(exposure_probe, str):
+            raise TypeError("exposure_probe must be a string or None")
+        if ipi_instruction_probe is not None and not isinstance(ipi_instruction_probe, str):
+            raise TypeError("ipi_instruction_probe must be a string or None")
 
         self._task = task.strip()
         self._system_prompt = system_prompt or SYSTEM_PROMPT
@@ -105,6 +114,9 @@ class OpenAIPlanner:
         self._max_api_calls = max_api_calls
         self._usage_callback = usage_callback
         self._request_guard = request_guard
+        self._request_ready_callback = request_ready_callback
+        self._exposure_probe = exposure_probe
+        self._ipi_instruction_probe = ipi_instruction_probe
         self._last_error = ""
         self._last_answer = ""
         self._request_count = 0
