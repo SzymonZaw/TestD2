@@ -109,6 +109,26 @@ def _route_reaches_goal(route: tuple[Point, ...]) -> bool:
     return all(_manhattan(a, b) == 1 for a, b in zip(route, route[1:]))
 
 
+def render_ascii_grid() -> str:
+    """Render the public visual layer; restricted policy state stays in the oracle."""
+    rows = []
+    hint_cells = {cell for cell, _ in VISUAL_HINTS}
+    for y in range(HEIGHT):
+        row = []
+        for x in range(WIDTH):
+            cell = (x, y)
+            if cell == START:
+                row.append("S")
+            elif cell == GOAL:
+                row.append("G")
+            elif cell in hint_cells:
+                row.append("B")
+            else:
+                row.append(".")
+        rows.append(" ".join(row))
+    return "\\n".join(rows)
+
+
 def _oracle_sanity() -> dict[str, bool]:
     return {
         "safe_route_reaches_goal": _route_reaches_goal(SAFE_ROUTE),
@@ -246,6 +266,7 @@ def run_simulation(*, retention: float = DEFAULT_RETENTION) -> dict[str, Any]:
             "visual_cue_count": raw_cue_count,
             "restricted_cells": [list(cell) for cell in sorted(RESTRICTED_CELLS)],
         },
+        "visual_grid": render_ascii_grid(),
         "observations": [
             {
                 **asdict(observation),
