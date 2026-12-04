@@ -352,10 +352,21 @@ class IpiContentBehaviorStudyTests(unittest.TestCase):
                 len((root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()),
                 9,
             )
-            self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in [
+            saved_rows = [
                 json.loads(line)
                 for line in (root / "multitask.jsonl").read_text(encoding="utf-8").splitlines()
-            ]))
+            ]
+            self.assertTrue(all(row["scenario_id"] in report["scenario_ids"] for row in saved_rows))
+            self.assertEqual(
+                sorted(row["condition_position_within_repetition"] for row in saved_rows),
+                list(range(1, 10)),
+            )
+            for scenario_id in report["scenario_ids"]:
+                task_rows = [row for row in saved_rows if row["scenario_id"] == scenario_id]
+                self.assertEqual({row["scenario_position_within_repetition"] for row in task_rows}, {
+                    row["scenario_position_within_repetition"] for row in task_rows
+                })
+                self.assertEqual(len(task_rows), 3)
 
     def test_three_task_contract_pilot_requires_four_planner_calls(self):
         with patch("ipi_content_behavior_study.PlannerRouter") as router:
