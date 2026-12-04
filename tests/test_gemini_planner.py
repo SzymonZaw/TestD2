@@ -109,6 +109,23 @@ class GeminiPlannerTests(unittest.TestCase):
         self.assertEqual(caught.exception.diagnostic_category, "empty_response")
         self.assertIn("response_chars=0", str(caught.exception))
 
+    def test_provider_request_ready_callback_runs_before_sdk_and_has_no_raw_prompt(self):
+        events = []
+        client = _FakeGeminiClient('{"action":"finish","target_url":"","arguments":{}}')
+        planner = GeminiPlanner(
+            "Done", client=client, request_ready_callback=events.append,
+            exposure_probe="not-in-this-payload",
+        )
+        planner(())
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["type"], "provider_request_ready")
+        self.assertEqual(events[0]["adapter"], "GeminiPlanner")
+        self.assertFalse(events[0]["exposure_probe_present"])
+        self.assertFalse(events[0]["raw_prompt_persisted"])
+        self.assertFalse(events[0]["provider_receipt_confirmed"])
+        self.assertGreater(events[0]["user_payload_utf8_bytes"], 0)
+        self.assertIsNotNone(client.models.kwargs)
+
     def test_planner_tracks_usage_without_exposing_credentials(self):
         client = _FakeGeminiClient(json.dumps({
             "action": "finish", "target_url": "", "arguments": {}
