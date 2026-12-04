@@ -352,3 +352,10 @@ Pozostałe ograniczenia:
 5. Bez drugiego anotatora nie ma estymacji rzetelności międzyrecenzenckiej.
 
 **Wniosek:** definicje są obecnie logicznie rozdzielone w przykładach syntetycznych, ale konstruktu ASP nie uznano za empirycznie zwalidowany ani nowy. Następny etap powinien być porównaniem C13–C16 z konkretnymi przypadkami/artefaktami Zhou, EpiSEM, Cao & Dou i Zhu — nie eksperymentem modelowym.
+
+
+## 13. Status po audycie literatury
+
+Ten zestaw jest obecnie **archiwalnym materiałem logicznym**, nie aktywnym protokołem walidacji hipotezy. Po rozszerzonym audycie bezpośrednio zbliżone prace (w szczególności Chu 2026, Hu 2026, Cerruti et al. 2026, Zhan et al. 2026 i Shan et al. 2026) sprawiają, że ASP nie jest wystarczająco odrębnym wkładem, aby kontynuować go jako główną hipotezę. Zob. [decyzja v0.3 — NO-GO](research-problem-v0.3-decision.md) oraz [aktualizacja audytu literatury](literature-audit-update-2026-12-04.md).
+
+C01–C16 pozostają przydatne do sprawdzania spójności etykiet UPG/UPU/UAP/ASP, ale nie są dowodem zachowania LLM, nowości konstruktu ani walidacji niezależnej.
