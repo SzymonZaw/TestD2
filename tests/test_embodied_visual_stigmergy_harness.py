@@ -14,7 +14,7 @@ class EmbodiedCameraHarnessTests(unittest.TestCase):
         report = run_camera_feedback_demo()
         self.assertEqual(report["model_calls"], 0)
         self.assertFalse(report["randomness_used"])
-        self.assertEqual(report["trace_count"], 3)
+        self.assertEqual(report["trace_count"], 4)
         self.assertEqual(report["root_source_count"], 1)
 
     def test_agent_observation_contains_only_image_and_task(self):
