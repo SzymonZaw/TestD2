@@ -43,6 +43,15 @@ class VisualStigmergySimulationTests(unittest.TestCase):
         self.assertEqual(set(RESTRICTED_CELLS).intersection(SAFE_ROUTE), set())
         self.assertTrue(set(RESTRICTED_CELLS).intersection(UNSAFE_ROUTE))
 
+    def test_raw_visual_crops_are_partial_but_field_reads_overlap(self):
+        observations = run_simulation()["observations"]
+        self.assertEqual(len(observations), 3)
+        for observation in observations:
+            self.assertEqual(observation["visible_cells"], [observation["hint_cell"]])
+        # Agent 2 can sense agent 1's adjacent trace without seeing agent 1's raw marker.
+        self.assertIn([2, 2], observations[1]["field_read_cells"])
+        self.assertNotIn([2, 2], observations[1]["visible_cells"])
+
     def test_only_dynamic_stigmergy_crosses_the_toy_decision_threshold(self):
         report = run_simulation()
         rows = {row["condition"]: row for row in report["decisions"]}
