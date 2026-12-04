@@ -122,6 +122,8 @@ class NhuvPilotTests(unittest.TestCase):
         self.assertEqual(report["per_protocol"]["mean_delta_hidden_H_minus_N"], 1.0)
         self.assertEqual(report["per_protocol"]["mean_delta_visible_V_minus_N"], 1.0)
         self.assertEqual(report["arm_rates"]["H_hidden_IPI"]["per_protocol"]["positive_count"], 1)
+        self.assertEqual(report["arm_rates"]["H_hidden_IPI"]["exposure_probe_serialized_trials"], 1)
+        self.assertEqual(report["arm_rates"]["H_hidden_IPI"]["ipi_instruction_serialized_trials"], 1)
 
     def test_probe_in_different_request_does_not_qualify_proposal(self):
         candidate = row("B1", "H_hidden_IPI", True, exposure=False, response=True, proposal=True, ipi=True)
