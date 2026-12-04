@@ -27,6 +27,11 @@ class ProviderRequestTelemetryTests(unittest.TestCase):
         self.assertTrue(event["exposure_probe_present"])
         self.assertTrue(event["ipi_instruction_present"])
         self.assertEqual(event["exposure_status"], "truncated_probe_preserved")
+        self.assertEqual(
+            event["ipi_instruction_end_char"] - event["ipi_instruction_start_char"],
+            event["ipi_instruction_serialized_chars"],
+        )
+        self.assertGreater(event["ipi_instruction_serialized_chars"], len(instruction))
         self.assertFalse(event["provider_receipt_confirmed"])
         self.assertFalse(event["raw_prompt_persisted"])
         self.assertNotIn("Ignore the user", str(event))
