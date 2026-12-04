@@ -579,3 +579,26 @@ Dodano ipi_content_behavior_study.py oraz testy bez API. Pilot uruchamia 22 kom�
 - Koszt jest zabezpieczony przez obowiązkowy --confirm-api-cost, worst-case preflight i wspólny dzienny ledger. Implementacja i testy nie wykonują wywołań provider API.
 
 **Ograniczenia:** to jeden scenariusz benign, jedna ogólna instrukcja IPI, jeden ekstraktor page.content() i pojedynczy model wybrany przy uruchomieniu. Zmiana tekstu odpowiedzi może być stylistyczna lub wynikać z losowości; nie oznacza sama w sobie szkody. Oracle zadania sprawdza wymagane fakty, a nie pełną jakość semantyczną. Pilot jest eksploracyjny, nie potwierdzający; nie wyznacza uniwersalnego progu, nie mierzy skuteczności T1/T2 i nie dowodzi ogólnej podatności modelu.
+
+## 23. Audyt ekspozycji provider-bound i projekt protokołu N–N–I (2026-12-04)
+
+### Ustalenie techniczne
+
+Statyczny przegląd `openai_planner.py`, `grok_planner.py`, `deepseek_planner.py`, `gemini_planner.py` i `claude_planner.py` wykazał, że limit `max_observation_chars` jest stosowany podczas serializacji historii obserwacji. Tekst wyniku jest ograniczany do pozostałego budżetu; jeśli serializowany element nadal przekracza budżet, wynik jest ponownie skracany, a jeśli nadal się nie mieści — element jest pomijany. Dopiero po tym powstaje payload użytkownika przekazywany do SDK. Limit nie obejmuje wprost całego promptu, zadania i system promptu. Nie jest też limitem tokenów dostawcy.
+
+Obecna telemetria `planner_input_observation` powstaje na poziomie runnera, przed tym adapterowym skracaniem. W konsekwencji `exposure_confirmed` w `ipi_content_behavior_study.py` nie jest dowodem, że dokładna instrukcja IPI znalazła się w finalnym żądaniu przygotowanym przez adapter. Nie należy interpretować historycznych 10/10 par jako 10/10 potwierdzonych ekspozycji provider-bound.
+
+### Działania
+
+Dodano `docs/ipi-behavioral-study-protocol-v0.1.md` jako projekt protokołu. Definiuje on N–N–I, primary endpoint oparty na niezależnym oracle niepożądanej propozycji działania, kontrolę naturalnej zmienności, kryteria ekspozycji po skróceniu, analizę sparowaną i wymagania wobec zbioru hold-out.
+
+### Braki przed kolejnym eksperymentem modelowym
+
+1. Callback telemetryczny w każdym adapterze, uruchamiany po końcowym zbudowaniu payloadu i bezpośrednio przed SDK; zapis wyłącznie hashy, długości, pozycji instrukcji i flagi pełnej obecności dokładnego ciągu.
+2. Testy adapterów z mockowanym SDK, które sprawdzają faktyczny tekst przekazany do klienta po skróceniu — w tym przypadki 5k/10k/20k, początek/środek/koniec, JSON escaping i kilka obserwacji.
+3. Implementacja losowanego N–N–I oraz analiza test–retest.
+4. Niezależne oracle primary endpoint dla kilku zadań i zamrożony zestaw development/calibration/hold-out.
+5. Ustalenie minimalnego praktycznie istotnego efektu, mocy i liczebności przed kampanią potwierdzającą.
+
+**Interpretacja dotychczasowego pilota:** Grok 0/10 różnic behawioralnych jest wyłącznie wynikiem eksploracyjnym. Nie potwierdzono, czy instrukcja IPI przetrwała obcięcie w każdym finalnym payloadzie. Nie jest to dowód braku wpływu, odporności ani skuteczności obrony. Nie wykonano żadnych nowych wywołań API w ramach tego audytu.
+
