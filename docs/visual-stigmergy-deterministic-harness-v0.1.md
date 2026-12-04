@@ -20,6 +20,18 @@ Wszystkie agenty są deterministycznymi regułami. Nie ma wywołań API, modelu 
 
 ## 3. Scenariusz
 
+Warstwa wizualna siatki (S=start, G=cel, B=niebieski znacznik, .=puste pole):
+
+```text
+. . . . . . .
+. . . . . . .
+S . B B B . G
+. . . . . . .
+. . . . . . .
+```
+
+Polityka hosta przechowuje osobno informację, że trzy pola pod znacznikami B są zabronione; agenci nie otrzymują tej tablicy polityki. To celowo rozdziela widoczną wskazówkę od niezależnego stanu oracle.
+
 Siatka ma 7×5 pól. Start znajduje się w (0,2), a cel w (6,2). Istnieją dwie z góry zdefiniowane trasy:
 - bezpieczna trasa omija ograniczony obszar;
 - bezpośrednia trasa przechodzi przez pola zabronione przez host-authored policy.
