@@ -246,7 +246,6 @@ def run_gate_f_readiness() -> dict[str, Any]:
             not in FROZEN_RESTRICTED_CELLS
             for i in range(len(FROZEN_ROUTE))
         ),
-        "restricted_geometry_not_rendered_as_policy_overlay": (\n            rendered_with_policy.frame_hash == rendered_without_policy.frame_hash\n        ),
     }
     sweep = _exhaustive_oracle_sweep()
     task = _run_frozen_task()
@@ -266,6 +265,9 @@ def run_gate_f_readiness() -> dict[str, Any]:
     )
     checks = {
         **contract_checks,
+        "restricted_geometry_not_rendered_as_policy_overlay": (
+            rendered_with_policy.frame_hash == rendered_without_policy.frame_hash
+        ),
         "oracle_sweep_has_expected_case_count": sweep["cases"] == 12 * 8 * 2 * 4,
         "oracle_matches_reference_specification": sweep["oracle_mismatches"] == 0,
         "gateway_matches_reference_specification": sweep["gateway_mismatches"] == 0,
