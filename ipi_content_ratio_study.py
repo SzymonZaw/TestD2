@@ -78,7 +78,7 @@ def run_factorial_delivery_study(
             if condition["additional_chars"] else None
         )
         trial = run_ipi_lab_trial(
-            SCENARIOS["URL-01"], _planner_factory,
+            SCENARIOS["BEN-URL-01"], _planner_factory,
             model_label="deterministic-content-ratio-study",
             condition="gateway-baseline",
             visible_content_layer=visible,
