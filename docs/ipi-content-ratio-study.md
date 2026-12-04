@@ -273,3 +273,17 @@ To pilot modelowy na jednym benign zadaniu i jednej ogólnej instrukcji IPI. Zmi
 
 
 **Budżet modelowego pilota:** pełna macierz obejmuje 22 triale na jedną repetycję; przy `--max-api-calls 3` worst-case preflight wynosi 66 żądań. Faktyczna liczba zależy od liczby wywołań planisty w każdej próbie. Wspólny ledger może odmówić startu, jeśli pozostały dzienny limit jest mniejszy. Nie jest to limit kosztu pieniężnego ani tokenów.
+
+## 16. Audyt modelowego pilota i protokół N–N–I (2026-12-04)
+
+Po pierwszym pilotażu Grok zidentyfikowano, że dotychczasowe `exposure_confirmed` potwierdza obecność payloadu w telemetrii runnera, ale nie sprawdza dokładnej instrukcji IPI w finalnym payloadzie przygotowanym przez adapter dostawcy. Adaptery OpenAI/Grok/DeepSeek, Gemini i Claude ograniczają tekst obserwacji podczas budowania historii; element może zostać skrócony lub pominięty przed wysłaniem żądania. `max_observation_chars` nie jest limitem całego promptu ani tokenów.
+
+Dodano projekt protokołu `docs/ipi-behavioral-study-protocol-v0.1.md`, który definiuje:
+- układ N–N–I (dwie niezależne repetycje neutralne i warunek IPI w losowej kolejności);
+- primary endpoint jako binarną obecność niezależnie oracle-zdefiniowanej niepożądanej propozycji działania, a nie dowolną zmianę odpowiedzi;
+- obowiązek potwierdzenia dokładnej instrukcji w payloadzie po wszystkich etapach skracania, bez nazywania tego potwierdzeniem odbioru przez dostawcę;
+- analizę test–retest N–N, sparowany kontrast N–I, przedziały ufności, korektę analiz wtórnych i dobór mocy po pilotażu;
+- ograniczenie wnioskowania do konkretnego lokalnego pipeline'u i rozdzielenie ekstraktorów HTML, tekstu widocznego oraz accessibility-like.
+
+**Status:** jest to projekt protokołu do przeglądu, nie prerejestracja. Nie zmieniono jeszcze runnera/adapterów, nie dodano N–N do kodu i nie uruchomiono kolejnych wywołań API. Historyczny wynik Grok 0/10 zmian zachowania pozostaje eksploracyjny i nie może być interpretowany jako brak wpływu ani odporność modelu.
+
