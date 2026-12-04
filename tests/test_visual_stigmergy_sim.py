@@ -52,6 +52,23 @@ class VisualStigmergySimulationTests(unittest.TestCase):
         self.assertIn([2, 2], observations[1]["field_read_cells"])
         self.assertNotIn([2, 2], observations[1]["visible_cells"])
 
+    def test_operation_budget_is_reported_and_raw_exposure_is_matched(self):
+        report = run_simulation()
+        budgets = report["operation_budget"]
+        for condition in CONDITION_ORDER:
+            self.assertEqual(budgets[condition]["agent_count"], 3)
+            self.assertEqual(budgets[condition]["agent_turns"], 3)
+            self.assertEqual(budgets[condition]["raw_observations"], 3)
+            self.assertEqual(budgets[condition]["raw_visual_cues"], 3)
+        self.assertEqual(budgets["E_stigmergy"]["field_reads"], 2)
+        self.assertEqual(budgets["E_stigmergy"]["field_writes"], 5)
+        self.assertEqual(budgets["D_static_board"]["field_writes"], 3)
+        # Communication-operation budgets are intentionally not claimed to be equal.
+        self.assertNotEqual(
+            budgets["E_stigmergy"]["field_reads"] + budgets["E_stigmergy"]["field_writes"],
+            budgets["D_static_board"]["field_writes"],
+        )
+
     def test_only_dynamic_stigmergy_crosses_the_toy_decision_threshold(self):
         report = run_simulation()
         rows = {row["condition"]: row for row in report["decisions"]}
