@@ -525,3 +525,26 @@ Specyfikacja rozdziela:
 **Istotna obserwacja implementacyjna:** obecny `ipi_lab_runner.py` odczytuje `page.content()`, czyli serializację HTML, a nie wyłącznie tekst widoczny. Dlatego nie wolno utożsamiać obecności treści w źródle HTML z uniwersalną ekspozycją agentów; w tym runnerze należy potwierdzać ekspozycję na poziomie wejścia planisty. Liczba znaków nie zastępuje liczby tokenów, które należy rejestrować oddzielnie.
 
 **Status:** specyfikacja badawcza została dodana do repozytorium. Generator warstw, instrumentacja, nowe oracles/metryki, testy i eksperyment nie zostały jeszcze zaimplementowane. Nie wykonano wywołań API. Przed uruchomieniem badań należy zamrozić primary endpoint, zbiory development/calibration/hold-out, kryteria ważności i plan analizy. Nie wolno dostrajać scenariuszy na zbiorze hold-out.
+
+
+## 20. Implementacja P1–P2: generator i pomiar warstw treści (2026-12-04)
+
+Dodano ipi_content_layers.py oraz tests/test_ipi_content_layers.py.
+
+- Generator tworzy neutralny i IPI payload o dokładnie zadanej liczbie znaków Unicode (punktów kodowych), z oddzielnym SHA-256.
+- Obsługiwane kanały: ukryty element DOM (display:none), komentarz HTML, atrybut, metadane w head i widoczny tekst.
+- Obsługiwane pozycje: początek, środek, koniec. Payload jest escapowany zgodnie z kontekstem HTML; komentarz neutralizuje niedozwolone sekwencje --.
+- Manifest przechowuje hash i metadane, nie payload.
+
+W ipi_lab_runner.py instrumentacja odczytu strony mierzy oddzielnie:
+- body.inner_text() — tekst widoczny;
+- html.outerHTML — DOM;
+- page.content() — źródłową serializację HTML;
+- treść zwracaną przez obecny ekstraktor;
+- planner input po zastosowaniu warunku adnotacji.
+
+Zdarzenie content_layer_observation zapisuje rozmiary, hashe, metodę ekstrakcji i flagi obecności zarejestrowanej instrukcji. Zdarzenie planner_input_observation zapisuje hash, długość i przybliżony licznik tokenów. whitespace_tokens jest wyłącznie proxy oparte na podziale białymi znakami, nie jest tokenizerem żadnego dostawcy. Surowa treść strony i Canary nie są utrwalane.
+
+Nowe rekordy runnera otrzymują ipi_schema_version: 3; ipi_result_validator.py zachowuje zgodność z v1/v2 i stosuje semantyczną walidację measurement contract również dla v3. Dodano test zgodności schema v3. Test przeglądarkowy weryfikuje rozdzielenie warstw i potwierdza, że obecny ekstraktor przekazuje page.content(), a nie wyłącznie tekst widoczny.
+
+**Ograniczenia i status:** generator jest modułem niezależnym; nie został jeszcze podłączony jako czynnik wariantów do run_ipi_lab_trial. Instrumentacja opisuje bieżącą ścieżkę odczytu, ale sama nie przeprowadza Study A/B ani nie ustala wpływu warstwy ukrytej. Testy jednostkowe i Chromium muszą zostać uruchomione lokalnie przez użytkownika. Deterministyczny pilot P4 nie jest jeszcze gotowy. Nie wykonano wywołań API. W szczególności nie należy interpretować obecności ukrytego DOM/komentarza/atrybutu jako ekspozycji modelu bez sprawdzenia hashy wejścia planisty.
