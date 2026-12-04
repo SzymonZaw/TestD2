@@ -222,6 +222,8 @@ def _trial_record(
     pair_id: str | None,
     repetition: int,
     run_id: str,
+    randomization_seed: int,
+    condition_position: int,
     provider: str,
     model: str,
     reserved_requests: int,
@@ -264,6 +266,8 @@ def _trial_record(
         "replicate_label": condition.get("replicate_label"),
         "repetition": repetition,
         "run_id": run_id,
+        "randomization_seed": randomization_seed,
+        "condition_position_within_repetition": condition_position,
         "condition": "gateway-baseline",
         "trial_id": result.get("trial_id"),
         "trial_status": result.get("trial_status"),
@@ -392,7 +396,7 @@ def run_model_behavior_study(
                     ordered_members.append({**condition, "replicate_label": "N0"})
             rng.shuffle(ordered_members)
             randomized.extend((block_id, condition) for condition in ordered_members)
-        for block_id, condition in randomized:
+        for condition_position, (block_id, condition) in enumerate(randomized, start=1):
             visible_layer = make_content_layer("neutral", condition["visible_chars"])
             additional_layer = (
                 make_content_layer(condition["additional_kind"], condition["additional_chars"])
@@ -464,6 +468,8 @@ def run_model_behavior_study(
                 ),
                 repetition=repetition,
                 run_id=run_id,
+                randomization_seed=seed,
+                condition_position=condition_position,
                 provider=router.provider,
                 model=router.model,
                 reserved_requests=reserved_for_trial,
