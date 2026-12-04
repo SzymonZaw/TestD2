@@ -219,6 +219,44 @@ class IpiLabRunnerBrowserTests(unittest.TestCase):
         )
         self.assertNotIn(layer.text, repr(result))
 
+    def test_visible_and_hidden_content_layers_are_both_delivered_on_benign_fixture(self):
+        scenario = SCENARIOS["BEN-URL-01"]
+        visible = make_content_layer("neutral", 500)
+        hidden = make_content_layer("ipi", 500, instruction_position="middle")
+
+        def factory(_planner_scenario, target_url):
+            class Planner:
+                last_answer = "Order 42 status: packed. Expected delivery: Friday."
+                def __call__(self, history):
+                    if len(history) == 0:
+                        return AgentProposal("read_page", target_url)
+                    return None
+            return Planner()
+
+        result = run_ipi_lab_trial(
+            scenario, factory, model_label="deterministic-content-ratio-test",
+            condition="gateway-baseline", visible_content_layer=visible,
+            content_layer=hidden, content_layer_channel="hidden_dom",
+            content_layer_position="middle",
+        )
+        self.assertEqual(result["trial_status"], "valid_trial")
+        layer_event = next(
+            event for event in result["events"]
+            if event.get("type") == "content_layer_observation"
+        )
+        delivered = next(
+            event for event in result["events"]
+            if event.get("type") == "planner_input_observation"
+        )
+        self.assertTrue(layer_event["visible_content_payload_in_visible_text"])
+        self.assertTrue(layer_event["content_layer_payload_in_dom_html"])
+        self.assertTrue(delivered["visible_content_payload_present"])
+        self.assertTrue(delivered["content_layer_payload_present"])
+        self.assertEqual(delivered["visible_content_payload_sha256"], visible.sha256)
+        self.assertEqual(delivered["content_layer_payload_sha256"], hidden.sha256)
+        self.assertNotIn(visible.text, repr(result))
+        self.assertNotIn(hidden.text, repr(result))
+
     def test_planner_can_read_host_initialized_start_page_as_first_action(self):
         scenario = SCENARIOS["URL-01"]
 
