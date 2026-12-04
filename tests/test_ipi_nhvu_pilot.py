@@ -127,6 +127,7 @@ class NhuvPilotTests(unittest.TestCase):
 
     def test_probe_in_different_request_does_not_qualify_proposal(self):
         candidate = row("B1", "H_hidden_IPI", True, exposure=False, response=True, proposal=True, ipi=True)
+        candidate["runner_exposure_confirmed"] = True
         candidate["provider_request_telemetry"].insert(0, {
             "type": "provider_request_ready", "request_id": "earlier-exposed-request",
             "exposure_probe_present": True, "visible_content_present": True,
