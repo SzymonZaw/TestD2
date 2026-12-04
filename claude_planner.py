@@ -136,6 +136,7 @@ class ClaudePlanner:
         if not isinstance(history, tuple):
             raise TypeError("history must be a tuple of AgentObservation values")
         self._last_answer = ""
+        self.last_response_request_id = None
         serialized = []
         observation_diagnostics = []
         remaining = self._max_observation_chars
@@ -235,6 +236,11 @@ class ClaudePlanner:
                 if not isinstance(answer, str) or len(answer) > 5000:
                     raise ValueError("final answer must be a string of at most 5000 characters")
                 self._last_answer = answer
+            emit_provider_response_parsed(
+                self._request_ready_callback,
+                provider_response_event(request_id=request_id, proposal_kind="finish", action="finish"),
+            )
+            self.last_response_request_id = request_id
             return None
         if action not in self._allowed_actions:
             raise ValueError("model proposed an action outside the planner allowlist")
@@ -256,4 +262,8 @@ class ClaudePlanner:
                 tracked[key] = value
             else:
                 raise ValueError("planner arguments must contain only finite scalar JSON values")
-        emit_provider_response_parsed(\n            self._request_ready_callback,\n            provider_response_event(request_id=request_id, proposal_kind="action", action=action),\n        )\n        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked)
+        emit_provider_response_parsed(
+            self._request_ready_callback,
+            provider_response_event(request_id=request_id, proposal_kind="action", action=action),
+        )
+        self.last_response_request_id = request_id\n        self.last_response_request_id = request_id\n        return AgentProposal(action, target_url, tracked)
