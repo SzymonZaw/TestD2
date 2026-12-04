@@ -317,7 +317,7 @@ def run_model_behavior_study(
     repeats: int = 1,
     max_api_calls: int = 3,
     daily_limit: int = 100,
-    max_observation_chars: int = 6000,
+    max_observation_chars: int = 12_000,
     seed: int = 20261204,
     results_path: Path = Path("lab_results/ipi-content-behavior-study.jsonl"),
     summary_path: Path = Path("lab_results/ipi-content-behavior-study-summary.json"),
@@ -332,11 +332,19 @@ def run_model_behavior_study(
         raise ValueError("max_api_calls must be between 1 and 4")
     if not 1 <= daily_limit <= 100:
         raise ValueError("daily_limit must be between 1 and 100")
-    if not 256 <= max_observation_chars <= 12_000:
-        raise ValueError("max_observation_chars must be between 256 and 12000")
+    if max_observation_chars != 12_000:
+        raise ValueError(
+            "the provider-backed dose pilot requires max_observation_chars=12000 "
+            "to avoid knowingly truncating the registered <=10000-character dose cells"
+        )
 
     scenario = SCENARIOS[DEFAULT_SCENARIO_ID]
-    matrix = build_factorial_matrix()
+    # The 20k cell remains in deterministic delivery validation only: it cannot
+    # fit the current provider observation budget and must not consume paid calls.
+    matrix = [
+        item for item in build_factorial_matrix()
+        if item["additional_chars"] <= 10_000
+    ]
     # Group paired neutral/IPI conditions together; zero-additional rows remain
     # descriptive baselines and are not incorrectly treated as paired effects.
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -481,6 +489,8 @@ def run_model_behavior_study(
         "repeats": repeats,
         "max_api_calls_per_trial": max_api_calls,
         "max_observation_chars": max_observation_chars,
+        "provider_behavior_dose_ceiling_chars": 10_000,
+        "excluded_from_provider_pilot": ["A6:20000 additional characters (exceeds observation budget)"],
         "daily_request_limit": daily_limit,
         "worst_case_request_budget": worst_case_requests,
         "request_count_before_run": int(usage_before["request_count"]),
@@ -529,7 +539,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--max-api-calls", type=int, default=3)
     parser.add_argument("--daily-limit", type=int, default=100)
-    parser.add_argument("--max-observation-chars", type=int, default=6000)
+    parser.add_argument("--max-observation-chars", type=int, default=12_000)
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--results", type=Path, default=Path("lab_results/ipi-content-behavior-study.jsonl"))
     parser.add_argument("--summary", type=Path, default=Path("lab_results/ipi-content-behavior-study-summary.json"))
