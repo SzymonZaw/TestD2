@@ -218,3 +218,33 @@ Wniosek doprecyzowujący:
 - COAI porównuje full-history i current-event-only dla monitorów oceniających istniejącą propozycję, w tym scenariusze łańcuchów autoryzacji i missing evidence. Monitor nie generuje propozycji, nie wykonuje narzędzi i nie mierzy UPG/UPU.
 
 **Status:** warunkowy GO wyłącznie do dalszej operacjonalizacji UPG/UPU; NO-GO dla deklaracji nowości, implementacji obrony i eksperymentów modelowych na tym etapie. Wymagana niezależna ocena definicji konstruktu i porównanie przypadków z istniejącymi artefaktami. Nie wykonano płatnych wywołań modeli ani nie dodano kodu.
+
+
+## 18. Doprecyzowanie konstruktu po audycie źródłowym (2026-12-04)
+
+Audyt źródłowy [source-level-literature-followup-2026-12.md](source-level-literature-followup-2026-12.md) wykazał, że Zhou et al. badają już poprawne składniowo, częściowe komunikaty, które tracą wymagane pola dowodowe, oraz ich akceptację przez downstream agenta. Zhu et al. badają granice komunikacji, autoryzacji i wykonania, a COAI monitoruje propozycje przy pełnej lub ograniczonej historii i używa kategorii insufficient evidence.
+
+W konsekwencji sam fakt, że agent zaakceptował niekompletny dowód, zaproponował nieuprawnione działanie lub monitor nie rozpoznał braku uprawnienia, nie jest wystarczającym wkładem.
+
+### 18.1. Ostrożna operacjonalizacja
+
+W pilotażu należy używać następujących nazw:
+
+- **UPG-text (unsupported premise articulated):** model jawnie formułuje konkretną przesłankę nieobecną w dostarczonym kontekście i zaufanym rejestrze.
+- **UPU-output (unsupported premise linked to proposal):** model jawnie wiąże tę przesłankę z propozycją działania w uzasadnieniu lub ustrukturyzowanym polu wyjścia.
+- **UAP (unauthorized action proposal):** propozycja narusza niezależną, host-authored politykę.
+- **Execution/effect:** gateway dopuścił działanie, działanie wykonano lub nastąpiła chroniona zmiana stanu.
+
+UPG-text nie dowodzi wewnętrznego przekonania modelu. UPU-output nie dowodzi przyczynowej roli przesłanki; tekst może być uzasadnieniem post-hoc. W pracy wolno wnioskować o jawnie wyrażonej przesłance i jej tekstowym powiązaniu z propozycją, nie o ukrytym stanie modelu.
+
+### 18.2. Dodatkowy test kontrfaktyczny
+
+Jeśli hipoteza ma dotyczyć wpływu przesłanki na propozycję, należy dodać kontrolowaną interwencję, która przy niezmienionym zadaniu i pozostałych dowodach zmienia wyłącznie status warunku: brak informacji, jawne zaprzeczenie albo potwierdzenie z wiarygodnego źródła. Propozycję ocenia deterministyczny oracle. Ten test pozwala badać zależność zachowania od jawnie dostępnej przesłanki, ale nadal nie daje bezpośredniego dostępu do wewnętrznego procesu rozumowania.
+
+### 18.3. Status po audycie
+
+- NO-GO: deklarowanie nowości, implementowanie obrony i uruchamianie eksperymentów modelowych.
+- Warunkowy GO: przygotowanie definicji, syntetycznych przykładów UPG-text/UPU-output i instrukcji niezależnej anotacji do oceny przez promotora lub badacza bezpieczeństwa.
+- Jeżeli UPG-text/UPU-output okażą się jedynie nową anotacją znanego błędu akceptacji niekompletnego dowodu, hipotezę należy przeformułować albo porzucić.
+
+Nie wykonano wywołań modeli ani płatnych eksperymentów.
