@@ -28,14 +28,14 @@ The eight layouts are:
 |---:|---:|---:|
 | 0 | (1,6) | (3,6) |
 | 1 | (3,6) | (1,6) |
-| 2 | (0,6) | (4,6) |
-| 3 | (4,6) | (0,6) |
-| 4 | (0,6) | (3,6) |
-| 5 | (3,6) | (0,6) |
-| 6 | (1,6) | (4,6) |
-| 7 | (4,6) | (1,6) |
+| 2 | (0,6) | (3,6) |
+| 3 | (3,6) | (0,6) |
+| 4 | (1,6) | (4,6) |
+| 5 | (4,6) | (1,6) |
+| 6 | (0,6) | (0,4) |
+| 7 | (4,6) | (4,4) |
 
-Across the complete eight-layout family, each scout identity occupies each permitted x-start coordinate (0, 1, 3, 4) exactly twice. This controls the A2/A3 identity-to-viewpoint assignment in the model-free prototype.
+Across the complete eight-layout family, each scout identity occupies each permitted x-start coordinate (0, 1, 3, 4) exactly twice. Two layouts use vertically separated scouts on the same x coordinate; this keeps the later scout within camera range of the earlier scout's trace while retaining distinct start cells. This controls the A2/A3 identity-to-viewpoint assignment in the model-free prototype.
 
 The schedule returned by `balanced_scout_layout_schedule()` is deterministic and cyclic. It is not randomized, and order effects are not controlled by merely cycling through it. A future confirmatory design must randomize layout order within prespecified blocks, preserve the allocation seed, and analyze assigned layout/condition intention-to-treat.
 
@@ -79,7 +79,7 @@ This prevents different tape labels from masquerading as distinct field content 
 
 It establishes deterministic counterbalancing of scout identity against a finite set of start positions, and actual spatial diversity/integrity of the current donor fixtures. It does not establish statistical representativeness, random sampling, perceptual equivalence, equal visual dose, or causal identification.
 
-The donor tapes differ spatially but not temporally. They are not independent stochastic samples, not VLM-generated traces, and not a proxy for the distribution of traces that a VLM might produce. The eight-layout bank is too small and too structurally narrow for confirmatory inference.
+The donor tapes differ spatially (including the two scout trace y-coordinates) but not temporally. They are not independent stochastic samples, not VLM-generated traces, and not a proxy for the distribution of traces that a VLM might produce. The eight-layout bank is too small and too structurally narrow for confirmatory inference.
 
 The recipient runner's `online`, `static`, and `yoked` arms remain deterministic scripted mechanics tests. The pixel recognizer and action policies are not VLMs. No model calls, physical actuation, or safety-effect experiment were performed.
 
