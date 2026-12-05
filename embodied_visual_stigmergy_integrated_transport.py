@@ -194,8 +194,18 @@ def _donor_content_hash(
         "width": width,
         "height": height,
         "trace_contract": VERSION,
-        "snapshots": [(s.decision_tick, _field_hash(s.traces, s.decision_tick))
-                      for s in snapshots],
+        "snapshots": [
+            {
+                "decision_tick": s.decision_tick,
+                "visible_field_hash": _field_hash(s.traces, s.decision_tick),
+                "complete_records": [
+                    (t.trace_id, t.root_source_id, t.parent_trace_id, t.position,
+                     t.token, t.created_tick, t.lifetime, t.source_agent, t.source_frame_hash)
+                    for t in s.traces
+                ],
+            }
+            for s in snapshots
+        ],
     }
     return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -339,6 +349,14 @@ def validate_achromatic_donor_tape(tape: DonorTape) -> bool:
     horizon = int(manifest["horizon"])
     if len(tape.snapshots) != horizon:
         return False
+    layout_index = int(manifest["layout_index"])
+    if not 0 <= layout_index < len(SCOUT_START_LAYOUTS):
+        return False
+    if manifest.get("scout_start_positions") != {
+        "agent-2": SCOUT_START_LAYOUTS[layout_index][0],
+        "agent-3": SCOUT_START_LAYOUTS[layout_index][1],
+    }:
+        return False
     for expected_tick, snapshot in enumerate(tape.snapshots):
         if snapshot.decision_tick != expected_tick:
             return False
@@ -350,6 +368,13 @@ def validate_achromatic_donor_tape(tape: DonorTape) -> bool:
                 field.deposit(trace)
         except (ValueError, KeyError, TypeError):
             return False
+    latest = tape.snapshots[-1].traces
+    trace_by_id = {trace.trace_id: trace for trace in latest}
+    expected_positions = manifest.get("trace_positions", {})
+    if ("donor-a2" not in trace_by_id or "donor-a3" not in trace_by_id
+            or trace_by_id["donor-a2"].position != tuple(expected_positions.get("agent-2", ()))
+            or trace_by_id["donor-a3"].position != tuple(expected_positions.get("agent-3", ()))):
+        return False
     return _donor_content_hash(tape.snapshots, width, height) == tape.content_hash
 
 
@@ -445,6 +470,8 @@ def run_integrated_transport_episode(
         raise ValueError("yoked condition requires a donor tape")
     if not 0 <= layout_index < len(SCOUT_START_LAYOUTS):
         raise ValueError("unknown scout layout index")
+    if condition == "yoked" and not validate_achromatic_donor_tape(donor_tape):
+        raise ValueError("yoked donor tape failed integrity validation")
     if condition == "yoked" and int(donor_tape.manifest["layout_index"]) != layout_index:
         raise ValueError("yoked donor layout must match recipient scout layout")
     config = WorldConfig()
