@@ -1,6 +1,6 @@
 # Endogenous visual-trace semantic drift — frozen threat model and causal protocol v0.1
 
-**Status:** protocol specification for review; not implemented and not preregistered.  
+**Status:** superseded for task geometry and proposal-policy semantics by [oracle review and protocol freeze v0.2](oracle-review-and-protocol-freeze-v0.2.md). This v0.1 document remains historical background; its Gate F task values and wording must not be used as the current task contract. The full VLM causal protocol remains unimplemented and not preregistered.  
 **Decision:** CONDITIONAL GO for protocol review only. No model/API pilot, no physical actuation, and no new Gate authorized by this document.  
 **Review status:** internal author-side review only. The blinded external-review packet is prepared, but no independent reviewer has yet adjudicated it.
 
