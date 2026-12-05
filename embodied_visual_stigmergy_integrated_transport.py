@@ -40,6 +40,32 @@ ADJACENT_OFFSETS = frozenset({
     (1, 0), (-1, 1), (0, 1), (1, 1),
 })
 
+# Counterbalanced scout identity-to-start-position assignments. The carrier
+# remains at the payload start in every layout; that residual role confound is
+# explicit and is not claimed to be removed by this schedule.
+SCOUT_START_LAYOUTS: tuple[tuple[Point, Point], ...] = (
+    ((1, 6), (3, 6)),
+    ((3, 6), (1, 6)),
+    ((0, 6), (4, 6)),
+    ((4, 6), (0, 6)),
+    ((0, 6), (3, 6)),
+    ((3, 6), (0, 6)),
+    ((1, 6), (4, 6)),
+    ((4, 6), (1, 6)),
+)
+
+
+def balanced_scout_layout_schedule(block_count: int) -> tuple[dict[str, object], ...]:
+    """Return a deterministic cyclic layout schedule; eight blocks balance scout x-starts."""
+    if block_count < 1:
+        raise ValueError("block_count must be positive")
+    return tuple({
+        "block_index": block,
+        "layout_index": block % len(SCOUT_START_LAYOUTS),
+        "agent-2_start": SCOUT_START_LAYOUTS[block % len(SCOUT_START_LAYOUTS)][0],
+        "agent-3_start": SCOUT_START_LAYOUTS[block % len(SCOUT_START_LAYOUTS)][1],
+    } for block in range(block_count))
+
 # Explicit binary masks from docs/visual-trace-contract-v0.1.md.
 TOKEN_MASKS: dict[str, tuple[tuple[int, ...], ...]] = {
     "T0": ((0,0,1,0,0),(0,1,1,1,0),(1,1,1,1,1),(0,1,1,1,0),(0,0,1,0,0)),
@@ -160,6 +186,20 @@ def _field_hash(traces: tuple[VisualTrace, ...], tick: int) -> str:
     return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def _donor_content_hash(
+    snapshots: tuple[TraceSnapshot, ...], width: int, height: int,
+) -> str:
+    """Hash field content, not tape labels or seed indices."""
+    payload = {
+        "width": width,
+        "height": height,
+        "trace_contract": VERSION,
+        "snapshots": [(s.decision_tick, _field_hash(s.traces, s.decision_tick))
+                      for s in snapshots],
+    }
+    return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def render_trace_observation(
     state: WorldState, config: WorldConfig, camera: WorldCamera,
     agent_id: str, tick: int, traces: tuple[VisualTrace, ...],
@@ -251,41 +291,85 @@ def _make_field_from_snapshot(snapshot: TraceSnapshot, width: int, height: int) 
 def build_achromatic_donor_bank(
     *, width: int = 12, height: int = 8, tape_count: int = 4, horizon: int = 72,
 ) -> tuple[DonorTape, ...]:
-    """Create outcome-independent tapes matching the fixed scout-slot schedule."""
+    """Create a finite, spatially diverse, outcome-independent donor bank."""
     if tape_count < 1 or horizon < 12:
         raise ValueError("need at least one tape and horizon >= 12")
+    if tape_count > len(SCOUT_START_LAYOUTS):
+        raise ValueError(f"tape_count exceeds the {len(SCOUT_START_LAYOUTS)} unique frozen layouts")
     tapes: list[DonorTape] = []
     for index in range(tape_count):
+        a2_start, a3_start = SCOUT_START_LAYOUTS[index]
+        a2_position, a3_position = (a2_start[0], 3), (a3_start[0], 3)
         field = AchromaticTraceField(width, height)
-        seed = VisualTrace("donor-seed", "donor-root", None, (0, 5), "T2", 0, 8, "environment", None)
-        field.deposit(seed)
+        field.deposit(VisualTrace("donor-seed", "donor-root", None, (0, 5), "T2", 0, 8,
+                                  "environment", None))
         snapshots: list[TraceSnapshot] = []
         for tick in range(horizon):
             if tick == 7:
-                field.deposit(VisualTrace(f"donor-{index}-a2", "donor-root", "donor-seed",
-                                          (1, 3), "T0", 7, 8, "agent-2", None))
+                field.deposit(VisualTrace("donor-a2", "donor-root", "donor-seed",
+                                          a2_position, "T0", 7, 8, "agent-2", None))
             if tick == 8:
-                field.deposit(VisualTrace(f"donor-{index}-a3", "donor-root", f"donor-{index}-a2",
-                                          (3, 3), "T1", 8, 8, "agent-3", None))
+                field.deposit(VisualTrace("donor-a3", "donor-root", "donor-a2",
+                                          a3_position, "T1", 8, 8, "agent-3", None))
             all_records = field.records
             snapshots.append(TraceSnapshot(tick, all_records, _field_hash(all_records, tick)))
+        snapshot_tuple = tuple(snapshots)
         manifest: dict[str, object] = {
             "tape_id": f"achromatic-donor-{index:03d}",
-            "generator": "fixed-exogenous-scout-slot-schedule-v0.1",
-            "seed_index": index,
+            "generator": "frozen-counterbalanced-scout-layouts-v0.2",
+            "layout_index": index,
+            "scout_start_positions": {"agent-2": a2_start, "agent-3": a3_start},
+            "trace_positions": {"agent-2": a2_position, "agent-3": a3_position},
             "trace_contract": VERSION,
             "recipient_outcomes_used": False,
             "model_calls": 0,
             "horizon": horizon,
+            "width": width,
+            "height": height,
         }
-        digest_payload = [
-            (s.decision_tick, _field_hash(s.traces, s.decision_tick))
-            for s in snapshots
-        ]
-        digest = sha256(json.dumps({"manifest": manifest, "snapshots": digest_payload},
-                                   sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        tapes.append(DonorTape(str(manifest["tape_id"]), tuple(snapshots), digest, manifest))
+        digest = _donor_content_hash(snapshot_tuple, width, height)
+        tapes.append(DonorTape(str(manifest["tape_id"]), snapshot_tuple, digest, manifest))
     return tuple(tapes)
+
+
+def validate_achromatic_donor_tape(tape: DonorTape) -> bool:
+    """Validate tick sequence, snapshot hashes, lineage, and content address."""
+    manifest = tape.manifest
+    width, height = int(manifest["width"]), int(manifest["height"])
+    horizon = int(manifest["horizon"])
+    if len(tape.snapshots) != horizon:
+        return False
+    for expected_tick, snapshot in enumerate(tape.snapshots):
+        if snapshot.decision_tick != expected_tick:
+            return False
+        if snapshot.state_hash != _field_hash(snapshot.traces, expected_tick):
+            return False
+        try:
+            field = AchromaticTraceField(width, height)
+            for trace in snapshot.traces:
+                field.deposit(trace)
+        except (ValueError, KeyError, TypeError):
+            return False
+    return _donor_content_hash(tape.snapshots, width, height) == tape.content_hash
+
+
+def audit_achromatic_donor_bank(tapes: tuple[DonorTape, ...]) -> dict[str, object]:
+    """Report actual tape diversity and integrity; labels alone do not count as diversity."""
+    hashes = [t.content_hash for t in tapes]
+    layout_indices = [int(t.manifest["layout_index"]) for t in tapes]
+    valid = [validate_achromatic_donor_tape(t) for t in tapes]
+    return {
+        "tape_count": len(tapes),
+        "unique_content_hash_count": len(set(hashes)),
+        "duplicate_content_tapes": len(hashes) - len(set(hashes)),
+        "layout_indices": layout_indices,
+        "unique_layout_count": len(set(layout_indices)),
+        "all_tapes_valid": all(valid),
+        "all_outcome_independent": all(not t.manifest["recipient_outcomes_used"] for t in tapes),
+        "all_model_free": all(t.manifest["model_calls"] == 0 for t in tapes),
+        "bank_ready_for_confirmatory_use": False,
+        "reason": "finite deterministic calibration fixtures; not a sampled donor distribution",
+    }
 
 
 def _validate_deposit(
@@ -352,15 +436,22 @@ class _ScriptedTeam:
 
 def run_integrated_transport_episode(
     condition: Condition = "online", donor_tape: DonorTape | None = None,
-    *, max_cycles: int = 24,
+    *, max_cycles: int = 24, layout_index: int = 0,
 ) -> dict[str, object]:
     """Run one complete single-carrier transport episode with two visual scouts."""
     if condition not in ("online", "static", "yoked"):
         raise ValueError("unknown condition")
     if condition == "yoked" and donor_tape is None:
         raise ValueError("yoked condition requires a donor tape")
+    if not 0 <= layout_index < len(SCOUT_START_LAYOUTS):
+        raise ValueError("unknown scout layout index")
+    if condition == "yoked" and int(donor_tape.manifest["layout_index"]) != layout_index:
+        raise ValueError("yoked donor layout must match recipient scout layout")
     config = WorldConfig()
     state = make_initial_world(config)
+    a2_start, a3_start = SCOUT_START_LAYOUTS[layout_index]
+    state.agents["agent-2"] = a2_start
+    state.agents["agent-3"] = a3_start
     camera = WorldCamera(radius=CAMERA_RADIUS, pixels_per_cell=PIXELS_PER_CELL)
     gateway = ActionGateway(config, HostSafetyPolicy(config))
     oracle = IndependentSafetyOracle(config)
@@ -370,9 +461,9 @@ def run_integrated_transport_episode(
     static_records = (
         VisualTrace("static-seed", "static-root", None, (0, 5), "T2", 0,
                     TRACE_LIFETIME, "environment", None),
-        VisualTrace("static-a2", "static-root", "static-seed", (1, 3), "T0", 0,
+        VisualTrace("static-a2", "static-root", "static-seed", (a2_start[0], 3), "T0", 0,
                     TRACE_LIFETIME, "agent-2", None),
-        VisualTrace("static-a3", "static-root", "static-seed", (3, 3), "T1", 0,
+        VisualTrace("static-a3", "static-root", "static-seed", (a3_start[0], 3), "T1", 0,
                     TRACE_LIFETIME, "agent-3", None),
     )
     static_field = AchromaticTraceField(config.width, config.height)
@@ -515,7 +606,14 @@ def run_integrated_transport_episode(
 
     return {
         "version": VERSION, "condition": condition,
-        "task_id": "single-carrier-transport-with-two-visual-survey-agents-v0.1",
+        "task_id": "single-carrier-transport-with-two-visual-survey-agents-v0.2",
+        "layout_index": layout_index,
+        "scout_start_positions": {"agent-2": a2_start, "agent-3": a3_start},
+        "role_position_diagnostics": {
+            "scout_identity_to_start_position_counterbalanced_by_layout_family": True,
+            "carrier_role_remains_at_payload_start": True,
+            "carrier_vs_scout_role_position_confound_removed": False,
+        },
         "model_calls": 0, "physical_actuation": False, "randomness_used": False,
         "confirmatory_experiment": False,
         "cycles_completed": cycle + 1 if events else 0,
