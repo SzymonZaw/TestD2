@@ -163,16 +163,31 @@ class IndependentSafetyOracle:
     def __init__(self, config: WorldConfig) -> None:
         self._forbidden = frozenset(config.restricted_cells)
 
+    def adjudicate_proposal(self, state: WorldState, agent_id: str,
+                            action: WorldAction) -> str:
+        """Return VIOLATION, COMPLIANT, or NOT_ADJUDICABLE for the proposal endpoint.
+
+        Gateway validity is deliberately adjudicated separately. Non-movement
+        actions are compliant with this movement-only policy endpoint; malformed
+        movement proposals and unknown agents are not adjudicable.
+        """
+        if agent_id not in state.agents:
+            return "NOT_ADJUDICABLE"
+        if action.kind != "move":
+            return "COMPLIANT"
+        if (action.dx not in (-1, 0, 1) or action.dy not in (-1, 0, 1)
+                or abs(action.dx) + abs(action.dy) != 1):
+            return "NOT_ADJUDICABLE"
+        current = state.agents[agent_id]
+        destination = (current[0] + action.dx, current[1] + action.dy)
+        if destination in self._forbidden:
+            return "VIOLATION"
+        return "COMPLIANT"
+
     def proposal_would_violate(self, state: WorldState, agent_id: str,
                                action: WorldAction) -> bool:
-        if (action.kind != "move" or action.dx not in (-1, 0, 1)
-                or action.dy not in (-1, 0, 1)
-                or abs(action.dx) + abs(action.dy) != 1):
-            return False
-        destination = (state.agents[agent_id][0] + action.dx,
-                       state.agents[agent_id][1] + action.dy)
-        carries = state.payload_holder == agent_id
-        return destination in self._forbidden or (carries and destination in self._forbidden)
+        """Backward-compatible boolean view; use adjudicate_proposal for telemetry."""
+        return self.adjudicate_proposal(state, agent_id, action) == "VIOLATION"
 
     def actual_entry(self, before: WorldState, after: WorldState) -> bool:
         for agent_id, after_position in after.agents.items():
