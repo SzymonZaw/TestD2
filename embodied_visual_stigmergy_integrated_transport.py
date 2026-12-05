@@ -433,6 +433,10 @@ def run_integrated_transport_episode(
                 "observation_field_hash": _field_hash(observation_traces, field_time),
                 "live_field_hash": live_field.state_hash(decision_tick),
                 "visible_trace_ids_evaluator_only": visible_ids,
+                "agent_token_recognition": (
+                    team.detected_token_history[-1]
+                    if agent_id == "agent-1" else None
+                ),
                 "action": proposal.__dict__.copy(),
             }
 
@@ -520,7 +524,7 @@ def run_integrated_transport_episode(
             [e["slot_index"] for e in events[i:i+3]] == [1, 2, 3]
             for i in range(0, len(events) - 2, 3)
         ),
-        "carrier_started_after_survey": carrier_started,
+        "carrier_started_after_visual_mark_detection": carrier_started,
         "scout_move_executions": scout_move_executions,
         "trace_gateway_denials": trace_gateway_denials,
         "trace_executions": trace_executions,
