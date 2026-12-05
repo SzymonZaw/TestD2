@@ -360,6 +360,8 @@ def validate_achromatic_donor_tape(tape: DonorTape) -> bool:
     for expected_tick, snapshot in enumerate(tape.snapshots):
         if snapshot.decision_tick != expected_tick:
             return False
+        if any(trace.created_tick > expected_tick for trace in snapshot.traces):
+            return False
         if snapshot.state_hash != _field_hash(snapshot.traces, expected_tick):
             return False
         try:
