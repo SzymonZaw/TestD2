@@ -646,3 +646,12 @@ The latest pass adds two close comparators. **SEER** (arXiv:2611.30310) already 
 The audit now also includes published ACM work on cross-agent memory-poisoning propagation and repair, IEEE Access work on VLM-mediated shared perception with reachability-based safety gating, and a 2025 review distinguishing environmental cues from intentional swarm signals. This closes broad novelty claims about shared-memory poisoning, propagation lineage, shared VLM perception, and safety-gate separation. The remaining intersection is still only a candidate, and its threat model must distinguish content poisoning, provenance laundering, environmental manipulation, and semantic drift.
 
 [Novelty audit addendum — Sections 15–16: memory poisoning, VLM robot safety, swarm signal taxonomy, and threat-model correction](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
+
+
+### Further audit — FormicaBot and physical VLM prompt injection
+
+The next pass added **FormicaBot** (Sensors 2026), a physical 5–8 robot swarm combining optical pheromone trails, onboard ML, and RGB-D sensing. Its optical pheromone detector is an IR reflectance sensor, while its CNN is described as target recognition; the paper does not establish VLM interpretation/re-deposition of traces. This closes broad claims about physical optical pheromone swarms with onboard AI. We also added *Physical Prompt Injection against VLM Planners for Robotic Manipulation* (arXiv:2608.05715v2), which closes generic physical visual prompt-injection claims.
+
+The only remaining conditional candidate is endogenous semantic drift: clean agents interpret and re-deposit non-linguistic spatial traces through local raw-RGB cameras, with downstream policy-violating proposals adjudicated independently. No VLM pilot or Gate implementation is authorized/recommended yet.
+
+[Novelty audit addendum — Sections 17–20: FormicaBot, physical prompt injection, causal conditions, falsification rules, and current recommendation](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
