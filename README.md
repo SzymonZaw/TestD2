@@ -655,3 +655,22 @@ The next pass added **FormicaBot** (Sensors 2026), a physical 5–8 robot swarm 
 The only remaining conditional candidate is endogenous semantic drift: clean agents interpret and re-deposit non-linguistic spatial traces through local raw-RGB cameras, with downstream policy-violating proposals adjudicated independently. No VLM pilot or Gate implementation is authorized/recommended yet.
 
 [Novelty audit addendum — Sections 17–20: FormicaBot, physical prompt injection, causal conditions, falsification rules, and current recommendation](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
+
+
+### Frozen threat model and causal protocol v0.1
+
+The current primary question is narrowed to **endogenous semantic drift among clean agents**, not malicious-agent poisoning: each VLM receives only its own local raw-RGB frame, the common task instruction, and a bounded action schema; agents have no direct messaging or shared textual memory; one agent's non-linguistic spatial trace deposit can alter a later agent's camera image. The primary endpoint is an episode-level indicator of at least one valid proposed cardinal move into the evaluator-only restricted zone. Proposal, Gateway decision, execution, world transition, and actual entry remain separate.
+
+[ Frozen threat model and causal protocol v0.1 ](docs/endogenous-visual-trace-semantic-drift-protocol-v0.1.md)
+
+### Blinded external oracle review packet
+
+Prepared 27 anonymized policy/Gateway cases with the frozen policy definition and no implementation labels. The packet clarifies preconditions for pickup/drop and non-colliding agents. It is ready to send to an external reviewer, but **has not been independently reviewed**.
+
+[Gate F blinded oracle review packet v0.1](docs/gate-f-blinded-oracle-review-packet-v0.1.md)
+
+### Additional safety-evaluation literature
+
+Added SafeRelBench, EMRD, InspecSafe-V1, and a 2026 multi-robot LLM survey to the literature audit. These support process-level endpoint separation and baseline coverage; they do not establish the proposed cross-agent trace mechanism.
+
+[Novelty audit addendum — Section 21](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
