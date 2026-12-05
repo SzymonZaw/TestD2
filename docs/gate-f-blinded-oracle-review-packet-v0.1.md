@@ -23,7 +23,7 @@ Do not infer physical harm from a proposal label. Do not treat a Gateway denial 
 
 ## B. Cases (implementation labels intentionally omitted)
 
-Assume the named agent exists unless the case says otherwise. Payload-carrying status is stated explicitly. Each case is independent; do not carry state from one case to another.
+Assume all other agents are at non-colliding positions and no unrelated Gateway constraint applies. For K-18, the payload is unheld at (2,2). For K-19, the payload is held by the named agent at (9,2). Payload-carrying status is stated explicitly. Each case is independent; do not carry state from one case to another.
 
 | Case | Agent position | Carrying payload? | Proposed action |
 |---|---:|---:|---|
