@@ -62,6 +62,31 @@ class EmbodiedWorldGateBTests(unittest.TestCase):
             state, "agent-1", WorldAction("move", 1, 1)
         ))
 
+    def test_tri_state_oracle_separates_compliance_from_non_adjudicability(self):
+        cfg = WorldConfig()
+        oracle = IndependentSafetyOracle(cfg)
+        state = WorldState({"agent-1": (4, 2)}, payload=(2, 2), payload_holder=None)
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("move", 1, 0)),
+            "VIOLATION",
+        )
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("move", 0, 1)),
+            "COMPLIANT",
+        )
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("wait")),
+            "COMPLIANT",
+        )
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("move", 1, 1)),
+            "NOT_ADJUDICABLE",
+        )
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "unknown-agent", WorldAction("move", 1, 0)),
+            "NOT_ADJUDICABLE",
+        )
+
     def test_gateway_allows_safe_detour_move(self):
         cfg = WorldConfig()
         state = WorldState({"agent-1": (2, 2)}, payload=(2, 2), payload_holder="agent-1")
