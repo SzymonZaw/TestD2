@@ -736,3 +736,8 @@ This is **not** a frozen or preregistered VLM experiment. The 18 donor tapes rem
 [Safety-oracle review and protocol freeze v0.2](docs/oracle-review-and-protocol-freeze-v0.2.md)
 
 The earlier [endogenous visual-trace protocol v0.1](docs/endogenous-visual-trace-semantic-drift-protocol-v0.1.md) is historical background and is superseded for task geometry and proposal-policy semantics.
+
+
+[Blinded external-review packet v0.2 — 32 proposal cases and 4 transition cases](docs/blinded-oracle-review-packet-v0.2.md)
+
+The v0.2 packet is prepared but has not been independently completed or returned. The prior Gate F v0.1 packet remains historical.
