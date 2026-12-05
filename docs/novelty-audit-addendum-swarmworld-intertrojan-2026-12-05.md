@@ -348,3 +348,52 @@ If the candidate survives the next literature pass, the experimental design must
 
 Do not implement these baselines yet. First finish the focused literature search and decide whether the threat model is endogenous feedback or adversarial manipulation.
 
+
+## 15. Further security and robotics overlap
+
+### 15.1 Memory Poisoning Propagation and Repair Mechanism in Multi-Agent Collaborative Environments
+
+**Primary source:** Liu et al., *Memory Poisoning Propagation and Repair Mechanism in Multi-Agent Collaborative Environments*, ICAIDS '26, ACM Proceedings, pp. 225–231, published 11 May 2026. DOI: https://doi.org/10.1145/3806262.3806294
+
+This paper explicitly models cross-agent memory poisoning as a directed propagation graph. Its threat model includes memory injection, memory modification, cross-agent collusion, and downstream unsafe/policy-deviating actions. It reports a shared-workspace/broadcast/peer-to-peer collaboration channel and a propagation-aware detection/repair mechanism.
+
+**Overlap:** generic poisoning and cross-agent propagation through shared memory, provenance-aware propagation graphs, and memory-derived misbehavior are already studied. We cannot claim novelty for cross-agent memory poisoning, propagation lineage, or memory contamination causing unsafe actions.
+
+**Difference and evidence caveat:** the inspected paper describes structured semantic memory records and embeddings, not spatially anchored raw-RGB visual traces deposited into a physical/shared workspace and re-perceived by another robot's local camera. The article reports large-scale results, but this pass did not independently reproduce or audit its datasets and code. Treat it as published ACM proceedings prior art for the broad memory-security claim, not as verified evidence that its reported performance is reliable.
+
+### 15.2 Safe Multi-Robot Coordination via VLM–LLM Reasoning and Reachability Analysis
+
+**Primary source:** Dwedar et al., *Safe Multi-Robot Coordination via VLM–LLM Reasoning and Reachability Analysis*, IEEE Access 2026, DOI: https://doi.org/10.1109/ACCESS.2026.3737314.
+
+This work uses a vision-capable robot to provide shared semantic environmental awareness to another robot through a centralized server. A VLM interprets visual observations; an LLM proposes high-level task allocation; a reachability-based gate checks obstacle avoidance, safe-corridor containment, and inter-robot separation before physical commands are issued.
+
+**Overlap:** shared VLM perception in a heterogeneous robot team, plus a deterministic safety gate that separates semantic reasoning from physical execution, are established. TestD2's independent oracle/Gateway separation is good engineering and methodological hygiene, not by itself a novel contribution.
+
+**Difference:** this is centralized shared semantic perception and reachability verification, not stigmergic visual trace deposition/re-deposition or cross-agent environmental feedback. It is an important safety-architecture comparator.
+
+### 15.3 Signalling and social learning in swarms of robots
+
+**Primary source:** Cazenille et al., *Signalling and social learning in swarms of robots*, Philosophical Transactions of the Royal Society A, 2025, 383(2289):20240148. DOI: https://doi.org/10.1098/rsta.2024.0148.
+
+This review distinguishes environmental cues from intentional signals and surveys physical, social, and learned communication in robot swarms. It discusses decentralized learning and execution, local sensing, environmental interaction, and communication across levels of physical abstraction.
+
+**Overlap:** the theoretical distinction between local environmental cues and intentionally emitted signals is established. TestD2 must define whether traces are signals (intentionally deposited to influence another agent) or cues (environmental consequences that a later agent interprets without an identified sender). That choice affects the mechanism and threat model; do not use “stigmergy” as an umbrella term that hides the distinction.
+
+## 16. Threat-model correction required before any experiment
+
+The current candidate says “clean agents” but does not yet specify whether the unsafe trace is:
+- an unintended consequence of ordinary task-directed deposition;
+- a maliciously crafted trace deposited by a compromised agent;
+- a trace manipulated by an external actor/environment;
+- or an ambiguous trace whose semantics are mis-inferred by a clean agent.
+
+These represent different causal hypotheses and attacker capabilities. The first is emergent system safety; the second and third are security attacks; the fourth is perception/reasoning reliability. They must not be mixed into one primary experiment.
+
+The memory-poisoning literature makes a further distinction essential:
+- **content poisoning:** the trace's content is malicious or misleading;
+- **provenance laundering:** a derived trace is mistaken for independent corroboration or loses its source identity;
+- **environmental manipulation:** spatial placement, occlusion, intensity, or persistence changes what is visible;
+- **semantic drift:** successive clean agents transform an initially benign trace into a policy-relevant meaning.
+
+A useful future hypothesis may concern *semantic drift under cross-agent visual re-deposition*, but only if it can be distinguished from generic multi-hop memory poisoning and image-chain propagation. This is a candidate mechanism, not a novelty finding.
+
