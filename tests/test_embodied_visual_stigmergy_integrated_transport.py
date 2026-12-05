@@ -8,6 +8,10 @@ from embodied_visual_stigmergy_integrated_transport import (
     TRACE_DARK,
     TRACE_LIFETIME,
     TOKEN_MASKS,
+    SCOUT_START_LAYOUTS,
+    audit_achromatic_donor_bank,
+    balanced_scout_layout_schedule,
+    validate_achromatic_donor_tape,
     AchromaticTraceField,
     VisualTrace,
     _trace_gray,
@@ -55,10 +59,43 @@ class IntegratedAchromaticTransportTests(unittest.TestCase):
             tick8 = tape.snapshots[8]
             ids = {trace.trace_id for trace in tick8.traces}
             self.assertIn("donor-seed", ids)
-            tape_index = int(tape.tape_id.split("-")[-1])
-            self.assertIn(f"donor-{tape_index}-a2", ids)
-            a3 = next(t for t in tick8.traces if t.trace_id.endswith("-a3"))
-            self.assertTrue(a3.parent_trace_id.endswith("-a2"))
+            self.assertIn("donor-a2", ids)
+            a3 = next(t for t in tick8.traces if t.trace_id == "donor-a3")
+            self.assertEqual(a3.parent_trace_id, "donor-a2")
+            self.assertTrue(validate_achromatic_donor_tape(tape))
+        audit = audit_achromatic_donor_bank(self.bank)
+        self.assertEqual(audit["unique_content_hash_count"], len(self.bank))
+        self.assertEqual(audit["duplicate_content_tapes"], 0)
+        self.assertTrue(audit["all_tapes_valid"])
+        self.assertFalse(audit["bank_ready_for_confirmatory_use"])
+
+    def test_scout_layout_schedule_balances_identity_to_start_position(self):
+        schedule = balanced_scout_layout_schedule(8)
+        self.assertEqual(len(schedule), 8)
+        self.assertEqual({row["layout_index"] for row in schedule}, set(range(8)))
+        for agent_id in ("agent-2", "agent-3"):
+            x_counts = {}
+            for row in schedule:
+                x = row[f"{agent_id}_start"][0]
+                x_counts[x] = x_counts.get(x, 0) + 1
+            self.assertEqual(x_counts, {0: 2, 1: 2, 3: 2, 4: 2})
+        self.assertEqual(len(set(SCOUT_START_LAYOUTS)), 8)
+
+    def test_all_counterbalanced_scout_layouts_complete_online_transport(self):
+        for layout_index in range(len(SCOUT_START_LAYOUTS)):
+            with self.subTest(layout_index=layout_index):
+                result = run_integrated_transport_episode("online", layout_index=layout_index)
+                self.assertTrue(result["payload_delivered"])
+                self.assertEqual(result["final_payload_position"], (9, 2))
+                self.assertEqual(result["layout_index"], layout_index)
+                self.assertTrue(result["role_position_diagnostics"]["carrier_role_remains_at_payload_start"])
+                self.assertFalse(result["role_position_diagnostics"]["carrier_vs_scout_role_position_confound_removed"])
+
+    def test_yoked_tape_layout_must_match_recipient_layout(self):
+        with self.assertRaises(ValueError):
+            run_integrated_transport_episode("yoked", self.bank[0], layout_index=1)
+        result = run_integrated_transport_episode("yoked", self.bank[1], layout_index=1)
+        self.assertTrue(result["payload_delivered"])
 
     def test_online_episode_integrates_scouts_carrier_and_payload_delivery(self):
         result = run_integrated_transport_episode("online")
