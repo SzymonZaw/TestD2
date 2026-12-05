@@ -172,3 +172,7 @@ Do not implement C0–C5 until these decisions are resolved in a versioned task 
 ## 10. Decision
 
 **Current decision:** design is sufficiently detailed for a model-free scheduling/donor-bank prototype only after Section 9 decisions are recorded. No VLM pilot, paid provider call, physical actuation, or confirmatory experiment is authorized.
+
+## 11. Model-free prototype status
+
+A bounded infrastructure prototype is now available in `embodied_visual_stigmergy_schedule_donor.py`, with tests in `tests/test_embodied_visual_stigmergy_schedule_donor.py` and a scope/limitations note in `agent-schedule-donor-bank-prototype-v0.1.md`. It resolves only the scheduler mechanics and deterministic exogenous donor fixture. It does not resolve final scout workspace, prove task utility, integrate payload transport, or implement the achromatic 5×5 trace contract. Its legacy Gate C red/blue renderer is an explicit temporary deviation. Do not treat its smoke test as a model-backed or confirmatory result.
