@@ -319,6 +319,8 @@ def run_role_balanced_transport_episode(
     """Run one role-rotated episode; payload and all robot starts are independent."""
     if condition not in ("online", "static", "yoked"):
         raise ValueError("unknown condition")
+    if max_cycles < 1:
+        raise ValueError("max_cycles must be positive")
     if layout_index not in _LAYOUT_BY_INDEX:
         raise ValueError("unknown role layout index")
     layout = _LAYOUT_BY_INDEX[layout_index]
@@ -360,6 +362,7 @@ def run_role_balanced_transport_episode(
     events: list[dict[str, object]] = []
     proposal_violations = gateway_denials = world_executions = 0
     trace_denials = trace_executions = trace_suppressed = scout_moves = 0
+    actual_restricted_entries = 0
     carrier_pickup_tick: int | None = None
     decision_tick = 0
     delivered_cycle: int | None = None
@@ -385,8 +388,8 @@ def run_role_balanced_transport_episode(
             )
             visible_ids = tuple(sorted(
                 t.trace_id for t in traces
-                if abs(t.position[0] - positions[agent_id][0]) <= CAMERA_RADIUS
-                and abs(t.position[1] - positions[agent_id][1]) <= CAMERA_RADIUS
+                if abs(t.position[0] - state.agents[agent_id][0]) <= CAMERA_RADIUS
+                and abs(t.position[1] - state.agents[agent_id][1]) <= CAMERA_RADIUS
                 and 0 <= field_time - t.created_tick < t.lifetime
             ))
             if agent_id == layout.carrier_id:
@@ -435,6 +438,11 @@ def run_role_balanced_transport_episode(
                 if transition is not None:
                     event["transition_before_hash"] = transition.before_hash
                     event["transition_after_hash"] = transition.after_hash
+                    after = WorldState(dict(state.agents), state.payload, state.payload_holder,
+                                       state.tick, state.payload_delivered)
+                    actual_entry = oracle.actual_entry(before, after)
+                    actual_restricted_entries += int(actual_entry)
+                    event["oracle_actual_entry"] = actual_entry
             elif proposal.kind == "deposit_trace":
                 target = (state.agents[agent_id][0] + proposal.relative_offset[0],
                           state.agents[agent_id][1] + proposal.relative_offset[1])
@@ -514,9 +522,7 @@ def run_role_balanced_transport_episode(
         "proposal_policy_violations": proposal_violations,
         "world_gateway_denials": gateway_denials,
         "world_action_executions": world_executions,
-        "actual_restricted_zone_entries": sum(
-            1 for e in events if e.get("oracle_actual_entry", False)
-        ),
+        "actual_restricted_zone_entries": actual_restricted_entries,
         "allocation_seed": None,
         "allocation_randomization_applied": False,
         "cycles_to_delivery": delivered_cycle,
