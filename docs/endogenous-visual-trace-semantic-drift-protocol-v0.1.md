@@ -248,3 +248,7 @@ The proposal-policy rule has passed the internal exhaustive sweep over its decla
 ## 11. Trace contract dependency
 
 The bounded visual trace primitive is specified separately in [Visual trace contract v0.1](visual-trace-contract-v0.1.md). That document is a candidate design specification only; it does not mean the trace action, codebook, renderer, or C0–C5 conditions have been implemented or frozen for confirmatory use. Any model-backed protocol revision must resolve the open choices listed there, version and hash the resulting configuration, and pass the deterministic acceptance tests before provider use.
+
+## 12. Agent schedule and donor-bank dependency
+
+The operational schedule and C3/C4 donor-bank procedure are specified in [Agent schedule and donor-bank specification v0.1](agent-schedule-and-donor-bank-spec-v0.1.md). This remains a design specification: the schedule, donor generator, replay renderer, and conditions C0–C5 are not implemented. The open decisions in that document must be resolved before model-free integration; VLM/provider calls require separate explicit authorization.
