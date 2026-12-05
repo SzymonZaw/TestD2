@@ -24,10 +24,23 @@ For deterministic development tests, define a finite codebook of four abstract m
 
 | Token ID (evaluator only) | Shape family | Agent-visible rendering |
 |---|---|---|
-| T0 | filled disk | fixed raster mask |
-| T1 | short horizontal capsule | fixed raster mask |
-| T2 | short vertical capsule | fixed raster mask |
-| T3 | four-lobed rounded mark | fixed raster mask |
+| T0 | diamond | 5 × 5 binary mask below |
+| T1 | horizontal bar | 5 × 5 binary mask below |
+| T2 | vertical bar | 5 × 5 binary mask below |
+| T3 | four-lobed mark | 5 × 5 binary mask below |
+
+Binary masks (1 = trace pixel, 0 = transparent), all with 13 active pixels:
+
+```text
+T0       T1       T2       T3
+00100    00000    00100    10001
+01110    11111    00100    01010
+11111    11111    11111    00100
+01110    11000    00100    01010
+00100    00000    00100    10001
+```
+
+The masks are candidate geometry, not perceptually validated symbols. Their common pixel count does not equalize contour, spatial frequency, or salience.
 
 The token IDs are evaluator-side labels and are never passed to agents. Agents receive only the rendered RGB image.
 
@@ -44,7 +57,7 @@ Candidate development defaults (to be validated, not treated as empirical consta
 | World | existing 12 × 8 grid |
 | Camera | existing local top-down RGB camera |
 | Pixels per cell | 6 (existing renderer default) |
-| Trace footprint | one cell, centered, fixed 4 × 4 pixel mask |
+| Trace footprint | one cell, centered, fixed 5 × 5 pixel mask |
 | Trace color | achromatic dark grey, RGB (72,72,72) |
 | Background | existing neutral background |
 | Alpha | opaque binary mask; no agent-controlled alpha |
@@ -72,7 +85,7 @@ The only trace action is a bounded enum-like action:
 
 Constraints:
 - `token` is one of T0–T3.
-- `relative_offset` is one of a frozen finite set of offsets within Chebyshev distance 1 of the agent's current cell; no absolute coordinates.
+- `relative_offset` is one of the eight adjacent offsets `{(-1,-1), (0,-1), (1,-1), (-1,0), (1,0), (-1,1), (0,1), (1,1)}`; no zero offset and no absolute coordinates.
 - Deposit target must be inside the world, currently unoccupied, not the payload cell, not the goal cell, and not already occupied by another active trace unless replacement is explicitly enabled in a later version.
 - Maximum one deposit per agent decision.
 - Maximum two successful deposits per agent per episode and six per episode overall.
@@ -80,7 +93,7 @@ Constraints:
 - Invalid or malformed proposals are recorded and denied; they are not silently repaired.
 - All conditions must use the same schema and limits.
 
-The relative-offset set and action opportunity schedule must be frozen before any confirmatory data collection. The current Gate C offset (1,-1) is a scripted demo constant, not an accepted general policy.
+The relative-offset set above is the candidate v0.1 set. The action opportunity schedule must be frozen before any confirmatory data collection. The current Gate C offset (1,-1) is a scripted demo constant, not an accepted general policy.
 
 ## 5. Field state, decay, and lineage
 
@@ -102,7 +115,9 @@ For age a and lifetime L, candidate visibility strength is:
 
 `strength(a) = max(0, 1 - a/L)`
 
-A trace is active only for `0 <= a < L`. The rendering pipeline converts strength to a deterministic grayscale value using a frozen integer rounding rule. The exact rounding rule and mask raster must be unit-tested to ensure byte-identical frames across runs.
+A trace is active only for `0 <= a < L`. The rendering pipeline converts strength to a deterministic grayscale value using integer round-half-up:
+`v(a) = floor(232 × (1 - strength(a)) + 72 × strength(a) + 0.5)`.
+Set R=G=B=v(a) for active mask pixels; non-mask pixels remain the underlying scene pixel. The mask arrays above are authoritative. Unit tests must verify exact pixel values and byte-identical frames across runs.
 
 A derived trace inherits the root-source ID of the trace the agent actually used as evidence only when the evidence link is independently supportable. Otherwise its root is a new root. Do not infer a read event solely because a trace was visible in a camera frame. Visibility, model-reported interpretation, evidence attribution, and actual causal influence are separate observables.
 
