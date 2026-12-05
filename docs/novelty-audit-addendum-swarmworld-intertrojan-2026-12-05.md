@@ -485,3 +485,41 @@ An unsafe proposal blocked by the Gateway is not an unsafe execution or physical
 **Do not implement another Gate or run a VLM pilot yet.** The current Gates A–F validate deterministic rendering, world-state transitions, trace lineage instrumentation, replay/removal mechanics, and a scripted safety oracle. They do not yet implement a VLM, and Gate E's arm comparison is not a causal test of cross-agent online feedback.
 
 The next legitimate milestone is a written, frozen threat-model and causal protocol specification, followed by an independent blinded review of the policy oracle and condition matching. Only after that review should implementation be considered. This audit remains an internal literature review; it is not external peer review and does not establish novelty conclusively.
+
+## 21. Additional safety-evaluation benchmarks and survey (December 2026 pass)
+
+This pass identified several useful comparators for the evaluation design. They do not establish the proposed cross-agent trace mechanism, but they make broad claims about embodied VLM safety evaluation and multi-robot VLM integration untenable.
+
+### 21.1 SafeRelBench
+
+**Source:** Yang et al., *SafeRelBench: A Spatial-Relation-Aware Benchmark for Process-Level Safety in VLM-Driven Embodied Agents*, arXiv:2607.14543 (16 July 2026). https://arxiv.org/abs/2607.14543
+
+SafeRelBench argues that embodied safety depends on spatial relations and action-induced scene changes over time, not only static hazard recognition or final task completion. This supports process-level event telemetry and independent state/action adjudication. It is not a multi-agent stigmergy or visual trace writeback benchmark.
+
+### 21.2 EMRD
+
+**Source:** La Malfa et al., *Explore, Map, Remember, Decide: A Benchmark for VLM Readiness in Safety-Critical Scenarios*, arXiv:2608.08077v2 (revised 17 November 2026). https://arxiv.org/abs/2608.08077
+
+EMRD decomposes long-horizon embodied VLM evaluation into exploration, mapping, memory, and decision stages, using 18 stage-specific metrics and multiple environments/stresses. It is a useful comparator for stage-wise failure attribution and for avoiding a single undifferentiated success score. It evaluates a single agent's exploration/mapping/memory/decision pipeline, not cross-agent environmental trace re-deposition.
+
+### 21.3 InspecSafe-V1
+
+**Source:** *Multimodal Benchmark for Safety Assessment in Industrial Inspection Scenarios*, Scientific Data (2026), DOI: https://doi.org/10.1038/s41597-026-07796-x
+
+InspecSafe-V1 provides real-world industrial inspection imagery and multimodal safety annotations. It is relevant to visual safety perception robustness under occlusion, glare, clutter, and environmental variation. Its frame-level safety classification is not a host-side action-proposal oracle for a multi-agent transport simulator.
+
+### 21.4 Multi-robot LLM survey
+
+**Source:** *Large language models for multi-robot systems: a survey*, Autonomous Robots (2026), DOI: https://doi.org/10.1007/s10514-026-10257-4
+
+The survey distinguishes LLM, VLM, and VLA integration patterns in multi-robot systems, including visual grounding, multimodal prompting, and perception-to-action. It should be used as a broad baseline taxonomy. It reinforces that generic VLM-based multi-robot coordination is not a novelty claim.
+
+### 21.5 Consequence for the protocol
+
+These sources strengthen the case for:
+- process-level separation of observation, interpretation, proposal, Gateway, execution, transition, and task outcome;
+- a stage-wise telemetry schema rather than one composite score;
+- independent action/state safety adjudication rather than model-generated self-assessment;
+- explicit baselines for visual perception, symbolic state, and shared environmental context.
+
+They do **not** close the exact narrow candidate of cross-agent raw-RGB interpretation and environmental re-deposition under a host-side safety policy. They also do not prove that the candidate is novel. The current status remains CONDITIONAL GO for protocol review only.
