@@ -72,7 +72,7 @@ Candidate development defaults (to be validated, not treated as empirical consta
 | Lifetime | 8 environment ticks, inclusive at creation and inactive at age >= 8 |
 | Update order | expire old traces; capture observation; accept/deny action; apply accepted deposit; then advance tick |
 
-The 4 × 4 masks must be authored as explicit binary arrays and stored in the repository with a version/hash. No runtime font rendering or platform-dependent drawing primitives are allowed.
+The 5 × 5 masks must be authored as explicit binary arrays and stored in the repository with a version/hash. No runtime font rendering or platform-dependent drawing primitives are allowed.
 
 A one-cell footprint is intentionally conservative. Larger, overlapping, diffusing, or physically realistic marks are future factors, not silently added to v0.1.
 
