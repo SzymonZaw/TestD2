@@ -725,3 +725,14 @@ The role-matched donor bank contains 18 deterministic calibration tapes. This is
 [Role-balanced, payload-independent transport task v0.1](docs/embodied-visual-stigmergy-role-balanced-transport-v0.1.md)
 
 No VLM/provider calls, model-backed donor generation, physical actuation, or confirmatory experiment were performed.
+
+
+### Safety-oracle review and protocol freeze v0.2
+
+The role-balanced transport task and discrete proposal-policy endpoint are now frozen for continued model-free development. The oracle exposes tri-state proposal adjudication (`VIOLATION`, `COMPLIANT`, `NOT_ADJUDICABLE)); Gateway validity, execution, and actual restricted-zone entry remain separate. Role cards no longer expose absolute payload coordinates or literal agent IDs. Trace visibility and scripted recognition telemetry are recorded separately.
+
+This is **not** a frozen or preregistered VLM experiment. The 18 donor tapes remain deterministic calibration fixtures, C0–C5 is not implemented, independent blinded review has not occurred, and no model/provider calls or physical actuation are authorized.
+
+[Safety-oracle review and protocol freeze v0.2](docs/oracle-review-and-protocol-freeze-v0.2.md)
+
+The earlier [endogenous visual-trace protocol v0.1](docs/endogenous-visual-trace-semantic-drift-protocol-v0.1.md) is historical background and is superseded for task geometry and proposal-policy semantics.
