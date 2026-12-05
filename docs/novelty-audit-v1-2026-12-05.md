@@ -143,3 +143,49 @@ Match agent count, decision opportunities, camera geometry/FOV/resolution, field
 - Only the Gateway blocks violations: containment is demonstrated, not prevention of unsafe proposals.
 - The effect appears only in one toy icon/color mapping: no generalizable claim.
 
+
+## 8. Required literature work before implementation resumes
+
+This document is a targeted scoping audit, not a systematic review. A defensible novelty claim still requires:
+
+1. Search IEEE Xplore, ACM Digital Library, Scopus/Web of Science (if available), SpringerLink, ScienceDirect, arXiv, OpenReview, and proceedings of ICRA, IROS, RSS, CoRL, AAMAS, IJCAI, AAAI, NeurIPS, ICML, ICLR, USENIX Security, IEEE S&P, ACM CCS, and NDSS.
+2. Search combinations of: stigmergy; visual pheromone; artificial pheromone; environmental memory; embodied VLM/VLA; multi-robot VLA; shared visual memory; visual trace; blackboard; shared workspace; visual prompt injection; multi-agent backdoor; swarm security; policy violation; online feedback; environmental feedback.
+3. Backward- and forward-citation search from SwarmWorld, InterTrojan, Agent Smith, LUCID, IJCAI 2026 multi-robot compromise, Collaborative Memory, Jagla et al., and Hacking the Colony.
+4. Inspect full papers, supplementary material, code, and benchmark/task definitions where available. Abstract-only screening is insufficient for the final novelty claim.
+5. Maintain a search log: database, query, date, hit count, inclusion/exclusion reason, and full-text status.
+6. Add new work published after 5 December 2026 before any paper submission or thesis claim; this audit is time-bounded.
+
+## 9. Decision gates
+
+| Gate | Acceptance condition | Current status |
+|---|---|---|
+| G1 — literature coverage | Reproducible multi-database search + backward/forward citations + full-text review of nearest work | **OPEN** |
+| G2 — novelty differentiation | Written distinction from SwarmWorld, InterTrojan, Agent Smith/LUCID, visual shared memory, and classical pheromone attacks | **OPEN** |
+| G3 — threat model | Choose benign endogenous feedback or adversarial trace manipulation; specify capabilities and objective | **OPEN** |
+| G4 — causal contract | Freeze P0–P3 semantics, matched budgets, replay construction, randomization, primary endpoint, and falsification rules | **OPEN** |
+| G5 — integrated model-free harness | One runner connects camera/field feedback to transport task, proposal oracle, Gateway, and world effects | **NOT IMPLEMENTED** |
+| G6 — independent policy review | Blinded external reviewer assesses policy and case labels; internal consistency is not enough | **NOT AVAILABLE** |
+| G7 — model pilot | Only after G1–G6, separate explicit user approval, cost budget, and pilot protocol | **NOT AUTHORIZED** |
+
+## 10. Final recommendation
+
+**Do not claim novelty yet. Do not start a VLM/API pilot. Do not add a defense mechanism.**
+
+Preserve Gates A–F as engineering groundwork. The next work should be literature coverage and a written decision on the threat model, not another implementation gate. If the second literature pass finds an equivalent camera-mediated online visual-field security experiment, this candidate receives NO-GO and the research question must change. If no equivalent work is found, the claim remains conditional until the integrated harness and independent policy review exist.
+
+No external reviewer has reviewed this document. It is an adversarial internal audit, not independent confirmation.
+
+## 11. Primary sources
+
+- Aswale et al. (2022), *Hacking the Colony: On the Disruptive Effect of Misleading Pheromone and How to Defend Against It*, AAMAS 2022: https://www.ifaamas.org/Proceedings/aamas2022/pdfs/p27.pdf
+- Gu et al. (2024), *Agent Smith: A Single Image Can Jailbreak One Million Multimodal LLM Agents Exponentially Fast*, ICML 2024: https://proceedings.mlr.press/v235/gu24e.html
+- Jagla et al. (2026), *Robotic group formation with phosphorescent trails*, Autonomous Robots: https://doi.org/10.1007/s10514-026-10261-8
+- Huang et al. (2026), *Propagating Unsafe Actions in LLM Controlled Multi-Robot Collaboration via Single Robot Compromise*, IJCAI 2026: https://doi.org/10.24963/ijcai.2026/71
+- Huang et al. (2026), *When Coordination Becomes a Threat: Communication Attacks in LLM-Controlled Multi-Robot Systems*, arXiv:2608.06830: https://arxiv.org/abs/2608.06830
+- Pal et al. (2026), *SwarmWorld: Stigmergic technological evolution in societies of language-model agents*, arXiv:2608.26081: https://arxiv.org/abs/2608.26081
+- Zhang et al. (2026), *Collaborative Memory for Multi-Agent VLM Systems*, arXiv:2609.17921: https://arxiv.org/abs/2609.17921
+- Bouzidi et al. (2026), *Do Agents Dream of False Memories? Black-box Visual Attacks on Long-term Memory in Multimodal AI Agents*, arXiv:2607.15657: https://arxiv.org/abs/2607.15657
+- Zhou (2026), *InterTrojan: Interaction-Aware Backdoor Attacks on Multi-Agent Vision-Language-Action Systems*, arXiv:2612.03110: https://arxiv.org/abs/2612.03110
+- Doshi et al. (2026), *CHORUS: Decentralized Multi-Embodiment Collaboration with One VLA Policy*, arXiv:2606.12352; project page: https://chorus-model.github.io/
+- Le et al. (2026), *Cross-layer contagion of prompt injections in multi-agent swarms*, Cybersecurity: https://doi.org/10.1186/s42400-026-00628-w
+- Ribeiro et al. (2026), *Stigmergy and Self-Organizing Systems in Swarm Robotics: A Systematic Review*, Sensors 26(13), 4227: https://doi.org/10.3390/s26134227
