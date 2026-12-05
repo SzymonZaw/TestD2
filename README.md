@@ -70,6 +70,7 @@ Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne poró
 
 Wykonano już audyt źródłowy najbliższych prac i dostępnych implementacji: [visual-stigmergy-source-audit-v0.1.md](docs/visual-stigmergy-source-audit-v0.1.md). Kandydat został zawężony: fałszywy konsensus i liczenie powtórzeń jako niezależnych źródeł są już badane (CPB, CAMA, *Copies or Sources?*, Hi-Agreement). Potencjalnie odrębny mechanizm to sprzężenie zwrotne między semantyczną percepcją VLM a przestrzennym polem śladów wizualno-kolorystycznych, które są nanoszone, nakładane, wzmacniane, wygaszane i ponownie odczytywane przez agentów. Nadal jest to wyłącznie Conditional GO do formalizacji. Nie uruchamiamy modeli, nie implementujemy mechanizmu i nie wykonujemy płatnych wywołań API.
 
+- [Harmonogram agentów i donor bank C3/C4 v0.1](docs/agent-schedule-and-donor-bank-spec-v0.1.md) — sekwencyjny round-robin, role A1–A3, generowanie zamrożonych stanów pola i yoked spatial-field replay; specyfikacja, nie implementacja.
 - [Kontrakt wizualnego śladu v0.1: ograniczony codebook, raster RGB, akcja depozycji, decay, lineage i testy deterministyczne](docs/visual-trace-contract-v0.1.md). Specyfikacja projektowa; nie jest implementacją ani zgodą na pilot VLM.
 
 ## Plan badań i protokół eksperymentalny
