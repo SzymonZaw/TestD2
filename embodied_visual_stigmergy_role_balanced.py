@@ -107,12 +107,13 @@ def _approach_route(start: tuple[int, int]) -> tuple[tuple[int, int], ...]:
     if y != 6:
         raise ValueError("all role-layout start slots must be on row 6")
     horizontal = (2 - x, 0)
-    steps: list[tuple[int, int]] = [(0, -1)]
+    # Route along the bottom row to avoid crossing scouts as they move north.
+    steps: list[tuple[int, int]] = [(0, 1)]
     if horizontal[0] < 0:
         steps.extend([(-1, 0)] * abs(horizontal[0]))
     elif horizontal[0] > 0:
         steps.extend([(1, 0)] * horizontal[0])
-    steps.extend([(0, -1)] * 3)
+    steps.extend([(0, -1)] * 5)
     return tuple(steps)
 
 
