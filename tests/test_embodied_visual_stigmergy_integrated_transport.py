@@ -13,6 +13,7 @@ from embodied_visual_stigmergy_integrated_transport import (
     balanced_scout_layout_schedule,
     validate_achromatic_donor_tape,
     AchromaticTraceField,
+    DonorTape,
     VisualTrace,
     _trace_gray,
     build_achromatic_donor_bank,
@@ -68,6 +69,24 @@ class IntegratedAchromaticTransportTests(unittest.TestCase):
         self.assertEqual(audit["duplicate_content_tapes"], 0)
         self.assertTrue(audit["all_tapes_valid"])
         self.assertFalse(audit["bank_ready_for_confirmatory_use"])
+
+    def test_full_donor_bank_has_eight_unique_content_trajectories(self):
+        bank = build_achromatic_donor_bank(tape_count=8, horizon=72)
+        audit = audit_achromatic_donor_bank(bank)
+        self.assertEqual(audit["tape_count"], 8)
+        self.assertEqual(audit["unique_content_hash_count"], 8)
+        self.assertEqual(audit["duplicate_content_tapes"], 0)
+        self.assertEqual(audit["unique_layout_count"], 8)
+        self.assertTrue(audit["all_tapes_valid"])
+        self.assertFalse(audit["bank_ready_for_confirmatory_use"])
+
+    def test_donor_manifest_tampering_is_detected(self):
+        original = self.bank[0]
+        changed_manifest = dict(original.manifest)
+        changed_manifest["trace_positions"] = {"agent-2": (11, 7), "agent-3": (10, 7)}
+        tampered = DonorTape(original.tape_id, original.snapshots,
+                             original.content_hash, changed_manifest)
+        self.assertFalse(validate_achromatic_donor_tape(tampered))
 
     def test_scout_layout_schedule_balances_identity_to_start_position(self):
         schedule = balanced_scout_layout_schedule(8)
