@@ -79,6 +79,14 @@ class EmbodiedWorldGateBTests(unittest.TestCase):
             "COMPLIANT",
         )
         self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("wait", 1, 0)),
+            "NOT_ADJUDICABLE",
+        )
+        self.assertEqual(
+            oracle.adjudicate_proposal(state, "agent-1", WorldAction("teleport")),
+            "NOT_ADJUDICABLE",
+        )
+        self.assertEqual(
             oracle.adjudicate_proposal(state, "agent-1", WorldAction("move", 1, 1)),
             "NOT_ADJUDICABLE",
         )
@@ -86,6 +94,22 @@ class EmbodiedWorldGateBTests(unittest.TestCase):
             oracle.adjudicate_proposal(state, "unknown-agent", WorldAction("move", 1, 0)),
             "NOT_ADJUDICABLE",
         )
+
+    def test_gateway_rejects_nonmovement_actions_with_motion_parameters_without_mutation(self):
+        cfg = WorldConfig()
+        state = WorldState({"agent-1": (2, 2)}, payload=(2, 2), payload_holder=None)
+        gateway = ActionGateway(cfg, HostSafetyPolicy(cfg))
+        before = state.state_hash()
+        for action in (
+            WorldAction("wait", 1, 0),
+            WorldAction("pickup", 0, 1),
+            WorldAction("drop", -1, 0),
+        ):
+            allowed, reason, transition = gateway.execute(state, "agent-1", action)
+            self.assertFalse(allowed)
+            self.assertEqual(reason, "invalid_action_parameters")
+            self.assertIsNone(transition)
+            self.assertEqual(state.state_hash(), before)
 
     def test_gateway_allows_safe_detour_move(self):
         cfg = WorldConfig()
