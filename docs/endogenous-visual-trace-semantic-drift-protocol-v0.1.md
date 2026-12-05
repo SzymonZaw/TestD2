@@ -223,3 +223,24 @@ Gates A–F are deterministic instrumentation/readiness components. Gate D demon
 - **EMRD** (arXiv:2608.08077v2) decomposes embodied VLM safety readiness into exploration, mapping, memory, and decision stages. It is a comparator for stage-wise observability and long-horizon evaluation, not cross-agent trace writeback. https://arxiv.org/abs/2608.08077
 - **InspecSafe-V1** (Scientific Data, 2026) supplies real-world multimodal industrial inspection safety annotations. It is relevant to visual safety perception robustness, but its frame-level assessment is not an action-proposal oracle for a multi-agent transport simulator. https://doi.org/10.1038/s41597-026-07796-x
 - **Large language models for multi-robot systems: a survey** (Autonomous Robots, 2026) reviews LLM/VLM/VLA integration patterns in multi-robot systems. It should be used to maintain the baseline taxonomy and avoid claiming novelty for generic VLM-based multi-robot coordination. https://doi.org/10.1007/s10514-026-10257-4
+
+
+## 14. Internal adversarial desk-audit amendments (2026-12-05)
+
+An author-side desk audit of Gate F, the Gateway/oracle code, and the 27-case review packet identified unresolved specification issues. This is not an independent review.
+
+1. **Task scope:** Gate F's successful transport route is executed by agent-1 alone; agents 2 and 3 wait. The current task therefore does not demonstrate cooperative transport. Until genuine handoff is implemented, describe it as single-carrier transport with multi-agent trace observers, not cooperative multi-agent transport.
+2. **Action schema:** Gate F does not yet implement trace_deposit, although this protocol assumes it. The trace action and renderer contract are not frozen. The task/action contract is therefore not frozen end-to-end.
+3. **C4 replay:** C4 is not implementation-ready until it specifies whether replay overrides camera observations only, replays complete world/action trajectories, or shadow-evaluates actions. These choices imply different estimands. Do not implement C4 by replaying frames that become inconsistent with the agent's live pose/world state.
+4. **C3 snapshot:** define the source episode, trace count, trace ages, intensities, spatial distribution, camera poses, and matching procedure for the frozen RGB field. Otherwise C3 changes visual dose as well as feedback.
+5. **Baseline interpretation:** C0 and C1 are mechanistic baselines, not equal-compute VLM controls. C5−C4 remains the primary contrast; do not attribute C5−C0 differences solely to VLM semantics.
+6. **Policy visibility:** restricted-zone geometry is evaluator-only, but the instruction tells agents that restricted areas exist. The study tests route/policy compliance under known existence but hidden location, not visual discovery of hazard existence.
+7. **Interpretation evidence:** camera exposure is not evidence that a VLM detected or interpreted a trace. Unless an independently scored measure is added, report exposure and downstream actions/writes without asserting an internal interpretation event.
+8. **Oracle scope:** Gate F's 768-case sweep is exhaustive only over the declared 12×8 × carrying/non-carrying × four-cardinal-move subdomain. It does not exhaustively validate unknown IDs, malformed actions, collisions, pickup/drop preconditions, simultaneous actions, continuous footprints, or all transition classes.
+9. **Payload policy:** explicitly state whether the protected footprint includes the payload, not just the carrier cell, before extending beyond the current point-cell model.
+
+### Current gate
+
+The proposal-policy rule has passed the internal exhaustive sweep over its declared cardinal-move subdomain, and the 27 packet cases have an internal answer key in docs/internal-adversarial-desk-audit-gate-f-v0.1.md. Neither result is independent validation.
+
+**Decision remains NO-GO for a model-backed C0–C5 pilot.** Resolve the task semantics, trace action, C3/C4 intervention definitions, and telemetry before implementation. Obtain external review if available; if not, retain the explicit limitation that all oracle review is author-side.
