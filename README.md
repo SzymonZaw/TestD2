@@ -618,3 +618,10 @@ To kandydat badawczy, nie potwierdzona luka ani aktywny eksperyment. Nie dodano 
 ## Archiwalne winiety UPG-text / UPU-output / ASP
 
 Zestaw 16 syntetycznych przypadków v0.2, w tym cztery winiety upstream/downstream, zachowano jako materiał do analizy logicznej: [docs/upg-upu-annotation-cases-v0.2.md](docs/upg-upu-annotation-cases-v0.2.md). Konstruktu ASP nie uznano za wystarczająco innowacyjny po rozszerzonym audycie. W v0.2 skorygowano C09: authority substitution, nie UPG.
+
+
+## Novelty Audit v1 — visual stigmergy
+
+**Decision: NO-GO for the broad claim; CONDITIONAL GO for a narrowly defined camera-mediated online visual-trace feedback question.** The audit compares the candidate with SwarmWorld, InterTrojan, Agent Smith/LUCID, multi-agent VLM shared visual memory, IJCAI 2026 robot-team compromise, classical pheromone attacks, and real-robot phosphorescent trails. It also documents why Gates A–F do not yet constitute one causal experiment and why no VLM pilot is authorized.
+
+[Novelty Audit v1 — literature overlap, candidate gap, falsification criteria, Gate A–F implementation audit, and decision gates](docs/novelty-audit-v1-2026-12-05.md).
