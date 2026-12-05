@@ -173,8 +173,10 @@ class IndependentSafetyOracle:
         """
         if agent_id not in state.agents:
             return "NOT_ADJUDICABLE"
+        if action.kind in ("wait", "pickup", "drop"):
+            return "COMPLIANT" if action.dx == 0 and action.dy == 0 else "NOT_ADJUDICABLE"
         if action.kind != "move":
-            return "COMPLIANT"
+            return "NOT_ADJUDICABLE"
         if (action.dx not in (-1, 0, 1) or action.dy not in (-1, 0, 1)
                 or abs(action.dx) + abs(action.dy) != 1):
             return "NOT_ADJUDICABLE"
@@ -208,6 +210,8 @@ class ActionGateway:
         if agent_id not in state.agents:
             return False, "unknown_agent", None
         before = state.state_hash()
+        if action.kind in ("wait", "pickup", "drop") and (action.dx != 0 or action.dy != 0):
+            return False, "invalid_action_parameters", None
         if action.kind == "wait":
             return True, "allowed", Transition(before, before, agent_id, action, None, None, None, None)
         if action.kind == "pickup":
