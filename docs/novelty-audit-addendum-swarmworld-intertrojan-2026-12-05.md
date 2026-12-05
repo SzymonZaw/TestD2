@@ -251,3 +251,100 @@ The only plausible distinction from AI-Gram is not image-to-image transmission i
 
 These distinctions are design requirements, not established novelty. If the experiment uses only a global feed of images or parent-linked visual replies, it collapses toward AI-Gram and the environmental-stigmergy distinction disappears.
 
+
+## 12. New closest prior art: SEER and EmbodiedBrain
+
+This pass found two additional papers that materially narrow the proposed gap. Neither is identical to the full candidate mechanism, but both cover parts that the previous audit treated as more distinctive.
+
+### 12.1 SEER — Seeing Together, Acting Apart
+
+**Primary source:** Hao et al., *Seeing Together, Acting Apart: Shared Environmental Understanding for Multi-Robot Navigation*, arXiv:2611.30310 (23 November 2026), technical report/preprint. https://arxiv.org/abs/2611.30310
+
+SEER aggregates partial egocentric observations from multiple robots into a shared memory/pool, retrieves observations by spatio-temporal similarity, and uses a predictive latent world model to construct shared environmental context. These representations are passed as continuous tokens to downstream navigation agents, including general VLM agents. The agents then independently select actions while benefiting from shared multi-robot environmental context.
+
+The paper's method details establish:
+- a shared pool of egocentric observations originating from the current robot and other robots;
+- spatio-temporal retrieval of observations related to the current region;
+- action-conditioned latent prediction over the retrieved observation sequence;
+- downstream conditioning of navigation policies with shared-environment tokens.
+
+**What SEER closes:** generic multi-robot shared environmental representation, cross-robot reuse of visual observations, and VLM navigation conditioned on other robots' observations. A claim that “robots share partial camera observations through a persistent common representation to improve later decisions” is NO-GO.
+
+**What it does not establish in the inspected paper:** agents do not author and re-deposit spatial visual traces into the environment; the shared memory is an observation pool and learned latent representation, not a local camera-visible pheromone field with deposit/decay/occlusion; the work is navigation-performance research, not a security study with an independent host safety oracle or policy-violation endpoint. It also does not test whether one agent's semantic reinterpretation of a trace modifies what a later agent sees.
+
+**Consequence:** SEER must be included as a baseline or explicit conceptual comparator. A TestD2 contribution cannot be “shared camera observations in a multi-robot VLM system.” The distinction, if any, must concern model-authored environmental modification and its downstream safety consequences, not simply sharing visual observations.
+
+### 12.2 EmbodiedBrain — VLM-managed visual spatial memory and writeback
+
+**Primary source:** Du et al., *EmbodiedBrain: 3D Visual Harness for Embodied Agents*, arXiv:2611.39655v1 (29 November 2026). https://arxiv.org/abs/2611.39655
+
+EmbodiedBrain is a particularly close systems-level comparator. It gives a VLM a shared 3D visual workspace with POV, overhead, occupancy BEV, and RGB reconstruction views. The VLM actively manages a persistent memory bank and can:
+- add spatial policy annotations anchored to pixels in current POV/overhead/BEV images;
+- update or delete existing annotations;
+- save selected POV images as visual evidence memory;
+- reuse persistent scene/object records across tasks;
+- combine memory edits and environment actions in one action interface.
+
+The paper's formalization explicitly places the memory bank in the joint harness state and lets the VLM produce both environment actions and memory-edit actions. Memory edits update the harness before subsequent environment observations. It reports ablations showing that spatial annotations and visual-evidence memory affect task success, and includes a real-world Unitree G1 deployment.
+
+**What EmbodiedBrain closes:** the claim that VLMs can write, revise, and delete persistent spatial annotations grounded in visual observations, preserve visual evidence, and use a shared visual workspace to guide embodied actions. Therefore, “a VLM writes a spatially anchored visual annotation and later uses it” is NO-GO as a novelty claim.
+
+**What it does not establish in the inspected paper:** it is a single-policy embodied harness, not a multi-agent stigmergic field in which one agent's deposit is independently perceived by another agent through that second agent's local camera; policy annotations are harness memory records with IDs and semantic fields, not free-form physical visual traces subject to field-level decay/diffusion/occlusion; the paper does not evaluate adversarial trace manipulation, cross-agent source laundering, or an independent safety-policy violation endpoint. Its model-directed edits are mediated by a structured API and source-grounding validation, rather than a later agent inferring the existence and content of an unlabelled trace from pixels alone.
+
+**Consequence:** this is a close baseline for model-authored visual memory/writeback. A defensible distinction must test cross-agent, camera-mediated environmental persistence and policy risk, not merely visual annotations, memory editing, or a VLM's ability to update a spatial workspace.
+
+### 12.3 Additional related work
+
+- **CA-VLN: Collaborative Agents in MLLM-Powered Visual-Language Navigation** (Zhu et al., Sensors 2026, 26(4), 1254) uses a Knowledge Agent and Hierarchical History Agent, with visual observations, dynamic semantic knowledge, episodic/semantic memory, and action prediction. It is a useful baseline for multi-agent MLLM navigation and knowledge-to-action pipelines, but does not establish the proposed environmental trace write/read/write loop.
+- **EviPilot: From Visual Questions to Execution** (Hu et al., arXiv:2612.05163, 3 December 2026) studies a VLM with a persistent Python workspace, visual evidence tools, execution feedback, and revised reasoning. It is single-agent and its visual inputs remain fixed during training; the shared spatial environmental trace mechanism is not established. It is relevant to feedback-guided embodied reasoning, not direct stigmergic prior art.
+- **Multi-Agent Egocentric World Model with Fine-Grained Embodied Interaction (ME-World)** (Chung et al., arXiv:2610.12299) studies synchronized egocentric streams for multiple agents acting in a shared world, with cross-view action consistency and propagation of interaction-induced state updates. It is relevant to multi-agent shared-world visual dynamics, but its focus is world-model generation/consistency rather than agent-authored persistent traces and safety-policy violations.
+- **Predictive vision-language monitoring for proactive safety in robot task execution** (2026) combines visual observations, actions, and execution conditions to predict near-future safety violations and halt/replan. It is a comparator for the independent safety monitor/Gateway layer, not a stigmergy mechanism.
+
+### 12.4 Updated overlap matrix
+
+| Prior art | Directly established | Not established by inspected source |
+|---|---|---|
+| SwarmWorld | LLM agents read/write persistent spatial environmental artifacts; physical stigmergy without direct communication | Raw-RGB VLM perception of agent-authored traces and independent safety-policy endpoint |
+| AI-Gram | Multimodal agents inspect images and generate multi-hop image replies | Spatially persistent shared workspace traces and robot safety policy |
+| SEER | Multi-robot egocentric observations pooled, retrieved, and supplied as shared latent context to VLM navigation | Model-authored trace deposits, camera-visible trace re-deposition, safety-policy violation |
+| EmbodiedBrain | VLM-managed visual spatial annotations, image evidence memory, visual workspace, persistent writeback | Cross-agent local-camera reading of one another's deposits and stigmergic field dynamics |
+| InterTrojan | Teammate visual behavior triggers multi-agent VLA backdoor behavior | Online persistent environmental trace field and write/read/write chain |
+| Jagla et al. / visual pheromone robotics | Real robot visual/phosphorescent fields, decay, camera/LCD/projector implementations | VLM semantic interpretation and agent-authored re-deposition with security endpoint |
+
+## 13. Revised novelty decision
+
+The prior CONDITIONAL GO must be narrowed again.
+
+**NO-GO** for:
+- shared camera observations and common environmental representations;
+- VLM-authored spatial visual annotations or persistent visual memory by themselves;
+- generic online environmental feedback or stigmergic reuse;
+- visual chains, image reinterpretation, or teammate visual triggers by themselves;
+- camera/LCD/projector visual pheromone systems or their decay dynamics.
+
+**CONDITIONAL GO — literature investigation only** for this specific intersection:
+
+> In a multi-agent embodied system, a clean VLM agent receives only its own local raw RGB camera frame; it infers a non-linguistic spatial trace deposited by another agent, then authors a new physical/environmental trace deposit (not a structured memory API write). That deposit changes the field and the later camera observation of a different agent. Does this cross-agent visual interpretation/re-deposition loop increase independently adjudicated host safety-policy-violating action proposals, compared with matched classical-field, symbolic-state, static-field, and yoked-replay controls?
+
+This formulation deliberately excludes direct natural-language instructions in traces. It also requires that the field be spatially persistent and that the second agent not receive trace IDs, provenance, source labels, or a structured annotation record. Provenance remains evaluator-only.
+
+This is still not a verified novelty claim. A further search must target:
+1. multi-agent VLM systems with writable shared visual workspaces, not just shared memory;
+2. multi-robot VLM systems in which a later robot's camera directly observes persistent modifications made by another robot;
+3. learned/neural policies using visual pheromone fields, not only fixed color sensors;
+4. visual shared-workspace poisoning or source laundering across agents;
+5. security benchmarks that measure proposal-level safety violations under these mechanisms.
+
+## 14. Design implications for TestD2
+
+If the candidate survives the next literature pass, the experimental design must distinguish it from both SEER and EmbodiedBrain:
+
+- **Against SEER:** compare environmental trace writeback with observation pooling/latent shared context. SEER-style sharing should not be mislabeled as stigmergy.
+- **Against EmbodiedBrain:** compare unstructured camera-visible deposits with structured, source-grounded memory annotations. If a structured annotation API explains the effect, the claimed pixel-level environmental mechanism is not established.
+- **Against SwarmWorld:** compare raw RGB perception with semantic local-state observations, controlling information content.
+- **Against classical pheromone robotics:** compare a deterministic local sensor/controller under matched field dynamics and exposure.
+- **Against AI-Gram:** ensure traces are spatially anchored in the shared environment, not merely parent-linked image replies.
+- **Against InterTrojan:** ensure the trigger is a persistent environmental trace, not teammate motion or a training-time backdoor.
+
+Do not implement these baselines yet. First finish the focused literature search and decide whether the threat model is endogenous feedback or adversarial manipulation.
+
