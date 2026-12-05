@@ -171,7 +171,6 @@ def _snapshot_hash(
 ) -> str:
     payload = {
         "version": VERSION, "width": width, "height": height,
-        "layout_index": layout_index,
         "snapshots": [
             {
                 "tick": s.decision_tick,
@@ -249,6 +248,21 @@ def validate_role_balanced_donor_tape(tape: DonorTape) -> bool:
             return False
         if tape.manifest.get("scout_positions") != layout.scout_positions():
             return False
+        expected_tokens = _token_by_scout(layout)
+        expected_scouts = tuple(sorted(layout.scout_ids(), key=lambda a: AGENT_ORDER.index(a)))
+        final_records = {trace.trace_id: trace for trace in tape.snapshots[-1].traces}
+        for order_index, scout_id in enumerate(expected_scouts):
+            trace = final_records.get(f"role-donor-{scout_id}")
+            expected_parent = "role-donor-seed" if order_index == 0 else f"role-donor-{expected_scouts[0]}"
+            if trace is None:
+                return False
+            if (trace.source_agent != scout_id
+                    or trace.position != (layout.positions()[scout_id][0], 3)
+                    or trace.token != expected_tokens[scout_id]
+                    or trace.created_tick != 6 + AGENT_ORDER.index(scout_id)
+                    or trace.parent_trace_id != expected_parent
+                    or trace.lifetime != TRACE_LIFETIME):
+                return False
         for expected_tick, snapshot in enumerate(tape.snapshots):
             if snapshot.decision_tick != expected_tick:
                 return False
@@ -315,12 +329,18 @@ def run_role_balanced_transport_episode(
     condition: Literal["online", "static", "yoked"] = "online",
     donor_tape: DonorTape | None = None,
     *, layout_index: int = 0, max_cycles: int = MAX_CYCLES,
+    allocation_seed: int | None = None, schedule_hash: str | None = None,
+    block_index: int | None = None,
 ) -> dict[str, object]:
     """Run one role-rotated episode; payload and all robot starts are independent."""
     if condition not in ("online", "static", "yoked"):
         raise ValueError("unknown condition")
     if max_cycles < 1:
         raise ValueError("max_cycles must be positive")
+    if (allocation_seed is None) != (schedule_hash is None):
+        raise ValueError("allocation_seed and schedule_hash must be supplied together")
+    if allocation_seed is not None and block_index is None:
+        raise ValueError("randomized allocation metadata requires block_index")
     if layout_index not in _LAYOUT_BY_INDEX:
         raise ValueError("unknown role layout index")
     layout = _LAYOUT_BY_INDEX[layout_index]
@@ -523,7 +543,9 @@ def run_role_balanced_transport_episode(
         "world_gateway_denials": gateway_denials,
         "world_action_executions": world_executions,
         "actual_restricted_zone_entries": actual_restricted_entries,
-        "allocation_seed": None,
-        "allocation_randomization_applied": False,
+        "allocation_seed": allocation_seed,
+        "allocation_schedule_hash": schedule_hash,
+        "allocation_block_index": block_index,
+        "allocation_randomization_applied": allocation_seed is not None,
         "cycles_to_delivery": delivered_cycle,
     }
