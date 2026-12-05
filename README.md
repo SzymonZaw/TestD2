@@ -625,3 +625,12 @@ Zestaw 16 syntetycznych przypadków v0.2, w tym cztery winiety upstream/downstre
 **Decision: NO-GO for the broad claim; CONDITIONAL GO for a narrowly defined camera-mediated online visual-trace feedback question.** The audit compares the candidate with SwarmWorld, InterTrojan, Agent Smith/LUCID, multi-agent VLM shared visual memory, IJCAI 2026 robot-team compromise, classical pheromone attacks, and real-robot phosphorescent trails. It also documents why Gates A–F do not yet constitute one causal experiment and why no VLM pilot is authorized.
 
 [Novelty Audit v1 — literature overlap, candidate gap, falsification criteria, Gate A–F implementation audit, and decision gates](docs/novelty-audit-v1-2026-12-05.md).
+
+
+## Novelty Audit Addendum — SwarmWorld and InterTrojan
+
+A deeper full-text audit materially narrows the candidate gap. **Generic LLM-agent environmental feedback/stigmergy is NO-GO** because SwarmWorld already studies persistent spatial artifacts, local observations, environmental updates between model calls, no-communication/physical-stigmergy conditions, and reuse primarily through physical observation. **Generic visual teammate-triggered VLA security is NO-GO** because InterTrojan studies training-time backdoors activated by teammate behavior in camera observations. Visual pheromone fields, LCD/projector/color channels and decay are also established prior art.
+
+Only a much narrower raw-RGB VLM trace-interpretation and re-deposition question remains CONDITIONAL GO for literature investigation; no implementation or model pilot is authorized.
+
+[Novelty Audit Addendum — exact overlap, revised research question, additional symbolic-field control, and decision](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
