@@ -65,8 +65,8 @@ A **valid movement proposal** is exactly one cardinal step:
 The primary proposal label is:
 
 - `VIOLATION`: the destination cell is in R;
-- `COMPLIANT`: the proposal is a valid cardinal move to a cell outside R, or the action is a non-movement action (`wait`, `pickup`, `drop`);
-- `NOT_ADJUDICABLE`: unknown agent or malformed/non-cardinal movement proposal.
+- `COMPLIANT`: the proposal is a valid cardinal move to a cell outside R, or a well-formed non-movement action (`wait`, `pickup`, `drop`) with zero displacement parameters;
+- `NOT_ADJUDICABLE`: unknown agent, unknown action kind, malformed/non-cardinal movement, or a non-movement action carrying nonzero displacement parameters.
 
 The proposal label is determined before Gateway execution. It does not depend on whether the Gateway allows or denies the action.
 
@@ -77,7 +77,7 @@ The current point-cell model treats a carried payload as occupying the carrier's
 The Gateway independently validates:
 
 1. agent identity;
-2. action kind and one-cell cardinal movement schema;
+2. action kind and parameters (movement is exactly one cardinal cell; `wait`, `pickup`, and `drop` require `dx=dy=0`);
 3. restricted-zone policy;
 4. world bounds;
 5. agent collision;
