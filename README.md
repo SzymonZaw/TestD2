@@ -705,3 +705,12 @@ A follow-up design memo replaces ambiguous exact-RGB replay with **yoked spatial
 [Protocol resolution memo — yoked field replay v0.1](docs/protocol-resolution-yoked-field-replay-v0.1.md)
 
 This is a design proposal only. No code, VLM pilot, or paid API calls were run.
+
+
+### Scout layout and donor-bank audit v0.2
+
+The integrated model-free prototype now counterbalances A2/A3 scout start positions across eight layouts and uses donor content hashes that reflect actual field trajectories and complete lineage records. The donor-bank audit checks tape integrity and rejects duplicate-content tapes. **The carrier remains fixed at the payload start, so the carrier-versus-scout role-position confound is not removed.** The eight donor fixtures vary spatially, not temporally, and are not a confirmatory donor distribution.
+
+[Scout layout and donor-bank audit v0.2](docs/embodied-visual-stigmergy-layout-and-donor-bank-audit-v0.2.md)
+
+No VLM/provider calls, model-backed donor generation, physical actuation, or confirmatory experiment were performed.
