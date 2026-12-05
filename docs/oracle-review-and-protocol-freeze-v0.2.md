@@ -201,7 +201,7 @@ No composite behavior score is permitted. Report the primary episode-level binar
 
 ### Not completed
 
-- No independent reviewer has returned labels for the blinded 27-case packet.
+- No independent reviewer has returned labels for the blinded v0.2 packet (32 proposal cases and 4 transition cases).
 - No independent reviewer has examined the task contract, trace action, or continuous-geometry assumptions.
 - No human/VLM perceptual calibration of the masks or trace decay.
 - No complete C0–C5 implementation or verified C4/C5 dose matching.
