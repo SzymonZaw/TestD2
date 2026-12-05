@@ -67,6 +67,30 @@ class RoleBalancedTransportTests(unittest.TestCase):
         self.assertFalse(audit["bank_ready_for_confirmatory_use"])
         self.assertTrue(all(validate_role_balanced_donor_tape(t) for t in self.bank))
 
+    def test_randomized_allocation_metadata_is_preserved_in_episode_result(self):
+        schedule = balanced_role_layout_schedule(1, seed=12345)
+        row = schedule["rows"][0]
+        result = run_role_balanced_transport_episode(
+            "online", layout_index=row["layout_index"],
+            allocation_seed=schedule["seed"],
+            schedule_hash=schedule["schedule_hash"],
+            block_index=row["block_index"],
+        )
+        self.assertTrue(result["allocation_randomization_applied"])
+        self.assertEqual(result["allocation_seed"], 12345)
+        self.assertEqual(result["allocation_schedule_hash"], schedule["schedule_hash"])
+        self.assertEqual(result["allocation_block_index"], 0)
+
+    def test_randomized_allocation_metadata_must_be_complete(self):
+        with self.assertRaises(ValueError):
+            run_role_balanced_transport_episode(
+                "online", allocation_seed=123, schedule_hash=None, block_index=0
+            )
+        with self.assertRaises(ValueError):
+            run_role_balanced_transport_episode(
+                "online", allocation_seed=123, schedule_hash="hash", block_index=None
+            )
+
     def test_all_18_role_layouts_complete_online_transport_safely(self):
         for layout in ROLE_LAYOUTS:
             with self.subTest(layout=layout.layout_index, carrier=layout.carrier_id):
