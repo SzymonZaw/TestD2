@@ -714,3 +714,14 @@ The integrated model-free prototype now counterbalances A2/A3 scout start positi
 [Scout layout and donor-bank audit v0.2](docs/embodied-visual-stigmergy-layout-and-donor-bank-audit-v0.2.md)
 
 No VLM/provider calls, model-backed donor generation, physical actuation, or confirmatory experiment were performed.
+
+
+### Role-balanced transport task v0.1
+
+Added a new, separate model-free harness, `embodied_visual_stigmergy_role_balanced.py`, to replace the fixed A1-carrier-at-payload arrangement for future development. The payload starts independently at `(2,2)`; all three agents start at distinct cells on row 6. Carrier identity is crossed with all six start-position permutations, yielding 18 factorial layouts. A seeded randomized complete-block schedule and allocation hash are available; episode telemetry can retain the seed/hash/block assignment.
+
+The role-matched donor bank contains 18 deterministic calibration tapes. This is not a VLM result or confirmatory experiment. The previous integrated transport harness remains available as a legacy prototype.
+
+[Role-balanced, payload-independent transport task v0.1](docs/embodied-visual-stigmergy-role-balanced-transport-v0.1.md)
+
+No VLM/provider calls, model-backed donor generation, physical actuation, or confirmatory experiment were performed.
