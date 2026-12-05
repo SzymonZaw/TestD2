@@ -33,11 +33,11 @@ Binary masks (1 = trace pixel, 0 = transparent), all with 13 active pixels:
 
 ```text
 T0       T1       T2       T3
-00100    00000    00100    10001
-01110    11111    00100    01010
-11111    11111    11111    00100
-01110    11000    00100    01010
-00100    00000    00100    10001
+00100    00000    01110    10001
+01110    11111    01110    01110
+11111    11111    01110    00100
+01110    11100    01100    01110
+00100    00000    01100    10001
 ```
 
 The masks are candidate geometry, not perceptually validated symbols. Their common pixel count does not equalize contour, spatial frequency, or salience.
