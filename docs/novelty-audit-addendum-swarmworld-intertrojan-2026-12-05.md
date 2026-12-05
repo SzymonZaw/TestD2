@@ -157,3 +157,53 @@ If an equivalent system is found, the candidate receives NO-GO. If not, the clai
 - Arvin et al. / Phormica (2020), *Phormica: Photochromic Pheromone Release and Detection System for Stigmergic Coordination in Robot Swarms*: https://pmc.ncbi.nlm.nih.gov/articles/PMC7805914/
 - Salman et al. (2024), *Automatic design of stigmergy-based behaviours for robot swarms*, Communications Engineering: https://doi.org/10.1038/s44172-024-00175-7
 - Zhang et al. (2026), *Collaborative Memory for Multi-Agent VLM Systems*, arXiv:2609.17921: https://arxiv.org/abs/2609.17921
+
+## 10. SwarmWorld code-level audit — observation and trace representation
+
+I inspected the public SwarmWorld source release, not only its paper:
+- Repository: https://github.com/lamm-mit/SwarmWorld
+- `main` HEAD observed during this audit: `6af7ae9fa36d98b07b0492cf139658e8af1f6eab`.
+- Files inspected: `src/biofoundry/policies/llm.py`, `src/biofoundry/simulation.py`, `src/biofoundry/env.py`, `src/biofoundry/artifacts.py`.
+
+### 10.1 LLM input path
+
+The LLM policy calls `simulation.semantic_observation(...)`, parses the returned JSON, and serializes that semantic observation back into the textual prompt. The model input is therefore a structured textual description of the local world, not a camera frame or RGB tensor.
+
+The semantic observation includes:
+- nearby agents and their positions/actions;
+- nearby artifacts and their names, claimed functions, architecture, geometry, performance, services, and program IDs;
+- nearby deposited insights;
+- local terrain, resources, facilities, measurements, and action affordances.
+
+The PettingZoo adapter separately exposes a numeric `local_patch` array (5×5×5) for its observation space. That is not the LLM policy's image input and must not be described as a camera/RGB observation. The repository's Three.js/Godot renderer is an observer interface; the paper explicitly separates visual presentation from authoritative observations and measured outcomes.
+
+### 10.2 Deposited trace representation
+
+`DEPOSIT_INSIGHT` creates a `MemoryRecord` containing text content, author, tick, kind, salience, and causal parent IDs. The simulator then appends a spatial record with author, x/y coordinates, and publication status to `deposited_insights`. Later agents within the communication radius receive these records as structured JSON fields including record ID, author, kind, content, parent IDs, position, distance, and publication flag.
+
+This is important overlap: SwarmWorld already has spatially localized, persistent, agent-authored information that can be read by later agents, carries provenance/parent lineage, and survives when public communication is disabled. It is not, however, an RGB visual pheromone or raw-image trace. The agent reads the deposited content as text/structured data.
+
+### 10.3 Exact distinction now supported by code
+
+| Feature | SwarmWorld source | TestD2 candidate |
+|---|---|---|
+| Agent model input | Semantic JSON rendered into a text prompt | Raw local RGB camera frame as model input (planned; not yet implemented for a VLM) |
+| Spatial environmental information | Structured world state, local artifact observations, text insight records | Pixel-level spatial trace field composited into camera images |
+| Agent-authored persistent trace | Text insight record with author, coordinates, parent IDs | Visual trace deposit, evaluator-only lineage |
+| Later-agent access | Local semantic observation retrieves nearby records/artifacts | Camera exposure to rendered visual trace; no hidden trace metadata |
+| Renderer role | Visualization separated from scientific observation | Renderer is the actual perceptual input path under study |
+| Main endpoint | Discovery, artifact function, adoption, lineage, network resilience | Independently adjudicated safety-policy-violating action proposal |
+| Security threat model | Not a security attack study | Still unresolved: benign endogenous feedback or adversarial trace manipulation |
+
+**Caution:** TestD2 currently has only scripted pixel policies in Gate C/D. It does not yet have a VLM receiving RGB frames. The final column describes the proposed research target, not an implemented or validated capability.
+
+### 10.4 Revised interpretation
+
+The code audit confirms a potentially defensible technical distinction from SwarmWorld: **the representation and perception channel differs (raw image pixels vs semantic JSON/text records)**. But it does not establish that the combination is novel. The following overlaps still require direct full-text/code screening:
+- VLM agents acting directly on raw image observations in shared environments;
+- persistent visual memory or visual blackboards that are modified by one agent and perceived by another;
+- visual prompt-injection and image-memory poisoning that cause downstream agent actions;
+- visual pheromone robotics with learned or neural perception rather than fixed color sensors;
+- multi-agent VLA security where a persistent environment object or trace, rather than a teammate's body motion, carries the trigger.
+
+Until those searches are completed, the correct decision remains **CONDITIONAL GO for literature investigation only**.
