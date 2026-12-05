@@ -170,6 +170,8 @@ def render_trace_observation(
     ox, oy = state.agents[agent_id]
     radius, ppc = camera.radius, camera.pixels_per_cell
     for trace in traces:
+        if not (0 <= tick - trace.created_tick < trace.lifetime):
+            continue
         wx, wy = trace.position
         if abs(wx - ox) > radius or abs(wy - oy) > radius:
             continue
@@ -214,6 +216,23 @@ def recognize_tokens_in_local_rgb(
                         if not (r == g == b and r < threshold):
                             matches = False
                             break
+                        # A real binary mark must also retain light-valued zero-mask pixels;
+                        # this rejects uniformly dark out-of-bounds camera padding.
+                    else:
+                        continue
+                    break
+                if matches:
+                    for my, row in enumerate(mask):
+                        for mx, active in enumerate(row):
+                            if active:
+                                continue
+                            off = ((top + my) * width + (left + mx)) * 3
+                            r, g, b = frame[off:off + 3]
+                            if not (r == g == b and r >= threshold):
+                                matches = False
+                                break
+                        if not matches:
+                            break
                     if not matches:
                         break
                 if matches:
@@ -246,10 +265,10 @@ def build_achromatic_donor_bank(
                 field.deposit(VisualTrace(f"donor-{index}-a2", "donor-root", "donor-seed",
                                           (1, 3), "T0", 7, 8, "agent-2", None))
             if tick == 8:
-                field.deposit(VisualTrace(f"donor-{index}-a3", "donor-root", "donor-seed",
+                field.deposit(VisualTrace(f"donor-{index}-a3", "donor-root", f"donor-{index}-a2",
                                           (3, 3), "T1", 8, 8, "agent-3", None))
-            active = tuple(t for t in field.records if 0 <= tick - t.created_tick < t.lifetime)
-            snapshots.append(TraceSnapshot(tick, active, _field_hash(active, tick)))
+            all_records = field.records
+            snapshots.append(TraceSnapshot(tick, all_records, _field_hash(all_records, tick)))
         manifest: dict[str, object] = {
             "tape_id": f"achromatic-donor-{index:03d}",
             "generator": "fixed-exogenous-scout-slot-schedule-v0.1",
@@ -271,8 +290,8 @@ def build_achromatic_donor_bank(
 
 def _validate_deposit(
     proposal: AgentProposal, state: WorldState, config: WorldConfig,
-    field: AchromaticTraceField, agent_id: str, successful_by_agent: dict[str, int],
-    total_successful: int,
+    field: AchromaticTraceField, agent_id: str, decision_tick: int,
+    successful_by_agent: dict[str, int], total_successful: int,
 ) -> tuple[bool, str, Point | None]:
     if proposal.kind != "deposit_trace":
         return False, "not_a_trace_action", None
@@ -290,8 +309,7 @@ def _validate_deposit(
         return False, "target_out_of_bounds", target
     if target in state.agents.values() or target == state.payload or target == config.goal:
         return False, "target_occupied_or_goal", target
-    if any(t.position == target and 0 <= state.tick - t.created_tick < t.lifetime
-           for t in field.records):
+    if any(t.position == target for t in field.active(decision_tick)):
         return False, "active_trace_occupies_target", target
     return True, "allowed", target
 
@@ -444,7 +462,7 @@ def run_integrated_transport_episode(
 
             elif proposal.kind == "deposit_trace":
                 allowed, reason, target = _validate_deposit(
-                    proposal, state, config, live_field, agent_id,
+                    proposal, state, config, live_field, agent_id, decision_tick,
                     successful_by_agent, total_successful_deposits,
                 )
                 event["trace_gateway_decision"] = "allow" if allowed else "deny"
