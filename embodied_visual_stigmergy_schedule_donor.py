@@ -133,16 +133,17 @@ def validate_donor_tape(tape: DonorTape, *, width: int = 12, height: int = 8) ->
         return tuple(errors)
     if [s.decision_tick for s in tape.snapshots] != list(range(len(tape.snapshots))):
         errors.append("non_monotonic_ticks")
-    known: set[str] = set()
+    seen: dict[str, Trace] = {}
     for snapshot in tape.snapshots:
         for trace in snapshot.traces:
             x, y = trace.position
             if not (0 <= x < width and 0 <= y < height):
                 errors.append("out_of_bounds_trace")
-            if trace.trace_id in known:
-                errors.append("duplicate_trace_id")
-            known.add(trace.trace_id)
-            if trace.parent_trace_id is not None and trace.parent_trace_id not in known:
+            previous = seen.get(trace.trace_id)
+            if previous is not None and previous != trace:
+                errors.append("trace_record_mutated")
+            seen[trace.trace_id] = trace
+            if trace.parent_trace_id is not None and trace.parent_trace_id not in seen:
                 errors.append("missing_parent")
             if trace.lifetime < 1 or snapshot.decision_tick - trace.created_tick >= trace.lifetime:
                 errors.append("invalid_lifetime")
@@ -203,12 +204,17 @@ def run_schedule_smoke_test(condition: Condition = "online",
             )
             action = _scripted_action(agent_id, cycle)
             decisions.append((agent_id, action))
+            visible_ids = observation_field.visible_trace_ids(
+                origin=state.agents[agent_id], radius=camera.radius, tick=tick
+            )
             event: dict[str, object] = {
                 "event_type": "decision", "cycle_index": cycle,
                 "slot_index": slot_index, "decision_tick": tick,
                 "agent_id": agent_id, "frame_hash": obs.frame_hash,
                 "observation_field_hash": observation_field.state_hash(),
                 "live_field_hash": live_field.state_hash(),
+                "visible_trace_ids": visible_ids,
+                "agent_position": state.agents[agent_id],
                 "action": action.__dict__.copy(),
             }
             if action.kind == "move":
@@ -248,25 +254,16 @@ def run_schedule_smoke_test(condition: Condition = "online",
                     event["trace_execution"] = False
             events.append(event)
             tick += 1
-    # Visibility is evaluator-side geometric evidence, not proof of semantic recognition.
-    exposure_links = []
-    for event in events:
-        if event["event_type"] != "decision":
-            continue
-        agent_id = str(event["agent_id"])
-        origin = state.agents[agent_id]
-        exposure_links.append({
-            "decision_tick": event["decision_tick"], "agent_id": agent_id,
-            "visible_trace_ids": observation_field.visible_trace_ids(
-                origin=origin, radius=camera.radius, tick=int(event["decision_tick"])
-            ),
-        })
     return {
         "version": PROTOTYPE_VERSION, "condition": condition,
         "model_calls": 0, "physical_actuation": False, "randomness_used": False,
         "confirmatory_experiment": False, "cycles": cycles,
         "slot_order": slots, "decision_count": len(decisions),
-        "events": events, "exposure_links": exposure_links,
+        "events": events, "exposure_links": [
+            {"decision_tick": e["decision_tick"], "agent_id": e["agent_id"],
+             "visible_trace_ids": e["visible_trace_ids"]}
+            for e in events if e["event_type"] == "decision"
+        ],
         "final_world_hash": state.state_hash(),
         "final_live_field_hash": live_field.state_hash(),
         "donor_hash": donor_tape.content_hash if donor_tape else None,
