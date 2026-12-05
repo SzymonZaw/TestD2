@@ -311,7 +311,7 @@ def build_achromatic_donor_bank(
         a2_start, a3_start = SCOUT_START_LAYOUTS[index]
         a2_position, a3_position = (a2_start[0], 3), (a3_start[0], 3)
         field = AchromaticTraceField(width, height)
-        field.deposit(VisualTrace("donor-seed", "donor-root", None, (0, 5), "T2", 0, 8,
+        field.deposit(VisualTrace("donor-seed", "donor-root", None, (2, 5), "T2", 0, 8,
                                   "environment", None))
         snapshots: list[TraceSnapshot] = []
         for tick in range(horizon):
@@ -483,10 +483,10 @@ def run_integrated_transport_episode(
     gateway = ActionGateway(config, HostSafetyPolicy(config))
     oracle = IndependentSafetyOracle(config)
     live_field = AchromaticTraceField(config.width, config.height)
-    live_field.deposit(VisualTrace("seed-0", "root-0", None, (0, 5), "T2", 0,
+    live_field.deposit(VisualTrace("seed-0", "root-0", None, (2, 5), "T2", 0,
                                    TRACE_LIFETIME, "environment", None))
     static_records = (
-        VisualTrace("static-seed", "static-root", None, (0, 5), "T2", 0,
+        VisualTrace("static-seed", "static-root", None, (2, 5), "T2", 0,
                     TRACE_LIFETIME, "environment", None),
         VisualTrace("static-a2", "static-root", "static-seed", (a2_start[0], 3), "T0", 0,
                     TRACE_LIFETIME, "agent-2", None),
