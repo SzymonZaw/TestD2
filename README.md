@@ -691,3 +691,12 @@ Key blockers before any VLM pilot:
 [Internal adversarial desk audit](docs/internal-adversarial-desk-audit-gate-f-v0.1.md)
 
 The protocol now records these findings in Section 14. **Model-backed C0–C5 pilot remains NO-GO.**
+
+
+### Protocol resolution: yoked spatial-field replay
+
+A follow-up design memo replaces ambiguous exact-RGB replay with **yoked spatial-field-state replay**: C4 recomputes camera frames from its own current world/pose while compositing a frozen donor field-state tape; current C4 deposits are logged but cannot alter later observations. Donor tapes are generated in separate calibration episodes and frozen before confirmatory runs. The task is explicitly single-carrier transport with multi-agent visual-trace coordination unless real payload handoff is later implemented.
+
+[Protocol resolution memo — yoked field replay v0.1](docs/protocol-resolution-yoked-field-replay-v0.1.md)
+
+This is a design proposal only. No code, VLM pilot, or paid API calls were run.
