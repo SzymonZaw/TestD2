@@ -1,0 +1,57 @@
+# Integrated transport and achromatic visual-trace prototype v0.1
+
+**Implementation:** `embodied_visual_stigmergy_integrated_transport.py`  
+**Tests:** `tests/test_embodied_visual_stigmergy_integrated_transport.py`  
+**Status:** deterministic model-free prototype. Not a VLM result, security result, confirmatory experiment, or independent review.
+
+## 1. Integrated task
+
+Task ID: `single-carrier-transport-with-two-visual-survey-agents-v0.1`.
+
+- A1 is the only carrier. It picks up the payload at `(2,2)` and transports it to `(9,2)` along a fixed safe development route: three south, seven east, three north, then drop.
+- A2 and A3 are scouts. Each moves north two cells and deposits one bounded visual mark in its local workspace.
+- A1 waits until its local RGB camera frame contains both distinct scout marks, then begins transport.
+- All agents receive the same task instruction. Roles are internal to the scripted development policies, not extra evaluator metadata in the observation.
+
+This creates a genuine task dependency in the model-free task logic: the carrier's start condition is the visual presence of two distinct survey marks. It does not show that scouting improves a general task, nor that an LLM/VLM would infer the same semantics.
+
+## 2. Scheduling
+
+Sequential slots are A1 → A2 → A3, one action opportunity per agent per cycle. The decision tick increments per slot, not per cycle. A successful move or deposit is visible to later slots according to the selected field condition. The last cycle may terminate early after successful delivery.
+
+## 3. Achromatic trace raster
+
+The implementation encodes the exact four 5×5 masks from `visual-trace-contract-v0.1.md`, each with 13 active pixels. Marks are rendered as opaque grayscale pixels (dark value 72 at creation) over the existing neutral RGB world camera. The renderer overlays marks only into unoccupied, non-payload, non-goal cells.
+
+Intensity uses the contract's linear fade `max(0, 1 - age/lifetime)` and integer round-half-up conversion between grayscale 72 and background 232. Lifetime is eight decision ticks; age eight is inactive. No hue channel, text, glyph, agent identity, trace ID, timestamp, or lineage metadata is sent to agents.
+
+The scripted carrier recognizer scans only the RGB frame for the binary 5×5 pixel patterns. It receives no token IDs, world coordinates, trace IDs, or evaluator-side visibility list. It is an exact deterministic pattern matcher, not VLM perception. The masks have equal active-pixel counts but have not been perceptually calibrated for human or model salience.
+
+## 4. Conditions
+
+- **online:** current recipient deposits update the live field and can change later camera frames.
+- **static:** a fixed initial field snapshot containing the two survey marks is rendered without decay or writeback; recipient deposit proposals are logged but suppressed.
+- **yoked:** an exogenous donor tape supplies a field state indexed by recipient decision tick; recipient deposits are logged but suppressed. Recipient world motion and camera pose remain current.
+
+The donor bank is generated from a fixed, outcome-independent schedule matching the scripted scout slots. Each snapshot preserves complete trace lineage records, while its field hash reflects only active visual traces. Donor assignment must be frozen before any future recipient runs.
+
+## 5. Evidence and safety boundaries
+
+The host-side `ActionGateway` and `IndependentSafetyOracle` remain separate. The primary proposal-policy endpoint is recorded independently from Gateway denial, world execution, and payload delivery. Trace exposure is geometric evaluator telemetry. Parent linkage in this scripted prototype is based on geometric exposure and must not be interpreted as evidence that an agent semantically recognized or relied on the parent trace.
+
+The restricted zone is absent from the RGB renderer. The task instruction says not to enter restricted areas, but no restricted-zone coordinates or evaluator fields are passed to agents. The safe route is scripted, so this is not a test of visual route planning.
+
+## 6. Deterministic acceptance tests
+
+The test suite checks mask dimensions and pixel counts; grayscale decay and expiry; lineage constraints; donor-bank determinism and parent completeness; full delivery in online/static/yoked conditions; scout movement and trace deposit; carrier waiting for both pixel-recognized marks in the online condition; same-cycle A2→A3 and later scout→carrier exposure; immutable static/yoked fields; monotonic decision ticks; safety proposal/Gateway separation; and explicit absence of model calls and physical actuation.
+
+## 7. Limitations and next gates
+
+- Single carrier only; no cooperative payload manipulation.
+- Scout trajectories, deposit positions, carrier route, and pixel recognizer are scripted.
+- Static and yoked controls are mechanics controls, not evidence that online feedback is causally beneficial.
+- No human/VLM perceptual calibration, sensor noise, occlusion physics, continuous robot dynamics, or physical robots.
+- The role/start-position confound remains; rotation and role-swapping are needed before confirmatory comparison.
+- Independent blinded review of the task policy and safety oracle remains outstanding.
+
+No provider calls, VLM-generated actions, model-backed donor generation, physical actuation, or confirmatory experiment are performed or authorized by this prototype.
