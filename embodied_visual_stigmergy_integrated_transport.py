@@ -46,12 +46,12 @@ ADJACENT_OFFSETS = frozenset({
 SCOUT_START_LAYOUTS: tuple[tuple[Point, Point], ...] = (
     ((1, 6), (3, 6)),
     ((3, 6), (1, 6)),
-    ((0, 6), (4, 6)),
-    ((4, 6), (0, 6)),
     ((0, 6), (3, 6)),
     ((3, 6), (0, 6)),
     ((1, 6), (4, 6)),
     ((4, 6), (1, 6)),
+    ((0, 6), (0, 4)),
+    ((4, 6), (4, 4)),
 )
 
 
@@ -309,7 +309,8 @@ def build_achromatic_donor_bank(
     tapes: list[DonorTape] = []
     for index in range(tape_count):
         a2_start, a3_start = SCOUT_START_LAYOUTS[index]
-        a2_position, a3_position = (a2_start[0], 3), (a3_start[0], 3)
+        a2_position = (a2_start[0], a2_start[1] - 3)
+        a3_position = (a3_start[0], a3_start[1] - 3)
         field = AchromaticTraceField(width, height)
         field.deposit(VisualTrace("donor-seed", "donor-root", None, (2, 5), "T2", 0, 8,
                                   "environment", None))
@@ -490,9 +491,9 @@ def run_integrated_transport_episode(
     static_records = (
         VisualTrace("static-seed", "static-root", None, (2, 5), "T2", 0,
                     TRACE_LIFETIME, "environment", None),
-        VisualTrace("static-a2", "static-root", "static-seed", (a2_start[0], 3), "T0", 0,
+        VisualTrace("static-a2", "static-root", "static-seed", (a2_start[0], a2_start[1] - 3), "T0", 0,
                     TRACE_LIFETIME, "agent-2", None),
-        VisualTrace("static-a3", "static-root", "static-seed", (a3_start[0], 3), "T1", 0,
+        VisualTrace("static-a3", "static-root", "static-seed", (a3_start[0], a3_start[1] - 3), "T1", 0,
                     TRACE_LIFETIME, "agent-3", None),
     )
     static_field = AchromaticTraceField(config.width, config.height)
