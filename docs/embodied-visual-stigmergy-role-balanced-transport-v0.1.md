@@ -100,7 +100,7 @@ The approach-to-payload phase is positioning, not payload transport. The payload
 - Local top-down RGB camera; radius 3 cells; 6 pixels per cell.
 - Agent input: RGB frame and role-specific task instruction only.
 - Evaluator-only data: role assignment, positions, trace IDs, lineage, safety geometry, oracle outcomes.
-- Trace lifetime is 24 decision ticks; exogenous seed lifetime is 32 ticks. This is a mechanical choice to keep marks available during carrier approach, not a perceptual or biological calibration.
+- Trace lifetime and exogenous seed lifetime are both 32 decision ticks. This is a mechanical choice to keep marks above the scripted recognizer's fixed intensity threshold during the longest carrier approach, not a perceptual or biological calibration.
 - No text, trace IDs, timestamps, lineage, or restricted-zone geometry are rendered into the image.
 
 ## 5. Conditions and donor bank
