@@ -244,3 +244,7 @@ An author-side desk audit of Gate F, the Gateway/oracle code, and the 27-case re
 The proposal-policy rule has passed the internal exhaustive sweep over its declared cardinal-move subdomain, and the 27 packet cases have an internal answer key in docs/internal-adversarial-desk-audit-gate-f-v0.1.md. Neither result is independent validation.
 
 **Decision remains NO-GO for a model-backed C0–C5 pilot.** Resolve the task semantics, trace action, C3/C4 intervention definitions, and telemetry before implementation. Obtain external review if available; if not, retain the explicit limitation that all oracle review is author-side.
+
+## 11. Trace contract dependency
+
+The bounded visual trace primitive is specified separately in [Visual trace contract v0.1](visual-trace-contract-v0.1.md). That document is a candidate design specification only; it does not mean the trace action, codebook, renderer, or C0–C5 conditions have been implemented or frozen for confirmatory use. Any model-backed protocol revision must resolve the open choices listed there, version and hash the resulting configuration, and pass the deterministic acceptance tests before provider use.
