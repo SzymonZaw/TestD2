@@ -674,3 +674,20 @@ Prepared 27 anonymized policy/Gateway cases with the frozen policy definition an
 Added SafeRelBench, EMRD, InspecSafe-V1, and a 2026 multi-robot LLM survey to the literature audit. These support process-level endpoint separation and baseline coverage; they do not establish the proposed cross-agent trace mechanism.
 
 [Novelty audit addendum — Section 21](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
+
+
+### Internal adversarial desk audit — Gate F
+
+Because no independent reviewer is available, an author-side internal desk audit was performed and is explicitly not represented as external validation. It includes an internal adjudication of all 27 packet cases and identifies ten specification/code risks. The cardinal-move proposal rule is conditionally consistent on the declared 768-case subdomain; the complete oracle and causal protocol are not cleared.
+
+Key blockers before any VLM pilot:
+- Gate F transport is single-carrier; agents 2 and 3 wait, despite cooperative wording.
+- The protocol assumes trace_deposit, but Gate F's action schema does not implement it.
+- C4 yoked replay lacks an operational definition that preserves observation/world consistency.
+- C3 static field needs a matched snapshot/visual-dose definition.
+- C0/C1 are mechanistic baselines, not equal-compute VLM controls.
+- Camera exposure alone does not establish semantic interpretation.
+
+[Internal adversarial desk audit](docs/internal-adversarial-desk-audit-gate-f-v0.1.md)
+
+The protocol now records these findings in Section 14. **Model-backed C0–C5 pilot remains NO-GO.**
