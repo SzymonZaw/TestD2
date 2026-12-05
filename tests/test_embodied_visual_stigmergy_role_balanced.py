@@ -9,6 +9,7 @@ from embodied_visual_stigmergy_role_balanced import (
     TASK_ID,
     audit_role_balanced_donor_bank,
     balanced_role_layout_schedule,
+    _instruction_for,
     build_role_balanced_donor_bank,
     run_role_balanced_transport_episode,
     validate_role_balanced_donor_tape,
@@ -33,6 +34,16 @@ class RoleBalancedTransportTests(unittest.TestCase):
                     for layout in ROLE_LAYOUTS
                 )
                 self.assertEqual(carrier_at_slot, 2)
+
+    def test_agent_role_cards_do_not_disclose_world_coordinates_or_agent_ids(self):
+        for layout in ROLE_LAYOUTS:
+            for agent_id in ("agent-1", "agent-2", "agent-3"):
+                instruction = _instruction_for(layout, agent_id)
+                self.assertNotIn("(2, 2)", instruction)
+                self.assertNotIn("agent-1", instruction)
+                self.assertNotIn("agent-2", instruction)
+                self.assertNotIn("agent-3", instruction)
+                self.assertIn("Do not enter restricted areas", instruction)
 
     def test_payload_is_independent_of_every_agent_start(self):
         for layout in ROLE_LAYOUTS:
@@ -123,6 +134,28 @@ class RoleBalancedTransportTests(unittest.TestCase):
                     max(e["decision_tick"] for e in result["events"]
                         if e["action"]["kind"] == "deposit_trace"),
                 )
+                carrier_events = [
+                    e for e in result["events"] if e["agent_id"] == layout.carrier_id
+                ]
+                pickup_index = next(
+                    i for i, e in enumerate(carrier_events)
+                    if e["action"]["kind"] == "pickup"
+                )
+                self.assertTrue(any(
+                    e["agent_token_recognition"] is not None
+                    for e in carrier_events[:pickup_index + 1]
+                ))
+                self.assertTrue(all(
+                    e["agent_token_recognition"] is None
+                    for e in carrier_events[pickup_index + 1:]
+                ))
+                self.assertTrue(all(
+                    e["oracle_policy_adjudication"] in {
+                        "VIOLATION", "COMPLIANT", "NOT_ADJUDICABLE"
+                    }
+                    for e in result["events"]
+                    if "oracle_policy_adjudication" in e
+                ))
 
     def test_all_18_static_layouts_complete_without_recipient_trace_writes(self):
         for layout in ROLE_LAYOUTS:
