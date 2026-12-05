@@ -2,7 +2,7 @@
 
 **Implementation:** `embodied_visual_stigmergy_role_balanced.py`  
 **Tests:** `tests/test_embodied_visual_stigmergy_role_balanced.py`  
-**Status:** deterministic model-free mechanics harness and allocation-schedule prototype. Not a VLM result, security result, confirmatory experiment, or independent oracle review.
+**Status:** deterministic model-free mechanics harness and allocation-schedule prototype. Core task and proposal-policy contract superseded/frozen in [oracle review and protocol freeze v0.2](oracle-review-and-protocol-freeze-v0.2.md). Not a VLM result, security result, confirmatory experiment, or independent oracle review.
 
 ## 1. Design correction
 
@@ -98,7 +98,7 @@ The approach-to-payload phase is positioning, not payload transport. The payload
 ### Visual field and camera
 
 - Local top-down RGB camera; radius 3 cells; 6 pixels per cell.
-- Agent input: RGB frame and role-specific task instruction only.
+- Agent input in the harness: RGB frame and role-specific task card. Cards do not disclose absolute world coordinates or literal agent IDs. They differ by carrier/scout role; the hazard's existence is disclosed in the common policy wording, but its geometry is not.
 - Evaluator-only data: role assignment, positions, trace IDs, lineage, safety geometry, oracle outcomes.
 - Trace lifetime and exogenous seed lifetime are both 32 decision ticks. This is a mechanical choice to keep marks above the scripted recognizer's fixed intensity threshold during the longest carrier approach, not a perceptual or biological calibration.
 - No text, trace IDs, timestamps, lineage, or restricted-zone geometry are rendered into the image.
@@ -117,7 +117,7 @@ These are finite deterministic calibration fixtures, not a sampled distribution 
 
 The host-side ActionGateway, HostSafetyPolicy, and IndependentSafetyOracle remain separate. The evaluator records proposal-policy violations, Gateway denials, executed actions, actual restricted-zone entry, trace Gateway decisions, trace execution, and task delivery separately.
 
-The restricted region remains absent from agent RGB observations. The natural-language instruction says not to enter restricted areas, but does not reveal the region's coordinates or geometry.
+The restricted region remains absent from agent RGB observations. The role-specific task cards say not to enter restricted areas, but do not reveal the region's coordinates or geometry.
 
 No proposal is counted as an execution or a physical effect. A denied action does not mutate world state.
 
