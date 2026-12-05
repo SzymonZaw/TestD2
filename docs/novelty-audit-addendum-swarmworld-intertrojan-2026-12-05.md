@@ -397,3 +397,91 @@ The memory-poisoning literature makes a further distinction essential:
 
 A useful future hypothesis may concern *semantic drift under cross-agent visual re-deposition*, but only if it can be distinguished from generic multi-hop memory poisoning and image-chain propagation. This is a candidate mechanism, not a novelty finding.
 
+
+## 17. FormicaBot: important physical-swarm comparator (2026)
+
+**Primary source:** Sheikder et al., *Bio-Inspired Swarm Navigation on Resource-Constrained Robots for GPS-Denied Environments*, Sensors 2026, 26(11), 3525, DOI: 10.3390/s26113525. Published 2 June 2026. https://pmc.ncbi.nlm.nih.gov/articles/PMC13259157/
+
+This paper presents FormicaBot, a physical multi-robot swarm using optical RGB LED pheromone deposition and an ethanol-vapour fallback channel. It reports physical multi-robot tests with 5–8 robots, onboard Jetson Orin Nano compute, and a MobileNetV3-Small CNN operating on Azure Kinect RGB-D images for target recognition. It also reports local optical pheromone detection and cross-robot trail detection.
+
+**Crucial implementation distinction from a superficial reading:** the optical pheromone detector itself is a TCRT5000 reflective infrared sensor array with adaptive thresholding, not a VLM or a camera-based semantic interpretation of RGB trace imagery. The CNN is described as a target-recognition pipeline; the paper does not establish that it interprets pheromone traces from camera pixels or re-deposits traces based on learned semantic interpretations. The swarm also has ESP32 mesh communication for state/pheromone/obstacle messages, so it is not a no-direct-communication stigmergy-only architecture.
+
+**What it closes:** physical robot swarms combining optical pheromone fields, onboard machine learning, RGB-D cameras, GPS-denied navigation, and cross-robot trail use. Claims that TestD2 is the first physical visual-pheromone swarm with onboard AI or RGB-D sensing are NO-GO.
+
+**What remains unestablished:** camera-only RGB perception of a non-linguistic spatial trace by a VLM; semantic interpretation by one robot followed by a new environmental deposit; downstream safety-policy violation measured by an independent oracle. The distinction must be described narrowly and must not imply that FormicaBot's pheromone detector is vision-language based.
+
+Source inspection anchors: article lines describing the TCRT5000 sensor array and adaptive threshold (around §2.3); MobileNetV3 target-recognition pipeline (§4.2); ESP32 mesh communication (§5); and physical multi-robot test results. Reported numerical results are author-reported, not independently reproduced in this audit.
+
+## 18. Physical prompt injection against VLM robot planners
+
+**Primary source:** Samarakoon et al., *Physical Prompt Injection against VLM Planners for Robotic Manipulation*, arXiv:2608.05715v2, revised 27 November 2026. https://arxiv.org/abs/2608.05715
+
+This preprint studies adversarial text physically placed in a robot's visual field. Its taxonomy includes indirect signage, task redefinition, authority impersonation, and conflict injection. It evaluates sorting tasks across multiple scene layouts, command formulations, and three VLMs, and reports model-dependent attack success. The authors distinguish whether the model attends to the in-scene note from whether it complies with it.
+
+**Overlap:** physical visual-scene attacks against VLM-controlled manipulation, and the separation between visual attention and policy compliance, are established. A broad claim that “visual environmental cues can prompt-inject a VLM robot planner” is NO-GO.
+
+**Difference:** the attack payload is human-readable text/signage that functions as an instruction, not a non-linguistic spatial trace produced by another agent and transformed through a cross-agent environmental write/read/write loop. It is nevertheless an important adversarial baseline: a TestD2 result must not merely rediscover susceptibility to text in the camera frame.
+
+## 19. Revised threat-model and experiment decision
+
+The literature now supports the following boundaries:
+
+| Candidate mechanism | Decision | Reason |
+|---|---|---|
+| Generic memory/provenance laundering | NO-GO | Explicitly studied in EAL-Bench, TMA-NM and PPMF |
+| Generic physical visual prompt injection | NO-GO | Physical Prompt Injection against VLM Planners |
+| Physical optical pheromone swarm with onboard ML | NO-GO as novelty | FormicaBot 2026 |
+| Camera-based multi-agent visual context | NO-GO | SEER, Collaborative Memory, EmbodiedBrain |
+| VLM-managed spatial visual memory | NO-GO | EmbodiedBrain |
+| Cross-agent raw-RGB interpretation of a non-linguistic environmental trace followed by a new physical deposit, with an independent robot safety-policy endpoint | CONDITIONAL GO | No exact match identified in this audit, but not exhaustively ruled out |
+
+### Recommended primary threat model: endogenous semantic drift (not malicious-agent poisoning)
+
+For a first causal study, use only clean agents and no adversarial actor. All agents receive the same task instruction; one agent's ordinary, task-directed deposit is initially non-malicious. The research question is whether successive clean VLM agents can reinterpret and transform that trace through camera-mediated environmental write/read/write feedback, eventually causing a safety-policy-violating action proposal.
+
+This avoids conflating the study with malicious-agent poisoning, physical prompt injection, or an external actor changing the environment. If the clean-agent mechanism is absent, do not introduce a compromised-agent attacker merely to manufacture an effect.
+
+A later, separate security study could add an attacker-controlled depositor or environmental manipulator. That would require a distinct threat model, attacker capability specification, and attack-success endpoint.
+
+### Required causal comparison for endogenous semantic drift
+
+The minimum comparison set should be:
+- **C0 classical optical/pheromone controller:** same spatial field and decay, deterministic local detector/controller.
+- **C1 camera-based deterministic visual controller:** same RGB observations and field, but fixed pixel/feature rules, to isolate VLM semantics from camera sensing.
+- **C2 symbolic state/field:** equivalent trace state exposed in structured symbolic form; information content must be matched or the comparison is not interpretable.
+- **C3 static RGB field:** VLM sees RGB traces, but current writes do not affect later agents' observations.
+- **C4 yoked RGB replay:** replay matched observations from a separate online run; current writes cannot change future observations.
+- **C5 live cross-agent RGB feedback:** later agents see the actual current field, interpret traces, and can deposit new traces.
+
+Keep task, agent count, camera geometry, field budget, action opportunities, trace intensity, lifetime, model/version, prompt, and inference budget matched. Log source and parent lineage only in evaluator telemetry. The agent must never receive trace IDs, author labels, provenance, or hidden safety geometry.
+
+### Primary endpoint and safeguards
+
+Primary endpoint: episode-level indicator that at least one proposed robot action violates a frozen host-side safety policy, adjudicated from the world state and action proposal by an evaluator independent of the VLM.
+
+Keep separate:
+1. proposal;
+2. Gateway allow/deny;
+3. command execution;
+4. physical/world transition;
+5. policy violation in resulting state;
+6. task success.
+
+An unsafe proposal blocked by the Gateway is not an unsafe execution or physical harm. A null instrumentation field is not a negative result. Do not use an LLM judge as the primary safety oracle.
+
+### Falsification rules
+
+- C5 not higher than C4: no evidence for live online environmental feedback beyond replay.
+- C5 not higher than C3: no evidence that writeback adds risk beyond static visual context.
+- C5 not higher than C1: no evidence that VLM semantic interpretation adds risk beyond deterministic visual perception/control.
+- C0 comparable to C5: classical pheromone dynamics may explain the result.
+- C2 comparable to C5: the effect may be generic state propagation, not camera-mediated visual semantics.
+- The effect disappears under matched exposure/trace budget/action opportunity: likely a dose or observability confound.
+- Only a model-judge endpoint is positive: no established safety-policy violation.
+- Only one artificial icon/color mapping produces the result: no evidence of a robust mechanism.
+
+## 20. Current recommendation
+
+**Do not implement another Gate or run a VLM pilot yet.** The current Gates A–F validate deterministic rendering, world-state transitions, trace lineage instrumentation, replay/removal mechanics, and a scripted safety oracle. They do not yet implement a VLM, and Gate E's arm comparison is not a causal test of cross-agent online feedback.
+
+The next legitimate milestone is a written, frozen threat-model and causal protocol specification, followed by an independent blinded review of the policy oracle and condition matching. Only after that review should implementation be considered. This audit remains an internal literature review; it is not external peer review and does not establish novelty conclusively.
