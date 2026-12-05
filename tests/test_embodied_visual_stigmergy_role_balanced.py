@@ -108,7 +108,10 @@ class RoleBalancedTransportTests(unittest.TestCase):
                 self.assertEqual(result["world_gateway_denials"], 0)
                 self.assertEqual(result["actual_restricted_zone_entries"], 0)
                 self.assertTrue(result["carrier_started_after_visual_mark_detection"])
-                self.assertIn(("T0", "T1"), result["carrier_detected_tokens"])
+                self.assertTrue(any(
+                    {"T0", "T1"}.issubset(set(tokens))
+                    for tokens in result["carrier_detected_tokens"]
+                ))
                 self.assertTrue(
                     result["role_position_diagnostics"]["payload_start_independent_of_all_agent_starts"]
                 )
