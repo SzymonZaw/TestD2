@@ -85,9 +85,9 @@ T0/T1 assignment follows the scouts' left-to-right spatial order, not a fixed ag
 
 The carrier:
 
-1. moves to row 5;
-2. traverses horizontally to column 2;
-3. moves north to the payload at `(2,2)`;
+1. moves south to row 7;
+2. traverses horizontally along the bottom row to column 2;
+3. moves north to the payload at `(2,2)`, avoiding the scouts' northbound lane;
 4. waits until its local RGB frame contains both T0 and T1;
 5. picks up the payload;
 6. follows the existing safe route: three south, seven east, three north;
