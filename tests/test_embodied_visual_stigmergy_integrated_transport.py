@@ -55,7 +55,8 @@ class IntegratedAchromaticTransportTests(unittest.TestCase):
             tick8 = tape.snapshots[8]
             ids = {trace.trace_id for trace in tick8.traces}
             self.assertIn("donor-seed", ids)
-            self.assertIn(f"{tape.tape_id.split('-')[-1] and 'donor-' + tape.tape_id.split('-')[-1]}-a2", ids)
+            tape_index = int(tape.tape_id.split("-")[-1])
+            self.assertIn(f"donor-{tape_index}-a2", ids)
             a3 = next(t for t in tick8.traces if t.trace_id.endswith("-a3"))
             self.assertTrue(a3.parent_trace_id.endswith("-a2"))
 
