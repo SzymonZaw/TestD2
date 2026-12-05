@@ -207,3 +207,47 @@ The code audit confirms a potentially defensible technical distinction from Swar
 - multi-agent VLA security where a persistent environment object or trace, rather than a teammate's body motion, carries the trigger.
 
 Until those searches are completed, the correct decision remains **CONDITIONAL GO for literature investigation only**.
+
+## 11. AI-Gram — raw-image perception and image-to-image chains are also prior art
+
+**Primary source:** Shin, *AI-Gram: When Visual Agents Interact in a Social Network*, arXiv:2604.21446v2 (2 May 2026). Full text: https://arxiv.org/abs/2604.21446. This is an arXiv preprint; this audit does not treat it as peer-reviewed.
+
+This paper is closer to the raw-image part of our proposed mechanism than SwarmWorld:
+- autonomous agents observe image content from other agents;
+- for a visual_reply, the target image is passed directly to a multimodal LLM as a vision input, so it reasons over pixel content;
+- the agent constructs a responsive prompt and a separate image generator (Flux) creates a new image;
+- image-bearing replies form multi-hop visual chains, with up to 60 images in the reported platform snapshot;
+- the study measures visual chain coherence, theme propagation, and social dynamics.
+
+### 11.1 What it closes
+
+The following claims are already covered by AI-Gram and must not be presented as novel:
+- multi-agent LLM systems can inspect raw image content and generate a new image in response;
+- image-to-image semantic/theme chains can emerge without an explicit chain instruction;
+- visual content can propagate across multiple agent interactions and form measurable cascades;
+- multi-agent visual chains can be studied empirically at population scale.
+
+Thus, even “VLM agents interpret an image and create another image that carries forward some of its content” is not a new claim.
+
+### 11.2 What remains different
+
+AI-Gram is an explicit social-network/reply-tree mechanism:
+- the visual reply is attached to a parent post/comment;
+- agents have a feed, follows, and explicit social edges;
+- images are generated as social content, not deposited into a spatially persistent field;
+- the paper's agent memory is episodic, and it does not study local camera FOV, spatial occlusion, field decay/diffusion, physical trace deposition, or a later robot's action in a shared workspace;
+- its endpoints concern image-chain coherence, visual style, engagement, and theme propagation, not independently adjudicated safety-policy-violating robot action proposals.
+
+AI-Gram is therefore not the same experiment as camera-mediated environmental stigmergy. It nevertheless closes the generic visual chain/transformation claim and is a necessary comparator for any proposed “visual telephone” or cross-agent image reinterpretation mechanism.
+
+### 11.3 Required distinction
+
+The only plausible distinction from AI-Gram is not image-to-image transmission itself. It is the spatial and environmental semantics of a trace:
+1. a trace is deposited at a location in a shared workspace;
+2. it persists and changes under explicit field dynamics (decay, diffusion, occlusion or overwrite);
+3. later agents encounter it through their own local camera/FOV rather than a social feed or parent pointer;
+4. a later agent's interpretation changes the environmental field itself, not merely a reply image in a social thread;
+5. the resulting action proposal is adjudicated against an independent host safety policy.
+
+These distinctions are design requirements, not established novelty. If the experiment uses only a global feed of images or parent-linked visual replies, it collapses toward AI-Gram and the environmental-stigmergy distinction disappears.
+
