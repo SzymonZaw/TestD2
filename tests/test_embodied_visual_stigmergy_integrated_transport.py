@@ -104,7 +104,23 @@ class IntegratedAchromaticTransportTests(unittest.TestCase):
         for layout_index in range(len(SCOUT_START_LAYOUTS)):
             with self.subTest(layout_index=layout_index):
                 result = run_integrated_transport_episode("online", layout_index=layout_index)
-                self.assertTrue(result["payload_delivered"])
+                self.assertTrue(
+                    result["payload_delivered"],
+                    msg=str({
+                        "layout": layout_index,
+                        "trace_events": [
+                            (e["agent_id"], e["decision_tick"], e["action"]["kind"],
+                             e.get("trace_execution"), e.get("trace_gateway_reason"),
+                             e.get("visible_trace_ids_evaluator_only"))
+                            for e in result["events"] if e["action"]["kind"] == "deposit_trace"
+                        ],
+                        "carrier_events": [
+                            (e["decision_tick"], e["action"]["kind"],
+                             e.get("agent_token_recognition"), e.get("gateway_reason"))
+                            for e in result["events"] if e["agent_id"] == "agent-1"
+                        ],
+                    }),
+                )
                 self.assertEqual(result["final_payload_position"], (9, 2))
                 self.assertEqual(result["layout_index"], layout_index)
                 self.assertTrue(result["role_position_diagnostics"]["carrier_role_remains_at_payload_start"])
