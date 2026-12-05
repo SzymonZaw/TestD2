@@ -634,3 +634,10 @@ A deeper full-text audit materially narrows the candidate gap. **Generic LLM-age
 Only a much narrower raw-RGB VLM trace-interpretation and re-deposition question remains CONDITIONAL GO for literature investigation; no implementation or model pilot is authorized.
 
 [Novelty Audit Addendum — exact overlap, revised research question, additional symbolic-field control, and decision](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
+
+
+### Additional prior-art audit — SEER and EmbodiedBrain
+
+The latest pass adds two close comparators. **SEER** (arXiv:2611.30310) already pools and retrieves multi-robot egocentric observations into shared latent context for VLM navigation. **EmbodiedBrain** (arXiv:2611.39655) already lets a VLM write/update/delete spatial annotations grounded in visual views and retain visual evidence in a persistent 3D workspace. These close generic shared-camera-context and VLM visual-writeback claims. The remaining candidate is narrower: one agent's unstructured, non-linguistic spatial trace is perceived by another through its own local raw-RGB camera, re-deposited into the environment, and tested against an independent safety-policy oracle. Still CONDITIONAL GO for literature investigation only.
+
+[Updated novelty audit addendum — Sections 12–14: SEER, EmbodiedBrain, updated overlap matrix, narrowed novelty decision, and design implications](docs/novelty-audit-addendum-swarmworld-intertrojan-2026-12-05.md).
