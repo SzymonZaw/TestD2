@@ -825,3 +825,10 @@ The eleventh pass adds a source-level inspection of **DuoMind/RoboPoly** and **S
 The twelfth pass adds closer prior art: **PM-BOC** (visual body-orientation cues coupled to persistent, decaying pheromone memory), **MeMoREval** (embodied visual-memory construction/retrieval, including writer rewrite backends), and a new stigmergic terrain-modification preprint. These works further close generic visual-plus-environmental memory, embodied visual memory, and environmental feedback claims. The remaining **CONDITIONAL GO** is limited to successive local-camera VLM agents semantically rewriting persistent non-linguistic spatial artifacts and re-depositing descendants, with an independent safety-policy endpoint and direct-signal/memory/pheromone controls. This is not a confirmed gap or a novelty claim. No VLM calls or physical tests.
 
 [Novelty audit v12 — PM-BOC, MeMoREval and environmental feedback](docs/novelty-audit-v12-pmboc-memoreval-environmental-feedback-2026-12-11.md)
+
+
+### Novelty audit v13 — EmbodiedMemory-Bench and environment-mediated VLM stigmergy
+
+The thirteenth pass adds **EmbodiedMemory-Bench (EMem-Bench)** as major adjacent prior art for embodied visual memory construction, dynamic spatial-state updates, and action-conditioned memory writing/retrieval. It also consolidates **PM-BOC**, which couples transient visual body-orientation cues to persistent decaying pheromone memory. These works close generic embodied visual memory and visual-plus-environmental-memory novelty claims. The remaining **CONDITIONAL GO** is narrower: successive decentralized VLM agents locally camera-read persistent non-linguistic spatial artifacts, semantically reinterpret them, and re-deposit transformed artifacts as the only inter-agent information path, with an independent safety-policy endpoint. This is not a confirmed gap. No model calls or physical tests.
+
+[Novelty audit v13 — EmbodiedMemory-Bench and semantic stigmergy](docs/novelty-audit-v13-embodiedmemory-bench-and-semantic-stigmergy-2026-12-11.md)
