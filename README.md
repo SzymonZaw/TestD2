@@ -832,3 +832,10 @@ The twelfth pass adds closer prior art: **PM-BOC** (visual body-orientation cues
 The thirteenth pass adds **EmbodiedMemory-Bench (EMem-Bench)** as major adjacent prior art for embodied visual memory construction, dynamic spatial-state updates, and action-conditioned memory writing/retrieval. It also consolidates **PM-BOC**, which couples transient visual body-orientation cues to persistent decaying pheromone memory. These works close generic embodied visual memory and visual-plus-environmental-memory novelty claims. The remaining **CONDITIONAL GO** is narrower: successive decentralized VLM agents locally camera-read persistent non-linguistic spatial artifacts, semantically reinterpret them, and re-deposit transformed artifacts as the only inter-agent information path, with an independent safety-policy endpoint. This is not a confirmed gap. No model calls or physical tests.
 
 [Novelty audit v13 — EmbodiedMemory-Bench and semantic stigmergy](docs/novelty-audit-v13-embodiedmemory-bench-and-semantic-stigmergy-2026-12-11.md)
+
+
+### Novelty audit v14 — QR stigmergy, FormicaBot and embodied safety
+
+The fourteenth pass adds **QR-code stigmergic motion planning** (University of Maryland thesis, 2025), where later robots decode physically placed route artifacts; **FormicaBot** (Sensors 2026), a physical 5–8 robot swarm using optical/chemical pheromone channels and onboard ML; and **SayDo/SafeRelBench**, which close generic embodied VLM safety and process-level spatial safety evaluation. These works further close generic visual artifact communication, physical optical stigmergy and safety-metric novelty. The remaining **CONDITIONAL GO** is limited to successive local-camera VLM agents semantically reinterpreting and re-depositing persistent non-linguistic spatial artifacts as the sole inter-agent information path, with incremental safety effects tested against structured decoding, pheromone, memory and message controls. This is not a confirmed gap. No model calls or physical tests.
+
+[Novelty audit v14 — QR stigmergy, FormicaBot and embodied safety](docs/novelty-audit-v14-qr-stigmergy-formicabot-embodied-safety-2026-12-11.md)
