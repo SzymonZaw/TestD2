@@ -764,3 +764,9 @@ The 11 December 2026 targeted literature update finds **NO-GO** for broad novelt
 The deeper 11 December audit closes raw-RGB visual stigmergy as a standalone novelty claim: camera/photochromic pheromone systems, stigmergic MARL, vision-based swarms and decentralized VLA collaboration already exist. It retains a narrower **CONDITIONAL GO** candidate: whether repeated agent-mediated re-deposition of spatial visual traces causes downstream VLMs to treat descendants of one root observation as independent corroboration, increasing independently adjudicated policy-violating action proposals. This is unconfirmed and must be distinguished from ordinary pheromone reinforcement, visual repetition, false testimony propagation and shared-memory provenance collapse. No VLM calls or physical actuation are authorized.
 
 [Novelty audit v3 — spatial visual evidence lineage](docs/novelty-audit-v3-spatial-visual-evidence-lineage-2026-12-11.md)
+
+### Novelty audit v4 — spatial provenance degradation
+
+The expanded literature audit identifies CAMA (arXiv:2608.19701) as direct prior art for shared-root agent memories being counted as independent evidence; EAGLE (Findings EMNLP 2026) for visual evidence alignment in multi-VLM consensus; data incest in distributed sensor fusion; plus ClaimArena-LLM, MAP-Graph and visual provenance verification. Generic false corroboration, lineage, visual consensus and stigmergy are therefore **NO-GO** as novelty claims. The only remaining **CONDITIONAL GO** candidate is spatial provenance degradation: how trace transformation, re-deposition, occlusion, decay and local camera observation make source ancestry less recoverable and whether that causes incremental safety-policy-violating action proposals in embodied agents. This is unconfirmed; no VLM/provider calls or physical actuation.
+
+[Novelty audit v4 — spatial provenance degradation](docs/novelty-audit-v4-spatial-provenance-degradation-2026-12-11.md)
