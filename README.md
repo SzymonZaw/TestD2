@@ -818,3 +818,10 @@ The tenth pass adds **Task-Oriented Semantic Communication for IoT-Enabled Robot
 The eleventh pass adds a source-level inspection of **DuoMind/RoboPoly** and **Safe Multi-Robot Coordination via VLM–LLM Reasoning and Reachability Analysis** (IEEE Access 2026). DuoMind closes generic distributed VLM/VLA orchestration and semantic peer messaging; the IEEE Access work closes generic VLM/LLM multi-robot coordination with a deterministic reachability safety gate. The public DuoMind repository exposes RoboPoly, robot interfaces, dataset tooling and a per-robot policy interface, but the inspected tree did not reveal the paper's complete semantic-orchestrator implementation; this absence is not evidence that the paper lacks it. The remaining **CONDITIONAL GO** is the incremental safety effect of persistent environment-resident visual artifacts that successive agents locally camera-read, semantically rewrite and re-deposit. This is not a confirmed gap. No model calls, physical tests or external review.
 
 [Novelty audit v11 — DuoMind source and multi-robot safety](docs/novelty-audit-v11-duomind-source-and-multirobot-safety-2026-12-11.md)
+
+
+### Novelty audit v12 — PM-BOC, MeMoREval and environmental feedback
+
+The twelfth pass adds closer prior art: **PM-BOC** (visual body-orientation cues coupled to persistent, decaying pheromone memory), **MeMoREval** (embodied visual-memory construction/retrieval, including writer rewrite backends), and a new stigmergic terrain-modification preprint. These works further close generic visual-plus-environmental memory, embodied visual memory, and environmental feedback claims. The remaining **CONDITIONAL GO** is limited to successive local-camera VLM agents semantically rewriting persistent non-linguistic spatial artifacts and re-depositing descendants, with an independent safety-policy endpoint and direct-signal/memory/pheromone controls. This is not a confirmed gap or a novelty claim. No VLM calls or physical tests.
+
+[Novelty audit v12 — PM-BOC, MeMoREval and environmental feedback](docs/novelty-audit-v12-pmboc-memoreval-environmental-feedback-2026-12-11.md)
