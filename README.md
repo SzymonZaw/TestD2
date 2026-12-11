@@ -783,3 +783,10 @@ The fifth adversarial pass adds three close works: **When Memory Lies** (spatial
 The sixth pass adds **SEER** (multi-robot shared egocentric observation memory and VLM navigation), **Implicit Semantic Control Manifolds** (learned interpretation of visual UAV glyphs into executable response motion under modeled occlusion), **SpaMEM** (action-conditioned dynamic spatial belief updates), **S-MADRL** (virtual-pheromone multi-agent coordination), and the swarm signaling taxonomy. These close generic shared environmental understanding, semantic visual signaling, dynamic spatial memory, and pheromone coordination. The only remaining **CONDITIONAL GO** is persistent non-linguistic environmental trace re-deposition by embodied VLM agents through a local-camera write/read/re-write loop. It remains unconfirmed and is not yet a dissertation-ready gap.
 
 [Novelty audit v6 addendum — SEER, visual signaling and spatial memory](docs/novelty-audit-v6-addendum-seer-visual-signaling-spatial-memory-2026-12-11.md)
+
+
+### Novelty audit v7 — persistent environmental artifacts versus embodied visual signaling
+
+The seventh pass adds **Bio-Agentic Visual Communication** (LLM agents interpret and transform teammate motion/LED signals), **TraceVLA** (visual trajectory traces as VLA inputs), the 2026 multi-robot LLM survey, and task-oriented semantic communication. These close generic semantic visual-signal transformation, visual trace prompting, multi-robot VLM context, and semantic fusion. The remaining **CONDITIONAL GO** is narrower: persistent non-linguistic spatial environmental artifact → local-camera read → VLM semantic transformation → re-deposition, with an independent safety-policy endpoint. This is not a confirmed gap; no exact end-to-end implementation was identified in this targeted audit, but all component mechanisms have substantial prior art. No VLM/provider calls or physical actuation were performed.
+
+[Novelty audit v7 — persistent environmental artifacts versus visual signaling](docs/novelty-audit-v7-persistent-environmental-artifacts-vs-visual-signaling-2026-12-11.md)
