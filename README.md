@@ -752,3 +752,9 @@ The current 18 deterministic donor tapes remain model-free mechanics fixtures, n
 A source audit found and corrected a one-decision-tick error in donor replay and premature exposure in the static-field control. Donor tapes now represent writes only from the next decision observation (t+1); the static arm reveals a frozen post-scout snapshot at tick 9 rather than exposing both marks from episode start. Donor integrity validation reconstructs every tick, and deterministic online/yoked frame and world-state equality is tested across all 18 role layouts. These checks validate scripted mechanics only—not VLM exposure matching, semantic interpretation, or causal security effects.
 
 [Condition timing and yoked replay audit v0.3](docs/condition-timing-and-yoked-replay-audit-v0.3.md)
+
+### Novelty audit v2 — embodied VLM/VLA swarm stigmergy security
+
+The 11 December 2026 targeted literature update finds **NO-GO** for broad novelty claims (multi-agent embodied security, unsafe propagation, visual triggers, LLM stigmergy, visual memory poisoning, compositional harm, visual pheromones, and misleading trails). It retains only a **CONDITIONAL GO** candidate: whether endogenous spatial raw-RGB trace feedback by VLM agents adds incremental policy-violating action-proposal risk beyond information-matched symbolic, static, yoked and classical pheromone controls. This gap is **not confirmed**; the current harness is scripted and does not establish it. No model calls or physical actuation are authorized.
+
+[Novelty audit v2 — embodied VLM/VLA swarm stigmergy security](docs/novelty-audit-v2-embodied-vlm-stigmergy-security-2026-12-11.md)
