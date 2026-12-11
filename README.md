@@ -790,3 +790,10 @@ The sixth pass adds **SEER** (multi-robot shared egocentric observation memory a
 The seventh pass adds **Bio-Agentic Visual Communication** (LLM agents interpret and transform teammate motion/LED signals), **TraceVLA** (visual trajectory traces as VLA inputs), the 2026 multi-robot LLM survey, and task-oriented semantic communication. These close generic semantic visual-signal transformation, visual trace prompting, multi-robot VLM context, and semantic fusion. The remaining **CONDITIONAL GO** is narrower: persistent non-linguistic spatial environmental artifact → local-camera read → VLM semantic transformation → re-deposition, with an independent safety-policy endpoint. This is not a confirmed gap; no exact end-to-end implementation was identified in this targeted audit, but all component mechanisms have substantial prior art. No VLM/provider calls or physical actuation were performed.
 
 [Novelty audit v7 — persistent environmental artifacts versus visual signaling](docs/novelty-audit-v7-persistent-environmental-artifacts-vs-visual-signaling-2026-12-11.md)
+
+
+### Novelty audit v8 — source-level boundary check and MaRiO
+
+The eighth pass audits the public source repository for **Bio-Agentic Visual Communication**: it contains a structured dataset and README, not a complete camera-driven swarm runtime; the paper abstracts camera perception in its proof of concept. This narrows its overlap to semantic transformation of active UAV motion/LED signals, not persistent environmental write/read/re-deposit. **MaRiO** (arXiv:2611.10344) adds a multi-agent independent-viewpoint MLLM benchmark, but no writable persistent artifacts or stigmergic loop. **TraceVLA** closes visual trajectory overlays as VLA spatial memory, not cross-agent environmental communication. The only remaining **CONDITIONAL GO** is the exact persistent environment-resident artifact → local camera read → VLM semantic rewrite → re-deposit mechanism and an independent safety endpoint. Not a confirmed gap; no model calls or physical actuation.
+
+[Novelty audit v8 — source audit, MaRiO and TraceVLA](docs/novelty-audit-v8-source-audit-mario-tracevla-2026-12-11.md)
