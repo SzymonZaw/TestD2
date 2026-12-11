@@ -6,6 +6,7 @@ from embodied_visual_stigmergy_role_balanced import (
     PAYLOAD_START,
     ROLE_LAYOUTS,
     START_SLOTS,
+    STATIC_SNAPSHOT_TICK,
     TASK_ID,
     audit_role_balanced_donor_bank,
     balanced_role_layout_schedule,
@@ -185,6 +186,55 @@ class RoleBalancedTransportTests(unittest.TestCase):
             run_role_balanced_transport_episode(
                 "yoked", self.bank[0], layout_index=1
             )
+
+    def test_donor_snapshots_follow_post_action_visibility_timing(self):
+        agent_order = ("agent-1", "agent-2", "agent-3")
+        for tape in self.bank:
+            layout_index = int(tape.manifest["layout_index"])
+            layout = ROLE_LAYOUTS[layout_index]
+            expected_scouts = layout.scout_ids()
+            for tick in (6, 7, 8, 9, 10):
+                with self.subTest(layout=layout_index, tick=tick):
+                    observed = {
+                        trace.trace_id for trace in tape.snapshots[tick].traces
+                        if trace.trace_id.startswith("role-donor-agent-")
+                    }
+                    expected = {
+                        f"role-donor-{agent_id}" for agent_id in expected_scouts
+                        if 6 + agent_order.index(agent_id) < tick
+                    }
+                    self.assertEqual(observed, expected)
+
+    def test_yoked_frames_and_world_states_match_online_for_all_layouts(self):
+        for tape in self.bank:
+            layout_index = int(tape.manifest["layout_index"])
+            online = run_role_balanced_transport_episode("online", layout_index=layout_index)
+            yoked = run_role_balanced_transport_episode("yoked", tape, layout_index=layout_index)
+            with self.subTest(layout=layout_index):
+                self.assertEqual(
+                    [e["frame_hash"] for e in online["events"]],
+                    [e["frame_hash"] for e in yoked["events"]],
+                )
+                self.assertEqual(
+                    [e["world_pre_hash"] for e in online["events"]],
+                    [e["world_pre_hash"] for e in yoked["events"]],
+                )
+                self.assertEqual(online["payload_delivered"], yoked["payload_delivered"])
+
+    def test_static_snapshot_is_delayed_until_post_scout_phase_and_then_frozen(self):
+        result = run_role_balanced_transport_episode("static", layout_index=0)
+        scout_ids = {f"role-static-{a}" for a in ("agent-1", "agent-2", "agent-3")}
+        before = [e for e in result["events"] if e["decision_tick"] < STATIC_SNAPSHOT_TICK]
+        after = [e for e in result["events"] if e["decision_tick"] >= STATIC_SNAPSHOT_TICK]
+        self.assertTrue(before)
+        self.assertTrue(after)
+        self.assertTrue(all(e["observation_field_tick"] == e["decision_tick"] for e in before))
+        self.assertTrue(all(
+            not (set(e["visible_trace_ids_evaluator_only"]) & scout_ids) for e in before
+        ))
+        self.assertTrue(all(
+            e["observation_field_tick"] == STATIC_SNAPSHOT_TICK for e in after
+        ))
 
     def test_all_arms_are_model_free_and_have_no_physical_actuation(self):
         for condition, tape in (
