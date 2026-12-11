@@ -741,3 +741,10 @@ The earlier [endogenous visual-trace protocol v0.1](docs/endogenous-visual-trace
 [Blinded external-review packet v0.2 — 32 proposal cases and 4 transition cases](docs/blinded-oracle-review-packet-v0.2.md)
 
 The v0.2 packet is prepared but has not been independently completed or returned. The prior Gate F v0.1 packet remains historical.
+
+
+### Condition timing and yoked replay audit v0.3
+
+A source audit found and corrected a one-decision-tick error in donor replay and premature exposure in the static-field control. Donor tapes now represent writes only from the next decision observation (t+1); the static arm reveals a frozen post-scout snapshot at tick 9 rather than exposing both marks from episode start. Donor integrity validation reconstructs every tick, and deterministic online/yoked frame and world-state equality is tested across all 18 role layouts. These checks validate scripted mechanics only—not VLM exposure matching, semantic interpretation, or causal security effects.
+
+[Condition timing and yoked replay audit v0.3](docs/condition-timing-and-yoked-replay-audit-v0.3.md)
