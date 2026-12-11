@@ -776,3 +776,10 @@ The expanded literature audit identifies CAMA (arXiv:2608.19701) as direct prior
 The fifth adversarial pass adds three close works: **When Memory Lies** (spatial-memory staleness and VLM navigation safety), **Memory Is Not Ground Truth** (real Spot robot, persistent spatio-temporal visual memory and dependence-aware grouping of correlated visual misses), and **GAMMA** (multi-agent grounded memory with mechanical audit for robot manipulation), plus EMRD. These close general claims about spatial memory safety, correlated visual evidence, multi-agent robot memory and partial-observability safety benchmarks. The only remaining **CONDITIONAL GO** is the exact environmental write→local-camera read→semantic transform→re-deposit loop for non-linguistic spatial traces. It is not a confirmed gap; no VLM/provider calls or physical actuation.
 
 [Novelty audit v5 — embodied spatial evidence and trace ancestry](docs/novelty-audit-v5-embodied-spatial-evidence-and-trace-ancestry-2026-12-11.md)
+
+
+### Novelty audit v6 addendum — SEER, embodied visual signaling and dynamic spatial memory
+
+The sixth pass adds **SEER** (multi-robot shared egocentric observation memory and VLM navigation), **Implicit Semantic Control Manifolds** (learned interpretation of visual UAV glyphs into executable response motion under modeled occlusion), **SpaMEM** (action-conditioned dynamic spatial belief updates), **S-MADRL** (virtual-pheromone multi-agent coordination), and the swarm signaling taxonomy. These close generic shared environmental understanding, semantic visual signaling, dynamic spatial memory, and pheromone coordination. The only remaining **CONDITIONAL GO** is persistent non-linguistic environmental trace re-deposition by embodied VLM agents through a local-camera write/read/re-write loop. It remains unconfirmed and is not yet a dissertation-ready gap.
+
+[Novelty audit v6 addendum — SEER, visual signaling and spatial memory](docs/novelty-audit-v6-addendum-seer-visual-signaling-spatial-memory-2026-12-11.md)
