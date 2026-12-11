@@ -31,6 +31,14 @@ MAX_CYCLES = 30
 CARRY_ROUTE = tuple([(0, 1)] * 3 + [(1, 0)] * 7 + [(0, -1)] * 3)
 
 
+def _scout_deposit_tick(agent_id: str) -> int:
+    """Decision tick at which a scout writes; the next slot sees the write."""
+    return 6 + AGENT_ORDER.index(agent_id)
+
+
+STATIC_SNAPSHOT_TICK = max(_scout_deposit_tick(a) for a in AGENT_ORDER) + 1
+
+
 @dataclass(frozen=True)
 class RoleLayout:
     layout_index: int
@@ -202,16 +210,20 @@ def build_role_balanced_donor_bank(*, horizon: int = 72) -> tuple[DonorTape, ...
             SEED_LIFETIME, "environment", None,
         ))
         snapshots: list[TraceSnapshot] = []
-        deposit_ticks = {agent_id: 6 + AGENT_ORDER.index(agent_id) for agent_id in ordered_scouts}
+        deposit_ticks = {agent_id: _scout_deposit_tick(agent_id) for agent_id in ordered_scouts}
+        deposited: set[str] = set()
         for tick in range(horizon):
+            # Snapshots are captured at the start of each decision slot. A write
+            # during slot t first appears in the next observation, at t+1.
             for scout_id in ordered_scouts:
-                if tick == deposit_ticks[scout_id]:
+                if scout_id not in deposited and deposit_ticks[scout_id] < tick:
                     parent = "role-donor-seed" if scout_id == ordered_scouts[0] else f"role-donor-{ordered_scouts[0]}"
                     field.deposit(VisualTrace(
                         f"role-donor-{scout_id}", "role-donor-root", parent,
-                        (scouts[scout_id][0], 3), tokens[scout_id], tick,
+                        (scouts[scout_id][0], 3), tokens[scout_id], deposit_ticks[scout_id],
                         TRACE_LIFETIME, scout_id, None,
                     ))
+                    deposited.add(scout_id)
             records = field.records
             snapshots.append(TraceSnapshot(tick, records, _field_hash(records, tick)))
         snapshot_tuple = tuple(snapshots)
@@ -240,7 +252,9 @@ def validate_role_balanced_donor_tape(tape: DonorTape) -> bool:
         layout = _LAYOUT_BY_INDEX[index]
         horizon = int(tape.manifest["horizon"])
         width, height = int(tape.manifest["width"]), int(tape.manifest["height"])
-        if (width, height) != (12, 8) or len(tape.snapshots) != horizon:
+        if (width, height) != (12, 8) or len(tape.snapshots) != horizon or horizon <= STATIC_SNAPSHOT_TICK:
+            return False
+        if tape.manifest.get("recipient_outcomes_used") is not False or tape.manifest.get("model_calls") != 0:
             return False
         if tape.manifest.get("carrier_id") != layout.carrier_id:
             return False
@@ -259,14 +273,29 @@ def validate_role_balanced_donor_tape(tape: DonorTape) -> bool:
             if (trace.source_agent != scout_id
                     or trace.position != (layout.positions()[scout_id][0], 3)
                     or trace.token != expected_tokens[scout_id]
-                    or trace.created_tick != 6 + AGENT_ORDER.index(scout_id)
+                    or trace.created_tick != _scout_deposit_tick(scout_id)
                     or trace.parent_trace_id != expected_parent
                     or trace.lifetime != TRACE_LIFETIME):
                 return False
+        seed = VisualTrace(
+            "role-donor-seed", "role-donor-root", None, (2, 5), "T2", 0,
+            SEED_LIFETIME, "environment", None,
+        )
         for expected_tick, snapshot in enumerate(tape.snapshots):
             if snapshot.decision_tick != expected_tick:
                 return False
-            if any(trace.created_tick > expected_tick for trace in snapshot.traces):
+            expected_records = [seed]
+            for order_index, scout_id in enumerate(expected_scouts):
+                if _scout_deposit_tick(scout_id) < expected_tick:
+                    parent = "role-donor-seed" if order_index == 0 else f"role-donor-{expected_scouts[0]}"
+                    expected_records.append(VisualTrace(
+                        f"role-donor-{scout_id}", "role-donor-root", parent,
+                        (layout.positions()[scout_id][0], 3), expected_tokens[scout_id],
+                        _scout_deposit_tick(scout_id), TRACE_LIFETIME, scout_id, None,
+                    ))
+            if snapshot.traces != tuple(expected_records):
+                return False
+            if any(trace.created_tick >= expected_tick for trace in snapshot.traces[1:]):
                 return False
             if snapshot.state_hash != _field_hash(snapshot.traces, expected_tick):
                 return False
@@ -367,16 +396,23 @@ def run_role_balanced_transport_episode(
     scout_order = tuple(a for a in AGENT_ORDER if a in scout_ids)
     scout_counts = {a: 0 for a in scout_ids}
     total_deposits = 0
+    static_seed_field = AchromaticTraceField(config.width, config.height)
+    static_seed_field.deposit(VisualTrace(
+        "role-static-seed", "role-static-root", None, (2, 5), "T2", 0,
+        SEED_LIFETIME, "environment", None,
+    ))
     static_field = AchromaticTraceField(config.width, config.height)
     static_field.deposit(VisualTrace(
         "role-static-seed", "role-static-root", None, (2, 5), "T2", 0,
         SEED_LIFETIME, "environment", None,
     ))
-    for scout_id in scout_ids:
+    ordered_scouts = tuple(a for a in AGENT_ORDER if a in scout_ids)
+    for order_index, scout_id in enumerate(ordered_scouts):
+        parent = "role-static-seed" if order_index == 0 else f"role-static-{ordered_scouts[0]}"
         static_field.deposit(VisualTrace(
-            f"role-static-{scout_id}", "role-static-root", f"role-static-seed",
-            (positions[scout_id][0], 3), scout_tokens[scout_id], 0,
-            TRACE_LIFETIME, scout_id, None,
+            f"role-static-{scout_id}", "role-static-root", parent,
+            (positions[scout_id][0], 3), scout_tokens[scout_id],
+            _scout_deposit_tick(scout_id), TRACE_LIFETIME, scout_id, None,
         ))
     carrier = _RoleBalancedCarrier(positions[layout.carrier_id])
     events: list[dict[str, object]] = []
@@ -395,8 +431,14 @@ def run_role_balanced_transport_episode(
                 traces = live_field.active(decision_tick)
                 field_time = decision_tick
             elif condition == "static":
-                traces = static_field.active(0)
-                field_time = 0
+                if decision_tick < STATIC_SNAPSHOT_TICK:
+                    traces = static_seed_field.active(decision_tick)
+                    field_time = decision_tick
+                else:
+                    # Reveal the frozen post-scout snapshot only after the
+                    # second scout write could have become observable online.
+                    traces = static_field.active(STATIC_SNAPSHOT_TICK)
+                    field_time = STATIC_SNAPSHOT_TICK
             else:
                 assert donor_tape is not None
                 snapshot = donor_tape.snapshots[min(decision_tick, len(donor_tape.snapshots) - 1)]
@@ -439,6 +481,7 @@ def run_role_balanced_transport_episode(
                 "agent_position": state.agents[agent_id], "frame_hash": frame_hash,
                 "world_pre_hash": before.state_hash(),
                 "observation_field_hash": _field_hash(traces, field_time),
+                "observation_field_tick": field_time,
                 "live_field_hash": live_field.state_hash(decision_tick),
                 "visible_trace_ids_evaluator_only": visible_ids,
                 "agent_token_recognition": recognition_this_decision,
@@ -525,6 +568,11 @@ def run_role_balanced_transport_episode(
 
     return {
         "version": VERSION, "task_id": TASK_ID, "condition": condition,
+        "condition_field_semantics": {
+            "online_write_created_at_decision_tick_visible_from_next_tick": True,
+            "static_snapshot_tick": STATIC_SNAPSHOT_TICK if condition == "static" else None,
+            "yoked_indexing": "recipient_decision_tick" if condition == "yoked" else None,
+        },
         "layout_index": layout_index, "carrier_id": layout.carrier_id,
         "scout_ids": scout_ids, "agent_start_positions": positions,
         "payload_start": PAYLOAD_START, "goal": config.goal,
