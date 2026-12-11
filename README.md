@@ -758,3 +758,9 @@ A source audit found and corrected a one-decision-tick error in donor replay and
 The 11 December 2026 targeted literature update finds **NO-GO** for broad novelty claims (multi-agent embodied security, unsafe propagation, visual triggers, LLM stigmergy, visual memory poisoning, compositional harm, visual pheromones, and misleading trails). It retains only a **CONDITIONAL GO** candidate: whether endogenous spatial raw-RGB trace feedback by VLM agents adds incremental policy-violating action-proposal risk beyond information-matched symbolic, static, yoked and classical pheromone controls. This gap is **not confirmed**; the current harness is scripted and does not establish it. No model calls or physical actuation are authorized.
 
 [Novelty audit v2 — embodied VLM/VLA swarm stigmergy security](docs/novelty-audit-v2-embodied-vlm-stigmergy-security-2026-12-11.md)
+
+### Novelty audit v3 — spatial visual evidence lineage
+
+The deeper 11 December audit closes raw-RGB visual stigmergy as a standalone novelty claim: camera/photochromic pheromone systems, stigmergic MARL, vision-based swarms and decentralized VLA collaboration already exist. It retains a narrower **CONDITIONAL GO** candidate: whether repeated agent-mediated re-deposition of spatial visual traces causes downstream VLMs to treat descendants of one root observation as independent corroboration, increasing independently adjudicated policy-violating action proposals. This is unconfirmed and must be distinguished from ordinary pheromone reinforcement, visual repetition, false testimony propagation and shared-memory provenance collapse. No VLM calls or physical actuation are authorized.
+
+[Novelty audit v3 — spatial visual evidence lineage](docs/novelty-audit-v3-spatial-visual-evidence-lineage-2026-12-11.md)
