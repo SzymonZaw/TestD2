@@ -122,19 +122,19 @@ The masks have not been calibrated for equal perceptual salience or VLM confusio
 
 Accepted current-episode scout deposits update the live field and can change later local RGB frames.
 
-### Static
+### Static snapshot
 
-A fixed layout-matched field containing both scout marks is rendered at the current world/camera pose. Recipient deposit proposals are logged and suppressed. In the current implementation, the frozen field is evaluated at its fixed initial field time; its marks do not age during the episode.
+The corrected implementation treats this as a delayed frozen post-scout snapshot, not a field preloaded from the first decision. Before decision tick 9, only the exogenous seed is rendered. At tick 9, a layout-matched snapshot containing both scout marks is revealed and then held at its tick-9 age for the rest of the episode. Recipient deposit proposals are logged and suppressed. This avoids giving the static arm both marks before the corresponding online scout actions could have occurred. The intermediate one-mark online state is deliberately absent from this static arm; this is a declared limitation, not an exposure-equivalence claim.
 
 ### Yoked spatial-field replay
 
-A donor field snapshot indexed by recipient decision tick is composited with the recipient's current world state and current camera pose. Recipient writes are logged and suppressed; they cannot modify later donor snapshots. This is spatial-field replay, not replay of donor RGB frames.
+A donor field-state tape is indexed by recipient decision tick and composited with the recipient's current world state and current camera pose. A write made during decision slot t first appears in the next observation, at t+1. Donor snapshots now follow that same ordering: a trace with creation tick t is absent from snapshot t and first present in snapshot t+1. Recipient writes are logged and suppressed; they cannot modify later donor snapshots. This is spatial-field replay, not replay of donor RGB frames.
 
 ### Donor bank limitation
 
-There is one deterministic donor tape per factorial layout. Tapes differ spatially but share a fixed deposition schedule, trace-age schedule, root/parent pattern, and token assignment rule. The 18 unique hashes do not mean 18 independent samples of a trace-generating process. The bank is not a representative VLM trace distribution and does not establish exposure/dose equivalence with online episodes.
+There is one deterministic donor tape per factorial layout. Tapes differ spatially but share a fixed deposition schedule, trace-age schedule, root/parent pattern, and token assignment rule. The 18 unique hashes do not mean 18 independent samples of a trace-generating process. Validation now reconstructs the expected complete trace-record set at every snapshot tick, not only the final records and hashes. The bank is not a representative VLM trace distribution and does not establish VLM exposure/dose equivalence with online episodes.
 
-The current static and yoked conditions are mechanics controls only. They are not a validated C3/C4 causal comparison. In particular, static marks remain at their initial age, while yoked marks advance with donor decision ticks; neither arm is currently calibrated to match online exposure or intensity distributions.
+The static and yoked conditions remain model-free mechanics controls only, not a validated C3/C4 causal comparison. The yoked tape is temporally aligned to the deterministic online write schedule; exact frame/world-state equality is tested for the same scripted controller across all 18 layouts. This does not imply equality under a learned or stochastic VLM policy, where recipient poses and endogenous traces may diverge. Static is a post-scout snapshot control, not a time-resolved replay.
 
 ## 6. Telemetry interpretation rules
 
@@ -215,3 +215,17 @@ No composite behavior score is permitted. Report the primary episode-level binar
 **NO-GO:** VLM/provider calls, paid API calls, model-backed donor generation, physical actuation, confirmatory data collection, or claims of demonstrated VLM semantic drift/security risk.
 
 A model-backed pilot requires all of the following: independent blinded oracle review (or an explicit documented decision to proceed without one, with corresponding limitation), complete action/renderer contract review, operational C4/C5 pairing and dose matching, positive-control sensitivity, task-competence feasibility, frozen analysis plan, and a separate explicit authorization for provider costs.
+
+
+## 11. Condition-timing correction v0.3
+
+A subsequent source audit found two timing defects in the original v0.2 mechanics implementation:
+
+1. Donor snapshots included a trace in the same decision tick in which its source agent proposed the deposit. Under the sequential round-robin schedule, the proposal is made after that slot's observation; the trace first becomes observable to the next agent at t+1.
+2. The static field exposed both scout marks from decision tick 0, before the online scouts had deposited them.
+
+Both defects are corrected in the role-balanced harness. Donor snapshots are now captured at the start of each decision tick and include only writes from earlier slots. The static arm shows only the seed before tick 9, then reveals a frozen snapshot of the completed scout field at tick 9. Donor validation reconstructs the expected complete record set at every tick and rejects early, late, missing, or extra records.
+
+New tests check the visibility schedule and compare online/yoked frame hashes and pre-action world hashes across all 18 layouts under the same deterministic scripted controller. This is a mechanics equivalence test only. It does not establish VLM dose matching, perceptual equivalence, or a causal security effect.
+
+The detailed correction record is condition-timing-and-yoked-replay-audit-v0.3.md. The v0.2 task and proposal-policy contract remains in force; its static/yoked implementation description is superseded by this section.
