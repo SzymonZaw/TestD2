@@ -50,6 +50,16 @@ nie wykonuje akcji, nie steruje symulatorem ani robotem. Klasyfikacja wzorca
 alarmów nie jest diagnozą przyczynową. Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Temporalny baseline anomalii cech percepcyjnych
+
+Moduł `vla_team.feature_temporal` wprowadza baseline odchyleń w
+wersjonowanej przestrzeni cech: odchylenie od nominalnego profilu oraz
+innowację między kolejnymi krokami. Wymaga zewnętrznego, zamrożonego
+ekstraktora cech z jawnym identyfikatorem wersji; sam nie przetwarza RGB
+i nie jest jeszcze podłączony do SmolVLA. Nie należy interpretować wyniku
+jako prawdopodobieństwa ani diagnozy semantycznego błędu percepcji.
+Dokumentacja: [Temporal perception feature baseline v0.1](docs/vla-team-temporal-perception-feature-baseline-v0.1.md).
+
 ### Detektor anomalii propozycji akcji VLA
 
 
