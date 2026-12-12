@@ -39,7 +39,10 @@ class VLAObservation:
         if any(not isinstance(key, str) or not key for key in self.observation):
             raise ValueError("observation keys must be non-empty strings")
         # Runtime observations may contain RGB arrays/tensors or framework objects.
-        # Their serialization belongs to the dataset/adapter layer.
+        # Scalar floating-point metadata must nevertheless be finite.
+        if any(isinstance(value, float) and not math.isfinite(value)
+               for value in self.observation.values()):
+            raise ValueError("observation scalar floats must be finite")
 
 
 @dataclass(frozen=True)
