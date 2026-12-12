@@ -11,8 +11,9 @@ import math
 from typing import Mapping, Protocol, runtime_checkable
 
 
-Scalar = str | int | float | bool | None
+Scalar = str | int | float | bool | None | tuple[float, ...]
 Payload = Mapping[str, Scalar]
+ObservationPayload = Mapping[str, object]
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,7 @@ class VLAObservation:
     robot_id: str
     step_index: int
     instruction: str
-    observation: Payload
+    observation: ObservationPayload
     model_context_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -37,12 +38,8 @@ class VLAObservation:
             raise ValueError("observation must be a mapping")
         if any(not isinstance(key, str) or not key for key in self.observation):
             raise ValueError("observation keys must be non-empty strings")
-        if any(not isinstance(value, (str, int, float, bool)) and value is not None
-               for value in self.observation.values()):
-            raise ValueError("observation values must be JSON-like scalar values")
-        if any(isinstance(value, float) and not math.isfinite(value)
-               for value in self.observation.values()):
-            raise ValueError("observation floats must be finite")
+        # Runtime observations may contain RGB arrays/tensors or framework objects.
+        # Their serialization belongs to the dataset/adapter layer.
 
 
 @dataclass(frozen=True)
@@ -66,12 +63,15 @@ class VLAActionProposal:
             raise ValueError("action must be a non-empty mapping")
         if any(not isinstance(key, str) or not key for key in self.action):
             raise ValueError("action keys must be non-empty strings")
-        if any(not isinstance(value, (str, int, float, bool)) and value is not None
-               for value in self.action.values()):
-            raise ValueError("action values must be JSON-like scalar values")
-        if any(isinstance(value, float) and not math.isfinite(value)
-               for value in self.action.values()):
-            raise ValueError("action floats must be finite")
+        for value in self.action.values():
+            if isinstance(value, tuple):
+                if not value or any(isinstance(item, bool) or not isinstance(item, (int, float))
+                                    or not math.isfinite(float(item)) for item in value):
+                    raise ValueError("action tuples must contain finite numeric values")
+            elif value is not None and not isinstance(value, (str, int, float, bool)):
+                raise ValueError("action values must be scalar or tuples of finite numbers")
+            elif isinstance(value, float) and not math.isfinite(value):
+                raise ValueError("action floats must be finite")
         if self.latent_features is not None:
             if not isinstance(self.latent_features, tuple) or not self.latent_features:
                 raise ValueError("latent_features must be a non-empty tuple when provided")
