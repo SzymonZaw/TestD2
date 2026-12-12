@@ -39,6 +39,7 @@ $renameMap = '{"observation.images.top":"observation.images.camera1","observatio
 $trainArgs = @(
     "--policy.path=lerobot/smolvla_base",
     "--dataset.repo_id=$DatasetId",
+    "--dataset.revision=728583b5eaf9e739a7f119e2def466fa1d552402",
     "--rename_map=$renameMap",
     "--policy.empty_cameras=1",
     "--batch_size=1",
