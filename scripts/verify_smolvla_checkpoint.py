@@ -19,6 +19,8 @@ from vla_team.smolvla_dataset import build_smolvla_batch
 from vla_team.smolvla_normalization import validate_smolvla_normalization_processors
 
 
+DATASET_REVISION = "728583b5eaf9e739a7f119e2def466fa1d552402"
+
 RENAME_MAP = {
     "observation.images.top": "observation.images.camera1",
     "observation.images.wrist": "observation.images.camera2",
@@ -36,6 +38,7 @@ def main(argv=None):
     parser.add_argument("--checkpoint", required=True,
                         help="local path to checkpoints/last/pretrained_model")
     parser.add_argument("--dataset-id", default="lerobot/svla_so100_pickplace")
+    parser.add_argument("--dataset-revision", default=DATASET_REVISION)
     args = parser.parse_args(argv)
 
     checkpoint = Path(args.checkpoint)
@@ -56,7 +59,7 @@ def main(argv=None):
         config, preprocessor, postprocessor
     )
 
-    dataset = LeRobotDataset(args.dataset_id)
+    dataset = LeRobotDataset(args.dataset_id, revision=args.dataset_revision)
     if len(dataset) == 0:
         raise SystemExit("Dataset has no frames.")
     frame = dict(dataset[0])
@@ -93,6 +96,7 @@ def main(argv=None):
     report = {
         "checkpoint": str(checkpoint.resolve()),
         "dataset_id": args.dataset_id,
+        "dataset_revision": args.dataset_revision,
         "device": "cpu",
         "processor_stats_keys": inventory,
         "state_input": vector(raw_state),
