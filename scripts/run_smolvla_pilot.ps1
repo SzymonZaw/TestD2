@@ -43,6 +43,7 @@ $trainArgs = @(
     "--rename_map=$renameMap",
     "--policy.empty_cameras=1",
     "--batch_size=1",
+    "--num_workers=0",
     "--steps=100",
     "--policy.scheduler_warmup_steps=10",
     "--policy.scheduler_decay_steps=100",
