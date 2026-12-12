@@ -90,6 +90,16 @@ python -m vla_team.sensitivity_cli --episodes 300 --robots 3 --correlations 0 0.
 
 Każda ukończona konfiguracja jest zapisywana atomowo. Wznowienie weryfikuje zgodność parametrów i pomija już ukończone komórki. Szczegóły: [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md).
 
+### Diagnostyka normalizacji — CPU
+
+Aby sprawdzić rzeczywiste statystyki obu pipeline'ów checkpointu (bez uruchamiania inference), wykonaj:
+
+```powershell
+python scripts/inspect_smolvla_processors.py
+```
+
+Skrypt jawnie nadpisuje `device_processor` na CPU zarówno w preprocessorze, jak i postprocessorze. Nie modyfikuje checkpointu ani statystyk. Sprawdź dokładne klucze `_tensor_stats`: dla stanu oczekiwany jest kanoniczny klucz `observation.state`, a dla akcji `action`. Nie wybieraj automatycznie statystyk po suffixie. Wynik skryptu należy zachować jako lokalny materiał diagnostyczny i wkleić do dalszej analizy.
+
 ## Plan realizacji zgodny z kartą
 
 1. **Z1:** systematyczny przegląd literatury i macierz prior art.
