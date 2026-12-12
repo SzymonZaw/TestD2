@@ -62,6 +62,7 @@ python -m unittest discover -s tests -p "test_vla_team_research.py" -v
 - [Porównanie najbliższych publikacji i wstępna mapa prior art](docs/literature-comparison-correlated-vla-failures-v0.1.md)
 - [Rozwinięcie kierunku i hipotez badawczych](docs/correlated-vla-failures-doctoral-direction-2026-12.md)
 - [Zgodność kodu z tematem doktoratu — stan implementacji](docs/vla-team-code-alignment-v0.1.md)
+- [Audyt i specyfikacja pełnej implementacji doktoratu](docs/vla-team-full-implementation-spec-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
