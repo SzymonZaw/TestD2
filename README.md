@@ -115,6 +115,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 - [Faza 2 — wspólny model awarii i dostępności komunikatów](docs/vla-team-phase2-joint-fault-communication-v0.1.md)
 - [Faza 2 — Monte Carlo diagnozy łącznej i marginalnej](docs/vla-team-phase2-joint-monte-carlo-v0.1.md)
 - [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md)
+- [Blokada normalizacji SmolVLA — audyt i bezpieczna ścieżka](docs/vla-team-smolvla-normalization-blocker-v0.1.md)
 - [Etap 1 — backend-neutralny interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md)
 - [Pierwszy adapter VLA — SmolVLA](docs/vla-team-smolvla-adapter-v0.1.md)
 - [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md)
