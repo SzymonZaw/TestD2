@@ -91,6 +91,21 @@ def _dataset_action_audit(dataset, frame, adapter):
     reference = _numeric_vector(frame.get("action"))
     proposal = diagnostics.get("postprocessed_output", [])
     raw = diagnostics.get("model_raw_output", [])
+    checkpoint_action_stats = diagnostics.get("postprocessor_action_stats")
+    stats_comparison = {}
+    if isinstance(checkpoint_action_stats, Mapping):
+        for stat_name in ("min", "max", "mean", "std", "q01", "q99", "q10", "q90"):
+            if stat_name not in checkpoint_action_stats or stat_name not in action_stats:
+                continue
+            left = _numeric_vector(checkpoint_action_stats[stat_name])
+            right = _numeric_vector(action_stats[stat_name])
+            if len(left) == len(right) and left:
+                differences = [abs(a - b) for a, b in zip(left, right)]
+                max_difference = max(differences)
+                stats_comparison[stat_name] = {
+                    "matches_dataset_within_1e-6": max_difference <= 1e-6,
+                    "max_absolute_difference": max_difference,
+                }
     channels = []
     width = max(len(action_names or []), len(reference), len(proposal), len(raw))
     action_stats = summarize("action") or {}
@@ -118,6 +133,8 @@ def _dataset_action_audit(dataset, frame, adapter):
         "postprocessor": {
             "class": diagnostics.get("postprocessor_class"),
             "steps": diagnostics.get("postprocessor_steps", []),
+            "checkpoint_action_stats": checkpoint_action_stats,
+            "dataset_stats_comparison": stats_comparison,
         },
         "model_raw_output": {
             "shape": diagnostics.get("model_raw_shape"),
