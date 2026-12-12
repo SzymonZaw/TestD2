@@ -56,6 +56,16 @@ Uruchom tylko testy nowej ścieżki:
 python -m unittest discover -s tests -p "test_vla_team*.py" -v
 ```
 
+## Powtórzenia wieloseedowe
+
+Porównanie joint vs marginal z niezależnymi seedami i bootstrapowym CI na poziomie seedów:
+
+```bash
+python -m vla_team.repeated_cli --episodes 10000 --robots 3 --marginal-error 0.1 --correlation 0.6 --nominal-dropout 0.05 --faulty-dropout 0.25 --seed-start 100 --seed-count 10 --bootstrap-samples 2000 > results/repeated-rho06-gap02.json
+```
+
+Wyniki są sparowane wewnątrz seeda (te same epizody dla obu metod), a bootstrap resampluje całe niezależne seedy. To nadal syntetyczny eksperyment. Szczegóły: [Powtórzenia wieloseedowe i sparowane porównanie](docs/vla-team-phase0-repeated-seeds-v0.1.md).
+
 ## Pierwszy adapter VLA i analiza wrażliwości
 
 Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot, jawnego buildera surowego batcha oraz checkpointowych pre/postprocessorów; nie wykonuje akcji na robocie. Testy atrap nie są jeszcze dowodem rzeczywistego inference. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md). Po instalacji LeRobot można wykonać opt-in smoke test na publicznym zbiorze (pobiera dane i checkpoint):
@@ -108,6 +118,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 - [Etap 1 — backend-neutralny interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md)
 - [Pierwszy adapter VLA — SmolVLA](docs/vla-team-smolvla-adapter-v0.1.md)
 - [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md)
+- [Etap 0 — powtórzenia wieloseedowe i sparowane porównanie](docs/vla-team-phase0-repeated-seeds-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
