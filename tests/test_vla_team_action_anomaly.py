@@ -1,7 +1,7 @@
 import unittest
 
 from vla_team.action_anomaly import (
-    ActionProposalSample, fit_robust_action_profile,
+    ActionProposalSample, attach_offline_label, fit_robust_action_profile,
 )
 from vla_team.vla_interface import VLAActionProposal
 
@@ -92,6 +92,18 @@ class RobustActionProfileTests(unittest.TestCase):
     def test_rejects_non_finite_training_actions(self):
         with self.assertRaises(ValueError):
             ActionProposalSample("bad", "r", {"joint": float("nan")})
+
+    def test_offline_label_is_attached_after_scoring(self):
+        proposal = VLAActionProposal(
+            episode_id="heldout-1", robot_id="robot-1", step_index=0,
+            model_id="test-checkpoint", action={"joint_a": 0.1, "joint_b": (0.0, 0.0)},
+        )
+        score = self.profile.score_proposal(proposal)
+        record = attach_offline_label(score, failed=False, split="calibration")
+        self.assertEqual(record.episode_id, proposal.episode_id)
+        self.assertEqual(record.score, score.score)
+        with self.assertRaises(ValueError):
+            attach_offline_label(score, failed=1, split="calibration")
 
 
 if __name__ == "__main__":
