@@ -45,7 +45,7 @@ python -m unittest discover -s tests -v
 Uruchom tylko testy nowej ścieżki:
 
 ```bash
-python -m unittest discover -s tests -p "test_vla_team_research.py" -v
+python -m unittest discover -s tests -p "test_vla_team*.py" -v
 ```
 
 ## Plan realizacji zgodny z kartą
