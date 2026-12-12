@@ -49,7 +49,15 @@ Rozszerzony audyt wykazał bezpośrednie pokrycie: Chu (approval/revocation w ha
 **Audyt kodu i protokołów:** [docs/transport-revocation-audit-2026-12-04.md](docs/transport-revocation-audit-2026-12-04.md). Obejmuje przypięte commity repozytoriów Zhou, Chu, Hu i EAL oraz porównanie protokołów EpiSEM, ResidualAuth i Liu et al.
 
 Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają jako historia, nie jako aktywna teza. Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
-### Screening alternatywnych kierunków (2026-12)
+### Aktywny kandydat doktoratu: skorelowane błędy percepcji VLA
+
+**Kierunek przywrócony do aktywnej weryfikacji:** diagnostyka i monitorowanie bezpieczeństwa zespołów robotów VLA przy skorelowanych błędach percepcji. Pytanie nie dotyczy ogólnego wykrywania awarii VLA, lecz tego, czy detektory indywidualne tracą skuteczność przy zależnych błędach semantycznych oraz czy informacja zespołowa wnosi wartość ponad OR alarmów, majority vote i proste baseline'y rozbieżności. To kandydat na lukę badawczą, nie potwierdzona nowość.
+
+[Dokument kierunku, pytania badawcze, hipotezy, etapy offline/closed-loop, warunki metodologiczne i kryteria GO/NO-GO](docs/correlated-vla-failures-doctoral-direction-2026-12.md).
+
+SAFE i VLA-Tug są punktami odniesienia dla detekcji pojedynczego VLA; lokalny kod i eksperymenty pozostają odrębne od tego repozytorium. Nie utożsamiamy zestawionych trajektorii offline z rzeczywistym zespołem robotów. Nie budujemy jeszcze nowej architektury ani rekonfiguracji — najpierw trzeba wykazać, że problem utrzymuje się po kontroli marginalnej kompetencji i prostych baseline'ów.
+
+### Alternatywny kierunek: wizualna stigmergia (screening 2026-12)
 
 Po zamknięciu hipotezy ASP i transport-level revocation wykonano wstępne porównanie kilku nowych kierunków. **Conditional GO do dalszego audytu źródeł — wizualna stigmergia w wieloagentowych systemach VLM**: kompozycja częściowych obserwacji obrazowych i kolorystycznych przez środowiskowe ślady, które agenci odczytują, wzmacniają i wygaszają. Nie jest to jeszcze potwierdzona luka ani aktywna teza doktoratu.
 
