@@ -50,6 +50,19 @@ nie wykonuje akcji, nie steruje symulatorem ani robotem. Klasyfikacja wzorca
 alarmów nie jest diagnozą przyczynową. Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Ekstraktor cech z rzeczywistych klatek RGB
+
+`vla_team.image_features.RGBImageFeatureExtractor` przyjmuje klatki RGB/RGBA
+(PIL, tensory CHW/HWC, obiekty array-like lub zagnieżdżone sekwencje) i
+wyznacza deterministyczny deskryptor: średnie i odchylenia kanałów RGB oraz
+średnie RGB w komórkach siatki przestrzennej. Wiele kamer łączy w stabilnej,
+sortowanej kolejności, a identyfikator ekstraktora koduje algorytm, siatkę i
+zestaw kamer. To ręcznie zaprojektowany baseline koloru/układu przestrzennego,
+nie model semantyczny. Przykład: `extractor.extract_cameras({"top": rgb_top,
+"wrist": rgb_wrist})`, a następnie przekazanie `features` i
+`feature_extractor_id` do `TemporalPerceptionProfile.score`.
+Dokumentacja: [RGB image feature extractor v0.1](docs/vla-team-rgb-image-feature-extractor-v0.1.md).
+
 ### Temporalny baseline anomalii cech percepcyjnych
 
 Moduł `vla_team.feature_temporal` wprowadza baseline odchyleń w
