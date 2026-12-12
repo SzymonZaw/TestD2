@@ -24,6 +24,7 @@ class TraceStoreTests(unittest.TestCase):
             checkpoint_input_features={"observation.state": {"type": "STATE", "shape": [2]}},
             rename_map={}, empty_cameras=0, device="cpu", python_version="3.11",
             torch_version="2.x", lerobot_version="0.4.4", inference_seconds=1.25,
+            action_audit={"comparability": "not_established"},
         )
 
     def test_record_separates_dataset_action_from_proposal_and_never_executes(self):
@@ -32,6 +33,7 @@ class TraceStoreTests(unittest.TestCase):
         self.assertEqual(record["proposal"]["action"]["action_chunk"], [0.3, 0.4])
         self.assertFalse(record["execution"]["executed"])
         self.assertEqual(record["dataset"]["frame_index"], 12)
+        self.assertEqual(record["action_audit"]["comparability"], "not_established")
 
     def test_jsonl_append_writes_one_parseable_line(self):
         with tempfile.TemporaryDirectory() as tmp:
