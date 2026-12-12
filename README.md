@@ -49,6 +49,20 @@ Rozszerzony audyt wykazał bezpośrednie pokrycie: Chu (approval/revocation w ha
 **Audyt kodu i protokołów:** [docs/transport-revocation-audit-2026-12-04.md](docs/transport-revocation-audit-2026-12-04.md). Obejmuje przypięte commity repozytoriów Zhou, Chu, Hu i EAL oraz porównanie protokołów EpiSEM, ResidualAuth i Liu et al.
 
 Wersje [problemu v0.1](docs/research-problem-v0.1.md) i [v0.2](docs/research-problem-v0.2.md) pozostają jako historia, nie jako aktywna teza. Nie uruchamiamy modeli, nie implementujemy nowej obrony i nie wykonujemy płatnych wywołań API.
+## STAŁA KARTA DOKTORSKA — TEMAT, CEL I ZADANIA NIEZMIENNE
+
+<badge>STAŁE / NIEZMIENNE RAMY ROZPRAWY</badge>
+
+**Nadrzędnym i obowiązującym źródłem prawdy jest [Karta doktorska — stały temat, cel i zadania badawcze v1.0](docs/doctoral-charter-fixed-v1.0.md).** Ustala ona tytuł, problem nadrzędny, cel główny oraz osiem zadań szczegółowych całej rozprawy. Nie wolno ich samodzielnie zmieniać, porzucać ani zastępować innym kierunkiem na podstawie pojedynczej publikacji, wyniku eksperymentu lub propozycji asystenta. Zmiana wymaga wyraźnej decyzji autora.
+
+Stały temat: **Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**.
+
+Stały cel: opracowanie i empiryczna walidacja diagnozowalnościowo świadomego monitorowania bezpieczeństwa oraz bezpiecznej rekonfiguracji zespołów robotów VLA, uwzględniających skorelowane błędy percepcji, granice identyfikowalności przyczyn i bezpieczną reakcję adekwatną do dostępnej diagnozy.
+
+**Stałość tematu i celu nie oznacza, że oryginalność luki jest już udowodniona.** Literatura i eksperymenty służą do ustalenia wkładu oraz doboru metod w ramach stałej rozprawy. Nie uprawniają do samowolnej zmiany tematu.
+
+[Wstępne porównanie najbliższych publikacji i mapa prior art](docs/literature-comparison-correlated-vla-failures-v0.1.md).
+
 ### Aktywny kandydat doktoratu: skorelowane błędy percepcji VLA
 
 **Kierunek przywrócony do aktywnej weryfikacji:** diagnostyka i monitorowanie bezpieczeństwa zespołów robotów VLA przy skorelowanych błędach percepcji. Pytanie nie dotyczy ogólnego wykrywania awarii VLA, lecz tego, czy detektory indywidualne tracą skuteczność przy zależnych błędach semantycznych oraz czy informacja zespołowa wnosi wartość ponad OR alarmów, majority vote i proste baseline'y rozbieżności. To kandydat na lukę badawczą, nie potwierdzona nowość.
