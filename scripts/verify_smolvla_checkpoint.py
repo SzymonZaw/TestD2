@@ -58,6 +58,18 @@ def main(argv=None):
     inventory = validate_smolvla_normalization_processors(
         config, preprocessor, postprocessor
     )
+    normalizer_steps = [
+        step for step in preprocessor.steps
+        if type(step).__name__ == "NormalizerProcessorStep"
+    ]
+    unnormalizer_steps = [
+        step for step in postprocessor.steps
+        if type(step).__name__ == "UnnormalizerProcessorStep"
+    ]
+    if len(normalizer_steps) != 1 or len(unnormalizer_steps) != 1:
+        raise SystemExit("Expected one state normalizer and one action unnormalizer.")
+    normalizer = normalizer_steps[0]
+    unnormalizer = unnormalizer_steps[0]
 
     dataset = LeRobotDataset(args.dataset_id, revision=args.dataset_revision)
     if len(dataset) == 0:
