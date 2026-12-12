@@ -61,9 +61,9 @@ def main(argv=None):
         frame, f"{args.dataset_id}:episode-{args.episode}", args.robot_id, 0
     )
     adapter = LeRobotSmolVLAAdapter.from_pretrained(
-        batch_builder=lambda obs: {**dict(obs.observation), "task": obs.instruction},
-        checkpoint=args.checkpoint,
+        checkpoint=args.checkpoint, rename_map=args.rename_map
     )
+    input_features = adapter.input_features
     adapter.reset()
     started = time.perf_counter()
     proposal = adapter.propose(observation)
