@@ -69,7 +69,7 @@ Stały cel: opracowanie i empiryczna walidacja diagnozowalnościowo świadomego 
 
 [Dokument kierunku, pytania badawcze, hipotezy, etapy offline/closed-loop, warunki metodologiczne i kryteria GO/NO-GO](docs/correlated-vla-failures-doctoral-direction-2026-12.md).
 
-SAFE i VLA-Tug są punktami odniesienia dla detekcji pojedynczego VLA; lokalny kod i eksperymenty pozostają odrębne od tego repozytorium. Nie utożsamiamy zestawionych trajektorii offline z rzeczywistym zespołem robotów. Nie budujemy jeszcze nowej architektury ani rekonfiguracji — najpierw trzeba wykazać, że problem utrzymuje się po kontroli marginalnej kompetencji i prostych baseline'ów.
+SAFE i VLA-Tug są punktami odniesienia dla detekcji pojedynczego VLA; lokalny kod i eksperymenty pozostają odrębne od tego repozytorium. Nie utożsamiamy zestawionych trajektorii offline z rzeczywistym zespołem robotów. Nie implementujemy rekonfiguracji na etapie pierwszych testów offline: najpierw ustalamy skalę problemu i ograniczenia baseline'ów. Opracowanie i walidacja bezpiecznej reakcji/rekonfiguracji pozostają jednak częścią stałego celu i zadania Z6–Z8 karty doktorskiej.
 
 ### Alternatywny kierunek: wizualna stigmergia (screening 2026-12)
 
