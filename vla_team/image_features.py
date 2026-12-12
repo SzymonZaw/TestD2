@@ -129,3 +129,56 @@ class RGBImageFeatureExtractor:
             tuple(value for vector in vectors for value in vector),
             extractor_id, camera_ids,
         )
+
+
+class TemporalImagePerceptionMonitor:
+    """Connect RGB extraction to a fitted temporal profile for online scoring.
+
+    The first frame of each episode initializes state and returns None because
+    no temporal transition exists yet. Subsequent frames must be consecutive.
+    This monitor is diagnostic only and never changes or executes VLA actions.
+    """
+
+    def __init__(self, extractor: RGBImageFeatureExtractor, profile) -> None:
+        from .feature_temporal import TemporalPerceptionProfile
+        if not isinstance(extractor, RGBImageFeatureExtractor):
+            raise TypeError("extractor must be an RGBImageFeatureExtractor")
+        if not isinstance(profile, TemporalPerceptionProfile):
+            raise TypeError("profile must be a TemporalPerceptionProfile")
+        self.extractor = extractor
+        self.profile = profile
+        self._previous = {}
+
+    def reset_episode(self, episode_id: str, robot_id: str) -> None:
+        if not isinstance(episode_id, str) or not episode_id.strip():
+            raise ValueError("episode_id must be a non-empty string")
+        if not isinstance(robot_id, str) or not robot_id.strip():
+            raise ValueError("robot_id must be a non-empty string")
+        self._previous.pop((episode_id, robot_id), None)
+
+    def score_frame(self, *, episode_id: str, robot_id: str, step_index: int,
+                    cameras: Mapping[str, object]):
+        from .feature_temporal import TemporalPerceptionScore
+        extracted = self.extractor.extract_cameras(cameras)
+        key = (episode_id, robot_id)
+        previous = self._previous.get(key)
+        if previous is None:
+            self._previous[key] = (step_index, extracted)
+            return None
+        previous_step, previous_extracted = previous
+        if step_index != previous_step + 1:
+            raise ValueError("image steps must be consecutive; reset episode state after gaps")
+        if extracted.feature_extractor_id != previous_extracted.feature_extractor_id:
+            raise ValueError("camera set or feature extractor changed within an episode")
+        result = self.profile.score(
+            episode_id=episode_id,
+            robot_id=robot_id,
+            step_index=step_index,
+            features=extracted.features,
+            previous_features=previous_extracted.features,
+            feature_extractor_id=extracted.feature_extractor_id,
+        )
+        self._previous[key] = (step_index, extracted)
+        if not isinstance(result, TemporalPerceptionScore):
+            raise TypeError("temporal profile returned an unexpected score type")
+        return result
