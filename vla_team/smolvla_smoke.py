@@ -46,6 +46,92 @@ def _parse_rename_map(value: str):
     return parsed
 
 
+def _numeric_vector(value):
+    if callable(getattr(value, "detach", None)):
+        value = value.detach()
+    if callable(getattr(value, "cpu", None)):
+        value = value.cpu()
+    if callable(getattr(value, "reshape", None)):
+        value = value.reshape(-1)
+    if callable(getattr(value, "tolist", None)):
+        value = value.tolist()
+    result = []
+    def visit(item):
+        if isinstance(item, (list, tuple)):
+            for child in item:
+                visit(child)
+        elif isinstance(item, (int, float)) and not isinstance(item, bool):
+            result.append(float(item))
+    visit(value)
+    return result
+
+
+def _dataset_action_audit(dataset, frame, adapter):
+    info = getattr(dataset.meta, "info", {})
+    if not isinstance(info, Mapping):
+        info = {}
+    features = info.get("features", {}) if isinstance(info, Mapping) else {}
+    action_feature = features.get("action", {}) if isinstance(features, Mapping) else {}
+    state_feature = features.get("observation.state", {}) if isinstance(features, Mapping) else {}
+    action_names = action_feature.get("names") if isinstance(action_feature, Mapping) else None
+    state_names = state_feature.get("names") if isinstance(state_feature, Mapping) else None
+    stats = getattr(dataset.meta, "stats", {})
+    if not isinstance(stats, Mapping):
+        stats = {}
+
+    def summarize(key):
+        item = stats.get(key)
+        if not isinstance(item, Mapping):
+            return None
+        return {name: _numeric_vector(item[name]) for name in ("min", "max", "mean", "std", "count") if name in item}
+
+    diagnostics = getattr(adapter, "last_action_diagnostics", None)
+    if diagnostics is None:
+        diagnostics = {}
+    reference = _numeric_vector(frame.get("action"))
+    proposal = diagnostics.get("postprocessed_output", [])
+    raw = diagnostics.get("model_raw_output", [])
+    channels = []
+    width = max(len(action_names or []), len(reference), len(proposal), len(raw))
+    action_stats = summarize("action") or {}
+    for index in range(width):
+        channels.append({
+            "index": index,
+            "dataset_feature_name": action_names[index] if action_names and index < len(action_names) else None,
+            "dataset_reference_value": reference[index] if index < len(reference) else None,
+            "model_raw_value": raw[index] if index < len(raw) else None,
+            "postprocessed_proposal_value": proposal[index] if index < len(proposal) else None,
+            "dataset_action_min": action_stats.get("min", [])[index] if index < len(action_stats.get("min", [])) else None,
+            "dataset_action_max": action_stats.get("max", [])[index] if index < len(action_stats.get("max", [])) else None,
+            "dataset_action_mean": action_stats.get("mean", [])[index] if index < len(action_stats.get("mean", [])) else None,
+            "dataset_action_std": action_stats.get("std", [])[index] if index < len(action_stats.get("std", [])) else None,
+        })
+    return {
+        "dataset_action_feature_names": action_names,
+        "dataset_state_feature_names": state_names,
+        "dataset_action_stats": action_stats,
+        "dataset_state_stats": summarize("observation.state"),
+        "action_normalization_mapping": {
+            str(key): str(getattr(value, "value", value))
+            for key, value in getattr(adapter.config, "normalization_mapping", {}).items()
+        },
+        "postprocessor": {
+            "class": diagnostics.get("postprocessor_class"),
+            "steps": diagnostics.get("postprocessor_steps", []),
+        },
+        "model_raw_output": {
+            "shape": diagnostics.get("model_raw_shape"),
+            "values": raw,
+        },
+        "postprocessed_output": {
+            "shape": diagnostics.get("postprocessed_shape"),
+            "values": proposal,
+        },
+        "channels": channels,
+        "comparability": "not_established: channel names/order and physical units must be verified before computing prediction error",
+    }
+
+
 def _feature_report(features):
     result = {}
     for key, feature in features.items():
@@ -145,6 +231,7 @@ def main(argv=None):
         "action_shape": proposal.action["action_shape"],
         "action_values": len(proposal.action["action_chunk"]),
         "action_chunk": list(proposal.action["action_chunk"]),
+        "action_audit": _dataset_action_audit(dataset, frame, adapter),
         "action_finite": all(math.isfinite(x) for x in proposal.action["action_chunk"]),
         "trace_output": trace_path,
         "executed": False,
