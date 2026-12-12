@@ -39,7 +39,7 @@ The preflight checks:
 - finite dataset min/max/mean/std for state and action;
 - non-empty episode metadata.
 
-It does not load model weights or start training. If CUDA is unavailable, stop here; do not run the 450M model training on CPU. The official guide estimates a 20k-step run at roughly four hours on one A100, so hardware capacity matters. See the [official SmolVLA guide](https://huggingface.co/docs/lerobot/v0.4.4/smolvla).
+It does not load model weights or start training. If CUDA is unavailable, stop here; do not run the 450M model training on CPU. The official guide estimates a 20k-step run at roughly four hours on one A100, so hardware capacity matters. For a hosted GPU route, open the repository's [Google Colab pilot notebook](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/smolvla_so100_pilot.ipynb); it clones LeRobot v0.4.4, performs the same preflight, trains locally in the Colab runtime with batch size 1, verifies the saved processors and offers an optional Google Drive copy. See also the [official SmolVLA guide](https://huggingface.co/docs/lerobot/v0.4.4/smolvla).
 
 If preflight passes, launch the guarded pilot:
 
