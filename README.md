@@ -64,6 +64,10 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 4. **Z5:** granice diagnozowalności i wartość informacji zespołowej ponad proste agregatory.
 5. **Z6–Z8:** bezpieczna reakcja/rekonfiguracja i etapowa walidacja offline → closed-loop → realistyczne środowisko, jeśli dostępne i bezpieczne.
 
+## Plan pełnej implementacji
+
+Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i wymaganymi testami: [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md). Kontrakt backend-neutralny VLA i jego ograniczenia opisuje [Etap 1 — interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md).
+
 ## Dokumentacja badawcza
 
 - [Karta doktorska — temat, cel i zadania stałe](docs/doctoral-charter-fixed-v1.0.md)
@@ -76,6 +80,8 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 - [Faza 2 — probabilistyczne sygnatury i braki komunikatów](docs/vla-team-phase2-probabilistic-diagnosis-v0.1.md)
 - [Faza 2 — wspólny model awarii i dostępności komunikatów](docs/vla-team-phase2-joint-fault-communication-v0.1.md)
 - [Faza 2 — Monte Carlo diagnozy łącznej i marginalnej](docs/vla-team-phase2-joint-monte-carlo-v0.1.md)
+- [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md)
+- [Etap 1 — backend-neutralny interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
