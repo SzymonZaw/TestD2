@@ -1,5 +1,7 @@
 # Sentinel AI Web Shield — Research Manager
 
+> **Research-scope note (12 Dec 2026):** this repository contains more than one research programme. The embodied-robotics dissertation track is documented separately in [the dissertation master plan](docs/dissertation-master-plan-v1.0.md). Its current candidate is **CONDITIONAL GO**, not a confirmed research gap. The browser-agent / indirect-prompt-injection work below is a separate project and must not be conflated with the embodied VLM experiments.
+
 Lokalne środowisko badawcze do dokumentowania doktoratu i eksperymentowania z ochroną agentów webowych przed indirect prompt injection (IPI). Repozytorium zawiera aplikację Streamlit Research Manager, ograniczony browser runner, deterministyczny readiness check oraz starsze narzędzia benchmarkowe i fixture'y.
 
 ## Od czego zacząć?
