@@ -1,0 +1,48 @@
+# Synchronized multi-robot monitoring runner v0.1
+
+## Scope
+
+`vla_team.team_runner.TeamMonitoringRunner` is the first executable
+orchestration layer joining the existing VLA adapter contract, per-robot robust
+action profiles, calibrated threshold detectors, coarse alarm-pattern
+classification, response selection, and the episode event contract.
+
+It processes one synchronized observation per configured robot and records
+observation, proposal, detector, diagnosis, and safety-decision events.
+
+## Explicit limitations
+
+- The runner is proposal-only. It has no actuator, simulator execution, or
+  physical robot connection and records `execution_status=not_executed`.
+- The current action anomaly score is an output-behaviour baseline, not a
+  perception-failure detector.
+- Alarm-pattern classes (nominal/local/common/ambiguous) are not causal
+  diagnoses. The event explicitly records that causal attribution was not
+  performed. Set-valued causal diagnosis remains a separate component and is
+  not silently inferred from alarm counts.
+- A caller must supply an explicit `action_mapper`. No joint names, channel
+  order, units, or dimensional conversions are guessed. This matters for
+  packed action chunks emitted by concrete adapters such as SmolVLA.
+- Each robot has its own nominal profile and calibrated threshold. These must
+  be fitted on the declared training/calibration partitions before test use.
+- Observations are represented in the trace by metadata and keys only; raw
+  image/tensor payloads are not serialized.
+- Timestamps are caller-supplied monotonic experiment-clock values. Clock
+  synchronization and distributed event ordering are not solved in v0.1.
+- The runner accepts no ground-truth labels. Labels must be attached later by
+  offline evaluation code.
+
+## Minimal use
+
+Construct one adapter, nominal profile, and calibrated threshold per robot.
+Provide an action mapper that converts the adapter-specific proposal into a
+named numeric action mapping whose channel order and dimensions match the
+corresponding profile. Call `reset_episode`, then `process_step` once per
+synchronized team step. Call `trace()` to retrieve the online event trace.
+
+## Research status
+
+This is an orchestration baseline, not the completed doctoral method. It does
+not yet implement temporal perception features, distributed communication,
+dynamic causal diagnosis, a verified safety shield, role reassignment, rollback,
+closed-loop execution, or statistical experiment orchestration.
