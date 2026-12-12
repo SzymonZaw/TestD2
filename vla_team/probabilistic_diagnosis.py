@@ -147,7 +147,7 @@ def apply_message_dropout(trace, dropout_probability: float, rng: random.Random)
         raise ValueError("trace must be non-empty")
     if isinstance(dropout_probability, bool) or not isinstance(dropout_probability, (int, float)):
         raise ValueError("dropout_probability must be numeric")
-    if not 0.0 <= dropout_probability <= 1.0:
+    if not math.isfinite(float(dropout_probability)) or not 0.0 <= dropout_probability <= 1.0:
         raise ValueError("dropout_probability must be in [0, 1]")
     if not isinstance(rng, random.Random):
         raise ValueError("rng must be random.Random")
