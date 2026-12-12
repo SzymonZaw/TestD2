@@ -88,19 +88,19 @@ def fit_threshold_detector(
         raise ValueError("calibration must contain DetectorRecord values")
     if any(record.split != "calibration" for record in calibration):
         raise ValueError("fit requires calibration split records")
-    episode_ids = [record.episode_id for record in calibration]
-    if len(set(episode_ids)) != len(episode_ids):
-        raise ValueError("calibration episode IDs must be unique")
+    record_ids = [(record.episode_id, record.robot_id) for record in calibration]
+    if len(set(record_ids)) != len(record_ids):
+        raise ValueError("calibration episode/robot pairs must be unique")
     negatives = sorted((float(r.score) for r in calibration if not r.failed))
     if not negatives:
         raise ValueError("calibration requires at least one nominal example")
     allowed = math.floor(float(target_false_positive_rate) * len(negatives))
-    threshold = negatives[len(negatives) - allowed - 1]
+    threshold = 0.0 if allowed == len(negatives) else negatives[len(negatives) - allowed - 1]
     false_positives = sum(score > threshold for score in negatives)
     return ThresholdDetector(
         threshold=threshold,
         target_false_positive_rate=float(target_false_positive_rate),
-        calibration_episodes=len(calibration),
+        calibration_episodes=len({r.episode_id for r in calibration}),
         calibration_negatives=len(negatives),
         calibration_false_positives=false_positives,
     )
@@ -123,14 +123,15 @@ def evaluate_threshold_detector(
     if any(r.split != "test" for r in test):
         raise ValueError("test input contains a non-test record")
     calibration_ids = {r.episode_id for r in calibration}
-    test_ids = [r.episode_id for r in test]
-    if len(set(test_ids)) != len(test_ids):
-        raise ValueError("test episode IDs must be unique")
+    test_ids = {r.episode_id for r in test}
+    test_record_ids = [(r.episode_id, r.robot_id) for r in test]
+    if len(set(test_record_ids)) != len(test_record_ids):
+        raise ValueError("test episode/robot pairs must be unique")
     overlap = calibration_ids.intersection(test_ids)
     if overlap:
         raise ValueError("calibration and test episode IDs must be disjoint")
-    if len(calibration_ids) != len(calibration):
-        raise ValueError("calibration episode IDs must be unique")
+    if len({(r.episode_id, r.robot_id) for r in calibration}) != len(calibration):
+        raise ValueError("calibration episode/robot pairs must be unique")
 
     predictions = detector.predict(test)
     truth = [r.failed for r in test]
