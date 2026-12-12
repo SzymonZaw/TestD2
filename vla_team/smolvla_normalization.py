@@ -17,7 +17,8 @@ def _normalization_enabled(config: Any, feature_type: str) -> bool:
     value = mapping.get(feature_type)
     if value is None:
         value = next(
-            (v for k, v in mapping.items() if str(getattr(k, "name", k)).upper() == feature_type),
+            (v for k, v in mapping.items()
+             if str(getattr(k, "name", k)).upper() == feature_type),
             None,
         )
     if value is None:
@@ -47,9 +48,13 @@ def validate_smolvla_normalization_processors(
     """
     required: list[tuple[str, str, Any, str]] = []
     if _normalization_enabled(config, "STATE"):
-        required.append(("observation.state", "NormalizerProcessorStep", preprocessor, "preprocessor"))
+        required.append((
+            "observation.state", "NormalizerProcessorStep", preprocessor, "preprocessor"
+        ))
     if _normalization_enabled(config, "ACTION"):
-        required.append(("action", "UnnormalizerProcessorStep", postprocessor, "postprocessor"))
+        required.append((
+            "action", "UnnormalizerProcessorStep", postprocessor, "postprocessor"
+        ))
 
     inventory: dict[str, list[str]] = {}
     missing: list[str] = []
