@@ -42,3 +42,5 @@ jobs:
           python -c "import json; d=json.load(open('/tmp/vla-joint-result.json')); assert d['protocol'] == 'exhaustive_finite_hypothesis_joint_fault_communication_monte_carlo'; assert 'joint_uses_message_availability' in d['diagnosis']"
           python -m vla_team.sensitivity_cli --episodes 20 --robots 2 --correlations 0 0.5 --dropout-gaps 0 0.2 > /tmp/vla-sensitivity.json
           python -c "import json; d=json.load(open('/tmp/vla-sensitivity.json')); assert d['protocol'] == 'joint_fault_communication_sensitivity_grid'; assert len(d['cells']) == 4"
+          python -m vla_team.repeated_cli --episodes 30 --robots 2 --seed-start 3 --seed-count 2 --bootstrap-samples 100 > /tmp/vla-repeated.json
+          python -c "import json; d=json.load(open('/tmp/vla-repeated.json')); assert d['protocol'] == 'repeated_seed_paired_joint_vs_marginal'; assert d['replicates'] == 2; assert len(d['summary']) == 5"
