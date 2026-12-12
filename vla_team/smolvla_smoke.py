@@ -1,85 +1,129 @@
-"""Opt-in offline SmolVLA smoke test on a LeRobot dataset frame.
+"""Opt-in offline SmolVLA inference against a real LeRobot dataset frame.
 
-This command downloads/loads the requested dataset and checkpoint. It performs
-one inference only and never connects to or commands a physical robot.
+This command downloads/loads model and dataset as needed. It never connects to
+or commands a physical robot. The frame is checked against checkpoint features.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import platform
 import time
+from collections.abc import Mapping
+from pathlib import Path
 
 from .smolvla_adapter import LeRobotSmolVLAAdapter
 from .vla_interface import VLAObservation
 
 
 def observation_from_lerobot_frame(frame, episode_id: str, robot_id: str, step_index: int):
-    """Adapt one raw LeRobot frame to the backend-neutral observation contract."""
-    if not isinstance(frame, dict):
+    if not isinstance(frame, Mapping):
         frame = dict(frame)
     task = frame.get("task")
     if isinstance(task, (list, tuple)) and len(task) == 1:
         task = task[0]
     if not isinstance(task, str) or not task.strip():
-        raise ValueError("LeRobot frame must contain a non-empty string 'task' field")
+        raise ValueError("LeRobot frame must contain a non-empty task string")
     return VLAObservation(
-        episode_id=episode_id,
-        robot_id=robot_id,
-        step_index=step_index,
-        instruction=task,
-        observation=frame,
+        episode_id=episode_id, robot_id=robot_id, step_index=step_index,
+        instruction=task, observation=dict(frame),
     )
+
+
+def _parse_rename_map(value: str):
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise argparse.ArgumentTypeError(f"invalid JSON rename map: {exc}") from exc
+    if not isinstance(parsed, dict) or any(
+        not isinstance(k, str) or not isinstance(v, str) for k, v in parsed.items()
+    ):
+        raise argparse.ArgumentTypeError("rename map must be a JSON object of string-to-string entries")
+    return parsed
+
+
+def _feature_report(features):
+    result = {}
+    for key, feature in features.items():
+        kind = getattr(getattr(feature, "type", None), "value", getattr(feature, "type", None))
+        shape = getattr(feature, "shape", None)
+        result[key] = {"type": str(kind), "shape": list(shape) if shape is not None else None}
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-id", default="lerobot/libero")
     parser.add_argument("--episode", type=int, default=0)
+    parser.add_argument("--step", type=int, default=0, help="frame offset within the episode")
     parser.add_argument("--robot-id", default="smolvla-smoke")
     parser.add_argument("--checkpoint", default="lerobot/smolvla_base")
+    parser.add_argument("--rename-map", type=_parse_rename_map, default={},
+                        help="JSON mapping from dataset feature names to checkpoint feature names")
+    parser.add_argument("--output", help="optional JSON report path")
     args = parser.parse_args(argv)
-    if args.episode < 0:
-        parser.error("--episode must be non-negative")
+    if args.episode < 0 or args.step < 0:
+        parser.error("--episode and --step must be non-negative")
 
     try:
+        import torch
         from lerobot.datasets.lerobot_dataset import LeRobotDataset
     except ImportError as exc:
         raise SystemExit(
-            'Install LeRobot with SmolVLA dependencies first '
-            '(official setup: pip install -e ".[smolvla]")'
+            'Install a compatible LeRobot environment with SmolVLA dependencies '
+            '(official guide: pip install "lerobot[smolvla]")'
         ) from exc
 
     dataset = LeRobotDataset(args.dataset_id)
     episodes = dataset.meta.episodes
     if args.episode >= len(episodes):
-        raise SystemExit(
-            f"Episode {args.episode} is out of range; dataset has {len(episodes)} episodes"
-        )
-    frame_index = int(episodes["dataset_from_index"][args.episode])
+        raise SystemExit(f"Episode {args.episode} is out of range; dataset has {len(episodes)} episodes")
+    first = int(episodes["dataset_from_index"][args.episode])
+    last = int(episodes["dataset_to_index"][args.episode])
+    frame_index = first + args.step
+    if frame_index >= last:
+        raise SystemExit(f"Step {args.step} is out of range for episode {args.episode} (length {last-first})")
     frame = dict(dataset[frame_index])
     observation = observation_from_lerobot_frame(
-        frame, f"{args.dataset_id}:episode-{args.episode}", args.robot_id, 0
+        frame, f"{args.dataset_id}:episode-{args.episode}", args.robot_id, args.step
     )
+
     adapter = LeRobotSmolVLAAdapter.from_pretrained(
         checkpoint=args.checkpoint, rename_map=args.rename_map
     )
-    input_features = adapter.input_features
     adapter.reset()
     started = time.perf_counter()
     proposal = adapter.propose(observation)
     elapsed = time.perf_counter() - started
-    result = {
+
+    report = {
         "status": "success",
         "checkpoint": args.checkpoint,
+        "checkpoint_config_class": type(adapter.config).__name__,
+        "checkpoint_input_features": _feature_report(adapter.input_features),
         "dataset_id": args.dataset_id,
+        "dataset_episode_count": len(episodes),
         "episode": args.episode,
+        "step": args.step,
         "frame_index": frame_index,
+        "rename_map": args.rename_map,
+        "device": str(adapter.device),
+        "torch_version": torch.__version__,
+        "python_version": platform.python_version(),
         "inference_seconds": elapsed,
         "action_shape": proposal.action["action_shape"],
         "action_values": len(proposal.action["action_chunk"]),
+        "action_finite": all(math.isfinite(x) for x in proposal.action["action_chunk"]),
         "executed": False,
+        "safety_note": "offline proposal only; no robot connection or action execution",
     }
-    print(json.dumps(result, indent=2, sort_keys=True))
+    encoded = json.dumps(report, indent=2, sort_keys=True)
+    if args.output:
+        target = Path(args.output)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(encoded + "\\n", encoding="utf-8")
+    print(encoded)
     return 0
 
 
