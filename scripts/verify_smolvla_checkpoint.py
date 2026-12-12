@@ -63,9 +63,42 @@ def main(argv=None):
     if len(dataset) == 0:
         raise SystemExit("Dataset has no frames.")
     frame = dict(dataset[0])
-    raw_batch = build_smolvla_batch(
-        frame, config.input_features, RENAME_MAP
-    )
+
+    # Require the saved checkpoint statistics to be the exact statistics of
+    # the pinned training dataset, not merely keys with plausible names.
+    def compare_saved_stats(processor, feature):
+        saved = getattr(processor, "_tensor_stats", {}).get(feature)
+        expected = dataset.meta.stats.get(feature)
+        if not isinstance(saved, dict) or not isinstance(expected, dict):
+            raise SystemExit(f"Missing exact saved/dataset statistics for {feature!r}.")
+        report = {}
+        for stat_name in ("mean", "std"):
+            if stat_name not in saved or stat_name not in expected:
+                raise SystemExit(f"Missing {feature}.{stat_name} statistics.")
+            actual = _plain_tensor(saved[stat_name]).reshape(-1)
+            reference = _plain_tensor(expected[stat_name]).reshape(-1)
+            if actual.shape != reference.shape or not torch.isfinite(actual).all():
+                raise SystemExit(f"Invalid saved {feature}.{stat_name} statistics.")
+            if not torch.allclose(actual, reference, rtol=1e-5, atol=1e-5):
+                delta = float(torch.max(torch.abs(actual - reference)).item())
+                raise SystemExit(
+                    f"Saved {feature}.{stat_name} does not match the pinned dataset "
+                    f"(max_abs_delta={delta})."
+                )
+            report[stat_name] = {
+                "dimension": int(actual.numel()),
+                "max_abs_delta": float(torch.max(torch.abs(actual - reference)).item()),
+            }
+        if bool((_plain_tensor(saved["std"]) <= 0).any()):
+            raise SystemExit(f"{feature}.std contains non-positive values.")
+        return report
+
+    stats_provenance = {
+        "observation.state": compare_saved_stats(normalizer, "observation.state"),
+        "action": compare_saved_stats(unnormalizer, "action"),
+    }
+
+    raw_batch = build_smolvla_batch(frame, config.input_features, RENAME_MAP)
     raw_state = _plain_tensor(raw_batch["observation.state"])
     processed_batch = preprocessor(raw_batch)
     processed_state = _plain_tensor(processed_batch["observation.state"])
@@ -77,13 +110,13 @@ def main(argv=None):
             "normalization transform is not demonstrated."
         )
 
-    normalized_action = torch.ones((1, 1, 6), dtype=torch.float32)
+    normalized_action = torch.zeros((1, 1, 6), dtype=torch.float32)
     restored_action = _plain_tensor(postprocessor(normalized_action))
     if not torch.isfinite(restored_action).all():
         raise SystemExit("Postprocessor produced non-finite action values.")
-    if torch.allclose(normalized_action, restored_action):
+    if torch.allclose(normalized_action.reshape(-1), restored_action.reshape(-1)):
         raise SystemExit(
-            "Postprocessor did not numerically change a zero action tensor; "
+            "Postprocessor did not numerically change a zero normalized action; "
             "unnormalization transform is not demonstrated."
         )
 
@@ -99,16 +132,17 @@ def main(argv=None):
         "dataset_revision": args.dataset_revision,
         "device": "cpu",
         "processor_stats_keys": inventory,
+        "saved_stats_match_pinned_dataset": stats_provenance,
         "state_input": vector(raw_state),
         "state_after_preprocessor": vector(processed_state),
         "state_transform_changed_values": True,
-        "normalized_unit_action": vector(normalized_action),
+        "normalized_zero_action": vector(normalized_action),
         "action_after_postprocessor": vector(restored_action),
         "action_transform_changed_values": True,
         "policy_weights_loaded": False,
         "inference_run": False,
         "robot_execution": False,
-        "acceptance": "processor transforms demonstrated; action semantics/provenance still require review",
+        "acceptance": "processor transforms and dataset-stat provenance verified; action semantics and task performance still require independent evaluation",
     }
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
