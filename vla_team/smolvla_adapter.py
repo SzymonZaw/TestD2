@@ -129,6 +129,11 @@ class LeRobotSmolVLAAdapter:
     def model_id(self):
         return f"lerobot-smolvla:{self._checkpoint}"
 
+    @property
+    def last_action_diagnostics(self):
+        """Raw model output and postprocessed proposal from the latest inference."""
+        return getattr(self, "_last_action_diagnostics", None)
+
     def reset(self) -> None:
         """Reset the policy action queue at an episode boundary, when supported."""
         reset = getattr(self._policy, "reset", None)
@@ -179,8 +184,19 @@ class LeRobotSmolVLAAdapter:
             inference_context = nullcontext()
         with inference_context:
             raw_action = self._policy.select_action(batch)
+            raw_chunk, raw_shape = self._flatten_action(raw_action)
             action = self._postprocessor(raw_action)
         action_chunk, shape = self._flatten_action(action)
+        # Preserve both representations for an explicit normalization audit.
+        # These are diagnostic values only; neither is executed on hardware.
+        self._last_action_diagnostics = {
+            "model_raw_output": list(raw_chunk),
+            "model_raw_shape": "x".join(str(size) for size in raw_shape) if raw_shape else "scalar",
+            "postprocessed_output": list(action_chunk),
+            "postprocessed_shape": "x".join(str(size) for size in shape) if shape else "scalar",
+            "postprocessor_class": type(self._postprocessor).__name__,
+            "postprocessor_steps": [type(step).__name__ for step in getattr(self._postprocessor, "steps", ())],
+        }
         proposal = VLAActionProposal(
             episode_id=observation.episode_id, robot_id=observation.robot_id,
             step_index=observation.step_index, model_id=self.model_id,
