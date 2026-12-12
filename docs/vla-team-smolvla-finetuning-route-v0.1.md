@@ -27,7 +27,7 @@ The active Windows environment previously reported LeRobot 0.4.4 and CPU-only Py
 First pull the repository and activate the intended LeRobot 0.4.4 environment. Then run:
 
 ```powershell
-python scripts/smolvla_pilot_preflight.py --dataset-id lerobot/svla_so100_pickplace --require-cuda
+python scripts/smolvla_pilot_preflight.py --dataset-id lerobot/svla_so100_pickplace --dataset-revision 728583b5eaf9e739a7f119e2def466fa1d552402 --require-cuda
 ```
 
 The preflight checks:
@@ -55,7 +55,7 @@ The 100-step run is only a pipeline/serialization smoke test, not a meaningful t
 
 1. The output checkpoint includes policy weights, config and both processor pipelines from the same training run.
 2. The preprocessor has the exact `observation.state` statistics key and the postprocessor has exact `action` statistics key when their modes are `MEAN_STD`.
-3. Both processors demonstrably transform known finite tensors (not merely expose keys). Record input/output values and the selected mean/std in an isolated offline verification.
+3. Run the real integration verifier after training:\n\n   ```powershell\n   python scripts/verify_smolvla_checkpoint.py --checkpoint outputs/train/smolvla-so100-pickplace-pilot-100steps/checkpoints/000100/pretrained_model --dataset-id lerobot/svla_so100_pickplace --dataset-revision 728583b5eaf9e739a7f119e2def466fa1d552402\n   ```\n\n   It loads the saved processor pipelines (not policy weights), checks that saved state/action mean and standard deviation match the pinned dataset statistics, runs a real state through the preprocessor and a zero normalized action through the postprocessor, and requires both transforms to change the values. A successful result verifies processor transforms and statistics provenance; it does not prove task competence or action-coordinate safety.
 4. The selected statistics have unambiguous dataset provenance; no suffix guessing or arbitrary selection among multiple robot/dataset groups.
 5. The checkpoint's dataset revision, feature names/order, camera rename map, robot/action convention, LeRobot version and training configuration are recorded.
 6. Only after these gates pass may normalized inference traces be considered for quantitative offline evaluation. Physical execution remains disabled pending separate safety validation.
