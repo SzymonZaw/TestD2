@@ -69,6 +69,9 @@ class VLAActionProposal:
         if any(not isinstance(value, (str, int, float, bool)) and value is not None
                for value in self.action.values()):
             raise ValueError("action values must be JSON-like scalar values")
+        if any(isinstance(value, float) and not math.isfinite(value)
+               for value in self.action.values()):
+            raise ValueError("action floats must be finite")
         if self.latent_features is not None:
             if not isinstance(self.latent_features, tuple) or not self.latent_features:
                 raise ValueError("latent_features must be a non-empty tuple when provided")
