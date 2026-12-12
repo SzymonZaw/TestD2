@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "=== SmolVLA pilot: read-only preflight ==="
-python scripts/smolvla_pilot_preflight.py --dataset-id $DatasetId --require-cuda
+python scripts/smolvla_pilot_preflight.py --dataset-id $DatasetId --dataset-revision 728583b5eaf9e739a7f119e2def466fa1d552402 --require-cuda
 if ($LASTEXITCODE -ne 0) {
     throw "Preflight failed. Training was not started."
 }
@@ -20,7 +20,7 @@ Write-Host "Pilot settings:"
 Write-Host "  Base checkpoint: lerobot/smolvla_base"
 Write-Host "  Dataset:         $DatasetId"
 Write-Host "  Steps:           100 (pipeline smoke test only)"
-Write-Host "  Batch size:      4"
+Write-Host "  Batch size:      1"
 Write-Host "  Device:          CUDA"
 Write-Host "  Camera mapping:  top -> camera1, wrist -> camera2"
 Write-Host "  Missing camera:  1 masked slot (no image duplication)"
