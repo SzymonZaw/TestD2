@@ -20,29 +20,36 @@ The dataset's two real camera views remain distinct. Do not duplicate either ima
 
 Before training, verify the dataset feature names, six-dimensional state/action order, units, joint convention, task labels, episode count and dataset revision. The current action-semantics audit remains authoritative for unresolved convention/provenance questions; a matching vector shape is not sufficient evidence of equivalent coordinates.
 
-## Training command
+## Training pilot — local GPU, LeRobot 0.4.4
 
-The official LeRobot SmolVLA guide documents fine-tuning `lerobot/smolvla_base` on `lerobot/svla_so100_pickplace`, with the camera rename map and checkpoint output. Run this only in a compatible LeRobot environment with a supported GPU and sufficient memory; the current CPU-only Windows environment is suitable for inference diagnostics, not a practical 450M-model fine-tuning run.
+The active Windows environment previously reported LeRobot 0.4.4 and CPU-only PyTorch. The repository now includes a read-only preflight and an explicit-confirmation PowerShell launcher. It deliberately refuses to train unless CUDA is available and the dataset metadata matches the audited SO100 six-channel convention.
 
-Start with a short pilot to validate loading, feature mapping, loss finiteness and checkpoint serialization. Do not treat a short pilot as a task-performance result.
-
-PowerShell example (set an owned Hub repository ID before running):
+First pull the repository and activate the intended LeRobot 0.4.4 environment. Then run:
 
 ```powershell
-$env:HF_POLICY_REPO = "YOUR_HF_USERNAME/smolvla-so100-pickplace-finetune"
-lerobot-train `
-  --policy.path=lerobot/smolvla_base `
-  --dataset.repo_id=lerobot/svla_so100_pickplace `
-  --policy.repo_id=$env:HF_POLICY_REPO `
-  --rename_map='{"observation.images.top":"observation.images.camera1","observation.images.wrist":"observation.images.camera2"}' `
-  --batch_size=4 `
-  --steps=100 `
-  --output_dir=outputs/train/smolvla-so100-pickplace-pilot `
-  --job_name=smolvla-so100-pickplace-pilot `
-  --policy.device=cuda
+python scripts/smolvla_pilot_preflight.py --dataset-id lerobot/svla_so100_pickplace --require-cuda
 ```
 
-The 100-step run is only a smoke/pilot configuration. After it completes, inspect the saved checkpoint and processors before deciding whether a longer run is justified. The upstream guide's illustrative full run is 20,000 steps with batch size 64 on one A100; those settings are not a recommendation for unknown hardware.
+The preflight checks:
+- installed LeRobot version is exactly 0.4.4;
+- CUDA availability and GPU model/VRAM;
+- both real dataset camera features;
+- six-dimensional state/action features;
+- audited action channel order;
+- finite dataset min/max/mean/std for state and action;
+- non-empty episode metadata.
+
+It does not load model weights or start training. If CUDA is unavailable, stop here; do not run the 450M model training on CPU. The official guide estimates a 20k-step run at roughly four hours on one A100, so hardware capacity matters. See the [official SmolVLA guide](https://huggingface.co/docs/lerobot/v0.4.4/smolvla).
+
+If preflight passes, launch the guarded pilot:
+
+```powershell
+.\\scripts\\run_smolvla_pilot.ps1
+```
+
+The launcher prints its settings and requires typing `PILOT` before it starts. It runs 100 steps with batch size 4, saves the final checkpoint, maps top/wrist to camera1/camera2, leaves the third camera slot masked, disables Hub upload and W&B, and never connects to a robot. It refuses to overwrite an existing output directory.
+
+The 100-step run is only a pipeline/serialization smoke test, not a meaningful task-performance evaluation or a recommended final training duration. The run is local; no policy repository ID is supplied and no model is pushed to the Hub.
 
 ## Acceptance gates for the fine-tuned checkpoint
 
