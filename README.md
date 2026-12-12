@@ -38,6 +38,16 @@ Pakiet obecnie obejmuje:
 - wstępne metryki diagnozy i pominiętych stanów niebezpiecznych;
 - konserwatywne etykiety reakcji, bez wykonywania komend na robotach.
 
+### Detektor anomalii propozycji akcji VLA
+
+Moduł `vla_team.action_anomaly` przyjmuje `VLAActionProposal` z adaptera
+VLA i oblicza odporny wynik odchylenia od nominalnego profilu akcji
+(mediana/MAD, z fallbackiem IQR i jawnym minimum skali). Wynik powstaje bez
+etykiet awarii; etykieta offline może zostać dołączona dopiero po scoringu.
+To baseline anomalii wyjścia polityki, nie detektor błędów percepcji ani
+diagnoza przyczyny. Protokół trzech rozłącznych splitów i przykład integracji:
+[Action anomaly v0.1](docs/vla-team-action-anomaly-v0.1.md).
+
 ### Detektory pojedynczego robota — próg i uczciwa ewaluacja
 
 Moduł `vla_team.detectors` udostępnia baseline progowy dla wyniku anomalii
