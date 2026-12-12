@@ -65,6 +65,7 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 - [Audyt i specyfikacja pełnej implementacji doktoratu](docs/vla-team-full-implementation-spec-v0.1.md)
 - [Faza 1 — utwardzenie rdzenia syntetycznego](docs/vla-team-phase1-hardening-v0.1.md)
 - [Faza 2 — formalna diagnozowalność](docs/vla-team-phase2-diagnosability-v0.1.md)
+- [Faza 2 — probabilistyczne sygnatury i braki komunikatów](docs/vla-team-phase2-probabilistic-diagnosis-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
