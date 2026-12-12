@@ -27,6 +27,8 @@ Sources:
 The SmolVLA configuration declares `ACTION: MEAN_STD`. LeRobot's SmolVLA processor pipeline normalizes inputs before inference and applies an unnormalizer to the policy output. The audit records:
 - the action normalization mapping from the loaded checkpoint config;
 - postprocessor class and visible step class names;
+- action statistics actually loaded by the checkpoint unnormalizer, where exposed by LeRobot;
+- a per-stat comparison against the local dataset statistics (min/max/mean/std and quantiles when present), with a (10^{-6}) equality tolerance;
 - raw model output values and shape;
 - postprocessed proposal values and shape;
 - per-channel dataset names, reference value and action min/max/mean/std.
