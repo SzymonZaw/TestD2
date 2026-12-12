@@ -92,6 +92,25 @@ split manifest and has mapped offline labels by episode/robot identity.
 Labels are attached only after the proposal score exists; they must never
 be passed to the profile or scoring functions.
 
+`vla_team.team_detector_eval.compare_matched_team_detectors` performs the
+held-out comparison when at least two detector conditions are available. Each
+condition supplies its own frozen threshold, calibration records, and test
+records. The function rejects differing test episode/robot sets, differing
+ground-truth labels, or different target calibration FPRs. It reports per-robot
+failure/alarm marginals, TPR/FPR, empirical failure/alarm dependence, and OR,
+majority, and disagreement team baselines.
+
+Example call shape:
+
+```python
+from vla_team.team_detector_eval import compare_matched_team_detectors
+
+comparison = compare_matched_team_detectors({
+    "action_score": (action_threshold, action_calibration, action_test),
+    "other_detector": (other_threshold, other_calibration, other_test),
+})
+```
+
 ## Fair comparison under matched marginal conditions
 
 For a multi-robot experiment, apply the same episode-level training,
