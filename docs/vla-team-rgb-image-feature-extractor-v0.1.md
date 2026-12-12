@@ -20,3 +20,30 @@ Pass the extracted `features` and `feature_extractor_id` into `fit_temporal_perc
 ## Limitations
 
 This handcrafted descriptor detects coarse color, illumination, spatial-distribution and temporal changes. It does not recognize objects, estimate geometry, infer task semantics, or establish that a VLA has misperceived a scene. A low score does not certify correct perception; a high score can be caused by benign scene changes. The next research step is to compare this inexpensive baseline with a frozen pretrained visual encoder and labelled, controlled perception corruptions using episode-disjoint splits.
+
+## Streaming monitor
+
+`TemporalImagePerceptionMonitor(extractor, profile)` connects camera frames
+directly to the temporal profile. The first frame for an episode/robot pair
+initializes temporal state and returns `None`; each subsequent consecutive
+frame returns a `TemporalPerceptionScore`. Step gaps and camera-set changes
+are rejected. Call `reset_episode(episode_id, robot_id)` at episode boundaries.
+The monitor is proposal-independent and does not execute or modify robot actions.
+
+Example:
+
+```python
+extractor = RGBImageFeatureExtractor(grid_size=4)
+monitor = TemporalImagePerceptionMonitor(extractor, fitted_profile)
+first = monitor.score_frame(
+    episode_id="ep-01", robot_id="robot-1", step_index=0,
+    cameras={"top": top_rgb, "wrist": wrist_rgb},
+)  # None: initializes temporal state
+score = monitor.score_frame(
+    episode_id="ep-01", robot_id="robot-1", step_index=1,
+    cameras={"top": next_top_rgb, "wrist": next_wrist_rgb},
+)
+```
+
+The fitted profile must have been trained with the exact same
+`feature_extractor_id`, including camera IDs and grid configuration.
