@@ -98,3 +98,55 @@ class SmolVLAAdapterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class SmolVLANormalizationGuardTests(unittest.TestCase):
+    def test_from_pretrained_normalization_guard_contract(self):
+        from vla_team.smolvla_normalization import (
+            SmolVLANormalizationError,
+            validate_smolvla_normalization_processors,
+        )
+
+        class Config:
+            normalization_mapping = {"STATE": "MEAN_STD", "ACTION": "MEAN_STD"}
+
+        class NormalizerProcessorStep:
+            def __init__(self, keys):
+                self._tensor_stats = {key: {} for key in keys}
+
+        class UnnormalizerProcessorStep:
+            def __init__(self, keys):
+                self._tensor_stats = {key: {} for key in keys}
+
+        class Pipeline:
+            def __init__(self, *steps):
+                self.steps = list(steps)
+
+        valid = validate_smolvla_normalization_processors(
+            Config(),
+            Pipeline(NormalizerProcessorStep(["observation.state"])),
+            Pipeline(UnnormalizerProcessorStep(["action"])),
+        )
+        self.assertEqual(valid["preprocessor"], ["observation.state"])
+        self.assertEqual(valid["postprocessor"], ["action"])
+
+        invalid_preprocessor = Pipeline(
+            NormalizerProcessorStep(["so100.buffer.action"])
+        )
+        valid_postprocessor = Pipeline(UnnormalizerProcessorStep(["action"]))
+        with self.assertRaisesRegex(SmolVLANormalizationError, "observation.state"):
+            validate_smolvla_normalization_processors(
+                Config(), invalid_preprocessor, valid_postprocessor
+            )
+
+        valid_preprocessor = Pipeline(
+            NormalizerProcessorStep(["observation.state"])
+        )
+        invalid_postprocessor = Pipeline(
+            UnnormalizerProcessorStep(["so100-blue.buffer.action"])
+        )
+        with self.assertRaisesRegex(SmolVLANormalizationError, "exact statistics key 'action'"):
+            validate_smolvla_normalization_processors(
+                Config(), valid_preprocessor, invalid_postprocessor
+            )
