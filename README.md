@@ -56,6 +56,16 @@ Uruchom tylko testy nowej ścieżki:
 python -m unittest discover -s tests -p "test_vla_team*.py" -v
 ```
 
+## Pierwszy adapter VLA i analiza wrażliwości
+
+Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot i jawnego `batch_builder`; nie wykonuje akcji na robocie. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md).
+
+Analizę wrażliwości diagnozy łącznej uruchomisz poleceniem:
+
+```bash
+python -m vla_team.sensitivity_cli --episodes 1000 --robots 3 --correlations 0 0.3 0.6 0.9 --dropout-gaps 0 0.2 0.5 --seed 17
+```
+
 ## Plan realizacji zgodny z kartą
 
 1. **Z1:** systematyczny przegląd literatury i macierz prior art.
@@ -82,6 +92,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 - [Faza 2 — Monte Carlo diagnozy łącznej i marginalnej](docs/vla-team-phase2-joint-monte-carlo-v0.1.md)
 - [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md)
 - [Etap 1 — backend-neutralny interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md)
+- [Pierwszy adapter VLA — SmolVLA](docs/vla-team-smolvla-adapter-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
