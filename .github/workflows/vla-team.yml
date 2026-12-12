@@ -34,3 +34,7 @@ jobs:
         run: python -m compileall -q vla_team
       - name: Run VLA team tests
         run: python -m unittest discover -s tests -p "test_vla_team*.py" -v
+      - name: Smoke-test experiment CLI and JSON output
+        run: |
+          python -m vla_team.cli --episodes 1000 --robots 3 --marginal-error 0.2 --correlation 0.6 --seed 7 > /tmp/vla-team-result.json
+          python -c "import json; d=json.load(open('/tmp/vla-team-result.json')); assert d['observed']['empirical_dependence']['robots'] == 3"
