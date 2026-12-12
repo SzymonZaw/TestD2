@@ -49,23 +49,28 @@ H1–H3 mogą zostać obalone bez budowania nowej architektury. H4 jest kluczowy
 
 ## 5. Dlaczego to może być luka — i czego jeszcze nie dowiedziono
 
-Bliskie obszary literatury obejmują:
-- failure prediction i monitoring pojedynczych VLA;
-- fault detection, diagnosability i fault-tolerant control w robotyce;
-- common-mode failures i korelację błędów w systemach redundantnych;
-- multi-robot consensus, cooperative perception i sensor fusion;
-- diversity/redundancy w modelach i sensorach;
-- safe control, runtime assurance, CBF i rekonfigurację zespołu.
+### Wstępny rekonesans prior art — istotne ograniczenie nowości
 
-Nie deklarujemy nowości żadnego z tych pojęć. Potencjalnie nowy wkład leży w ich przecięciu i w rygorystycznym eksperymencie, który rozdziela trzy pytania: czy błędy są zależne, czy detektory indywidualne tracą skuteczność oraz czy informacja zespołowa rzeczywiście poprawia wykrywanie/bezpieczeństwo.
+Pierwsze wyszukiwanie potwierdza, że kilka szerokich wersji pomysłu byłoby powtórzeniem znanej pracy:
 
-Przed deklaracją nowości wymagany jest audyt pełnych tekstów i artefaktów, w szczególności prac o:
-1. correlated/common-mode perception failures w multi-robot systems;
-2. diagnosability under partial observation i distributed fault diagnosis;
-3. failure detection dla VLA/VLM/robot foundation models;
-4. correlated ensemble errors, model diversity i sensor diversity;
-5. consensus failure, cooperative perception i multi-robot safety;
-6. safe reconfiguration i runtime assurance przy niepewnej diagnozie.
+- **Fault Detection and Diagnosis in Multi-Robot Systems: A Survey (2019)** omawia diagnozowanie błędów planowania i koordynacji, globalne i lokalne przekonania, social diagnosis, redundancję robotów i wykorzystanie różnych metod FDD. Samo „diagnozowanie zespołu na podstawie zachowania robotów” nie jest nowością. https://www.mdpi.com/1424-8220/19/18/4019
+- **Dealing with Perception Errors in Multi-Robot System Coordination (IJCAI 2007)** wykorzystuje informacje o cechach środowiska zebrane przez inne roboty, by ponownie oceniać decyzje rozpoczęcia wspólnej aktywności. Sama idea użycia obserwacji innych robotów do korekty niepewności percepcji jest znana. https://ijcai.org/proceedings/2007/337
+- **Federated fault diagnosis method for collaborative self-diagnosis and cross-robot peer diagnosis (2025)** łączy lokalną diagnozę z wzajemną diagnozą robotów, wykorzystując m.in. spójność zachowania grupy. To bliski odpowiednik dla szerokiej tezy o peer diagnosis. https://pmc.ncbi.nlm.nih.gov/articles/PMC12286325/
+- **A Distributed Approach for Fault Detection in Swarms of Robots (AAMAS 2024)** bada rozproszoną detekcję usterek, w której roboty wykrywają błędy własne i innych robotów. Samo rozproszenie detekcji nie jest nowością. https://ifmas.csc.liverpool.ac.uk/Proceedings/aamas2024/pdfs/p253.pdf
+- **SAFE (NeurIPS 2025)** jest detektorem awarii VLA opartym na wewnętrznych cechach i kalibracji conformal; bada generalizację do niewidzianych zadań, w tym OpenVLA, π0 i π0-FAST. https://proceedings.neurips.cc/paper_files/paper/2025/hash/392d0d05e2f514063e6ce6f8b370834c-Abstract-Conference.html
+- **VLA-Tug (arXiv:2611.08425, 2026)** bada wczesną detekcję, kalibrację i klasyfikację trybów awarii na podstawie latentnych cech VLA. To bezpośredni baseline dla monitoringu pojedynczego VLA, ale nie należy zakładać, że jego wyniki obejmują wielorobotowe zależności błędów. https://arxiv.org/abs/2611.08425
+
+Wstępny wniosek: nie ma podstaw, by twierdzić, że literatura nie zna cross-robot diagnosis, cooperative perception, social diagnosis lub rozproszonych detektorów. Węższy kandydat do dalszej weryfikacji dotyczy **specyficznie semantycznych błędów polityk VLA i zachowania współczesnych detektorów latentnych VLA przy kontrolowanej zależności błędów między robotami**, z porównaniem przy wyrównanej kompetencji marginalnej i ustalonym budżecie fałszywych alarmów. Nawet ten kandydat pozostaje niepotwierdzony: powyższe prace trzeba przeczytać w całości, a nie tylko na podstawie abstraktów.
+
+Nie deklarujemy nowości żadnego z pojęć: fault diagnosis, social diagnosis, cooperative perception, common-mode failure, consensus, conformal detection, SAFE ani latent probing. Potencjalny wkład musi wynikać z wykazanego braku konkretnego eksperymentu/protokołu albo z nowego wyniku o ograniczeniach detekcji VLA w warunkach zależności — nie z samego połączenia znanych nazw.
+
+Przed deklaracją nowości wymagany jest audyt pełnych tekstów i artefaktów, w szczególności:
+1. czy prace multi-robot FDD manipulują zależnością błędów percepcji, czy diagnozują inne klasy awarii (komponentowe, koordynacyjne, komunikacyjne);
+2. czy badają semantyczne błędy modeli foundation/VLA, czy klasyczne sensory, dynamikę i zachowanie;
+3. czy porównują metody przy wyrównanym marginalnym prawdopodobieństwie błędu;
+4. czy raportują kalibrację i FPR na poziomie epizodu, a nie tylko accuracy diagnozy;
+5. czy testują wspólny błąd, gdy roboty zgodnie podejmują błędną decyzję;
+6. czy oceniają wartość informacji zespołowej ponad proste OR/majority/disagreement baselines.
 
 Audyt ma zawierać kryteria wyszukiwania, zakres dat, bazy (IEEE Xplore, ACM DL, Scopus/Web of Science, arXiv i bibliografie prac), kryteria włączenia/wyłączenia, tabelę porównawczą oraz jawny rejestr prac najbliższych. Nie wystarczy wyszukiwanie abstraktów.
 
