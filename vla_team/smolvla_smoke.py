@@ -91,6 +91,7 @@ def _dataset_action_audit(dataset, frame, adapter):
     reference = _numeric_vector(frame.get("action"))
     proposal = diagnostics.get("postprocessed_output", [])
     raw = diagnostics.get("model_raw_output", [])
+    action_stats = summarize("action") or {}
     checkpoint_action_stats = diagnostics.get("postprocessor_action_stats")
     stats_comparison = {}
     if isinstance(checkpoint_action_stats, Mapping):
@@ -108,7 +109,6 @@ def _dataset_action_audit(dataset, frame, adapter):
                 }
     channels = []
     width = max(len(action_names or []), len(reference), len(proposal), len(raw))
-    action_stats = summarize("action") or {}
     for index in range(width):
         channels.append({
             "index": index,
