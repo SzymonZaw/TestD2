@@ -12,6 +12,9 @@ import platform
 import time
 from collections.abc import Mapping
 from pathlib import Path
+from importlib.metadata import PackageNotFoundError, version
+
+from .trace_store import append_trace_jsonl, build_smolvla_trace_record
 
 from .smolvla_adapter import LeRobotSmolVLAAdapter
 from .vla_interface import VLAObservation
@@ -64,6 +67,7 @@ def main(argv=None):
     parser.add_argument("--empty-cameras", type=int, default=1,
                         help="number of absent visual slots to mask (1 for this two-camera dataset and three-camera base checkpoint)")
     parser.add_argument("--output", help="optional JSON report path")
+    parser.add_argument("--trace-output", help="optional JSONL path; appends an auditable observation/proposal record")
     args = parser.parse_args(argv)
     if args.episode < 0 or args.step < 0:
         parser.error("--episode and --step must be non-negative")
@@ -102,6 +106,26 @@ def main(argv=None):
     proposal = adapter.propose(observation)
     elapsed = time.perf_counter() - started
 
+    try:
+        lerobot_version = version("lerobot")
+    except PackageNotFoundError:
+        lerobot_version = "unknown"
+
+    trace_path = None
+    if args.trace_output:
+        trace_record = build_smolvla_trace_record(
+            observation=observation, proposal=proposal, frame=frame,
+            dataset_id=args.dataset_id, episode=args.episode, step=args.step,
+            frame_index=frame_index, checkpoint=args.checkpoint,
+            checkpoint_config_class=type(adapter.config).__name__,
+            checkpoint_input_features=_feature_report(adapter.input_features),
+            rename_map=args.rename_map, empty_cameras=args.empty_cameras,
+            device=str(adapter.device), python_version=platform.python_version(),
+            torch_version=torch.__version__, lerobot_version=lerobot_version,
+            inference_seconds=elapsed,
+        )
+        trace_path = str(append_trace_jsonl(args.trace_output, trace_record))
+
     report = {
         "status": "success",
         "checkpoint": args.checkpoint,
@@ -120,7 +144,9 @@ def main(argv=None):
         "inference_seconds": elapsed,
         "action_shape": proposal.action["action_shape"],
         "action_values": len(proposal.action["action_chunk"]),
+        "action_chunk": list(proposal.action["action_chunk"]),
         "action_finite": all(math.isfinite(x) for x in proposal.action["action_chunk"]),
+        "trace_output": trace_path,
         "executed": False,
         "safety_note": "offline proposal only; no robot connection or action execution",
     }
@@ -128,7 +154,7 @@ def main(argv=None):
     if args.output:
         target = Path(args.output)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(encoded + "\\n", encoding="utf-8")
+        target.write_text(encoded + "\n", encoding="utf-8")
     print(encoded)
     return 0
 
