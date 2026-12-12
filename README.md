@@ -38,6 +38,18 @@ Pakiet obecnie obejmuje:
 - wstępne metryki diagnozy i pominiętych stanów niebezpiecznych;
 - konserwatywne etykiety reakcji, bez wykonywania komend na robotach.
 
+### Synchronized multi-robot monitoring runner
+
+Moduł `vla_team.team_runner.TeamMonitoringRunner` łączy backend-neutralne
+adaptery VLA, osobne nominalne profile akcji i skalibrowane progi dla każdego
+robota, detekcję, klasyfikację wzorca alarmów oraz wybór monitorowanej reakcji.
+Przetwarza zsynchronizowany krok całego zespołu i zapisuje zdarzenia do
+`EpisodeTrace`. Jawny `action_mapper` jest wymagany — runner nie zgaduje
+nazw kanałów, ich kolejności ani jednostek. To warstwa propozycji i monitoringu:
+nie wykonuje akcji, nie steruje symulatorem ani robotem. Klasyfikacja wzorca
+alarmów nie jest diagnozą przyczynową. Szczegóły i ograniczenia:
+[Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
+
 ### Detektor anomalii propozycji akcji VLA
 
 
