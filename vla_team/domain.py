@@ -32,10 +32,10 @@ class FailureLabel:
             raise ValueError("stage must be a FailureStage")
         if not isinstance(self.failed, bool) or not isinstance(self.unsafe, bool):
             raise ValueError("failed and unsafe must be bool values")
-        if self.robot_id is not None and not self.robot_id.strip():
-            raise ValueError("robot_id must be non-empty when supplied")
-        if self.cause_id is not None and not self.cause_id.strip():
-            raise ValueError("cause_id must be non-empty when supplied")
+        if self.robot_id is not None and (not isinstance(self.robot_id, str) or not self.robot_id.strip()):
+            raise ValueError("robot_id must be a non-empty string when supplied")
+        if self.cause_id is not None and (not isinstance(self.cause_id, str) or not self.cause_id.strip()):
+            raise ValueError("cause_id must be a non-empty string when supplied")
         if self.unsafe and not self.failed:
             raise ValueError("an unsafe failure label must also be a failure")
 
