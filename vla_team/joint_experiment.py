@@ -7,6 +7,7 @@ alarms and message delivery are then generated conditionally on that vector.
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import asdict, dataclass
 import itertools
 import math
@@ -16,7 +17,7 @@ from .baselines import evaluate_binary_detection
 from .diagnosability import (
     DiagnosisResult, DiagnosisStatus, evaluate_set_valued_diagnoses,
 )
-from .joint_diagnosis import JointHypothesisModel, diagnose_joint, sample_joint_episode
+from .joint_diagnosis import JointHypothesisModel, diagnose_joint
 from .probabilistic_diagnosis import (
     ProbabilisticHypothesisModel, diagnose_probabilistic,
 )
@@ -64,7 +65,6 @@ def _hypothesis_id(errors):
 
 def _mixture_pattern_prior(errors, p, rho):
     """P(error vector) under shared-Bernoulli/independent mixture."""
-    n = len(errors)
     independent = math.prod(p if flag else 1.0 - p for flag in errors)
     shared = p if all(errors) else (1.0 - p if not any(errors) else 0.0)
     return rho * shared + (1.0 - rho) * independent
@@ -81,7 +81,6 @@ def _build_models(config):
         )
         for errors in error_patterns
     }
-    # Normalize only to absorb floating-point summation error.
     prior_total = sum(priors.values())
     priors = {key: value / prior_total for key, value in priors.items()}
 
@@ -177,13 +176,46 @@ def _diagnosis_result(result):
     )
 
 
+def _sampling_tables(joint_model):
+    """Precompute CDFs so episode sampling uses binary search, not a full scan."""
+    tables = {}
+    for hypothesis_id, distribution in joint_model.likelihoods.items():
+        signatures = []
+        cumulative = []
+        running = 0.0
+        for signature, probability in distribution.items():
+            running += probability
+            signatures.append(signature)
+            cumulative.append(running)
+        cumulative[-1] = 1.0
+        tables[hypothesis_id] = (cumulative, signatures)
+    return tables
+
+
+def _sample_signature(table, rng):
+    cumulative, signatures = table
+    index = bisect_right(cumulative, rng.random())
+    if index >= len(signatures):
+        index = len(signatures) - 1
+    return signatures[index]
+
+
 def run_joint_experiment(config: JointExperimentConfig):
-    """Run reproducible paired evaluation of joint vs missingness-marginalized diagnosis."""
+    """Run reproducible paired evaluation with cached finite-trace diagnoses."""
     config.validate()
     joint_model, marginal_model, priors = _build_models(config)
+    sampling_tables = _sampling_tables(joint_model)
     rng = random.Random(config.seed)
     hypothesis_ids = tuple(sorted(priors))
-    cumulative = []
+    joint_diagnosis_cache = {}
+    marginal_diagnosis_cache = {}
+    cumulative_prior = []
+    running_prior = 0.0
+    for hypothesis_id in hypothesis_ids:
+        running_prior += priors[hypothesis_id]
+        cumulative_prior.append(running_prior)
+    cumulative_prior[-1] = 1.0
+
     joint_diagnoses = []
     marginal_diagnoses = []
     joint_posteriors = []
@@ -193,17 +225,25 @@ def run_joint_experiment(config: JointExperimentConfig):
     received_alarms = []
 
     for _ in range(config.episodes):
-        draw = rng.random()
-        cumulative_prior = 0.0
-        selected_id = hypothesis_ids[-1]
-        for hypothesis_id in hypothesis_ids:
-            cumulative_prior += priors[hypothesis_id]
-            if draw < cumulative_prior:
-                selected_id = hypothesis_id
-                break
-        sample = sample_joint_episode(selected_id, joint_model, rng)
-        joint_result = diagnose_joint(sample.observed_trace, joint_model, config.credible_mass)
-        marginal_result = diagnose_probabilistic(sample.observed_trace, marginal_model, config.credible_mass)
+        selected_index = bisect_right(cumulative_prior, rng.random())
+        if selected_index >= len(hypothesis_ids):
+            selected_index = len(hypothesis_ids) - 1
+        selected_id = hypothesis_ids[selected_index]
+        observations, availability = _sample_signature(sampling_tables[selected_id], rng)
+        observed_trace = tuple(
+            tuple(value if delivered else None for value, delivered in zip(obs_row, mask_row))
+            for obs_row, mask_row in zip(observations, availability)
+        )
+
+        joint_result = joint_diagnosis_cache.get(observed_trace)
+        if joint_result is None:
+            joint_result = diagnose_joint(observed_trace, joint_model, config.credible_mass)
+            joint_diagnosis_cache[observed_trace] = joint_result
+        marginal_result = marginal_diagnosis_cache.get(observed_trace)
+        if marginal_result is None:
+            marginal_result = diagnose_probabilistic(observed_trace, marginal_model, config.credible_mass)
+            marginal_diagnosis_cache[observed_trace] = marginal_result
+
         joint_diagnoses.append(_diagnosis_result(joint_result))
         marginal_diagnoses.append(_diagnosis_result(marginal_result))
         joint_posteriors.append(joint_result.posterior)
@@ -214,7 +254,7 @@ def run_joint_experiment(config: JointExperimentConfig):
         team_truth.append(any(errors))
         received_alarms.append(tuple(
             bool(alarm) if delivered else False
-            for alarm, delivered in zip(sample.latent_observations[0], sample.message_available[0])
+            for alarm, delivered in zip(observations[0], availability[0])
         ))
 
     joint_metrics = evaluate_set_valued_diagnoses(truths, joint_diagnoses)
@@ -267,6 +307,12 @@ def run_joint_experiment(config: JointExperimentConfig):
             "marginal_posterior_scores": _posterior_metrics(truths, marginal_posteriors, hypothesis_ids),
         },
         "binary_team_detection_baselines": baselines,
+        "computation": {
+            "unique_observation_patterns": len(joint_diagnosis_cache),
+            "possible_partial_patterns": 3 ** config.n_robots,
+            "joint_diagnoses_reused": config.episodes - len(joint_diagnosis_cache),
+            "marginal_diagnoses_reused": config.episodes - len(marginal_diagnosis_cache),
+        },
         "interpretation_limits": [
             "The finite hypotheses are exact binary error vectors, not semantic VLA root-cause classes.",
             "The detector and communication likelihoods are specified by the experimenter, not learned or calibrated from robot data.",
