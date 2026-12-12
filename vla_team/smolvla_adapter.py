@@ -189,6 +189,24 @@ class LeRobotSmolVLAAdapter:
         action_chunk, shape = self._flatten_action(action)
         # Preserve both representations for an explicit normalization audit.
         # These are diagnostic values only; neither is executed on hardware.
+        postprocessor_action_stats = None
+        for step in getattr(self._postprocessor, "steps", ()):
+            stats = getattr(step, "stats", None)
+            if isinstance(stats, Mapping) and isinstance(stats.get("action"), Mapping):
+                def as_plain(value):
+                    if callable(getattr(value, "detach", None)):
+                        value = value.detach()
+                    if callable(getattr(value, "cpu", None)):
+                        value = value.cpu()
+                    if callable(getattr(value, "tolist", None)):
+                        value = value.tolist()
+                    return value
+                postprocessor_action_stats = {
+                    str(name): as_plain(value)
+                    for name, value in stats["action"].items()
+                    if name in {"min", "max", "mean", "std", "q01", "q99", "q10", "q90"}
+                }
+                break
         self._last_action_diagnostics = {
             "model_raw_output": list(raw_chunk),
             "model_raw_shape": "x".join(str(size) for size in raw_shape) if raw_shape else "scalar",
@@ -196,6 +214,7 @@ class LeRobotSmolVLAAdapter:
             "postprocessed_shape": "x".join(str(size) for size in shape) if shape else "scalar",
             "postprocessor_class": type(self._postprocessor).__name__,
             "postprocessor_steps": [type(step).__name__ for step in getattr(self._postprocessor, "steps", ())],
+            "postprocessor_action_stats": postprocessor_action_stats,
         }
         proposal = VLAActionProposal(
             episode_id=observation.episode_id, robot_id=observation.robot_id,
