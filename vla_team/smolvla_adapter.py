@@ -6,8 +6,8 @@ from contextlib import nullcontext
 import math
 from typing import Any
 
-from .vla_interface import VLAActionProposal, VLAObservation, validate_adapter_output
 from .smolvla_normalization import validate_smolvla_normalization_processors
+from .vla_interface import VLAActionProposal, VLAObservation, validate_adapter_output
 
 
 class LeRobotSmolVLAAdapter:
