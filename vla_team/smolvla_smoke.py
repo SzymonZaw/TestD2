@@ -61,10 +61,14 @@ def main(argv=None):
     parser.add_argument("--checkpoint", default="lerobot/smolvla_base")
     parser.add_argument("--rename-map", type=_parse_rename_map, default={},
                         help="JSON mapping from dataset feature names to checkpoint feature names")
+    parser.add_argument("--empty-cameras", type=int, default=1,
+                        help="number of absent visual slots to mask (1 for this two-camera dataset and three-camera base checkpoint)")
     parser.add_argument("--output", help="optional JSON report path")
     args = parser.parse_args(argv)
     if args.episode < 0 or args.step < 0:
         parser.error("--episode and --step must be non-negative")
+    if args.empty_cameras < 0:
+        parser.error("--empty-cameras must be non-negative")
 
     try:
         import torch
@@ -90,7 +94,8 @@ def main(argv=None):
     )
 
     adapter = LeRobotSmolVLAAdapter.from_pretrained(
-        checkpoint=args.checkpoint, rename_map=args.rename_map
+        checkpoint=args.checkpoint, rename_map=args.rename_map,
+        empty_cameras=args.empty_cameras,
     )
     adapter.reset()
     started = time.perf_counter()
@@ -108,6 +113,7 @@ def main(argv=None):
         "step": args.step,
         "frame_index": frame_index,
         "rename_map": args.rename_map,
+        "empty_cameras": args.empty_cameras,
         "device": str(adapter.device),
         "torch_version": torch.__version__,
         "python_version": platform.python_version(),
