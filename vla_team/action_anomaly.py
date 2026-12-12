@@ -11,6 +11,7 @@ import math
 from statistics import median
 from typing import Mapping
 
+from .detectors import DetectorRecord
 from .vla_interface import VLAActionProposal
 
 
@@ -149,9 +150,9 @@ def fit_robust_action_profile(
     """
     if not isinstance(training_nominal, (tuple, list)) or len(training_nominal) < 2:
         raise ValueError("at least two nominal training samples are required")
-    if not math.isfinite(saturation_z) or saturation_z <= 0:
+    if isinstance(saturation_z, bool) or not isinstance(saturation_z, (int, float)) or not math.isfinite(float(saturation_z)) or saturation_z <= 0:
         raise ValueError("saturation_z must be finite and positive")
-    if not math.isfinite(minimum_scale) or minimum_scale <= 0:
+    if isinstance(minimum_scale, bool) or not isinstance(minimum_scale, (int, float)) or not math.isfinite(float(minimum_scale)) or minimum_scale <= 0:
         raise ValueError("minimum_scale must be finite and positive")
     if any(not isinstance(item, ActionProposalSample) for item in training_nominal):
         raise ValueError("training_nominal must contain ActionProposalSample values")
@@ -202,3 +203,23 @@ def _quantile(ordered: list[float], probability: float) -> float:
         return ordered[lower]
     weight = position - lower
     return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+
+def attach_offline_label(
+    score: ActionAnomalyScore,
+    *,
+    failed: bool,
+    split: str,
+) -> DetectorRecord:
+    """Attach an offline label after scoring; labels never enter score computation."""
+    if not isinstance(score, ActionAnomalyScore):
+        raise TypeError("score must be an ActionAnomalyScore")
+    if type(failed) is not bool:
+        raise ValueError("failed must be bool")
+    return DetectorRecord(
+        episode_id=score.episode_id,
+        robot_id=score.robot_id,
+        score=score.score,
+        failed=failed,
+        split=split,
+    )
