@@ -58,6 +58,10 @@ def compare_matched_team_detectors(
 
         robot_ids = sorted({record.robot_id for record in test})
         episode_ids = sorted({record.episode_id for record in test})
+        if len(robot_ids) < 2:
+            raise ValueError("team comparison requires at least two robots")
+        if len(episode_ids) < 2:
+            raise ValueError("team comparison requires at least two test episodes")
         by_key = {(record.episode_id, record.robot_id): record for record in test}
         predictions = {
             key: detector.predict_score(record.score) for key, record in by_key.items()
