@@ -68,7 +68,7 @@ def main(argv=None):
     processed_state = _plain_tensor(processed_batch["observation.state"])
     if not torch.isfinite(processed_state).all():
         raise SystemExit("Preprocessor produced non-finite state values.")
-    if torch.allclose(raw_state, processed_state):
+    if torch.allclose(raw_state.reshape(-1), processed_state.reshape(-1)):
         raise SystemExit(
             "Preprocessor did not numerically change observation.state; "
             "normalization transform is not demonstrated."
