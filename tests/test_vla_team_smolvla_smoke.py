@@ -31,6 +31,7 @@ class SmolVLASmokeTests(unittest.TestCase):
                 "model_raw_output": [0.1, 0.2], "model_raw_shape": "1x2",
                 "postprocessed_output": [0.3, 0.4], "postprocessed_shape": "1x2",
                 "postprocessor_class": "FakePipeline", "postprocessor_steps": ["Unnormalizer"],
+                "postprocessor_action_stats": {"mean": [0.0, 0.0], "std": [0.5, 1.0]},
             },
         )
         audit = _dataset_action_audit(
@@ -40,6 +41,8 @@ class SmolVLASmokeTests(unittest.TestCase):
         self.assertEqual(audit["channels"][1]["dataset_reference_value"], 1.5)
         self.assertEqual(audit["model_raw_output"]["values"], [0.1, 0.2])
         self.assertEqual(audit["postprocessed_output"]["values"], [0.3, 0.4])
+        self.assertTrue(audit["postprocessor"]["dataset_stats_comparison"]["mean"]["matches_dataset_within_1e-6"])
+        self.assertTrue(audit["postprocessor"]["dataset_stats_comparison"]["std"]["matches_dataset_within_1e-6"])
         self.assertIn("not_established", audit["comparability"])
 
     def test_accepts_singleton_task_sequence(self):
