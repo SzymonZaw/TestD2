@@ -22,6 +22,14 @@ Bez modeli zewnętrznych, kluczy API ani sprzętu:
 python -m vla_team.cli --episodes 10000 --robots 3 --marginal-error 0.2 --correlation 0.6 --seed 7
 ```
 
+Osobny protokół diagnozy łącznej i marginalnej (z kontrolą zależności dropout–awaria) uruchomisz poleceniem:
+
+```bash
+python -m vla_team.joint_cli --episodes 5000 --robots 3 --marginal-error 0.2 --correlation 0.4 --nominal-dropout 0.05 --faulty-dropout 0.45 --seed 17
+```
+
+Szczegóły protokołu: [Monte Carlo diagnozy łącznej i marginalnej](docs/vla-team-phase2-joint-monte-carlo-v0.1.md).
+
 Pakiet obecnie obejmuje:
 - kontrolowane wstrzykiwanie błędów z ustalonym prawdopodobieństwem marginalnym i regulowaną korelacją;
 - prosty model alarmów indywidualnych;
@@ -67,6 +75,7 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 - [Faza 2 — formalna diagnozowalność](docs/vla-team-phase2-diagnosability-v0.1.md)
 - [Faza 2 — probabilistyczne sygnatury i braki komunikatów](docs/vla-team-phase2-probabilistic-diagnosis-v0.1.md)
 - [Faza 2 — wspólny model awarii i dostępności komunikatów](docs/vla-team-phase2-joint-fault-communication-v0.1.md)
+- [Faza 2 — Monte Carlo diagnozy łącznej i marginalnej](docs/vla-team-phase2-joint-monte-carlo-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
