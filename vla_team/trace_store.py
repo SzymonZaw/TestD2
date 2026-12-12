@@ -21,6 +21,8 @@ def _plain_value(value: Any):
         value = value.cpu()
     if callable(getattr(value, "tolist", None)):
         value = value.tolist()
+    if isinstance(value, Mapping):
+        return {str(key): _plain_value(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_plain_value(item) for item in value]
     if isinstance(value, bool) or value is None or isinstance(value, (str, int)):
