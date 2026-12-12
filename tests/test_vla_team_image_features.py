@@ -29,6 +29,26 @@ class RGBImageFeatureExtractorTests(unittest.TestCase):
         ]
         self.assertEqual(extractor.extract(hwc), extractor.extract(chw))
 
+
+    def test_shape_metadata_disambiguates_chw_when_width_is_three(self):
+        class ArrayLike:
+            shape = (3, 2, 3)
+
+            def tolist(self):
+                return [
+                    [[1.0, 0.0, 0.5], [0.0, 1.0, 0.5]],
+                    [[0.0, 1.0, 0.5], [1.0, 0.0, 0.5]],
+                    [[0.5, 0.5, 0.5], [0.25, 0.25, 0.25]],
+                ]
+
+        chw = ArrayLike()
+        hwc = [
+            [[1.0, 0.0, 0.5], [0.0, 1.0, 0.5], [0.5, 0.5, 0.5]],
+            [[0.0, 1.0, 0.5], [1.0, 0.0, 0.5], [0.25, 0.25, 0.25]],
+        ]
+        extractor = RGBImageFeatureExtractor(grid_size=1)
+        self.assertEqual(extractor.extract(chw), extractor.extract(hwc))
+
     def test_camera_order_is_deterministic_and_camera_ids_are_pinned(self):
         extractor = RGBImageFeatureExtractor(grid_size=1)
         a, b = solid(2, 2, (255, 0, 0)), solid(2, 2, (0, 0, 255))
