@@ -45,16 +45,28 @@ class LeRobotSmolVLAAdapter:
             policy.eval()
 
     @classmethod
-    def from_pretrained(cls, batch_builder=None, checkpoint="lerobot/smolvla_base", rename_map=None):
-        """Load policy and its matching LeRobot processor pipelines lazily."""
+    def from_pretrained(
+        cls, batch_builder=None, checkpoint="lerobot/smolvla_base",
+        rename_map=None, empty_cameras=1,
+    ):
+        """Load policy/processors, configuring masked slots for absent cameras.
+
+        empty_cameras=1 is the documented SmolVLA setup for a two-camera
+        dataset used with a three-camera base checkpoint. Missing visual keys
+        are omitted from the batch; SmolVLA masks the corresponding image slot.
+        """
+        if isinstance(empty_cameras, bool) or not isinstance(empty_cameras, int) or empty_cameras < 0:
+            raise ValueError("empty_cameras must be a non-negative integer")
         try:
             import torch
             from lerobot.policies.factory import make_pre_post_processors
+            from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
             from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
         except ImportError:
             try:
                 import torch
                 from lerobot.policies.factory import make_pre_post_processors
+                from lerobot.common.policies.smolvla.configuration_smolvla import SmolVLAConfig
                 from lerobot.common.policies.smolvla.modeling_smolvla import SmolVLAPolicy
             except ImportError as exc:
                 raise ImportError(
@@ -63,7 +75,11 @@ class LeRobotSmolVLAAdapter:
                 ) from exc
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        policy = SmolVLAPolicy.from_pretrained(checkpoint).to(device).eval()
+        policy_config = SmolVLAConfig.from_pretrained(checkpoint)
+        policy_config.empty_cameras = empty_cameras
+        policy = SmolVLAPolicy.from_pretrained(
+            checkpoint, config=policy_config
+        ).to(device).eval()
         preprocessor, postprocessor = make_pre_post_processors(
             policy.config,
             checkpoint,
@@ -74,11 +90,14 @@ class LeRobotSmolVLAAdapter:
             input_features = getattr(policy.config, "input_features", None)
             if not isinstance(input_features, Mapping) or not input_features:
                 raise ValueError("loaded SmolVLA checkpoint does not expose input_features")
-            batch_builder = lambda observation: build_smolvla_batch(observation.observation, input_features, rename_map)
+            batch_builder = lambda observation: build_smolvla_batch(
+                observation.observation, input_features, rename_map
+            )
         adapter = cls(policy, batch_builder, preprocessor, postprocessor, checkpoint)
         adapter._device = device
         adapter._config = policy.config
         adapter._input_features = getattr(policy.config, "input_features", {})
+        adapter._empty_cameras = empty_cameras
         return adapter
 
     @property
