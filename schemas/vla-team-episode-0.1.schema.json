@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/vla-team-episode-0.1.schema.json",
+  "title": "VLA Team Episode Trace",
+  "description": "Episode event trace. Ground-truth events are explicitly segregated from online evidence.",
+  "type": "object",
+  "required": ["schema_version", "episode_id", "events"],
+  "properties": {
+    "schema_version": { "const": "vla-team-episode-0.1" },
+    "episode_id": { "type": "string", "minLength": 1 },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "episode_id", "robot_id", "step_index", "timestamp", "kind", "payload", "source_ids", "ground_truth_only"],
+        "properties": {
+          "event_id": { "type": "string", "minLength": 1 },
+          "episode_id": { "type": "string", "minLength": 1 },
+          "robot_id": { "type": "string", "minLength": 1 },
+          "step_index": { "type": "integer", "minimum": 0 },
+          "timestamp": { "type": "number", "minimum": 0 },
+          "kind": {
+            "enum": ["observation", "proposal", "detector", "communication", "diagnosis", "safety_decision", "execution", "outcome", "ground_truth"]
+          },
+          "payload": { "type": "object" },
+          "source_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "ground_truth_only": { "type": "boolean" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "ground_truth" } }, "required": ["kind"] },
+            "then": { "properties": { "ground_truth_only": { "const": true } } },
+            "else": { "properties": { "ground_truth_only": { "const": false } } }
+          }
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
