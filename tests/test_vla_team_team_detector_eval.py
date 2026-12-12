@@ -84,6 +84,22 @@ class MatchedTeamDetectorTests(unittest.TestCase):
                 "only": (self.detector_a, self.calibration, self.test_a),
             })
 
+    def test_requires_at_least_two_robots(self):
+        single_robot = [record for record in self.test_a if record.robot_id == "r1"]
+        with self.assertRaisesRegex(ValueError, "at least two robots"):
+            compare_matched_team_detectors({
+                "a": (self.detector_a, self.calibration, single_robot),
+                "b": (self.detector_b, self.calibration, single_robot),
+            })
+
+    def test_requires_at_least_two_test_episodes(self):
+        single_episode = [record for record in self.test_a if record.episode_id == "t1"]
+        with self.assertRaisesRegex(ValueError, "at least two test episodes"):
+            compare_matched_team_detectors({
+                "a": (self.detector_a, self.calibration, single_episode),
+                "b": (self.detector_b, self.calibration, single_episode),
+            })
+
 
 if __name__ == "__main__":
     unittest.main()
