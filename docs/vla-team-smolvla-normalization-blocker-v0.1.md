@@ -21,6 +21,18 @@ The local LeRobot 0.4.4 inspection established:
 
 The local preprocessor state-statistics inventory must also be checked explicitly before any further quantitative inference. The upstream investigation of the published checkpoint reports that its migrated processor artifacts contain action statistics only and omit observation-state statistics.
 
+## Reproducible local inspection command
+
+The repository includes `scripts/inspect_smolvla_processors.py`. Run it from the repository root in the LeRobot 0.4.4 environment:
+
+```powershell
+python scripts/inspect_smolvla_processors.py
+```
+
+The script loads the checkpoint configuration through `PreTrainedConfig`, verifies that it resolves to `SmolVLAConfig`, and overrides the serialized `device_processor` to CPU in **both** the preprocessor and postprocessor. This avoids the common failure where the host falls back to CPU but a serialized pipeline step still requests CUDA. It reports feature metadata, normalization maps, and the exact tensor-statistics keys for every step. It does not run inference, alter checkpoint files, select statistics, or transform tensors.
+
+The inspection output is still required before making a claim about the local state normalizer. In particular, do not infer missing state statistics solely from the upstream report: record the actual local preprocessor keys. For the postprocessor, verify whether the canonical key `action` exists; prefixed alternatives are not interchangeable without explicit, unambiguous provenance.
+
 ## Upstream evidence
 
 LeRobot issue [#4415](https://github.com/huggingface/lerobot/issues/4415) documents this same failure mode for `lerobot/smolvla_base`:
