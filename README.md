@@ -93,6 +93,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 - [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md)
 - [Etap 1 — backend-neutralny interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md)
 - [Pierwszy adapter VLA — SmolVLA](docs/vla-team-smolvla-adapter-v0.1.md)
+- [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
