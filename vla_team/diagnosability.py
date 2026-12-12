@@ -165,9 +165,10 @@ def evaluate_set_valued_diagnoses(
     for truth, result in zip(truths, results):
         if not isinstance(truth, str) or not truth:
             raise ValueError("true hypothesis IDs must be non-empty strings")
+        is_unknown_truth = truth == "unknown_out_of_model"
+        unknown_truths += int(is_unknown_truth)
         if result.status is DiagnosisStatus.UNKNOWN:
-            unknown_truths += int(truth == "unknown_out_of_model")
-            unknown_recalled += int(truth == "unknown_out_of_model")
+            unknown_recalled += int(is_unknown_truth)
             continue
         if truth in result.candidate_hypothesis_ids:
             covered += 1
