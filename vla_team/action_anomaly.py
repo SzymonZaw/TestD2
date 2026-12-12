@@ -56,6 +56,7 @@ class ActionAnomalyScore:
 @dataclass(frozen=True)
 class RobustActionProfile:
     channel_names: tuple[str, ...]
+    channel_dimensions: tuple[int, ...]
     medians: tuple[float, ...]
     robust_scales: tuple[float, ...]
     saturation_z: float
@@ -67,8 +68,12 @@ class RobustActionProfile:
     def __post_init__(self) -> None:
         if not self.channel_names or len(set(self.channel_names)) != len(self.channel_names):
             raise ValueError("channel_names must be non-empty and unique")
-        if len(self.channel_names) != len(self.medians) or len(self.medians) != len(self.robust_scales):
-            raise ValueError("profile dimensions must match")
+        if len(self.channel_names) != len(self.channel_dimensions):
+            raise ValueError("channel dimensions must match channel names")
+        if any(isinstance(v, bool) or not isinstance(v, int) or v < 1 for v in self.channel_dimensions):
+            raise ValueError("channel dimensions must be positive integers")
+        if sum(self.channel_dimensions) != len(self.medians) or len(self.medians) != len(self.robust_scales):
+            raise ValueError("profile coordinate dimensions must match")
         if any(not math.isfinite(v) for v in (*self.medians, *self.robust_scales)):
             raise ValueError("profile parameters must be finite")
         if any(v <= 0 for v in self.robust_scales):
@@ -92,11 +97,15 @@ class RobustActionProfile:
         if tuple(flattened) != self.channel_names:
             raise ValueError("action channel names/order do not match fitted profile")
         z_scores = {}
-        for index, name in enumerate(self.channel_names):
+        offset = 0
+        for name, dimension in zip(self.channel_names, self.channel_dimensions):
             values = flattened[name]
-            center = self.medians[index]
-            scale = self.robust_scales[index]
-            z_scores[name] = max(abs(value - center) / scale for value in values)
+            coordinate_scores = []
+            for coordinate, value in enumerate(values):
+                index = offset + coordinate
+                coordinate_scores.append(abs(value - self.medians[index]) / self.robust_scales[index])
+            z_scores[name] = max(coordinate_scores)
+            offset += dimension
         maximum = max(z_scores.values())
         score = min(1.0, maximum / self.saturation_z)
         return ActionAnomalyScore(
@@ -171,14 +180,9 @@ def fit_robust_action_profile(
                 mad_scale = (q3 - q1) / 1.349
             centers.append(center)
             scales.append(max(mad_scale, minimum_scale))
-    # Flatten vector coordinates into stable internal scalar names.
-    scalar_names = tuple(
-        name if dimensions[name] == 1 else f"{name}[{coordinate}]"
-        for name in names
-        for coordinate in range(dimensions[name])
-    )
     return RobustActionProfile(
-        channel_names=scalar_names,
+        channel_names=names,
+        channel_dimensions=tuple(dimensions[name] for name in names),
         medians=tuple(centers),
         robust_scales=tuple(scales),
         saturation_z=float(saturation_z),
