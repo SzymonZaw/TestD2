@@ -96,10 +96,6 @@ class SmolVLAAdapterTests(unittest.TestCase):
             LeRobotSmolVLAAdapter(FakePolicy(), lambda obs: {"state": [0.0]}, None, lambda x: x)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 
 class SmolVLANormalizationGuardTests(unittest.TestCase):
     def test_from_pretrained_normalization_guard_contract(self):
@@ -150,3 +146,7 @@ class SmolVLANormalizationGuardTests(unittest.TestCase):
             validate_smolvla_normalization_processors(
                 Config(), valid_preprocessor, invalid_postprocessor
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
