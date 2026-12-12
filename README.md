@@ -90,7 +90,7 @@ Każda ukończona konfiguracja jest zapisywana atomowo. Wznowienie weryfikuje zg
 
 ## Plan pełnej implementacji
 
-Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i wymaganymi testami: [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md). Kontrakt backend-neutralny VLA i jego ograniczenia opisuje [Etap 1 — interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md).
+Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i wymaganymi testami: [Plan realizacji pełnego kodu doktoratu v1.0](docs/vla-team-implementation-roadmap-v1.0.md). Kontrakt backend-neutralny VLA i jego ograniczenia opisuje [Etap 1 — interfejs VLA](docs/vla-team-phase3-vla-interface-v0.1.md). Bieżący audyt plików, stanu CI i szczegółowy backlog z kryteriami odbioru: [Aktualny audyt implementacji 2026-12-12](docs/vla-team-current-audit-2026-12-12.md).
 
 ## Dokumentacja badawcza
 
