@@ -8,7 +8,7 @@ The preferred route is a fine-tuned checkpoint whose policy weights and processo
 
 ## Dataset and feature mapping
 
-Target dataset: `lerobot/svla_so100_pickplace`.
+Target dataset: `lerobot/svla_so100_pickplace`, pinned to revision `728583b5eaf9e739a7f119e2def466fa1d552402` (the metadata commit that corrects the SO-arm joint frame to physical degrees). The preflight, training command and post-training processor check all use this exact revision.
 
 Use the documented two-camera rename map:
 
