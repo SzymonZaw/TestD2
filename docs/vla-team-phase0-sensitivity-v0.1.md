@@ -45,6 +45,8 @@ Eksperyment ma skończoną przestrzeń obserwacji częściowych. Diagnoza jest t
 
 Optymalizacja nie zmienia definicji modelu ani metryk; zachowuje generator liczb losowych i kolejność losowania hipotez oraz sygnatur.
 
+Raport zachowuje wartość `dropout_gap` zadaną na osi siatki. Pole `effective_dropout_gap` pokazuje faktycznie zastosowaną różnicę po ograniczeniu prawdopodobieństwa dropout do maksymalnie 1.
+
 ## Metryki
 
 Wynik JSON zawiera osobny rekord dla każdej komórki siatki oraz różnicę joint-minus-marginal dla NLL, Brier, ECE i set-valued coverage. Ujemna różnica NLL/Brier oznacza niższy błąd metryki dla diagnozy łącznej.
