@@ -1,0 +1,210 @@
+"""Synchronous, proposal-only orchestration for multi-robot VLA monitoring.
+
+This runner joins existing adapters, per-robot action baselines, calibrated
+thresholds, coarse alarm-pattern diagnosis and response selection. It never
+executes actions and never accepts ground-truth labels as online inputs.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from .action_anomaly import RobustActionProfile
+from .detectors import ThresholdDetector
+from .diagnosis import classify_pattern
+from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
+from .reconfiguration import response_for_alarm_pattern
+from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
+
+
+ActionMapper = Callable[[Any], Mapping[str, float | tuple[float, ...]]]
+
+
+@dataclass(frozen=True)
+class TeamStepResult:
+    """One synchronized team step; all events are online evidence only."""
+
+    episode_id: str
+    step_index: int
+    robot_ids: tuple[str, ...]
+    alarm_flags: tuple[bool, ...]
+    diagnosis_class: str
+    response: Any
+    events: tuple[EpisodeEvent, ...]
+
+
+@dataclass
+class TeamMonitoringRunner:
+    """Collect synchronized proposals and produce monitored responses only.
+
+    A profile and calibrated threshold are required for every robot. The
+    action_mapper is deliberately explicit: adapters may expose packed action
+    chunks, but the research profile must receive named, semantically mapped
+    numeric channels. No implicit joint ordering or unit conversion is made.
+    """
+
+    adapters: Mapping[str, VLAAdapter]
+    profiles: Mapping[str, RobustActionProfile]
+    thresholds: Mapping[str, ThresholdDetector]
+    action_mapper: ActionMapper
+    _episode_id: str | None = field(default=None, init=False)
+    _last_step: int = field(default=-1, init=False)
+    _last_timestamp: float = field(default=-1.0, init=False)
+    _events: list[EpisodeEvent] = field(default_factory=list, init=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.adapters, Mapping) or len(self.adapters) < 2:
+            raise ValueError("at least two robot adapters are required")
+        robot_ids = set(self.adapters)
+        if any(not isinstance(key, str) or not key.strip() for key in robot_ids):
+            raise ValueError("robot IDs must be non-empty strings")
+        if set(self.profiles) != robot_ids or set(self.thresholds) != robot_ids:
+            raise ValueError("adapters, profiles and thresholds must have identical robot IDs")
+        if any(not isinstance(value, RobustActionProfile) for value in self.profiles.values()):
+            raise TypeError("every robot requires a RobustActionProfile")
+        if any(not isinstance(value, ThresholdDetector) for value in self.thresholds.values()):
+            raise TypeError("every robot requires a calibrated ThresholdDetector")
+        if not callable(self.action_mapper):
+            raise TypeError("action_mapper must be callable")
+
+    @property
+    def robot_ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self.adapters))
+
+    def reset_episode(self, episode_id: str) -> None:
+        if not isinstance(episode_id, str) or not episode_id.strip():
+            raise ValueError("episode_id must be a non-empty string")
+        self._episode_id = episode_id
+        self._last_step = -1
+        self._last_timestamp = -1.0
+        self._events = []
+        for adapter in self.adapters.values():
+            reset = getattr(adapter, "reset", None)
+            if callable(reset):
+                reset()
+
+    def process_step(
+        self,
+        observations: Mapping[str, VLAObservation],
+        *,
+        timestamp: float,
+    ) -> TeamStepResult:
+        """Process one synchronized observation from every robot.
+
+        The timestamp is a caller-supplied monotonic experiment clock. This
+        method only returns a proposed monitoring response; no actuator or
+        simulator execution callback exists in this version.
+        """
+        import math
+
+        if self._episode_id is None:
+            raise RuntimeError("call reset_episode before processing observations")
+        if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+            raise ValueError("timestamp must be numeric")
+        if not math.isfinite(float(timestamp)) or timestamp < self._last_timestamp:
+            raise ValueError("timestamp must be finite and non-decreasing")
+        if not isinstance(observations, Mapping) or set(observations) != set(self.robot_ids):
+            raise ValueError("each synchronized step must contain exactly the configured robots")
+
+        step_indices = set()
+        for robot_id, observation in observations.items():
+            if not isinstance(observation, VLAObservation):
+                raise TypeError("observations must contain VLAObservation values")
+            if observation.episode_id != self._episode_id or observation.robot_id != robot_id:
+                raise ValueError("observation episode/robot identity does not match runner")
+            step_indices.add(observation.step_index)
+        if len(step_indices) != 1:
+            raise ValueError("all robot observations must share one step index")
+        step_index = next(iter(step_indices))
+        if step_index != self._last_step + 1:
+            raise ValueError("team step indices must be consecutive and start at zero")
+
+        step_events: list[EpisodeEvent] = []
+        alarm_flags: list[bool] = []
+        source_ids: dict[str, str] = {}
+        for robot_id in self.robot_ids:
+            observation = observations[robot_id]
+            proposal = self.adapters[robot_id].propose(observation)
+            validate_adapter_output(observation, proposal)
+            if proposal.model_id != self.adapters[robot_id].model_id:
+                raise ValueError("proposal model_id does not match its adapter")
+            mapped_action = self.action_mapper(proposal)
+            if not isinstance(mapped_action, Mapping) or not mapped_action:
+                raise ValueError("action_mapper must return named numeric action channels")
+            score = self.profiles[robot_id].score_action(
+                episode_id=self._episode_id,
+                robot_id=robot_id,
+                action=mapped_action,
+            )
+            alarm = self.thresholds[robot_id].predict_score(score.score)
+            observation_id = f"{self._episode_id}:{step_index}:{robot_id}:observation"
+            proposal_id = f"{self._episode_id}:{step_index}:{robot_id}:proposal"
+            detector_id = f"{self._episode_id}:{step_index}:{robot_id}:detector"
+            source_ids[robot_id] = detector_id
+            step_events.extend((
+                EpisodeEvent(
+                    observation_id, self._episode_id, robot_id, step_index,
+                    float(timestamp), EpisodeEventKind.OBSERVATION,
+                    {"instruction": observation.instruction,
+                     "observation_keys": sorted(observation.observation),
+                     "model_context_id": observation.model_context_id},
+                ),
+                EpisodeEvent(
+                    proposal_id, self._episode_id, robot_id, step_index,
+                    float(timestamp), EpisodeEventKind.PROPOSAL,
+                    {"model_id": proposal.model_id,
+                     "action": {key: list(value) if isinstance(value, tuple) else value
+                                for key, value in mapped_action.items()},
+                     "action_anomaly_score": score.score,
+                     "score_definition": score.score_definition},
+                    source_ids=(observation_id,),
+                ),
+                EpisodeEvent(
+                    detector_id, self._episode_id, robot_id, step_index,
+                    float(timestamp), EpisodeEventKind.DETECTOR,
+                    {"score": score.score,
+                     "threshold": self.thresholds[robot_id].threshold,
+                     "alarm": alarm,
+                     "detector": "robust_action_profile_threshold_v0.1"},
+                    source_ids=(proposal_id,),
+                ),
+            ))
+            alarm_flags.append(alarm)
+
+        diagnosis = classify_pattern(tuple(alarm_flags))
+        response = response_for_alarm_pattern(tuple(alarm_flags))
+        team_event_id = f"{self._episode_id}:{step_index}:team"
+        step_events.extend((
+            EpisodeEvent(
+                f"{team_event_id}:diagnosis", self._episode_id, "team",
+                step_index, float(timestamp), EpisodeEventKind.DIAGNOSIS,
+                {"alarm_pattern_class": diagnosis,
+                 "robot_order": list(self.robot_ids),
+                 "alarm_flags": list(alarm_flags),
+                 "causal_attribution": "not_performed_by_alarm_pattern_baseline"},
+                source_ids=tuple(source_ids[r] for r in self.robot_ids),
+            ),
+            EpisodeEvent(
+                f"{team_event_id}:safety", self._episode_id, "team",
+                step_index, float(timestamp), EpisodeEventKind.SAFETY_DECISION,
+                {"response_mode": response.mode,
+                 "restrict_motion": response.restrict_motion,
+                 "request_independent_observation": response.request_independent_observation,
+                 "candidate_member_index": response.candidate_member_for_verification,
+                 "execution_status": "not_executed"},
+                source_ids=(f"{team_event_id}:diagnosis",),
+            ),
+        ))
+        self._events.extend(step_events)
+        self._last_step = step_index
+        self._last_timestamp = float(timestamp)
+        return TeamStepResult(
+            self._episode_id, step_index, self.robot_ids, tuple(alarm_flags),
+            diagnosis, response, tuple(step_events),
+        )
+
+    def trace(self) -> EpisodeTrace:
+        if self._episode_id is None:
+            raise RuntimeError("no episode has been started")
+        return EpisodeTrace(self._episode_id, tuple(self._events))
