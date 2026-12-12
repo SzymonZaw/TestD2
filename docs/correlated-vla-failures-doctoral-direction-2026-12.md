@@ -34,15 +34,15 @@ Bezpieczna rekonfiguracja jest stałą częścią celu głównego oraz zadań Z6
 
 ## 3. Główne pytanie badawcze
 
-Jak zależność błędów percepcji i interpretacji semantycznej pomiędzy robotami wpływa na skuteczność detekcji awarii VLA i bezpieczeństwo decyzji zespołu, oraz w jakich warunkach dodatkowa informacja zespołowa pozwala wykrywać niebezpieczne stany lepiej niż detektory indywidualne i proste mechanizmy konsensusu?
+Jak zależność błędów percepcji w zdecentralizowanym zespole VLA wpływa na diagnozowalność i bezpieczeństwo działań zespołu oraz jak wykorzystać dostępne informacje do bezpiecznej rekonfiguracji?
 
 ### Pytania szczegółowe
 
-- **RQ1 — zależność:** Jak zmienia się prawdopodobieństwo wspólnego błędu wraz ze zmianą wspólnych czynników obserwacji, podobieństwa modeli i zależności wejść?
-- **RQ2 — detekcja:** Czy detektory pojedynczego VLA (w tym SAFE i VLA-Tug, o ile ich adaptacje zostaną zweryfikowane) zachowują recall i kalibrację przy wzroście zależności błędów?
-- **RQ3 — konsensus:** Kiedy majority vote, OR alarmów, niezależna weryfikacja i prosta miara rozbieżności zawodzą lub pomagają?
-- **RQ4 — informacja zespołowa:** Czy relacje między obserwacjami, wynikami i alarmami wielu robotów pozwalają rozpoznać wspólny błąd lub niebezpieczny stan ponad indywidualne detektory?
-- **RQ5 — działanie bez diagnozy:** Gdy przyczyny błędu nie da się zidentyfikować, czy system może bezpiecznie ograniczyć działanie zespołu bez fałszywego przypisywania awarii konkretnemu robotowi?
+- **RQ1 — zależność błędów:** Jak wspólne czynniki obserwacji, podobieństwo modeli i współdzielone informacje wpływają na zależność semantycznych błędów przy porównywalnej kompetencji marginalnej?
+- **RQ2 — detektory indywidualne:** Jak zmieniają się skuteczność, kalibracja i czasowość detektorów pojedynczego VLA przy rosnącej zależności błędów?
+- **RQ3 — diagnozowalność:** Jakie warunki obserwowalności i różnorodności informacji pozwalają rozróżnić awarię lokalną, wspólną i nominalną, a kiedy diagnoza przyczyny jest niemożliwa?
+- **RQ4 — wartość informacji zespołowej:** Czy diagnoza zespołowa przewyższa indywidualne monitory, OR alarmów, majority vote i proste miary disagreement?
+- **RQ5 — bezpieczna rekonfiguracja:** Jaką reakcję i rekonfigurację wybrać przy diagnozie pewnej, niepewnej lub nieidentyfikowalnej, nie przypisując przyczyny ponad to, co wynika z danych?
 
 ## 4. Hipotezy do falsyfikacji
 
