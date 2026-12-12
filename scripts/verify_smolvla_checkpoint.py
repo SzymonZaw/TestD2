@@ -74,7 +74,7 @@ def main(argv=None):
             "normalization transform is not demonstrated."
         )
 
-    normalized_action = torch.zeros((1, 1, 6), dtype=torch.float32)
+    normalized_action = torch.ones((1, 1, 6), dtype=torch.float32)
     restored_action = _plain_tensor(postprocessor(normalized_action))
     if not torch.isfinite(restored_action).all():
         raise SystemExit("Postprocessor produced non-finite action values.")
@@ -98,7 +98,7 @@ def main(argv=None):
         "state_input": vector(raw_state),
         "state_after_preprocessor": vector(processed_state),
         "state_transform_changed_values": True,
-        "normalized_zero_action": vector(normalized_action),
+        "normalized_unit_action": vector(normalized_action),
         "action_after_postprocessor": vector(restored_action),
         "action_transform_changed_values": True,
         "policy_weights_loaded": False,
