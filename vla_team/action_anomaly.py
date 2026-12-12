@@ -97,6 +97,8 @@ class RobustActionProfile:
         flattened = _flatten_action(sample.action)
         if tuple(flattened) != self.channel_names:
             raise ValueError("action channel names/order do not match fitted profile")
+        if any(len(flattened[name]) != dimension for name, dimension in zip(self.channel_names, self.channel_dimensions)):
+            raise ValueError("action channel dimensions do not match fitted profile")
         z_scores = {}
         offset = 0
         for name, dimension in zip(self.channel_names, self.channel_dimensions):
