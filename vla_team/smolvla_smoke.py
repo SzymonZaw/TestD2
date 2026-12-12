@@ -197,6 +197,7 @@ def main(argv=None):
     except PackageNotFoundError:
         lerobot_version = "unknown"
 
+    action_audit = _dataset_action_audit(dataset, frame, adapter)
     trace_path = None
     if args.trace_output:
         trace_record = build_smolvla_trace_record(
@@ -208,7 +209,7 @@ def main(argv=None):
             rename_map=args.rename_map, empty_cameras=args.empty_cameras,
             device=str(adapter.device), python_version=platform.python_version(),
             torch_version=torch.__version__, lerobot_version=lerobot_version,
-            inference_seconds=elapsed,
+            inference_seconds=elapsed, action_audit=action_audit,
         )
         trace_path = str(append_trace_jsonl(args.trace_output, trace_record))
 
@@ -231,7 +232,7 @@ def main(argv=None):
         "action_shape": proposal.action["action_shape"],
         "action_values": len(proposal.action["action_chunk"]),
         "action_chunk": list(proposal.action["action_chunk"]),
-        "action_audit": _dataset_action_audit(dataset, frame, adapter),
+        "action_audit": action_audit,
         "action_finite": all(math.isfinite(x) for x in proposal.action["action_chunk"]),
         "trace_output": trace_path,
         "executed": False,
