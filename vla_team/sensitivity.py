@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import replace
 import math
-from .joint_experiment import JointExperimentConfig, run_joint_experiment
+from .joint_experiment import run_joint_experiment
 
 
 def run_joint_sensitivity(
@@ -26,7 +26,8 @@ def run_joint_sensitivity(
     total = len(correlations) * len(dropout_gaps)
     cells_by_key = {}
     for cell in completed_cells or ():
-        key = (float(cell["correlation"]), float(cell["dropout_gap"]))
+        requested_gap = cell.get("requested_dropout_gap", cell["dropout_gap"])
+        key = (float(cell["correlation"]), float(requested_gap))
         if key in cells_by_key:
             raise ValueError(f"duplicate completed cell in checkpoint: {key}")
         cells_by_key[key] = cell
@@ -60,7 +61,9 @@ def run_joint_sensitivity(
                 "correlation": float(rho),
                 "nominal_dropout_probability": config.nominal_dropout_probability,
                 "faulty_dropout_probability": faulty_dropout,
-                "dropout_gap": faulty_dropout - config.nominal_dropout_probability,
+                "requested_dropout_gap": float(gap),
+                "dropout_gap": float(gap),
+                "effective_dropout_gap": faulty_dropout - config.nominal_dropout_probability,
                 "joint_minus_marginal_nll": joint["negative_log_likelihood"] - marginal["negative_log_likelihood"],
                 "joint_minus_marginal_brier": joint["multiclass_brier_score"] - marginal["multiclass_brier_score"],
                 "joint_minus_marginal_ece": joint["top_label_expected_calibration_error_10_bins"] - marginal["top_label_expected_calibration_error_10_bins"],
