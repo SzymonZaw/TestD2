@@ -60,12 +60,14 @@ class LeRobotSmolVLAAdapter:
         try:
             import torch
             from lerobot.policies.factory import make_pre_post_processors
+            from lerobot.configs.policies import PreTrainedConfig
             from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
             from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
         except ImportError:
             try:
                 import torch
                 from lerobot.policies.factory import make_pre_post_processors
+                from lerobot.configs.policies import PreTrainedConfig
                 from lerobot.common.policies.smolvla.configuration_smolvla import SmolVLAConfig
                 from lerobot.common.policies.smolvla.modeling_smolvla import SmolVLAPolicy
             except ImportError as exc:
@@ -75,7 +77,18 @@ class LeRobotSmolVLAAdapter:
                 ) from exc
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        policy_config = SmolVLAConfig.from_pretrained(checkpoint)
+        # config.json includes the discriminator field "type". Load through
+        # the registry-aware base class so Draccus can select SmolVLAConfig;
+        # calling SmolVLAConfig.from_pretrained() directly rejects that field.
+        policy_config = PreTrainedConfig.from_pretrained(checkpoint)
+        if not isinstance(policy_config, SmolVLAConfig):
+            raise TypeError(
+                f"Expected SmolVLAConfig for {checkpoint!r}, "
+                f"got {type(policy_config).__name__}"
+            )
+        # The checkpoint was trained with CUDA, but this smoke test may run on
+        # CPU-only machines. Set the config device before constructing policy.
+        policy_config.device = str(device)
         policy_config.empty_cameras = empty_cameras
         policy = SmolVLAPolicy.from_pretrained(
             checkpoint, config=policy_config
