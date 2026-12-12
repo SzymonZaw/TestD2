@@ -40,6 +40,11 @@ Pakiet obecnie obejmuje:
 
 ### Detektor anomalii propozycji akcji VLA
 
+
+Porównanie kilku detektorów na identycznych etykietach i tych samych epizodach
+umożliwia `vla_team.team_detector_eval.compare_matched_team_detectors`.
+Wymaga wspólnego kalibracyjnego FPR i raportuje osiągnięte marginalne TPR/FPR
+oraz zależności alarmów; nie zakłada równej czułości metod.
 Moduł `vla_team.action_anomaly` przyjmuje `VLAActionProposal` z adaptera
 VLA i oblicza odporny wynik odchylenia od nominalnego profilu akcji
 (mediana/MAD, z fallbackiem IQR i jawnym minimum skali). Wynik powstaje bez
