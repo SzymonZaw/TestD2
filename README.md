@@ -90,6 +90,12 @@ python -m vla_team.sensitivity_cli --episodes 300 --robots 3 --correlations 0 0.
 
 Każda ukończona konfiguracja jest zapisywana atomowo. Wznowienie weryfikuje zgodność parametrów i pomija już ukończone komórki. Szczegóły: [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md).
 
+### Kontrola poprawności normalizacji i fine-tuning
+
+Adapter SmolVLA odrzuca teraz checkpoint, jeśli przy aktywnym `MEAN_STD` brakuje dokładnych kluczy statystyk `observation.state` w preprocessorze lub `action` w postprocessorze. Nie stosuje dopasowania po suffixie ani wyboru spośród kilku zestawów statystyk.
+
+Plan fine-tuningu na docelowym zbiorze, komenda pilotażowa i kryteria akceptacji checkpointu: [SmolVLA fine-tuning route v0.1](docs/vla-team-smolvla-finetuning-route-v0.1.md).
+
 ### Diagnostyka normalizacji — CPU
 
 Aby sprawdzić rzeczywiste statystyki obu pipeline'ów checkpointu (bez uruchamiania inference), wykonaj:
