@@ -74,7 +74,7 @@ Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_
 python -m vla_team.smolvla_smoke --dataset-id lerobot/libero --episode 0
 ```
 
-Smoke test wykonuje wyłącznie inference offline i nie steruje robotem.
+Smoke test wykonuje wyłącznie inference offline i nie steruje robotem. Po udanym inference można dopisać audytowalny ślad obserwacji i propozycji do JSONL przez `--trace-output results/smolvla-traces.jsonl`; format i ograniczenia opisuje [SmolVLA offline inference traces v0.1](docs/vla-team-smolvla-traces-v0.1.md).
 
 Analizę wrażliwości diagnozy łącznej uruchomisz z raportowaniem postępu i checkpointami:
 
