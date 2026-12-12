@@ -61,7 +61,7 @@ zestaw kamer. To ręcznie zaprojektowany baseline koloru/układu przestrzennego,
 nie model semantyczny. Przykład: `extractor.extract_cameras({"top": rgb_top,
 "wrist": rgb_wrist})`, a następnie przekazanie `features` i
 `feature_extractor_id` do `TemporalPerceptionProfile.score`.
-Dokumentacja: [RGB image feature extractor v0.1](docs/vla-team-rgb-image-feature-extractor-v0.1.md).
+Dokumentacja: [RGB image feature extractor v0.1](docs/vla-team-rgb-image-feature-extractor-v0.1.md). Strumieniowe połączenie z detektorem zapewnia `TemporalImagePerceptionMonitor`: inicjuje stan na pierwszej klatce, a kolejne kolejne kroki ocenia profilem temporalnym; odrzuca luki w numeracji kroków i zmianę zestawu kamer.
 
 ### Temporalny baseline anomalii cech percepcyjnych
 
