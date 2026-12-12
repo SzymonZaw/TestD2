@@ -47,7 +47,7 @@ If preflight passes, launch the guarded pilot:
 .\\scripts\\run_smolvla_pilot.ps1
 ```
 
-The launcher prints its settings and requires typing `PILOT` before it starts. It runs 100 steps with batch size 4, saves the final checkpoint, maps top/wrist to camera1/camera2, leaves the third camera slot masked, disables Hub upload and W&B, and never connects to a robot. It refuses to overwrite an existing output directory.
+The launcher prints its settings and requires typing `PILOT` before it starts. It runs 100 steps with batch size 1, scales scheduler warmup/decay to the pilot length, saves the final checkpoint, maps top/wrist to camera1/camera2, leaves the third camera slot masked, disables Hub upload and W&B, and never connects to a robot. It refuses to overwrite an existing output directory.
 
 The 100-step run is only a pipeline/serialization smoke test, not a meaningful task-performance evaluation or a recommended final training duration. The run is local; no policy repository ID is supplied and no model is pushed to the Hub.
 
