@@ -64,6 +64,7 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 - [Zgodność kodu z tematem doktoratu — stan implementacji](docs/vla-team-code-alignment-v0.1.md)
 - [Audyt i specyfikacja pełnej implementacji doktoratu](docs/vla-team-full-implementation-spec-v0.1.md)
 - [Faza 1 — utwardzenie rdzenia syntetycznego](docs/vla-team-phase1-hardening-v0.1.md)
+- [Faza 2 — formalna diagnozowalność](docs/vla-team-phase2-diagnosability-v0.1.md)
 
 ## Granice repozytorium i starsze projekty
 
