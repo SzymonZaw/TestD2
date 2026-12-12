@@ -12,6 +12,7 @@ EXPECTED_ACTION_NAMES = [
     "main_wrist_flex", "main_wrist_roll", "main_gripper",
 ]
 EXPECTED_CAMERA_KEYS = {"observation.images.top", "observation.images.wrist"}
+DATASET_REVISION = "728583b5eaf9e739a7f119e2def466fa1d552402"
 
 
 def _plain(value):
@@ -73,6 +74,7 @@ def validate_dataset_metadata(info, stats):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-id", default="lerobot/svla_so100_pickplace")
+    parser.add_argument("--dataset-revision", default=DATASET_REVISION)
     parser.add_argument("--require-cuda", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -102,13 +104,14 @@ def main(argv=None):
     print(f"LeRobot: {lerobot_version}; PyTorch: {torch.__version__}; CUDA: {cuda}")
     if gpu:
         print("GPU: " + json.dumps(gpu, ensure_ascii=False))
-    dataset = LeRobotDataset(args.dataset_id)
+    dataset = LeRobotDataset(args.dataset_id, revision=args.dataset_revision)
     report = validate_dataset_metadata(dataset.meta.info, dataset.meta.stats)
     episodes = getattr(dataset.meta, "episodes", None)
     if episodes is None or len(episodes) == 0:
         raise SystemExit("Dataset metadata reports no episodes.")
     report.update({
         "dataset_id": args.dataset_id,
+        "dataset_revision": args.dataset_revision,
         "episode_count": len(episodes),
         "lerobot_version": lerobot_version,
         "torch_version": torch.__version__,
