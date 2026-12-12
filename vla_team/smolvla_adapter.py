@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from contextlib import nullcontext
 import math
 from typing import Any
 
@@ -44,7 +45,7 @@ class LeRobotSmolVLAAdapter:
             policy.eval()
 
     @classmethod
-    def from_pretrained(cls, batch_builder, checkpoint="lerobot/smolvla_base"):
+    def from_pretrained(cls, batch_builder=None, checkpoint="lerobot/smolvla_base", rename_map=None):
         """Load policy and its matching LeRobot processor pipelines lazily."""
         try:
             import torch
@@ -68,7 +69,29 @@ class LeRobotSmolVLAAdapter:
             checkpoint,
             preprocessor_overrides={"device_processor": {"device": str(device)}},
         )
-        return cls(policy, batch_builder, preprocessor, postprocessor, checkpoint)
+        if batch_builder is None:
+            from .smolvla_dataset import build_smolvla_batch
+            input_features = getattr(policy.config, "input_features", None)
+            if not isinstance(input_features, Mapping) or not input_features:
+                raise ValueError("loaded SmolVLA checkpoint does not expose input_features")
+            batch_builder = lambda observation: build_smolvla_batch(observation.observation, input_features, rename_map)
+        adapter = cls(policy, batch_builder, preprocessor, postprocessor, checkpoint)
+        adapter._device = device
+        adapter._config = policy.config
+        adapter._input_features = getattr(policy.config, "input_features", {})
+        return adapter
+
+    @property
+    def config(self):
+        return getattr(self, "_config", getattr(self._policy, "config", None))
+
+    @property
+    def input_features(self):
+        return getattr(self, "_input_features", getattr(self.config, "input_features", {}))
+
+    @property
+    def device(self):
+        return getattr(self, "_device", None)
 
     @property
     def model_id(self):
@@ -117,8 +140,14 @@ class LeRobotSmolVLAAdapter:
         batch = self._preprocessor(raw_batch)
         if not isinstance(batch, Mapping) or not batch:
             raise ValueError("preprocessor must return a non-empty mapping")
-        raw_action = self._policy.select_action(batch)
-        action = self._postprocessor(raw_action)
+        try:
+            import torch
+            inference_context = torch.inference_mode()
+        except ImportError:
+            inference_context = nullcontext()
+        with inference_context:
+            raw_action = self._policy.select_action(batch)
+            action = self._postprocessor(raw_action)
         action_chunk, shape = self._flatten_action(action)
         proposal = VLAActionProposal(
             episode_id=observation.episode_id, robot_id=observation.robot_id,
