@@ -142,7 +142,9 @@ class SmolVLANormalizationGuardTests(unittest.TestCase):
         invalid_postprocessor = Pipeline(
             UnnormalizerProcessorStep(["so100-blue.buffer.action"])
         )
-        with self.assertRaisesRegex(SmolVLANormalizationError, "exact statistics key 'action'"):
+        with self.assertRaisesRegex(
+            SmolVLANormalizationError, "exact statistics key 'action'"
+        ):
             validate_smolvla_normalization_processors(
                 Config(), valid_preprocessor, invalid_postprocessor
             )
