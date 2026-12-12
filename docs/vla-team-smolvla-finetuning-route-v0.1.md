@@ -44,7 +44,7 @@ It does not load model weights or start training. If CUDA is unavailable, stop h
 If preflight passes, launch the guarded pilot:
 
 ```powershell
-.\\scripts\\run_smolvla_pilot.ps1
+.\scripts\run_smolvla_pilot.ps1
 ```
 
 The launcher prints its settings and requires typing `PILOT` before it starts. It runs 100 steps with batch size 1, scales scheduler warmup/decay to the pilot length, saves the final checkpoint, maps top/wrist to camera1/camera2, leaves the third camera slot masked, disables Hub upload and W&B, and never connects to a robot. It refuses to overwrite an existing output directory.
