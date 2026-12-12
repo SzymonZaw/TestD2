@@ -27,6 +27,30 @@ class SmolVLADatasetMappingTests(unittest.TestCase):
         })
         self.assertEqual(batch["observation.images.camera1"], "rgb-frame")
 
+    def test_allows_missing_visual_slot_for_model_masking(self):
+        features = {
+            "observation.images.camera1": SimpleNamespace(type="VISUAL", shape=(3, 256, 256)),
+            "observation.images.camera2": SimpleNamespace(type="VISUAL", shape=(3, 256, 256)),
+            "observation.images.camera3": SimpleNamespace(type="VISUAL", shape=(3, 256, 256)),
+            "observation.state": SimpleNamespace(type="STATE", shape=(6,)),
+        }
+        frame = {
+            "observation.images.top": "top-rgb",
+            "observation.images.wrist": "wrist-rgb",
+            "observation.state": [0.0] * 6,
+            "task": "pick the object",
+        }
+        batch = build_smolvla_batch(
+            frame, features,
+            {
+                "observation.images.top": "observation.images.camera1",
+                "observation.images.wrist": "observation.images.camera2",
+            },
+        )
+        self.assertIn("observation.images.camera1", batch)
+        self.assertIn("observation.images.camera2", batch)
+        self.assertNotIn("observation.images.camera3", batch)
+
     def test_rejects_missing_checkpoint_feature(self):
         frame = dict(self.frame)
         frame.pop("observation.state")
