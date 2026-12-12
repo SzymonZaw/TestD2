@@ -31,7 +31,7 @@ python scripts/inspect_smolvla_processors.py
 
 The script loads the checkpoint configuration through `PreTrainedConfig`, verifies that it resolves to `SmolVLAConfig`, and overrides the serialized `device_processor` to CPU in **both** the preprocessor and postprocessor. This avoids the common failure where the host falls back to CPU but a serialized pipeline step still requests CUDA. It reports feature metadata, normalization maps, and the exact tensor-statistics keys for every step. It does not run inference, alter checkpoint files, select statistics, or transform tensors.
 
-The inspection output is still required before making a claim about the local state normalizer. In particular, do not infer missing state statistics solely from the upstream report: record the actual local preprocessor keys. For the postprocessor, verify whether the canonical key `action` exists; prefixed alternatives are not interchangeable without explicit, unambiguous provenance.
+The local inspection has now confirmed the same failure on both sides: the preprocessor `NormalizerProcessorStep` has only the three prefixed `.buffer.action` keys and no `observation.state`; the postprocessor `UnnormalizerProcessorStep` has the same three keys and no canonical `action`. Thus state normalization and action unnormalization are both skipped in the installed LeRobot 0.4.4 pipeline.
 
 ## Upstream evidence
 
@@ -41,7 +41,7 @@ LeRobot issue [#4415](https://github.com/huggingface/lerobot/issues/4415) docume
 - the migration also dropped observation-state statistics;
 - the processor silently passes tensors through instead of reporting the missing statistics.
 
-LeRobot PR [#4446](https://github.com/huggingface/lerobot/pull/4446) proposes a fail-loud resolution and migration fix. At the time of this audit it is **open, not merged**, and the PR itself notes that the already-published `lerobot/smolvla_base` artifact is not repaired merely by changing runtime key resolution. The missing observation statistics cannot be recreated from the remaining processor files.
+LeRobot PR [#4446](https://github.com/huggingface/lerobot/pull/4446) proposes a fail-loud resolution and migration fix. As checked on 2026-12-12, PR #4446 remains **open, not merged**. Its description explicitly states that the already-published `lerobot/smolvla_base` artifact is not repaired merely by changing runtime key resolution: the migration dropped observation-state statistics, which cannot be recreated from the remaining processor files.
 
 The PR deliberately rejects ambiguous multi-dataset matches instead of choosing one of `so100`, `so100-red`, or `so100-blue` arbitrarily. This is the correct safety property for our research adapter.
 
@@ -81,3 +81,10 @@ A single-dataset fine-tuned checkpoint is the preferred next experimental candid
 - SmolVLA checkpoint: https://huggingface.co/lerobot/smolvla_base
 - Dataset: https://huggingface.co/datasets/lerobot/svla_so100_pickplace
 - Local action-semantics audit: [vla-team-smolvla-action-semantics-audit-v0.1.md](vla-team-smolvla-action-semantics-audit-v0.1.md)
+
+
+## Fail-closed adapter guard (2026-12-12)
+
+The repository adapter now calls `validate_smolvla_normalization_processors()` immediately after loading the policy and both processors. If `STATE` or `ACTION` uses `MEAN_STD`, the guard requires the exact canonical key `observation.state` in the `NormalizerProcessorStep` and `action` in the `UnnormalizerProcessorStep`. Missing keys raise `SmolVLANormalizationError` before inference. No suffix matching, arbitrary dataset selection or manual statistics substitution is performed.
+
+The guard's unit tests validate its fail-closed decision logic. An integration verification against a newly fine-tuned LeRobot checkpoint must additionally prove that known tensors are numerically transformed by both real processor steps; key presence alone is not sufficient.
