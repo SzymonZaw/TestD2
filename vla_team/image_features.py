@@ -39,17 +39,36 @@ class RGBImageFeatureExtractor:
             width, height = image.size
             rows = [[image.getpixel((x, y)) for x in range(width)] for y in range(height)]
         else:
+            original_shape = getattr(image, "shape", None)
             if callable(getattr(image, "tolist", None)):
                 image = image.tolist()
             if not isinstance(image, (list, tuple)) or not image:
                 raise ValueError("image must be a non-empty image-like object")
-            if (len(image) in (3, 4) and isinstance(image[0], (list, tuple))
-                    and image[0] and isinstance(image[0][0], (list, tuple))
-                    and len(image[0][0]) not in (3, 4)):
+            layout = None
+            if original_shape is not None:
+                try:
+                    shape = tuple(int(dimension) for dimension in original_shape)
+                except (TypeError, ValueError):
+                    shape = ()
+                if len(shape) == 3:
+                    if shape[0] in (3, 4) and shape[2] not in (3, 4):
+                        layout = "CHW"
+                    elif shape[2] in (3, 4) and shape[0] not in (3, 4):
+                        layout = "HWC"
+            if layout is None:
+                if (len(image) in (3, 4) and isinstance(image[0], (list, tuple))
+                        and image[0] and isinstance(image[0][0], (list, tuple))
+                        and len(image[0][0]) not in (3, 4)):
+                    layout = "CHW"
+                else:
+                    layout = "HWC"
+            if layout == "CHW":
                 channels = image[:3]
                 height, width = len(channels[0]), len(channels[0][0])
                 if height == 0 or width == 0 or any(len(c) != height for c in channels):
                     raise ValueError("CHW image has inconsistent dimensions")
+                if any(len(row) != width for channel in channels for row in channel):
+                    raise ValueError("CHW image has inconsistent row widths")
                 rows = [[tuple(channels[c][y][x] for c in range(3))
                          for x in range(width)] for y in range(height)]
             else:
