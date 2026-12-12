@@ -13,7 +13,9 @@ Uzasadnienie:
 
 Źródła:
 - SmolVLA — architektura, możliwości i twierdzenie o CPU: https://huggingface.co/blog/smolvla
-- Oficjalna dokumentacja LeRobot: https://github.com/huggingface/lerobot/blob/main/docs/source/smolvla.mdx
+- Oficjalna dokumentacja LeRobot: https://huggingface.co/docs/lerobot/smolvla
+- Implementacja polityki: https://github.com/huggingface/lerobot/blob/main/src/lerobot/policies/smolvla/modeling_smolvla.py
+- Implementacja processorów: https://github.com/huggingface/lerobot/blob/main/src/lerobot/policies/smolvla/processor_smolvla.py
 - Checkpoint i licencja: https://huggingface.co/lerobot/smolvla_base
 - OpenVLA — model 7B i ograniczenia licencji bazowego Llama 2: https://github.com/openvla/openvla
 - OpenPI — wymagania GPU dla pi0/pi0.5: https://github.com/Physical-Intelligence/openpi
@@ -24,25 +26,46 @@ To wybór inżynieryjny dla pierwszej integracji, nie teza naukowa ani stwierdze
 
 SmolVLA jest modelem bazowym. Oficjalna dokumentacja zaleca dostrojenie do docelowego zadania; wyniki na innym robocie lub zbiorze nie gwarantują skuteczności w naszym scenariuszu.
 
+## Kontrakt rzeczywistego inference
+
+Adapter rozdziela cztery operacje:
+
+1. `batch_builder(VLAObservation)` — tworzy surowe pola LeRobot z obserwacji badawczej (nazwy kamer, RGB, state/proprioception, task). To jedyne miejsce zależne od konkretnego datasetu lub robota.
+2. Checkpointowy `preprocessor` — wykonuje mapowanie nazw cech, normalizację według statystyk checkpointu, dodanie batch dimension, przygotowanie instrukcji/tokenizację i przeniesienie danych na urządzenie.
+3. `policy.select_action(preprocessed_batch)` — zwraca kolejną akcję z wewnętrznej kolejki chunków.
+4. Checkpointowy `postprocessor` — przywraca skalę/jednostki akcji przed zapisaniem propozycji.
+
+W `from_pretrained` adapter:
+- ładuje `SmolVLAPolicy.from_pretrained(checkpoint)`;
+- przenosi model na CUDA, jeśli jest dostępne, w przeciwnym razie na CPU;
+- tworzy dopasowane pipeline'y przez `make_pre_post_processors`;
+- nie wymaga tych ciężkich importów podczas importowania rdzenia badawczego.
+
+**Ważna uwaga do przykładu w model card:** opublikowany quick-start tworzy `batch = preprocess(frame)`, ale w pokazanym wywołaniu `select_action` przekazuje ponownie `frame`. Implementacja SmolVLA pobiera tokeny językowe i maski z batcha, więc kontrakt kodu wymaga przekazania do `select_action` wyniku preprocessora. Adapter kieruje się kontraktem implementacji i processor pipeline, nie tą niespójnością w przykładzie.
+
+Polityka utrzymuje wewnętrzną kolejkę akcji. Metoda `reset()` adaptera przekazuje reset do polityki na granicy epizodu. Dla eksperymentów multi-robot każdy agent powinien mieć osobną instancję polityki/adaptera, aby kolejki i stan nie mieszały się między robotami.
+
 ## Integracja w repozytorium
 
-vla_team/smolvla_adapter.py:
-- ładuje SmolVLAPolicy.from_pretrained dopiero na żądanie;
-- opakowuje select_action(batch);
-- wymaga jawnego batch_builder odpowiedzialnego za preprocessing, mapowanie nazw kamer, normalizację i stan wymagany przez checkpoint;
-- zamienia tensor akcji na płaski, skończony wektor i zachowuje jego kształt;
-- nie wykonuje akcji na robocie;
+`vla_team/smolvla_adapter.py`:
+- wymaga jawnego buildera surowego batcha oraz pre/postprocessorów;
+- sprawdza typ i niepustość danych po obu etapach przygotowania;
+- opakowuje `select_action(preprocessed_batch)`;
+- konwertuje wynik postprocessingu do płaskiego, skończonego wektora i zachowuje oryginalny shape;
+- zwraca propozycję, nie wykonuje akcji na robocie;
+- oferuje reset kolejki na granicy epizodu;
 - nie wymaga LeRobot/PyTorch do importowania i testowania rdzenia.
 
 ## Status i ograniczenia
 
-**Status: adapter przygotowany i przetestowany z atrapą polityki; rzeczywiste pobranie checkpointu i inference nie zostały jeszcze wykonane.**
+**Status: kontrakt adaptera został utwardzony i przetestowany z atrapami buildera, processorów i polityki. Rzeczywiste pobranie checkpointu i inference nadal nie zostały wykonane.**
 
 Do prawdziwego testu potrzebne są:
-1. kompatybilny checkout LeRobot i zależności smolvla;
+1. kompatybilny checkout LeRobot i zależności SmolVLA;
 2. dostęp do checkpointu Hugging Face;
-3. konkretny zestaw feature'ów: obrazy, state i task;
-4. batch_builder zgodny z preprocessorami i statystykami checkpointu;
-5. fixture z prawdziwego datasetu do smoke testu offline.
+3. prawdziwy fixture z datasetu zgodnego z checkpointem, wraz z jego statystykami;
+4. builder surowych pól zgodny z nazwami kamer, kształtami i wymiarami state wymaganymi przez checkpoint;
+5. smoke test na CPU (lub dostępnym GPU) z pomiarem czasu i pamięci;
+6. sprawdzenie, czy wynik po postprocessingu ma oczekiwany kształt i jednostki.
 
-Nie uruchamiamy modelu na fizycznym robocie. Nie deklarujemy jeszcze zgodności z LIBERO ani z lokalnym datasetem VLA-Tug.
+Nie zakładamy, że dowolny obraz RGB i dowolny wektor stanu są zgodne z checkpointem. Nie deklarujemy jeszcze zgodności z LIBERO ani z lokalnym datasetem VLA-Tug. Nie uruchamiamy modelu na fizycznym robocie.
