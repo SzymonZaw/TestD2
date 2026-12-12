@@ -59,4 +59,4 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Training process completed. This is not task-performance evidence."
-Write-Host "Next inspect: $OutputDir/checkpoints/last/pretrained_model"
+Write-Host "Next inspect: $OutputDir/checkpoints/000100/pretrained_model"
