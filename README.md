@@ -68,7 +68,7 @@ Wyniki są sparowane wewnątrz seeda (te same epizody dla obu metod), a bootstra
 
 ## Pierwszy adapter VLA i analiza wrażliwości
 
-Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot, jawnego buildera surowego batcha oraz checkpointowych pre/postprocessorów; nie wykonuje akcji na robocie. Testy atrap nie są jeszcze dowodem rzeczywistego inference. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md) oraz [mapowanie danych v0.2](docs/vla-team-smolvla-adapter-v0.2.md) oraz [obsługa brakującej kamery v0.3](docs/vla-team-smolvla-adapter-v0.3.md). Po instalacji LeRobot można wykonać opt-in smoke test na publicznym zbiorze (pobiera dane i checkpoint):
+Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot, jawnego buildera surowego batcha oraz checkpointowych pre/postprocessorów; nie wykonuje akcji na robocie. Testy atrap nie są jeszcze dowodem rzeczywistego inference. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md) oraz [mapowanie danych v0.2](docs/vla-team-smolvla-adapter-v0.2.md) oraz [obsługa brakującej kamery v0.3](docs/vla-team-smolvla-adapter-v0.3.md) oraz [poprawka ładowania konfiguracji LeRobot 0.4.4 v0.4](docs/vla-team-smolvla-adapter-v0.4.md). Po instalacji LeRobot można wykonać opt-in smoke test na publicznym zbiorze (pobiera dane i checkpoint):
 
 ```bash
 python -m vla_team.smolvla_smoke --dataset-id lerobot/libero --episode 0
