@@ -66,11 +66,19 @@ python -m vla_team.smolvla_smoke --dataset-id lerobot/libero --episode 0
 
 Smoke test wykonuje wyłącznie inference offline i nie steruje robotem.
 
-Analizę wrażliwości diagnozy łącznej uruchomisz poleceniem:
+Analizę wrażliwości diagnozy łącznej uruchomisz z raportowaniem postępu i checkpointami:
 
 ```bash
-python -m vla_team.sensitivity_cli --episodes 1000 --robots 3 --correlations 0 0.3 0.6 0.9 --dropout-gaps 0 0.2 0.5 --seed 17
+python -m vla_team.sensitivity_cli --episodes 300 --robots 3 --correlations 0 0.5 1 --dropout-gaps 0 0.25 0.5 --seed 42 --output results/sensitivity-pilot.json
 ```
+
+Po przerwaniu wznowisz dokładnie tę samą siatkę, dodając `--resume`:
+
+```bash
+python -m vla_team.sensitivity_cli --episodes 300 --robots 3 --correlations 0 0.5 1 --dropout-gaps 0 0.25 0.5 --seed 42 --output results/sensitivity-pilot.json --resume
+```
+
+Każda ukończona konfiguracja jest zapisywana atomowo. Wznowienie weryfikuje zgodność parametrów i pomija już ukończone komórki. Szczegóły: [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md).
 
 ## Plan realizacji zgodny z kartą
 
