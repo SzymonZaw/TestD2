@@ -68,6 +68,8 @@ class SmolVLAAdapterTests(unittest.TestCase):
         self.assertEqual(proposal.model_id, "lerobot-smolvla:lerobot/smolvla_base")
         self.assertEqual(proposal.action["action_shape"], "1x2x3")
         self.assertEqual(len(proposal.action["action_chunk"]), 6)
+        self.assertEqual(adapter.last_action_diagnostics["model_raw_output"], list(proposal.action["action_chunk"]))
+        self.assertEqual(adapter.last_action_diagnostics["postprocessed_output"], list(proposal.action["action_chunk"]))
 
     def test_reset_forwards_episode_boundary(self):
         policy = FakePolicy()
