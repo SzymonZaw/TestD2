@@ -56,6 +56,22 @@ Polityka utrzymuje wewnętrzną kolejkę akcji. Metoda `reset()` adaptera przeka
 - oferuje reset kolejki na granicy epizodu;
 - nie wymaga LeRobot/PyTorch do importowania i testowania rdzenia.
 
+## Powtarzalny smoke test offline
+
+Po zainstalowaniu kompatybilnego LeRobot można wykonać pojedyncze inference na pierwszej klatce wybranego epizodu datasetu:
+
+```bash
+python -m vla_team.smolvla_smoke --dataset-id lerobot/libero --episode 0
+```
+
+Alternatywnie po instalacji pakietu:
+
+```bash
+vla-team-smolvla-smoke --dataset-id lerobot/libero --episode 0
+```
+
+Skrypt korzysta z publicznego wzorca LeRobotDataset, buduje `VLAObservation`, uruchamia adapter wraz z processorami checkpointu i zapisuje JSON z czasem inference oraz kształtem akcji. Nie wykonuje akcji. Pierwsze uruchomienie może pobrać dataset i checkpoint; dlatego smoke test jest opt-in i nie należy do zwykłego CI.
+
 ## Status i ograniczenia
 
 **Status: kontrakt adaptera został utwardzony i przetestowany z atrapami buildera, processorów i polityki. Rzeczywiste pobranie checkpointu i inference nadal nie zostały wykonane.**
