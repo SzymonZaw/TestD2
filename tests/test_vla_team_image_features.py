@@ -50,5 +50,46 @@ class RGBImageFeatureExtractorTests(unittest.TestCase):
             extractor.extract_cameras({})
 
 
+    def test_temporal_monitor_scores_consecutive_rgb_frames(self):
+        from vla_team.feature_temporal import (
+            TemporalPerceptionSample, fit_temporal_perception_profile,
+        )
+        from vla_team.image_features import TemporalImagePerceptionMonitor
+
+        extractor = RGBImageFeatureExtractor(grid_size=1)
+        frames = [
+            ("train-a", 1, (20, 30, 40), (19, 29, 39)),
+            ("train-a", 2, (21, 31, 41), (20, 30, 40)),
+            ("train-b", 1, (19, 29, 39), (20, 30, 40)),
+            ("train-b", 2, (20, 30, 40), (19, 29, 39)),
+        ]
+        rows = []
+        for episode, step, current, previous in frames:
+            cur = extractor.extract_cameras({"top": solid(2, 2, current)})
+            prev = extractor.extract_cameras({"top": solid(2, 2, previous)})
+            rows.append(TemporalPerceptionSample(
+                episode, "robot-1", step, cur.features, prev.features
+            ))
+        profile = fit_temporal_perception_profile(
+            rows, feature_extractor_id=cur.feature_extractor_id
+        )
+        monitor = TemporalImagePerceptionMonitor(extractor, profile)
+        self.assertIsNone(monitor.score_frame(
+            episode_id="online", robot_id="robot-1", step_index=0,
+            cameras={"top": solid(2, 2, (20, 30, 40))},
+        ))
+        score = monitor.score_frame(
+            episode_id="online", robot_id="robot-1", step_index=1,
+            cameras={"top": solid(2, 2, (21, 31, 41))},
+        )
+        self.assertIsNotNone(score)
+        self.assertEqual(score.step_index, 1)
+        with self.assertRaises(ValueError):
+            monitor.score_frame(
+                episode_id="online", robot_id="robot-1", step_index=3,
+                cameras={"top": solid(2, 2, (22, 32, 42))},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
