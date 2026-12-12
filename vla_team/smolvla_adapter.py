@@ -7,6 +7,7 @@ import math
 from typing import Any
 
 from .vla_interface import VLAActionProposal, VLAObservation, validate_adapter_output
+from .smolvla_normalization import validate_smolvla_normalization_processors
 
 
 class LeRobotSmolVLAAdapter:
@@ -98,6 +99,9 @@ class LeRobotSmolVLAAdapter:
             checkpoint,
             preprocessor_overrides={"device_processor": {"device": str(device)}},
         )
+        # Fail closed: LeRobot can silently pass tensors through when canonical
+        # normalization keys are absent from the saved processor artifacts.
+        validate_smolvla_normalization_processors(policy.config, preprocessor, postprocessor)
         if batch_builder is None:
             from .smolvla_dataset import build_smolvla_batch
             input_features = getattr(policy.config, "input_features", None)
