@@ -1,4 +1,4 @@
-"""Strict mapping from a LeRobot dataset frame to SmolVLA checkpoint inputs."""
+"""Map LeRobot frames to SmolVLA inputs, allowing masked missing camera slots."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -21,10 +21,13 @@ def build_smolvla_batch(
     input_features: Mapping[str, Any],
     rename_map: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Select and rename only checkpoint-declared inputs; preserve task text.
+    """Select checkpoint inputs and rename dataset keys.
 
-    rename_map maps dataset feature names to checkpoint feature names, e.g.
-    observation.images.top -> observation.images.camera1.
+    SmolVLA can accept fewer real camera views than its configured visual slots:
+    missing visual slots are masked by the model when config.empty_cameras > 0.
+    Non-visual inputs (notably robot state) remain mandatory. At least one real
+    visual input must be present. The caller must configure empty_cameras to match
+    the missing-view policy; this function never fabricates or duplicates images.
     """
     if not isinstance(frame, Mapping):
         raise TypeError("dataset frame must be a mapping")
@@ -48,17 +51,17 @@ def build_smolvla_batch(
         if key in frame:
             result[key] = frame[key]
 
-    missing = [key for key in input_features if key not in result]
-    if missing:
-        raise ValueError(
-            "dataset frame does not provide checkpoint-required features: "
-            + ", ".join(missing)
-            + ". Supply --rename-map for camera-name differences or use a compatible dataset/checkpoint."
-        )
-
     visual = [key for key, feature in input_features.items()
               if _feature_type(feature).endswith("visual")]
-    if visual and not any(key in result for key in visual):
+    non_visual = [key for key in input_features if key not in visual]
+    missing_non_visual = [key for key in non_visual if key not in result]
+    if missing_non_visual:
+        raise ValueError(
+            "dataset frame does not provide checkpoint-required non-visual features: "
+            + ", ".join(missing_non_visual)
+        )
+    present_visual = [key for key in visual if key in result]
+    if visual and not present_visual:
         raise ValueError("at least one checkpoint-declared visual feature must be present")
 
     task = frame.get("task")
