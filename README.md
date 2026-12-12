@@ -58,7 +58,13 @@ python -m unittest discover -s tests -p "test_vla_team*.py" -v
 
 ## Pierwszy adapter VLA i analiza wrażliwości
 
-Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot, jawnego buildera surowego batcha oraz checkpointowych pre/postprocessorów; nie wykonuje akcji na robocie. Testy atrap nie są jeszcze dowodem rzeczywistego inference. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md).
+Pierwszy kandydat do integracji offline to SmolVLA (checkpoint `lerobot/smolvla_base`). Adapter wymaga kompatybilnego środowiska LeRobot, jawnego buildera surowego batcha oraz checkpointowych pre/postprocessorów; nie wykonuje akcji na robocie. Testy atrap nie są jeszcze dowodem rzeczywistego inference. Szczegóły i ograniczenia: [SmolVLA adapter v0.1](docs/vla-team-smolvla-adapter-v0.1.md). Po instalacji LeRobot można wykonać opt-in smoke test na publicznym zbiorze (pobiera dane i checkpoint):
+
+```bash
+python -m vla_team.smolvla_smoke --dataset-id lerobot/libero --episode 0
+```
+
+Smoke test wykonuje wyłącznie inference offline i nie steruje robotem.
 
 Analizę wrażliwości diagnozy łącznej uruchomisz poleceniem:
 
