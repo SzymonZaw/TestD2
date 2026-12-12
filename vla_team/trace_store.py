@@ -64,7 +64,7 @@ def build_smolvla_trace_record(
     checkpoint_config_class: str, checkpoint_input_features: Mapping[str, Any],
     rename_map: Mapping[str, str], empty_cameras: int, device: str,
     python_version: str, torch_version: str, lerobot_version: str,
-    inference_seconds: float,
+    inference_seconds: float, action_audit: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build one trace record without storing raw images or executing actions."""
     if not isinstance(inference_seconds, (int, float)) or not math.isfinite(inference_seconds) or inference_seconds < 0:
@@ -123,6 +123,7 @@ def build_smolvla_trace_record(
             "robot_id": proposal.robot_id,
             "step_index": proposal.step_index,
         },
+        "action_audit": _plain_value(action_audit) if action_audit is not None else None,
         "proposal": {
             "action": _plain_value(proposal.action),
             "predicted_termination": proposal.predicted_termination,
