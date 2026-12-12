@@ -38,6 +38,19 @@ Pakiet obecnie obejmuje:
 - wstępne metryki diagnozy i pominiętych stanów niebezpiecznych;
 - konserwatywne etykiety reakcji, bez wykonywania komend na robotach.
 
+### Detektory pojedynczego robota — próg i uczciwa ewaluacja
+
+Moduł `vla_team.detectors` udostępnia baseline progowy dla wyniku anomalii
+w zakresie [0, 1]. Próg jest dopasowywany wyłącznie na nominalnych przykładach
+zbioru kalibracyjnego, a metryki raportowane na rozłącznym zbiorze testowym.
+Podział jest grupowany po epizodach, aby klatki z tego samego epizodu nie
+przeciekały między kalibracją i testem.
+
+Moduł nie generuje jeszcze wyniku z obrazu ani nie jest wytrenowanym detektorem
+VLA. To kontrolny baseline i protokół ewaluacji dla przyszłych adapterów.
+Przykłady API, ograniczenia i wymagane kontrole: [Detector score baseline
+v0.1](docs/vla-team-detector-baseline-v0.1.md).
+
 **Ograniczenie:** jest to model syntetyczny i test mechaniki eksperymentalnej. Nie jest to eksperyment z prawdziwymi VLA, rzeczywisty zespół robotów, formalna diagnoza przyczyny, potwierdzona metoda rekonfiguracji ani dowód bezpieczeństwa.
 
 Dokument implementacji: [VLA team code alignment v0.1](docs/vla-team-code-alignment-v0.1.md).
