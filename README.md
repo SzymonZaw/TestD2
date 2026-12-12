@@ -94,7 +94,7 @@ Każda ukończona konfiguracja jest zapisywana atomowo. Wznowienie weryfikuje zg
 
 Adapter SmolVLA odrzuca teraz checkpoint, jeśli przy aktywnym `MEAN_STD` brakuje dokładnych kluczy statystyk `observation.state` w preprocessorze lub `action` w postprocessorze. Nie stosuje dopasowania po suffixie ani wyboru spośród kilku zestawów statystyk.
 
-Plan pilotażowego fine-tuningu, kontrola CUDA i metadanych datasetu oraz kryteria akceptacji checkpointu: [SmolVLA fine-tuning route v0.1](docs/vla-team-smolvla-finetuning-route-v0.1.md). Uruchom kontrolę wstępną przez `python scripts/smolvla_pilot_preflight.py --require-cuda`, a po jej zaliczeniu launcher `.\\scripts\\run_smolvla_pilot.ps1` (wymaga jawnego wpisania `PILOT`). Po treningu sprawdź rzeczywiste transformacje processorów przez `scripts/verify_smolvla_checkpoint.py`.
+Plan pilotażowego fine-tuningu, kontrola CUDA i metadanych datasetu oraz kryteria akceptacji checkpointu: [SmolVLA fine-tuning route v0.1](docs/vla-team-smolvla-finetuning-route-v0.1.md). Uruchom kontrolę wstępną przez `python scripts/smolvla_pilot_preflight.py --require-cuda`, a po jej zaliczeniu launcher `.\\scripts\\run_smolvla_pilot.ps1` (wymaga jawnego wpisania `PILOT`). Jeśli lokalnie nie ma CUDA, użyj [notebooka Google Colab](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/smolvla_so100_pilot.ipynb). Po treningu sprawdź rzeczywiste transformacje processorów przez `scripts/verify_smolvla_checkpoint.py`.
 
 ### Diagnostyka normalizacji — CPU
 
