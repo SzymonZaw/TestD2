@@ -10,6 +10,8 @@
 **Zakres:** zdecentralizowane zespoły robotów wykorzystujących modele Vision-Language-Action (VLA).  
 **Granica zakresu:** ten kierunek jest odrębny od Sentinel/IPI, od środowiskowej stigmergii VLM opisanej w innych dokumentach repozytorium oraz od implementacji lokalnego projektu VLA-Tug.
 
+> **Uwaga o hierarchii dokumentów (aktualizacja zgodności):** jedynym obowiązującym tytułem, celem i zestawem zadań pozostaje karta doktorska v1.0. Wszystkie poniższe hipotezy i etapy są podrzędnym planem operacyjnym. W szczególności bezpieczna rekonfiguracja nie jest opcjonalnym dodatkiem: należy do stałego celu i Z6–Z8, choć jej implementacja następuje po analizie baseline'ów i diagnozowalności. Klasyfikacja wzorców alarmów w aktualnym pakiecie kodu nie jest jeszcze formalną diagnozą przyczyny.
+
 ## 1. Decyzja kierunkowa
 
 Nie porzucamy problemu skorelowanych błędów VLA tylko dlatego, że istnieją prace o detekcji awarii pojedynczych modeli, diagnostyce zespołów robotów, redundancji sensorów lub rekonfiguracji. Te obszary są bliskie i muszą wejść do audytu, ale samo ich istnienie nie odpowiada jeszcze na węższe pytanie:
@@ -20,15 +22,15 @@ Nie porzucamy problemu skorelowanych błędów VLA tylko dlatego, że istnieją 
 
 To sformułowanie jest hipotezą luki. Nie twierdzimy, że nikt nie badał correlated failures, common-mode failures, robot fault diagnosis ani multi-robot safety. Przegląd systematyczny musi ustalić, czy istnieje praca, która już łączy dokładnie: (i) kontrolowaną zależność błędów semantycznych VLA, (ii) porównywalną skuteczność marginalną robotów, (iii) detektory awarii VLA, (iv) pomiar zespołowego ryzyka działania i (v) wartość dodatkowej informacji zespołowej.
 
-## 2. Roboczy tytuł
+## 2. Tytuł zgodny z nadrzędną kartą doktorską
 
-**Diagnosability-Aware Safety Monitoring for Multi-Robot VLA Teams under Correlated Perception Failures**
+**Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**
 
 Wersja polska:
 
-**Diagnostyka i monitorowanie bezpieczeństwa zespołów robotów VLA w warunkach skorelowanych błędów percepcji.**
+**Diagnozowalność i bezpieczna rekonfiguracja zespołów robotów VLA w warunkach skorelowanych błędów percepcji.**
 
-Tytuł nie przesądza jeszcze o implementacji rekonfiguracji. Bezpieczna rekonfiguracja pozostaje potencjalnym późniejszym wkładem, jeśli wcześniejsze etapy wykażą, że diagnoza zespołowa wnosi mierzalną wartość.
+Bezpieczna rekonfiguracja jest stałą częścią celu głównego oraz zadań Z6–Z8 karty doktorskiej. Jej implementacja i walidacja są etapowane: najpierw badamy korelację błędów, detektory i granice diagnozowalności; nie wolno jednak usuwać rekonfiguracji z zakresu rozprawy.
 
 ## 3. Główne pytanie badawcze
 
