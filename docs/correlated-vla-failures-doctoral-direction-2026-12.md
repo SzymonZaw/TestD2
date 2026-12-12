@@ -1,5 +1,10 @@
 # Skorelowane błędy percepcji VLA w zespołach robotów — kandydat na problem doktorski
 
+> **NADRZĘDNY DOKUMENT:** [Karta doktorska — stały temat, cel i zadania v1.0](doctoral-charter-fixed-v1.0.md). Temat, cel główny i zadania Z1–Z8 są stałą ramą rozprawy. Ten dokument rozwija jeden z etapów badawczych; nie może zmieniać ani zastępować karty. Wyniki mogą falsyfikować hipotezy i metody, nie zmieniają automatycznie tematu.
+
+**Uzupełniający przegląd prior art:** [Porównanie najbliższych publikacji v0.1](literature-comparison-correlated-vla-failures-v0.1.md).
+
+
 **Status:** aktywny kandydat badawczy do pogłębionej weryfikacji; nie potwierdzona luka i nie prerejestracja.  
 **Data:** 12 grudnia 2026 r.  
 **Zakres:** zdecentralizowane zespoły robotów wykorzystujących modele Vision-Language-Action (VLA).  
