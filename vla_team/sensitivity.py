@@ -5,7 +5,14 @@ import math
 from .joint_experiment import JointExperimentConfig, run_joint_experiment
 
 
-def run_joint_sensitivity(base_config, correlations, dropout_gaps):
+def run_joint_sensitivity(
+    base_config,
+    correlations,
+    dropout_gaps,
+    on_cell_complete=None,
+    completed_cells=None,
+):
+    """Run a grid with progress callbacks and optional completed-cell resume."""
     base_config.validate()
     correlations, dropout_gaps = tuple(correlations), tuple(dropout_gaps)
     if not correlations or not dropout_gaps:
@@ -16,9 +23,30 @@ def run_joint_sensitivity(base_config, correlations, dropout_gaps):
                 raise ValueError(f"{name} must contain numeric values")
             if not math.isfinite(float(value)) or not 0 <= value <= 1:
                 raise ValueError(f"{name} values must be finite and in [0, 1]")
-    cells = []
+    total = len(correlations) * len(dropout_gaps)
+    cells_by_key = {}
+    for cell in completed_cells or ():
+        key = (float(cell["correlation"]), float(cell["dropout_gap"]))
+        if key in cells_by_key:
+            raise ValueError(f"duplicate completed cell in checkpoint: {key}")
+        cells_by_key[key] = cell
+    expected_keys = {
+        (float(rho), float(gap))
+        for rho in correlations for gap in dropout_gaps
+    }
+    unexpected = set(cells_by_key) - expected_keys
+    if unexpected:
+        raise ValueError(f"checkpoint contains cells outside requested grid: {sorted(unexpected)}")
+
+    completed = len(cells_by_key)
+    if on_cell_complete is not None:
+        on_cell_complete(None, completed, total)
+
     for rho in correlations:
         for gap in dropout_gaps:
+            key = (float(rho), float(gap))
+            if key in cells_by_key:
+                continue
             faulty_dropout = min(1.0, base_config.nominal_dropout_probability + gap)
             config = replace(base_config, correlation=float(rho),
                              faulty_dropout_probability=faulty_dropout)
@@ -28,7 +56,7 @@ def run_joint_sensitivity(base_config, correlations, dropout_gaps):
             marginal = diagnosis["marginal_posterior_scores"]
             jd = diagnosis["joint_uses_message_availability"]
             md = diagnosis["marginalizes_message_availability"]
-            cells.append({
+            cell = {
                 "correlation": float(rho),
                 "nominal_dropout_probability": config.nominal_dropout_probability,
                 "faulty_dropout_probability": faulty_dropout,
@@ -41,7 +69,17 @@ def run_joint_sensitivity(base_config, correlations, dropout_gaps):
                 "marginal_identified_fraction": md["identified_fraction"],
                 "seed": config.seed,
                 "episodes": config.episodes,
-            })
+                "computation": result.get("computation", {}),
+            }
+            cells_by_key[key] = cell
+            completed += 1
+            if on_cell_complete is not None:
+                on_cell_complete(cell, completed, total)
+
+    cells = [
+        cells_by_key[(float(rho), float(gap))]
+        for rho in correlations for gap in dropout_gaps
+    ]
     return {
         "protocol": "joint_fault_communication_sensitivity_grid",
         "base_config": {
@@ -53,6 +91,7 @@ def run_joint_sensitivity(base_config, correlations, dropout_gaps):
             "credible_mass": base_config.credible_mass, "seed": base_config.seed,
         },
         "axes": {"correlations": list(correlations), "dropout_gaps": list(dropout_gaps)},
+        "completed_cells": len(cells),
         "interpretation": {
             "negative_joint_minus_marginal_nll": "joint diagnosis has lower NLL in this synthetic protocol",
             "zero_dropout_gap": "message availability is conditionally uninformative by construction",
