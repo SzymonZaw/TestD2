@@ -177,6 +177,11 @@ python scripts/create_empirical_annotation_templates.py \
   --output data/annotation-templates.jsonl
 ```
 
+
+
+Notebook Colab do przeprowadzenia capture (wymaga drugiego, rzeczywistego nagrania):
+[Paired SmolVLA empirical capture](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/paired_smolvla_empirical_capture.ipynb).
+
 Instrukcja anotacji: [Empirical annotation handbook v0.1](docs/vla-team-empirical-annotation-handbook-v0.1.md).
 Protokół capture: [Paired SmolVLA capture v0.1](docs/vla-team-paired-smolvla-capture-v0.1.md).
 
