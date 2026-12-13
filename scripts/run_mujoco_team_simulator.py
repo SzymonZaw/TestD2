@@ -17,8 +17,8 @@ def main():
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--steps", type=int, default=120)
     parser.add_argument("--fault", choices=("none", "local", "shared"), default="none")
-    parser.add_argument("--fault-start", type=int, default=20)
-    parser.add_argument("--fault-end", type=int, default=40)
+    parser.add_argument("--fault-start", type=int, default=2)
+    parser.add_argument("--fault-end", type=int, default=8)
     parser.add_argument("--headless", action="store_true",
                         help="skip RGB rendering; uses a geometric camera proxy, not image evidence")
     args = parser.parse_args()
