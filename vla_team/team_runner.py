@@ -196,6 +196,7 @@ class TeamMonitoringRunner:
         step_events: list[EpisodeEvent] = []
         alarm_flags: list[bool] = []
         source_ids: dict[str, str] = {}
+        auxiliary_evidence_source_ids: list[str] = []
         safety_decisions: list[SafetyDecision] = []
         perception_scores: list[float | None] = []
         perception_alarm_flags: list[bool | None] = []
@@ -350,6 +351,31 @@ class TeamMonitoringRunner:
                 signature, self.multichannel_diagnosis_model
             )
         team_event_id = f"{self._episode_id}:{step_index}:team"
+        if self.multichannel_diagnosis_model is not None:
+            cue_event_id = f"{team_event_id}:independent-cue"
+            communication_event_id = f"{team_event_id}:communication-availability"
+            step_events.extend((
+                EpisodeEvent(
+                    cue_event_id, self._episode_id, "team", step_index,
+                    float(timestamp), EpisodeEventKind.DETECTOR,
+                    {"detector": "independent_hazard_cue_v0.1",
+                     "value": independent_hazard_cue,
+                     "availability": "available" if independent_hazard_cue is not None else "unavailable"},
+                ),
+                EpisodeEvent(
+                    communication_event_id, self._episode_id, "team", step_index,
+                    float(timestamp), EpisodeEventKind.COMMUNICATION,
+                    {"directed_availability": [
+                        {"sender_id": sender, "recipient_id": recipient,
+                         "available": None if communication_availability is None
+                         else communication_availability.get((sender, recipient))}
+                        for sender in self.robot_ids for recipient in self.robot_ids
+                        if sender != recipient
+                    ],
+                     "missingness_semantics": "None_is_unobserved_or_unavailable"},
+                ),
+            ))
+            auxiliary_evidence_source_ids.extend((cue_event_id, communication_event_id))
         step_events.extend((
             EpisodeEvent(
                 f"{team_event_id}:diagnosis", self._episode_id, "team",
@@ -372,7 +398,7 @@ class TeamMonitoringRunner:
                      "missingness_semantics": "None_is_unavailable_not_clear",
                      "model_scope": "configured_single_step_finite_multichannel_signature_model",
                  }},
-                source_ids=tuple(source_ids[r] for r in self.robot_ids),
+                source_ids=tuple(source_ids[r] for r in self.robot_ids) + tuple(auxiliary_evidence_source_ids),
             ),
             EpisodeEvent(
                 f"{team_event_id}:safety", self._episode_id, "team",
