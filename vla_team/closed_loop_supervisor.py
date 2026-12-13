@@ -25,14 +25,16 @@ class SupervisorConfig:
     rollback_progress_units: int = 1
     reassign_monitor: bool = True
     stop_on_evidence: bool = True
+    rollback_on_unavailable: bool = True
 
     def __post_init__(self) -> None:
         for name in ("persistent_alarm_steps", "clear_steps_to_resume"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
-        if type(self.reassign_monitor) is not bool or type(self.stop_on_evidence) is not bool:
-            raise ValueError("reassign_monitor and stop_on_evidence must be bool")
+        if (type(self.reassign_monitor) is not bool or type(self.stop_on_evidence) is not bool
+                or type(self.rollback_on_unavailable) is not bool):
+            raise ValueError("reassign_monitor, stop_on_evidence and rollback_on_unavailable must be bool")
         value = self.rollback_progress_units
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError("rollback_progress_units must be a non-negative integer")
@@ -154,10 +156,11 @@ def run_closed_loop_supervision(
                 if config.reassign_monitor:
                     sentinel_index = (sentinel_index + 1) % len(ids)
                 reason = "hazard_evidence_stop" if alarm else "independent_channel_unavailable"
-                for robot in previous_advanced:
-                    amount = min(config.rollback_progress_units, progress[robot])
-                    progress[robot] -= amount
-                    rollback[robot] = amount
+                if alarm or config.rollback_on_unavailable:
+                    for robot in previous_advanced:
+                        amount = min(config.rollback_progress_units, progress[robot])
+                        progress[robot] -= amount
+                        rollback[robot] = amount
             else:
                 reason = "stop_latched_on_hazard_evidence" if alarm else "stop_latched_on_missing_evidence"
         elif state is SupervisorState.STOPPED:
