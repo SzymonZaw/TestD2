@@ -371,3 +371,24 @@ ukończenie zadania, rollback i ekspozycję na UNKNOWN. Szczegóły:
 To nadal syntetyczny eksperyment abstrakcyjny. `bounded_wait_recovery`
 oznacza wymóg trzech kolejnych jawnych obserwacji all-clear, a nie timeout
 sprzętowy ani automatyczną naprawę czujnika.
+
+
+### Skorelowana awaria obu kanałów percepcji — v0.1
+
+Nowy eksperyment `scripts/run_correlated_channel_experiment.py` bada przypadek,
+w którym ukryta wspólna przyczyna powoduje jednoczesne fałszywe wskazanie
+„clear” przez wszystkie roboty i niezależny kanał dowodowy. Siatka 4 × 4
+zmienia prawdopodobieństwo takiej awarii oraz niezależny dropout; pięć polityk
+jest porównywanych na identycznych śladach w obrębie każdego seeda. Raport
+zawiera także offline'owy audyt niejednoznaczności sygnatury wspólnego
+przeoczenia. Etykieta wspólnej przyczyny nie jest dostępna online.
+
+Uruchomienie:
+
+```bash
+python scripts/run_correlated_channel_experiment.py --seed-start 100 --seed-count 50 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --shared-cause-grid 0,0.05,0.2,0.4 --independent-dropout-grid 0,0.05,0.2,0.4 --output results/correlated-channel-supervisor-grid.json
+```
+
+Protokół i ograniczenia: [Correlated cross-channel false-clear experiment v0.1](docs/vla-team-correlated-channel-experiment-v0.1.md).
+To syntetyczny test granicy diagnozowalności, a nie skalibrowany model fizycznej
+awarii ani dowód bezpieczeństwa robotów.
