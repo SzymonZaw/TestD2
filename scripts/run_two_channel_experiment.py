@@ -26,6 +26,7 @@ def main() -> int:
     parser.add_argument("--independent-sensitivity", type=float, default=0.90)
     parser.add_argument("--independent-specificity", type=float, default=0.97)
     parser.add_argument("--independent-dropout", type=float, default=0.05)
+    parser.add_argument("--independent-local-dropout", type=float, default=0.03)
     parser.add_argument("--temporal-window", type=int, default=3)
     parser.add_argument("--output", type=Path, default=Path("results/two-channel-pilot.json"))
     args = parser.parse_args()
@@ -49,6 +50,7 @@ def main() -> int:
         independent_sensitivity=args.independent_sensitivity,
         independent_specificity=args.independent_specificity,
         independent_common_dropout_probability=args.independent_dropout,
+        independent_local_dropout_probability=args.independent_local_dropout,
         seed=args.seed,
     )
     base_trace = run_team_simulation(sim_config)
@@ -69,6 +71,7 @@ def main() -> int:
             "independent_sensitivity": noise.independent_sensitivity,
             "independent_specificity": noise.independent_specificity,
             "independent_common_dropout_probability": noise.independent_common_dropout_probability,
+            "independent_local_dropout_probability": noise.independent_local_dropout_probability,
             "seed": noise.seed,
         },
         "metrics": evaluate_two_channel_experiment(
