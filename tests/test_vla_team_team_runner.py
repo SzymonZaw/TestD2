@@ -5,6 +5,8 @@ from vla_team.detectors import DetectorRecord, fit_threshold_detector
 from vla_team.team_runner import TeamMonitoringRunner
 from vla_team.safety_gateway import SafetyGateway, SafetyLimits, SafetyState, SafetyStatus
 from vla_team.vla_interface import DeterministicStubVLA, VLAActionProposal, VLAObservation
+from vla_team.image_features import RGBImageFeatureExtractor, TemporalImagePerceptionMonitor
+from vla_team.feature_temporal import TemporalPerceptionProfile
 
 
 def profile(robot_id):
@@ -21,6 +23,22 @@ def threshold(robot_id):
         for i, score in enumerate((0.0, 0.05, 0.1, 0.15))
     ]
     return fit_threshold_detector(records, target_false_positive_rate=0.25)
+
+
+def perception_monitor(robot_id):
+    extractor = RGBImageFeatureExtractor(grid_size=1)
+    profile = TemporalPerceptionProfile(
+        feature_medians=(0.0,) * 9,
+        feature_scales=(0.1,) * 9,
+        delta_medians=(0.0,) * 9,
+        delta_scales=(0.1,) * 9,
+        saturation_z=8.0,
+        minimum_scale=1e-6,
+        training_episodes=2,
+        training_transitions=4,
+        feature_extractor_id=extractor.feature_extractor_id + ":cameras=top",
+    )
+    return TemporalImagePerceptionMonitor(extractor, profile)
 
 
 class NumericStub:
@@ -197,6 +215,82 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
             decision.approved_action is None
             for decision in result.safety_decisions
         ))
+
+
+    def perception_runner(self, camera_key="observation.images.top"):
+        return TeamMonitoringRunner(
+            adapters={
+                robot: NumericStub(f"model-{robot}", 0.0)
+                for robot in self.robot_ids
+            },
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            perception_monitors={robot: perception_monitor(robot) for robot in self.robot_ids},
+            perception_thresholds={robot: threshold(robot) for robot in self.robot_ids},
+        )
+
+    def image_observations(self, step, frame):
+        return {
+            robot: VLAObservation(
+                "episode-1", robot, step, "move safely",
+                {"observation.images.top": frame},
+            )
+            for robot in self.robot_ids
+        }
+
+    def test_temporal_perception_warms_up_then_scores_each_robot(self):
+        runner = self.perception_runner()
+        runner.reset_episode("episode-1")
+        black = [[(0, 0, 0), (0, 0, 0)], [(0, 0, 0), (0, 0, 0)]]
+        white = [[(255, 255, 255), (255, 255, 255)], [(255, 255, 255), (255, 255, 255)]]
+        first = runner.process_step(self.image_observations(0, black), timestamp=1.0)
+        self.assertEqual(first.perception_statuses, ("warmup", "warmup"))
+        self.assertEqual(first.perception_scores, (None, None))
+        self.assertEqual(first.perception_alarm_flags, (None, None))
+        second = runner.process_step(self.image_observations(1, white), timestamp=2.0)
+        self.assertEqual(second.perception_statuses, ("scored", "scored"))
+        self.assertTrue(all(score is not None for score in second.perception_scores))
+        self.assertTrue(all(isinstance(flag, bool) for flag in second.perception_alarm_flags))
+        events = [e for e in second.events if e.payload.get("detector") == "rgb_temporal_perception_threshold_v0.1"]
+        self.assertEqual(len(events), 2)
+
+    def test_missing_image_is_explicitly_unavailable_not_clear(self):
+        runner = self.perception_runner()
+        runner.reset_episode("episode-1")
+        observations = {
+            robot: VLAObservation("episode-1", robot, 0, "move safely", {"camera": "opaque-ref"})
+            for robot in self.robot_ids
+        }
+        result = runner.process_step(observations, timestamp=1.0)
+        self.assertEqual(result.perception_statuses, (
+            "unavailable_missing_camera_frames", "unavailable_missing_camera_frames"
+        ))
+        self.assertEqual(result.perception_alarm_flags, (None, None))
+
+    def test_perception_monitor_robot_ids_must_match(self):
+        with self.assertRaises(ValueError):
+            TeamMonitoringRunner(
+                adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+                profiles={robot: profile(robot) for robot in self.robot_ids},
+                thresholds={robot: threshold(robot) for robot in self.robot_ids},
+                action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+                perception_monitors={"r1": perception_monitor("r1")},
+                perception_thresholds={"r1": threshold("r1")},
+            )
+
+    def test_episode_reset_reinitializes_temporal_perception_warmup(self):
+        runner = self.perception_runner()
+        runner.reset_episode("episode-1")
+        frame = [[(10, 10, 10), (10, 10, 10)], [(10, 10, 10), (10, 10, 10)]]
+        runner.process_step(self.image_observations(0, frame), timestamp=1.0)
+        runner.reset_episode("episode-2")
+        observations = {
+            robot: VLAObservation("episode-2", robot, 0, "move safely", {"observation.images.top": frame})
+            for robot in self.robot_ids
+        }
+        result = runner.process_step(observations, timestamp=2.0)
+        self.assertEqual(result.perception_statuses, ("warmup", "warmup"))
 
 
 if __name__ == "__main__":
