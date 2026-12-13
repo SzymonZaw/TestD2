@@ -452,3 +452,27 @@ jednokrokowa i definiowana przez eksperymentatora; nie uczy prawdopodobieństw,
 nie estymuje częstości wspólnej przyczyny i nie dowodzi rzeczywistej przyczynowości.
 Niezależny sygnał musi pochodzić z osobnego źródła pomiarowego, a nie z etykiet
 ground truth symulatora.
+
+
+### Temporalna diagnoza wielokanałowa (v0.2)
+
+Moduł `vla_team.multichannel_diagnosis` obsługuje teraz również skończone
+ślady wielokanałowe o stałym horyzoncie. `TeamMonitoringRunner` może przyjąć
+`multichannel_temporal_diagnosis_model`; utrzymuje wtedy przesuwne okno,
+resetowane na początku epizodu. Diagnoza rozpoczyna się po zebraniu pełnego
+horyzontu i zachowuje wszystkie zgodne hipotezy. Brak RGB, niezależnego sygnału
+lub informacji o łączu pozostaje wartością `None`, czyli nie ogranicza zbioru
+kandydatów.
+
+Kontrolowany eksperyment projektowy obejmuje scenariusze nominalne, lokalne
+błędy percepcji, wspólną przyczynę, wiele awarii lokalnych oraz awarię
+skierowanego łącza. Porównuje okna 1-, 2- i 3-krokowe z obserwowaną i
+niedostępną komunikacją:
+
+```bash
+python scripts/run_multichannel_temporal_experiment.py --output results/multichannel-temporal-diagnosability.json
+```
+
+To deterministyczny eksperyment skończonego modelu, a nie empiryczna estymacja
+częstości awarii, model sieci pakietowej ani walidacja na fizycznych robotach.
+Protokół: [Temporal multi-channel diagnosability v0.2](docs/vla-team-multichannel-temporal-diagnosability-v0.2.md).
