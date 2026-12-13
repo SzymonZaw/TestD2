@@ -666,3 +666,10 @@ Dokumentacja: [MuJoCo S1.2 v0.1](docs/vla-team-mujoco-s1-v0.1.md).
 Opcjonalny CI: [MuJoCo simulation workflow](.github/workflows/mujoco-simulation.yml).
 
 Real SmolVLA proposal-only experiment in MuJoCo: see [`docs/vla-team-mujoco-s1-v0.1.md`](docs/vla-team-mujoco-s1-v0.1.md) and run `scripts/run_mujoco_smolvla_proposals.py` with two compatible checkpoints. The script enforces exact simulator state-shape and canonical normalization checks; it does not execute VLA actions.
+
+
+### SmolVLA — przygotowanie bez GPU (CPU-only)
+
+Jeśli Colab nie przydziela GPU, przygotuj i sprawdź dane oraz kontrakt wejść na CPU — bez treningu i bez Google Drive:
+[Notebook CPU-only](notebooks/prepare_smolvla_cpu_no_drive.ipynb).
+Notebook sprawdza przypiętą rewizję datasetu, kanoniczne statystyki, 6D stan/akcję, konfigurację bazowego SmolVLA i mapper dwóch kamer. Nie ładuje wag ani nie wykonuje inferencji. Protokół i ograniczenia: [SmolVLA CPU preparation v0.1](docs/smolvla-cpu-preparation-v0.1.md).
