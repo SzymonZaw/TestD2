@@ -114,17 +114,17 @@ def analyze_pairwise(episodes: Iterable[EmpiricalTeamEpisode], *,
                         excluded_unverified += 1
                         continue
                     key = (episode.condition, episode.task_id, episode.execution_mode,
-                           episode.model_id, error_type, robot_a, robot_b)
+                           episode.model_id, episode.checkpoint_revision, error_type, robot_a, robot_b)
                     groups[key].append((episode.cluster_id, left.value, right.value))
     reports = []
     for key, rows in sorted(groups.items()):
-        condition, task, mode, model, error_type, robot_a, robot_b = key
+        condition, task, mode, model, checkpoint, error_type, robot_a, robot_b = key
         values = [(a, b) for _, a, b in rows]
         metrics = _metrics(values)
         clusters = {cluster for cluster, _, _ in rows}
         metrics.update({
             "condition": condition, "task_id": task, "execution_mode": mode,
-            "model_id": model, "error_type": error_type,
+            "model_id": model, "checkpoint_revision": checkpoint, "error_type": error_type,
             "robot_a": robot_a, "robot_b": robot_b,
             "independent_clusters": len(clusters),
             "bootstrap": _cluster_bootstrap(rows, bootstrap_samples, seed),
