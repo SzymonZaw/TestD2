@@ -151,10 +151,14 @@ class SimulationTrace:
         """Export only information available to agents during the episode."""
         return {
             "schema_version": "vla-team-sim-online-0.1",
-            "config": _config_dict(self.config),
+            "config": {
+                "robot_ids": list(self.config.robot_ids),
+                "goal_progress": self.config.goal_progress,
+                "max_steps": self.config.max_steps,
+                "seed": self.config.seed,
+                "network": asdict(self.config.network),
+            },
             "steps": [asdict(step) for step in self.online_steps],
-            "final_progress": dict(self.final_progress),
-            "task_success": self.task_success,
             "ground_truth_included": False,
         }
 
@@ -162,7 +166,10 @@ class SimulationTrace:
         """Export offline labels separately; never pass this to an online policy."""
         return {
             "schema_version": "vla-team-sim-ground-truth-0.1",
+            "hazard_steps": list(self.config.hazard_steps),
             "steps": [asdict(step) for step in self.ground_truth_steps],
+            "final_progress": dict(self.final_progress),
+            "task_success": self.task_success,
         }
 
     def write_json(self, online_path: str, ground_truth_path: str) -> None:
