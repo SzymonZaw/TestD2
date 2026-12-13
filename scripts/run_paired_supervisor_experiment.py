@@ -5,6 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
+
+# When executed as a script, Python puts scripts/ (not the repository root)
+# on sys.path. Add the project root so vla_team is importable from any cwd.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from vla_team.paired_supervisor_experiment import run_paired_supervisor_experiment
 
