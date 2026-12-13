@@ -18,6 +18,7 @@ vla-team-joint = "vla_team.joint_cli:main"
 vla-team-repeated = "vla_team.repeated_cli:main"
 vla-team-sensitivity = "vla_team.sensitivity_cli:main"
 vla-team-smolvla-smoke = "vla_team.smolvla_smoke:main"
+vla-team-empirical-correlation = "scripts.run_empirical_correlation:main"
 
 [tool.setuptools.packages.find]
 include = ["vla_team*"]
