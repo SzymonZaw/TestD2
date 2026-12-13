@@ -1,0 +1,46 @@
+name: Optional MuJoCo simulation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "vla_team/mujoco_team_simulator.py"
+      - "vla_team/closed_loop_supervisor.py"
+      - "tests/test_mujoco_team_simulator.py"
+      - "requirements-simulation.txt"
+      - ".github/workflows/mujoco-simulation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "vla_team/mujoco_team_simulator.py"
+      - "vla_team/closed_loop_supervisor.py"
+      - "tests/test_mujoco_team_simulator.py"
+      - "requirements-simulation.txt"
+      - ".github/workflows/mujoco-simulation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mujoco-headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-simulation.txt
+      - name: Install MuJoCo backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-simulation.txt
+      - name: Compile modules
+        run: python -m compileall -q vla_team scripts
+      - name: Run MuJoCo physics tests (headless, no RGB claims)
+        run: python -m unittest discover -s tests -p "test_mujoco_team_simulator.py" -v
+      - name: Run small headless episode
+        run: python scripts/run_mujoco_team_simulator.py --headless --fault shared --steps 12 --output /tmp/mujoco-smoke
