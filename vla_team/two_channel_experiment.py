@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import random
-from typing import Iterable
 
 from .diagnosability import DiagnosisStatus
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
@@ -210,14 +209,13 @@ def evaluate_two_channel_experiment(
     if not records:
         raise ValueError("trace must contain at least one record")
     truth = [r.actual_hazard for r in records]
-    or_pred, majority_pred, disagreement_pred, cue_pred = [], [], [], []
+    or_pred, majority_pred, disagreement_pred = [], [], []
     for record in records:
         flags = record.evidence.primary_flags
         votes = sum(flags)
         or_pred.append(votes > 0)
         majority_pred.append(votes > len(flags) / 2)
         disagreement_pred.append(0 < votes < len(flags))
-        cue_pred.append(record.evidence.independent_hazard_cue is True)
 
     temporal_results = []
     temporal_truth_covered = 0
