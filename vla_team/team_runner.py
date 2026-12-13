@@ -21,6 +21,8 @@ from .image_features import TemporalImagePerceptionMonitor
 from .multichannel_diagnosis import (
     MultiChannelDiagnosis, MultiChannelHypothesisModel, MultiChannelSignature,
     diagnose_multichannel,
+    MultiChannelTemporalDiagnosis, MultiChannelTemporalHypothesisModel,
+    diagnose_multichannel_trace,
 )
 from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
 
@@ -45,6 +47,7 @@ class TeamStepResult:
     perception_statuses: tuple[str, ...] = ()
     set_valued_diagnosis: DiagnosisResult | None = None
     multichannel_diagnosis: MultiChannelDiagnosis | None = None
+    multichannel_temporal_diagnosis: MultiChannelTemporalDiagnosis | None = None
 
 
 @dataclass
@@ -66,10 +69,12 @@ class TeamMonitoringRunner:
     perception_thresholds: Mapping[str, ThresholdDetector] | None = None
     diagnosis_model: HypothesisModel | None = None
     multichannel_diagnosis_model: MultiChannelHypothesisModel | None = None
+    multichannel_temporal_diagnosis_model: MultiChannelTemporalHypothesisModel | None = None
     _episode_id: str | None = field(default=None, init=False)
     _last_step: int = field(default=-1, init=False)
     _last_timestamp: float = field(default=-1.0, init=False)
     _events: list[EpisodeEvent] = field(default_factory=list, init=False)
+    _multichannel_history: list[MultiChannelSignature] = field(default_factory=list, init=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.adapters, Mapping) or len(self.adapters) < 2:
@@ -108,6 +113,11 @@ class TeamMonitoringRunner:
                 raise TypeError("multichannel_diagnosis_model must be a MultiChannelHypothesisModel")
             if self.multichannel_diagnosis_model.robot_ids != tuple(sorted(robot_ids)):
                 raise ValueError("multi-channel diagnosis robot order must match runner robot order")
+        if self.multichannel_temporal_diagnosis_model is not None:
+            if not isinstance(self.multichannel_temporal_diagnosis_model, MultiChannelTemporalHypothesisModel):
+                raise TypeError("multichannel_temporal_diagnosis_model must be a MultiChannelTemporalHypothesisModel")
+            if self.multichannel_temporal_diagnosis_model.robot_ids != tuple(sorted(robot_ids)):
+                raise ValueError("temporal diagnosis robot order must match runner robot order")
         if not callable(self.action_mapper):
             raise TypeError("action_mapper must be callable")
         if self.safety_gateway is not None:
@@ -127,6 +137,7 @@ class TeamMonitoringRunner:
         self._last_step = -1
         self._last_timestamp = -1.0
         self._events = []
+        self._multichannel_history = []
         if self.safety_gateway is not None:
             self.safety_gateway.reset_episode(episode_id)
         if self.perception_monitors is not None:
@@ -325,7 +336,10 @@ class TeamMonitoringRunner:
             )
         response = response_for_alarm_pattern(tuple(alarm_flags))
         multichannel_diagnosis = None
-        if self.multichannel_diagnosis_model is not None:
+        multichannel_temporal_diagnosis = None
+        signature = None
+        if (self.multichannel_diagnosis_model is not None
+                or self.multichannel_temporal_diagnosis_model is not None):
             robot_count = len(self.robot_ids)
             perception_evidence = (
                 tuple(perception_alarm_flags)
@@ -348,9 +362,21 @@ class TeamMonitoringRunner:
                 independent_hazard_cue,
                 communication_matrix,
             )
-            multichannel_diagnosis = diagnose_multichannel(
-                signature, self.multichannel_diagnosis_model
-            )
+            if self.multichannel_diagnosis_model is not None:
+                multichannel_diagnosis = diagnose_multichannel(
+                    signature, self.multichannel_diagnosis_model
+                )
+            if self.multichannel_temporal_diagnosis_model is not None:
+                horizon = len(next(iter(next(iter(
+                    self.multichannel_temporal_diagnosis_model.allowed_traces.values()
+                )))))
+                self._multichannel_history.append(signature)
+                self._multichannel_history = self._multichannel_history[-horizon:]
+                if len(self._multichannel_history) == horizon:
+                    multichannel_temporal_diagnosis = diagnose_multichannel_trace(
+                        tuple(self._multichannel_history),
+                        self.multichannel_temporal_diagnosis_model,
+                    )
         team_event_id = f"{self._episode_id}:{step_index}:team"
         if self.multichannel_diagnosis_model is not None:
             cue_event_id = f"{team_event_id}:independent-cue"
@@ -398,7 +424,26 @@ class TeamMonitoringRunner:
                      "channels": ["action_alarm", "temporal_rgb_alarm", "independent_hazard_cue", "directed_communication_availability"],
                      "missingness_semantics": "None_is_unavailable_not_clear",
                      "model_scope": "configured_single_step_finite_multichannel_signature_model",
-                 }},
+                 },
+                 "multichannel_temporal_diagnosis": (
+                     None if self.multichannel_temporal_diagnosis_model is None else {
+                         "status": ("warming_up" if multichannel_temporal_diagnosis is None
+                                    else multichannel_temporal_diagnosis.status.value),
+                         "candidate_hypothesis_ids": (
+                             [] if multichannel_temporal_diagnosis is None
+                             else list(multichannel_temporal_diagnosis.candidate_hypothesis_ids)
+                         ),
+                         "identified_hypothesis_id": (
+                             None if multichannel_temporal_diagnosis is None
+                             else multichannel_temporal_diagnosis.identified_hypothesis_id
+                         ),
+                         "window_steps": len(self._multichannel_history),
+                         "required_horizon": len(next(iter(next(iter(
+                             self.multichannel_temporal_diagnosis_model.allowed_traces.values()
+                         ))))),
+                         "model_scope": "configured_finite_multichannel_temporal_trace_model",
+                     }
+                 )},
                 source_ids=tuple(source_ids[r] for r in self.robot_ids) + tuple(auxiliary_evidence_source_ids),
             ),
             EpisodeEvent(
@@ -426,6 +471,7 @@ class TeamMonitoringRunner:
             diagnosis, response, tuple(step_events), tuple(safety_decisions),
             tuple(perception_scores), tuple(perception_alarm_flags), tuple(perception_statuses),
             set_valued_diagnosis, multichannel_diagnosis,
+            multichannel_temporal_diagnosis,
         )
 
     def trace(self) -> EpisodeTrace:
