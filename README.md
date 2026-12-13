@@ -223,3 +223,12 @@ python scripts/build_temporal_perception_dataset.py --seed 2026 --output-dir res
 ```
 
 Protocol, split rules, perturbation definitions and interpretation limits: [RGB temporal-perception dataset pilot v0.1](docs/vla-team-rgb-temporal-perception-dataset-pilot-v0.1.md). This is a software pipeline awaiting its first real dataset run, not validated semantic perception detection.
+
+
+### Deterministyczny symulator zespołu wielorobotowego v0.1
+
+Moduł `vla_team.team_simulator` udostępnia deterministyczny, dyskretny symulator dwóch lub większej liczby agentów z niezależnym stanem postępu, obserwacjami, decyzjami i pamięcią komunikatów peer-to-peer. Obsługuje kontrolowane lokalne i wspólne błędy percepcji oraz opóźnianie, gubienie, duplikowanie i zmianę kolejności dostarczania wiadomości.
+
+Dane dostępne online dla agentów są eksportowane osobno od etykiet ground truth przeznaczonych wyłącznie do ewaluacji. Przykład, ograniczenia i API: [Deterministic multi-robot team simulator v0.1](docs/vla-team-team-simulator-v0.1.md).
+
+To pierwszy deterministyczny harness zespołu, a nie fizyczny symulator, rzeczywiste środowisko VLA ani dowód bezpieczeństwa. Integracja adapterów VLA, dynamiczna diagnoza, safety supervisor, rekonfiguracja ról i closed-loop world dynamics pozostają kolejnymi etapami.
