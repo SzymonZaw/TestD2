@@ -1,0 +1,171 @@
+# Doctoral Code Completeness Audit and Integration Roadmap v1.0
+
+Date: 2026-12-13
+Repository: `SzymonZaw/TestD2`
+Thesis frame: **Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**
+
+## 1. Executive assessment
+
+The repository contains a substantial research prototype: episode/manifest abstractions, nominal-calibrated threshold and robust action-anomaly baselines, temporal RGB feature extraction, simulation and evidence-diagnosis modules, paired supervisor experiments, and a SmolVLA fine-tuning/verification path.
+
+It is **not yet a complete end-to-end doctoral implementation**. The principal missing integration is a closed-loop experiment in which actual VLA proposals from multiple agents are monitored, diagnosed under correlated perception failures, passed through an explicit safety gateway, and used to trigger diagnosis-aware role/task reconfiguration in a shared environment.
+
+A successful unit-test suite or synthetic experiment does not establish physical safety, VLA competence, or generalization.
+
+## 2. Latest correlated-channel experiment: verified artifact
+
+GitHub Actions run: [49135196515](https://github.com/SzymonZaw/TestD2/actions/runs/49135196515)
+
+Artifact: `correlated-channel-supervisor-grid`, artifact ID `16685645047`.
+Commit: `37852400fc9377eadca0ac1f85812d4c83e32433`.
+Schema: `vla-team-correlated-channel-supervisor-grid-0.1`.
+
+The artifact was downloaded and parsed. It contains 16 scenarios, 50 seeds per scenario, five policies, and 2,000 whole-seed bootstrap samples per scenario.
+
+### 2.1 Key observed results
+
+The table gives mean unsafe-attempt rate for `or_stop` and mean task completion for the same policy. Values are fractions.
+
+| Cross-channel common-miss probability | Independent common-dropout probability | OR-stop unsafe-attempt rate | OR-stop task completion |
+|---:|---:|---:|---:|
+| 0.00 | 0.00 | 0.000 | 1.000 |
+| 0.00 | 0.05 | 0.000 | 1.000 |
+| 0.00 | 0.20 | 0.000 | 1.000 |
+| 0.00 | 0.40 | 0.000 | 1.000 |
+| 0.05 | 0.00 | 0.011 | 1.000 |
+| 0.05 | 0.05 | 0.011 | 1.000 |
+| 0.05 | 0.20 | 0.013 | 1.000 |
+| 0.05 | 0.40 | 0.019 | 1.000 |
+| 0.20 | 0.00 | 0.050 | 1.000 |
+| 0.20 | 0.05 | 0.054 | 1.000 |
+| 0.20 | 0.20 | 0.062 | 1.000 |
+| 0.20 | 0.40 | 0.081 | 1.000 |
+| 0.40 | 0.00 | 0.099 | 1.000 |
+| 0.40 | 0.05 | 0.107 | 1.000 |
+| 0.40 | 0.20 | 0.117 | 1.000 |
+| 0.40 | 0.40 | 0.150 | 1.000 |
+
+For scenarios with a non-zero shared-cause probability, the reported shared-cause signature was ambiguous in 100% of sampled shared-cause steps and identified in 0%. This is consistent with the constructed observation model: when both channels are forced to report clear, the online signature is observationally compatible with nominal clear. It is not evidence that every real-world common-cause fault is unidentifiable; it establishes a limitation for this specific evidence model.
+
+At common-miss probability 0.40 and independent dropout 0.40, mean unsafe-attempt rates were:
+- `or_stop`: 0.150
+- `unknown_hold`: 0.167
+- `hazard_evidence_rollback`: 0.199
+- `legacy_fail_closed_rollback`: 0.211
+- `bounded_wait_recovery`: 0.097
+
+All five policies reported zero unsafe attempts in the no-common-cause scenarios. With the common-cause channel enabled, unsafe attempts become non-zero. In this experiment, fail-closed treatment of unavailable evidence cannot prevent a false-clear event when both channels provide a valid-looking negative observation.
+
+Important interpretation: `or_stop` has 100% task completion in these scenarios but also incurs non-zero unsafe attempts as shared-cause probability rises. Completion is not a safety metric and must never be presented as one.
+
+## 3. Current implementation inventory
+
+### Implemented research components
+- Episode traces, experiment manifests, and online/offline ground-truth separation.
+- Nominal-calibrated threshold detector.
+- Robust action anomaly scoring and matched team detector evaluation.
+- RGB feature extraction and temporal feature-deviation monitor.
+- Dataset pipeline for the pinned SO-100 pick-and-place dataset (execution must be verified from an actual artifact before claiming dataset results).
+- Abstract multi-robot task simulator with local and common hazard-miss injections.
+- Set-valued simulator and temporal independent-evidence diagnosis.
+- Synthetic two-channel perception experiment.
+- Evidence-driven supervisor with hold/stop, bounded rollback, and monitor reassignment variants.
+- Paired multi-seed supervisor experiments, sensitivity analysis, uncertainty handling, and correlated-channel common-miss experiment.
+- SmolVLA adapter and normalization guards, fine-tuning pilot notebook, checkpoint verification script.
+
+### Not yet complete
+- Audited inference traces from the fine-tuned SmolVLA checkpoint, including proof that the correct normalization/unnormalization path is applied to the actual loaded policy.
+- Multi-agent VLA runtime with synchronized observations, timestamps, robot identities, and explicit action semantics.
+- A single integrated perception-to-diagnosis pipeline using actual per-robot observations and proposal streams.
+- A calibrated diagnosis model that estimates uncertainty and supports out-of-model hypotheses using training/calibration data only.
+- An explicit safety gateway with state/action constraints, reject/hold/approved-action records, and tests for fail-safe behavior.
+- Diagnosis-aware task/role reconfiguration with feasibility checks, conflict resolution, rollback semantics, and recovery conditions.
+- Shared closed-loop environment in which executed actions alter subsequent observations and task state.
+- End-to-end multi-agent VLA evaluation, realistic correlated-fault families, and a frozen benchmark protocol.
+- Physical robot validation, if physical-safety claims are intended. This is not required for a simulation-only research contribution, but then claims must remain simulation-scoped.
+
+## 4. Integration architecture to implement
+
+The target dataflow is:
+
+1. **Observation ingress** — timestamped per-robot RGB/state observations, camera identity, validity, and synchronization metadata.
+2. **VLA proposal** — one proposal per robot with checkpoint/model identity, preprocessing identity, action-space schema, and raw plus postprocessed outputs.
+3. **Perception/action monitors** — temporal perception score, action anomaly score, communication/heartbeat evidence.
+4. **Evidence fusion and diagnosis** — set-valued hypotheses plus calibrated probabilities only where calibration is justified; explicit UNKNOWN and OUT_OF_MODEL states.
+5. **Safety gateway** — deterministic constraints over current state and proposed action; outputs APPROVE, REJECT, or HOLD with reason codes. The gateway must not infer safety from a detector score alone.
+6. **Team reconfiguration** — task/role allocation conditioned on diagnosis set, uncertainty, robot availability, and feasibility constraints.
+7. **Environment/action execution** — only approved actions are applied; next observations are generated from the changed world.
+8. **Trace and offline evaluation** — online logs exclude ground truth; labels and injected latent causes are stored separately and joined only for offline evaluation.
+
+Every interface must be versioned and validated. No implicit action dimension, joint order, units, timestamps, robot IDs, camera substitution, or normalization-stat selection is allowed.
+
+## 5. Work packages and acceptance criteria
+
+### WP0 — Evidence and reproducibility freeze
+- Archive the correlated-channel JSON artifact and record its digest.
+- Add a machine-readable experiment manifest with code commit, dataset/model revisions, seed range, parameters, and artifact hashes.
+- Add a result-audit script that validates schema, counts, denominators, and online/ground-truth separation.
+- Acceptance: same commit/config/seeds reproduce identical non-bootstrap outputs; bootstrap differences are reproducible under a recorded bootstrap seed.
+
+### WP1 — SmolVLA inference evidence
+- Run inference using the fine-tuned checkpoint, not only the base checkpoint or processor-only verification.
+- Persist raw checkpoint output, processor output, normalization metadata, input image keys, state/action dimensions, and checkpoint hash.
+- Add a fail-closed action-schema and processor audit.
+- Acceptance: independent test verifies expected state/action shapes, finite values, correct normalizer keys, and a known synthetic round-trip; no unsupported metric is reported against reference actions until action semantics are established.
+
+### WP2 — Multi-agent VLA runtime contract
+- Define versioned ObservationPacket, ActionProposal, RobotHealth, and TeamStep records.
+- Enforce monotonic step IDs, timestamp tolerance, exact robot roster, and explicit camera/action schemas.
+- Acceptance: deterministic replay with at least two policy adapters and rejection tests for stale, missing, reordered, malformed, or mismatched records.
+
+### WP3 — Diagnosis v1
+- Formalize hypotheses for local miss, shared cause, independent-channel dropout, local false positive, cross-channel common miss, and out-of-model events.
+- Separate identifiability from posterior confidence. Preserve equivalent candidate sets when signatures cannot distinguish causes.
+- Calibrate probability outputs only on held-out calibration episodes; evaluate coverage, selective risk, Brier/log score where applicable, calibration error, false attribution, and OOD recall.
+- Acceptance: tests include observationally equivalent hypotheses and ensure no causal label is emitted when evidence cannot identify it.
+
+### WP4 — Safety gateway
+- Define environment-specific state/action constraints and a deterministic decision record.
+- Support APPROVE, REJECT, HOLD, emergency-stop request, and auditable reason codes.
+- Require explicit robot/action mapping and reject missing or stale state.
+- Acceptance: property and adversarial tests show invalid, stale, out-of-bounds, or unverified proposals cannot reach the executor.
+
+### WP5 — Diagnosis-aware reconfiguration
+- Implement task/role allocation with robot capability, availability, communication, and safety constraints.
+- Make reconfiguration depend on the diagnosis candidate set and uncertainty; use conservative fallback when causes are not identifiable.
+- Add feasibility checks, transition logging, recovery/rollback, and hysteresis to prevent oscillation.
+- Acceptance: paired tests show reconfiguration changes assignment, preserves constraints, and does not silently re-enable a robot with unresolved fault status.
+
+### WP6 — Closed-loop multi-agent environment
+- Integrate two or more policy adapters, shared task state, action execution, observation generation, communication faults, and correlated perception faults.
+- Include both common-cause and partially correlated fault models; avoid assuming the independent channel is independent by construction.
+- Acceptance: one command runs a complete episode from reset through VLA proposals, monitoring, diagnosis, safety filtering, reconfiguration, and terminal evaluation.
+
+### WP7 — Final benchmark and thesis evidence
+- Freeze train/calibration/test episode splits and benchmark configuration before final evaluation.
+- Compare no-monitor, single-robot, OR fusion, majority, disagreement, independent-cue, diagnosis-only, safety-only, and full proposed method baselines.
+- Report safety, task performance, diagnosis quality, reconfiguration cost, latency, communication overhead, and uncertainty intervals.
+- Run ablations and stress tests across correlation strength, common-cause duration, dropout, delay, false alarms, OOD faults, robot count, and task difficulty.
+- Acceptance: reproducible artifact bundle, complete provenance, tests, and claims limited to the tested environment.
+
+## 6. Scientific guardrails
+
+- Synthetic sensor probabilities are experimental controls, not empirically calibrated real sensor properties.
+- The independent evidence channel must not be called independent unless conditional dependence has been measured or explicitly modelled.
+- A common-cause hypothesis is not identifiable from a signature that is also generated by nominal operation; preserve the ambiguity.
+- Zero observed unsafe attempts in a finite synthetic sample does not prove safety.
+- Task completion, stopped fraction, and rollback count are not substitutes for safety metrics.
+- Ground truth and injected fault labels must never influence online decisions.
+- No physical safety claim follows from the current abstract simulator.
+
+## 7. Immediate next implementation sequence
+
+1. Add automated result-artifact audit and provenance capture for the correlated-channel experiment.
+2. Obtain and audit a real SmolVLA inference trace from the fine-tuned checkpoint.
+3. Implement versioned multi-agent runtime records and replay.
+4. Integrate temporal perception/action monitors into the runtime.
+5. Implement safety gateway before connecting any executor.
+6. Implement diagnosis-aware role/task reconfiguration.
+7. Close the loop in the shared environment and freeze the final benchmark.
+
+The thesis title and fixed doctoral charter remain unchanged. This roadmap is an implementation plan, not a claim that the scientific gap or final method has already been validated.
