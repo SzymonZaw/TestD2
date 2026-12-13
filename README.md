@@ -234,6 +234,28 @@ Dane dostępne online dla agentów są eksportowane osobno od etykiet ground tru
 To pierwszy deterministyczny harness zespołu, a nie fizyczny symulator, rzeczywiste środowisko VLA ani dowód bezpieczeństwa. Integracja adapterów VLA, dynamiczna diagnoza, safety supervisor, rekonfiguracja ról i closed-loop world dynamics pozostają kolejnymi etapami.
 
 
+### Eksperyment percepcji dwukanałowej z szumem — v0.1
+
+Moduł `vla_team.two_channel_experiment` generuje osobne strumienie dowodowe:
+flagi percepcji każdego robota oraz niezależny cue agregowany z osobnej
+tablicy czujników zadaniowych. Oba kanały mają własne czułości/swoistości,
+lokalne błędy czujników i awarie wspólne. Losowanie jest powtarzalne dzięki
+seedowi. Eksport online nie zawiera etykiet ground truth; są one przechowywane
+w osobnej części wyniku eksperymentu.
+
+Uruchomienie:
+
+```bash
+python scripts/run_two_channel_experiment.py --episodes-steps 1000 --robots 3 --hazard-period 5 --seed 2026 --output results/two-channel-pilot.json
+```
+
+Porównywane baseline'y OR, majority, disagreement i niezależny cue używają
+tych samych kroków i etykiet. Diagnoza temporalna pozostaje set-valued i jest
+raportowana osobno, bez utożsamiania jej z binarną accuracy. Parametry są
+ilustracyjne, nie skalibrowane empirycznie; obserwacje nie sterują jeszcze
+akcjami symulatora. Dokumentacja:
+[two-channel perception experiment v0.1](docs/vla-team-two-channel-perception-experiment-v0.1.md).
+
 ### Temporalna diagnoza z niezależnym kanałem dowodowym — v0.1
 
 Moduł `vla_team.evidence_diagnosis` przyjmuje zsynchronizowane okna
