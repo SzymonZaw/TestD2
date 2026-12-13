@@ -93,6 +93,8 @@ class TeamMonitoringRunner:
                 raise TypeError("diagnosis_model must be a HypothesisModel")
             sample_trace = next(iter(self.diagnosis_model.allowed_traces.values()))
             sample = next(iter(sample_trace))
+            if len(sample) != 1:
+                raise ValueError("runner diagnosis model must describe a single-step observation horizon")
             if len(sample[0]) != len(robot_ids):
                 raise ValueError("diagnosis model robot width must match runner robot IDs")
         if not callable(self.action_mapper):
