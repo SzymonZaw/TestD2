@@ -59,7 +59,8 @@ synchronized team step. Call `trace()` to retrieve the online event trace.
 
 ## Research status
 
-This is an orchestration baseline, not the completed doctoral method. It does
-not yet implement temporal perception features, distributed communication,
-dynamic causal diagnosis, a verified safety shield, role reassignment, rollback,
-closed-loop execution, or statistical experiment orchestration.
+This is an orchestration baseline, not the completed doctoral method. Optional
+handcrafted RGB temporal feature monitoring is integrated, but learned semantic
+perception, distributed communication, dynamic causal diagnosis, a verified
+safety shield, role reassignment, rollback, closed-loop execution, and statistical
+experiment orchestration remain outside this runner.
