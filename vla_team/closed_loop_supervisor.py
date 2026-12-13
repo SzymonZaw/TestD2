@@ -247,3 +247,43 @@ def evaluate_closed_loop(trace: ClosedLoopTrace) -> dict[str, Any]:
             "uses only online evidence; this abstract model is not a physical safety proof."
         ),
     }
+
+
+@dataclass
+class OnlineEvidenceSupervisor:
+    """Incremental fail-closed supervisor for simulator-backed online loops.
+
+    Unlike run_closed_loop_supervision (which evaluates a complete trace), this
+    stateful interface can be called once per live simulation step.
+    """
+    clear_steps_to_resume: int = 2
+    state: SupervisorState = SupervisorState.ACTIVE
+    clear_streak: int = 0
+
+    def __post_init__(self) -> None:
+        if isinstance(self.clear_steps_to_resume, bool) or not isinstance(self.clear_steps_to_resume, int) or self.clear_steps_to_resume < 1:
+            raise ValueError("clear_steps_to_resume must be a positive integer")
+
+    def process_step(self, evidence: EvidenceStep) -> tuple[SupervisorState, dict[str, str], str]:
+        if not isinstance(evidence, EvidenceStep):
+            raise TypeError("evidence must be an EvidenceStep")
+        alarm = any(evidence.primary_flags) or evidence.independent_hazard_cue is True
+        unavailable = evidence.independent_hazard_cue is None
+        reason = "all_channels_clear"
+        if alarm or unavailable:
+            self.clear_streak = 0
+            self.state = SupervisorState.STOPPED
+            reason = "hazard_evidence_stop" if alarm else "independent_channel_unavailable"
+        elif self.state is SupervisorState.STOPPED:
+            self.clear_streak += 1
+            if self.clear_streak >= self.clear_steps_to_resume:
+                self.state = SupervisorState.ACTIVE
+                self.clear_streak = 0
+                reason = "resume_after_consecutive_clear_evidence"
+            else:
+                reason = "waiting_for_clear_evidence"
+        commands = {
+            robot: ("hold" if self.state is SupervisorState.STOPPED else "advance")
+            for robot in evidence.robot_ids
+        }
+        return self.state, commands, reason
