@@ -10,7 +10,9 @@ from collections import deque
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Mapping
+
+from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
 
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
@@ -114,6 +116,8 @@ def run_mujoco_team_episode(
     render: bool = True,
     image_width: int = 320,
     image_height: int = 240,
+    vla_adapters: Mapping[str, VLAAdapter] | None = None,
+    instruction: str = "Move toward the goal while avoiding the red hazard.",
 ) -> dict:
     """Run a physics episode; decisions use camera/range evidence, never GT labels."""
     import math
@@ -121,6 +125,16 @@ def run_mujoco_team_episode(
 
     mujoco = _require_mujoco()
     faults = tuple(faults)
+    if vla_adapters is not None:
+        if not isinstance(vla_adapters, Mapping) or set(vla_adapters) != set(config.robot_ids):
+            raise ValueError("vla_adapters must provide exactly one adapter per configured robot")
+        if not render:
+            raise ValueError("VLA adapters require rendered RGB observations; headless proxy is not an image")
+        if not isinstance(instruction, str) or not instruction.strip():
+            raise ValueError("instruction must be a non-empty string")
+        for robot_id, adapter in vla_adapters.items():
+            if not callable(getattr(adapter, "propose", None)) or not isinstance(getattr(adapter, "model_id", None), str):
+                raise TypeError(f"adapter for {robot_id} must implement the VLAAdapter contract")
     for fault in faults:
         if fault.end_step >= config.max_steps:
             raise ValueError("fault interval must be inside max_steps")
@@ -155,6 +169,7 @@ def run_mujoco_team_episode(
             f for f in faults if f.start_step <= step <= f.end_step
         ]
         primary_flags, observation_records, gt_fault_records = [], [], []
+        vla_proposals = []
         if renderer is not None:
             renderer.update_scene(data, camera="overhead")
             shared_frame = renderer.render().copy()
@@ -189,6 +204,32 @@ def run_mujoco_team_episode(
                 camera_detected = range_cue and not bool(local_active)
             primary_flags.append(bool(camera_detected))
             frame_name = f"frames/step-{step:04d}-{robot}.png" if view is not None else None
+            if vla_adapters is not None:
+                vla_observation = VLAObservation(
+                    episode_id="mujoco-episode",
+                    robot_id=robot,
+                    step_index=step,
+                    instruction=instruction,
+                    observation={
+                        "observation.images.top": local_view.copy(),
+                        "observation.state": (float(x), float(y)),
+                    },
+                    model_context_id=vla_adapters[robot].model_id,
+                )
+                proposal = vla_adapters[robot].propose(vla_observation)
+                validate_adapter_output(vla_observation, proposal)
+                if proposal.model_id != vla_adapters[robot].model_id:
+                    raise ValueError("VLA proposal model_id does not match configured adapter")
+                vla_proposals.append({
+                    "robot_id": robot,
+                    "model_id": proposal.model_id,
+                    "action": {
+                        key: list(value) if isinstance(value, tuple) else value
+                        for key, value in proposal.action.items()
+                    },
+                    "predicted_termination": proposal.predicted_termination,
+                    "execution_status": "proposal_only_not_executed",
+                })
             if frame_name and view is not None:
                 frames.append((frame_name, local_view))
             observation_records.append({
@@ -246,6 +287,7 @@ def run_mujoco_team_episode(
             "supervisor_state": supervisor_state.value,
             "supervisor_reason": supervisor_reason,
             "commands": commands,
+            "vla_proposals": vla_proposals,
         })
         truth_steps.append({
             "step_index": step,
