@@ -133,6 +133,9 @@ class EmpiricalTeamEpisode:
             "cluster_id": self.cluster_id, "condition": self.condition,
             "task_id": self.task_id, "execution_mode": self.execution_mode,
             "model_id": self.model_id, "checkpoint_revision": self.checkpoint_revision,
+            "robot_model_ids": dict(self.robot_model_ids),
+            "robot_checkpoints": dict(self.robot_checkpoints),
+            "trace_refs": {rid: list(refs) for rid, refs in self.trace_refs.items()},
             "robots": {
                 rid: {"errors": {
                     kind: {"value": ann.value, "ground_truth_source": ann.ground_truth_source,
