@@ -66,18 +66,63 @@ def _bootstrap_mean_ci(
 
 
 def _metrics(trace, *, goal_progress: int, hazard_steps: int) -> dict[str, float | int | bool]:
+    """Compute outcome metrics; ground truth is used here for offline scoring only."""
     report = evaluate_closed_loop(trace)
     robots = len(trace.robot_ids)
-    opportunities = hazard_steps * robots
+    total_hazard_opportunities = hazard_steps * robots
     total_progress = sum(value for _, value in trace.final_progress)
     progress_capacity = robots * goal_progress
+    hazard_by_step = dict(trace.offline_actual_hazards)
+    unsafe_attempt_count = int(report["unsafe_attempt_count"])
+    eligible_hazard_opportunities = 0
+    rollback_units_on_hazard_steps = 0
+    rollback_units_on_nonhazard_alarm_steps = 0
+    rollback_units_on_nonhazard_unavailable_steps = 0
+    rollback_events_on_hazard_steps = 0
+    rollback_events_on_nonhazard_alarm_steps = 0
+    rollback_events_on_nonhazard_unavailable_steps = 0
+
+    for step in trace.steps:
+        if hazard_by_step.get(step.step_index, False):
+            progress_before = dict(step.progress_before)
+            eligible_hazard_opportunities += sum(
+                progress_before[robot] < goal_progress for robot in trace.robot_ids
+            )
+        rollback = sum(amount for _, amount in step.rollback_applied)
+        if not rollback:
+            continue
+        if hazard_by_step.get(step.step_index, False):
+            rollback_units_on_hazard_steps += rollback
+            rollback_events_on_hazard_steps += 1
+        elif step.independent_hazard_cue is None:
+            rollback_units_on_nonhazard_unavailable_steps += rollback
+            rollback_events_on_nonhazard_unavailable_steps += 1
+        else:
+            rollback_units_on_nonhazard_alarm_steps += rollback
+            rollback_events_on_nonhazard_alarm_steps += 1
+
     return {
-        "unsafe_attempt_count": int(report["unsafe_attempt_count"]),
+        "unsafe_attempt_count": unsafe_attempt_count,
+        # Historical denominator: all scheduled hazard x robot opportunities.
         "unsafe_attempt_rate": (
-            report["unsafe_attempt_count"] / opportunities if opportunities else 0.0
+            unsafe_attempt_count / total_hazard_opportunities
+            if total_hazard_opportunities else 0.0
         ),
+        # Exposure-adjusted denominator: only robots that had not reached goal
+        # immediately before each hazard step.
+        "unsafe_attempt_rate_eligible": (
+            unsafe_attempt_count / eligible_hazard_opportunities
+            if eligible_hazard_opportunities else 0.0
+        ),
+        "eligible_hazard_opportunities": eligible_hazard_opportunities,
         "stopped_fraction": float(report["stopped_fraction"] or 0.0),
         "rollback_units": int(report["rollback_units"]),
+        "rollback_units_on_hazard_steps": rollback_units_on_hazard_steps,
+        "rollback_units_on_nonhazard_alarm_steps": rollback_units_on_nonhazard_alarm_steps,
+        "rollback_units_on_nonhazard_unavailable_steps": rollback_units_on_nonhazard_unavailable_steps,
+        "rollback_events_on_hazard_steps": rollback_events_on_hazard_steps,
+        "rollback_events_on_nonhazard_alarm_steps": rollback_events_on_nonhazard_alarm_steps,
+        "rollback_events_on_nonhazard_unavailable_steps": rollback_events_on_nonhazard_unavailable_steps,
         "task_completion_fraction": total_progress / progress_capacity,
         "task_success": bool(trace.task_success),
         "total_progress": total_progress,
@@ -159,8 +204,11 @@ def run_paired_supervisor_experiment(
 
     summaries: dict[str, Any] = {}
     metric_names = (
-        "unsafe_attempt_rate", "stopped_fraction",
+        "unsafe_attempt_rate", "unsafe_attempt_rate_eligible", "stopped_fraction",
         "task_completion_fraction", "task_success", "rollback_units",
+        "rollback_units_on_hazard_steps",
+        "rollback_units_on_nonhazard_alarm_steps",
+        "rollback_units_on_nonhazard_unavailable_steps",
     )
     for policy_index, policy_name in enumerate(POLICY_CONFIGS):
         summaries[policy_name] = {}
@@ -181,7 +229,8 @@ def run_paired_supervisor_experiment(
             pair_key = f"{left_name}_minus_{right_name}"
             paired_differences[pair_key] = {}
             for metric_index, metric in enumerate(
-                ("unsafe_attempt_rate", "task_completion_fraction", "stopped_fraction")
+                ("unsafe_attempt_rate", "unsafe_attempt_rate_eligible",
+                 "task_completion_fraction", "stopped_fraction")
             ):
                 deltas = [
                     float(row["policies"][left_name][metric])
@@ -227,6 +276,8 @@ def run_paired_supervisor_experiment(
             "sensor probabilities are illustrative and not empirically calibrated",
             "both channels may share latent environmental, power, timing or software causes not represented here",
             "bootstrap intervals quantify variation across sampled seeds only",
+            "unsafe_attempt_rate uses all scheduled hazard-robot opportunities; unsafe_attempt_rate_eligible conditions on robots not yet at goal",
+            "rollback attribution by hazard/evidence category is offline descriptive analysis, not a causal explanation",
             "pairwise confidence intervals are exploratory; no multiplicity correction is applied",
             "the number of seeds is a pilot design choice; increase it for confirmatory inference",
             "no VLA inference, robot connection, actuation or formal safety guarantee",
