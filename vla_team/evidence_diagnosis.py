@@ -77,11 +77,11 @@ def diagnose_temporal_evidence(
             or not isinstance(minimum_persistent_steps, int)
             or minimum_persistent_steps < 1):
         raise ValueError("minimum_persistent_steps must be a positive integer")
+    if any(not isinstance(step, EvidenceStep) for step in window):
+        raise TypeError("steps must contain EvidenceStep values")
     robot_ids = window[0].robot_ids
     previous = None
     for step in window:
-        if not isinstance(step, EvidenceStep):
-            raise TypeError("steps must contain EvidenceStep values")
         if step.robot_ids != robot_ids:
             raise ValueError("robot ordering must remain constant within a window")
         if previous is not None and step.step_index != previous + 1:
