@@ -36,6 +36,15 @@ class TemporalEvidenceDiagnosisTests(unittest.TestCase):
         self.assertIn("local_miss:r1,r3", result.candidate_hypothesis_ids)
         self.assertIn("false_alarm:r2", result.candidate_hypothesis_ids)
 
+    def test_positive_cue_with_all_primary_flags_true_keeps_cue_false_positive_alternative(self):
+        result = diagnose_temporal_evidence((
+            self.make(0, (True, True, True), True),
+        ))
+        self.assertIs(result.status, DiagnosisStatus.AMBIGUOUS)
+        self.assertIn("nominal_hazard_detected", result.candidate_hypothesis_ids)
+        self.assertIn("false_alarm:r1,r2,r3", result.candidate_hypothesis_ids)
+        self.assertIn("independent_cue_false_positive", result.candidate_hypothesis_ids)
+
     def test_negative_cue_does_not_prove_nominal_clear(self):
         result = diagnose_temporal_evidence((
             self.make(0, (False, False, False), False),
