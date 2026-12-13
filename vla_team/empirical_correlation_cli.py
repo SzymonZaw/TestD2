@@ -22,7 +22,7 @@ def main(argv=None) -> int:
     report = analyze_pairwise(episodes, bootstrap_samples=args.bootstrap_samples, seed=args.seed)
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+    target.write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
                       encoding="utf-8")
     print(f"Analyzed {len(episodes)} episodes; wrote {len(report['results'])} grouped estimates to {target}")
     return 0
