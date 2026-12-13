@@ -224,7 +224,7 @@ def run_uncertainty_supervisor_experiment(
             outcomes[name] = _score(closed, goal_progress=goal_progress, hazard_count=len(hazard_steps))
             outcomes[name].update(diagnosis_audit)
             # The online policy trace is deliberately not exported with the offline labels.
-        per_seed.append({"seed": seed, "policies": outcomes})
+        per_seed.append({"seed": seed, "policies": outcomes, "shared_cause_diagnosis": diagnosis_audit})
         paired_inputs.append({"seed": seed, "evidence_steps": len(evidence.records), "sensor_seed": noise.seed})
 
     metric_names = (
@@ -267,6 +267,17 @@ def run_uncertainty_supervisor_experiment(
                 )
             pair_index += 1
 
+    shared_cause_summary = {}
+    for metric in ("shared_cause_steps", "ambiguous_signature_fraction", "identified_signature_fraction"):
+        values = [
+            float(row["shared_cause_diagnosis"][metric])
+            for row in per_seed
+            if row["shared_cause_diagnosis"][metric] is not None
+        ]
+        shared_cause_summary[metric] = _mean_ci(
+            values, samples=bootstrap_samples, seed=66013 + len(shared_cause_summary),
+        )
+
     return {
         "schema_version": "vla-team-uncertainty-supervisor-experiment-0.1",
         "design": {
@@ -286,6 +297,7 @@ def run_uncertainty_supervisor_experiment(
             "unknown_semantics": "None is UNKNOWN, not False; it always causes HOLD and cannot advance the clear streak",
         },
         "summary": summary, "paired_differences": contrasts, "per_seed": per_seed,
+        "shared_cause_diagnosis_summary": shared_cause_summary,
         "limitations": [
             "abstract discrete progress simulator; no geometry, dynamics, physical robots or VLA inference",
             "synthetic sensor probabilities are illustrative and not empirically calibrated",
