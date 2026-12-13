@@ -180,6 +180,15 @@ python scripts/create_empirical_annotation_templates.py \
 
 
 Notebook Colab do przeprowadzenia capture (wymaga drugiego, rzeczywistego nagrania):
+Wyniki są automatycznie commitowane bezpośrednio do GitHub `main`
+(`results/empirical/paired-smolvla/`), a szablony anotacji do
+`data/empirical/annotation-templates/`. Colab jest tylko środowiskiem
+obliczeniowym. Wymaga sekretu Colab `GITHUB_TOKEN` z uprawnieniem Contents:
+Read and write. Notebook nie zapisuje tokenu w repozytorium i po udanym pushu
+wyświetla SHA commita oraz linki do wyników. Każdy identyfikator epizodu musi
+być unikalny; istniejące ślady nie są nadpisywane. Ponieważ repozytorium jest
+publiczne, przed zapisem należy upewnić się, że dane nie zawierają informacji
+poufnych.
 [Paired SmolVLA empirical capture](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/paired_smolvla_empirical_capture.ipynb).
 
 Instrukcja anotacji: [Empirical annotation handbook v0.1](docs/vla-team-empirical-annotation-handbook-v0.1.md).
