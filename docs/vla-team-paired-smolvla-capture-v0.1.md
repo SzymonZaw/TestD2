@@ -96,3 +96,19 @@ sprawdź, czy nagrania nie zawierają danych poufnych lub danych osób trzecich:
 repozytorium jest publiczne. Nie commituj kluczy, tokenów ani checkpointów.
 Checkpoint może być pobierany z Drive, ale wyniki eksperymentu są archiwizowane
 na GitHubie.
+
+## Colab bez Google Drive
+
+Notebook nie montuje Google Drive. Checkpointy są pobierane bezpośrednio z
+Hugging Face Hub przez identyfikatory repozytoriów przekazywane do
+`LeRobotSmolVLAAdapter.from_pretrained`. Publiczny punkt startowy to
+`lerobot/smolvla_base`. Prywatne repozytoria wymagają sekretu Colab
+`HF_TOKEN`. Sekret `GITHUB_TOKEN` służy wyłącznie do zapisu wyników w tym
+repozytorium.
+
+Uwaga: checkpoint fine-tuningu z wcześniejszego pilota był zapisany na Google
+Drive. Usunięcie montowania Drive oznacza, że ten konkretny checkpoint nie jest
+automatycznie dostępny. Aby kontynuować na jego wagach, należy opublikować
+checkpoint jako prywatne lub publiczne repozytorium modelu na Hugging Face Hub
+i ustawić `CHECKPOINT_A` / `CHECKPOINT_B` na jego identyfikator. Domyślne
+`lerobot/smolvla_base` jest modelem bazowym, a nie tym fine-tuned pilotem.
