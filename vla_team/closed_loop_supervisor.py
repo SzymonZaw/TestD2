@@ -11,6 +11,7 @@ from enum import Enum
 from typing import Any
 
 from .two_channel_experiment import SensorEvidenceTrace
+from .evidence_diagnosis import EvidenceStep
 
 
 class SupervisorState(str, Enum):
