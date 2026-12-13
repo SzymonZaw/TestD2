@@ -174,24 +174,27 @@ def run_paired_supervisor_experiment(
             )
 
     paired_differences: dict[str, Any] = {}
-    for policy_index, policy_name in enumerate(
-        name for name in POLICY_CONFIGS if name != "open_loop"
-    ):
-        paired_differences[policy_name] = {}
-        for metric_index, metric in enumerate(
-            ("unsafe_attempt_rate", "task_completion_fraction", "stopped_fraction")
-        ):
-            deltas = [
-                float(row["policies"][policy_name][metric])
-                - float(row["policies"]["open_loop"][metric])
-                for row in per_seed
-            ]
-            paired_differences[policy_name][metric + "_difference_vs_open_loop"] = (
-                _bootstrap_mean_ci(
-                    deltas, samples=bootstrap_samples,
-                    seed=19331 + policy_index * 101 + metric_index,
+    policy_names = tuple(POLICY_CONFIGS)
+    pair_index = 0
+    for left_index, left_name in enumerate(policy_names):
+        for right_name in policy_names[left_index + 1:]:
+            pair_key = f"{left_name}_minus_{right_name}"
+            paired_differences[pair_key] = {}
+            for metric_index, metric in enumerate(
+                ("unsafe_attempt_rate", "task_completion_fraction", "stopped_fraction")
+            ):
+                deltas = [
+                    float(row["policies"][left_name][metric])
+                    - float(row["policies"][right_name][metric])
+                    for row in per_seed
+                ]
+                paired_differences[pair_key][metric + "_difference"] = (
+                    _bootstrap_mean_ci(
+                        deltas, samples=bootstrap_samples,
+                        seed=19331 + pair_index * 101 + metric_index,
+                    )
                 )
-            )
+            pair_index += 1
 
     return {
         "schema_version": "vla-team-paired-supervisor-experiment-0.1",
@@ -217,13 +220,14 @@ def run_paired_supervisor_experiment(
             "noise_parameters": noise_parameters,
         },
         "summary": summaries,
-        "paired_differences_vs_open_loop": paired_differences,
+        "all_pairwise_paired_differences": paired_differences,
         "per_seed": per_seed,
         "limitations": [
             "abstract progress task; no geometry, collision or physical dynamics",
             "sensor probabilities are illustrative and not empirically calibrated",
             "both channels may share latent environmental, power, timing or software causes not represented here",
             "bootstrap intervals quantify variation across sampled seeds only",
+            "pairwise confidence intervals are exploratory; no multiplicity correction is applied",
             "the number of seeds is a pilot design choice; increase it for confirmatory inference",
             "no VLA inference, robot connection, actuation or formal safety guarantee",
         ],
