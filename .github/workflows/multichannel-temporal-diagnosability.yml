@@ -1,0 +1,40 @@
+name: Multi-channel temporal diagnosability experiment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/multichannel-temporal-diagnosability.yml"
+      - "vla_team/multichannel_diagnosis.py"
+      - "vla_team/multichannel_temporal_experiment.py"
+      - "scripts/run_multichannel_temporal_experiment.py"
+      - "tests/test_vla_team_multichannel_temporal.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run temporal diagnosis tests
+        run: python -m unittest discover -s tests -p 'test_vla_team_multichannel_temporal.py' -v
+      - name: Run controlled temporal experiment
+        run: |
+          python scripts/run_multichannel_temporal_experiment.py \
+            --output results/multichannel-temporal-diagnosability.json
+      - name: Upload experiment result
+        uses: actions/upload-artifact@v4
+        with:
+          name: multichannel-temporal-diagnosability
+          path: results/multichannel-temporal-diagnosability.json
+          if-no-files-found: error
+          retention-days: 30
