@@ -204,7 +204,7 @@ def run_paired_supervisor_experiment(
 
     summaries: dict[str, Any] = {}
     metric_names = (
-        "unsafe_attempt_rate", "unsafe_attempt_rate_eligible", "stopped_fraction",
+        "unsafe_attempt_rate", "unsafe_attempt_rate_eligible", "eligible_hazard_opportunities", "stopped_fraction",
         "task_completion_fraction", "task_success", "rollback_units",
         "rollback_units_on_hazard_steps",
         "rollback_units_on_nonhazard_alarm_steps",
