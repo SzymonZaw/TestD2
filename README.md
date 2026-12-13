@@ -120,6 +120,32 @@ v0.1](docs/vla-team-detector-baseline-v0.1.md).
 
 Dokument implementacji: [VLA team code alignment v0.1](docs/vla-team-code-alignment-v0.1.md).
 
+
+### Empiryczna korelacja błędów między robotami
+
+Moduł `vla_team.empirical_episode` definiuje ścisły schemat epizodu i anotacji
+ground truth (osobno błędy percepcji, akcji i wykonania), a
+`vla_team.error_correlation` liczy sparowane metryki dla par robotów:
+marginalne i wspólne częstości błędów, częstości warunkowe, współczynnik phi,
+raw/corrected odds ratio oraz przedziały bootstrapowe z resamplingiem całych
+klastrów niezależności. Do analizy trafiają wyłącznie etykiety oznaczone jako
+`verified`; brakujące i niezweryfikowane są jawnie wykluczane.
+
+Schemat: [empirical-team-episode-0.1](schemas/empirical-team-episode-0.1.schema.json).
+Protokół i ograniczenia: [Empirical error correlation v0.1](docs/vla-team-empirical-error-correlation-v0.1.md).
+
+CLI (wymaga rzeczywistego, zweryfikowanego JSONL — repo nie dostarcza fikcyjnego
+zbioru empirycznego):
+
+```bash
+python scripts/run_empirical_correlation.py --input data/verified-team-episodes.jsonl --output results/empirical-error-correlation.json --bootstrap-samples 2000 --seed 7
+```
+
+Wynik jest analizą zależności statystycznej, nie dowodem wspólnej przyczyny.
+Marginalne kompetencje są raportowane, ale nie wyrównywane; to wymaga
+odpowiedniego projektu eksperymentu. Offline paired traces nie zastępują
+walidacji zespołu closed-loop.
+
 ## Testy
 
 Uruchom testy całego repozytorium:
