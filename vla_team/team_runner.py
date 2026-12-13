@@ -378,7 +378,8 @@ class TeamMonitoringRunner:
                         self.multichannel_temporal_diagnosis_model,
                     )
         team_event_id = f"{self._episode_id}:{step_index}:team"
-        if self.multichannel_diagnosis_model is not None:
+        if (self.multichannel_diagnosis_model is not None
+                or self.multichannel_temporal_diagnosis_model is not None):
             cue_event_id = f"{team_event_id}:independent-cue"
             communication_event_id = f"{team_event_id}:communication-availability"
             step_events.extend((
