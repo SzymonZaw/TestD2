@@ -1,4 +1,5 @@
 import unittest
+from types import MappingProxyType
 from dataclasses import dataclass
 
 from scripts.run_mujoco_smolvla_proposals import validate_mujoco_input_features
@@ -20,6 +21,15 @@ class MujocoSmolVLAFeatureGateTests(unittest.TestCase):
         self.assertEqual(state, "observation.state")
         self.assertEqual(visual, "observation.images.top")
         self.assertEqual(empty, 1)
+
+    def test_accepts_read_only_mapping_feature_schema(self):
+        state, visual, empty = validate_mujoco_input_features(MappingProxyType({
+            "observation.state": Feature("STATE", (2,)),
+            "observation.images.top": Feature("VISUAL", (3, 224, 224)),
+        }))
+        self.assertEqual((state, visual, empty), (
+            "observation.state", "observation.images.top", 0
+        ))
 
     def test_rejects_robot_state_shape_mismatch_without_padding(self):
         with self.assertRaisesRegex(ValueError, "No padding, truncation"):
