@@ -8,12 +8,17 @@ action profiles, calibrated threshold detectors, coarse alarm-pattern
 classification, response selection, and the episode event contract.
 
 It processes one synchronized observation per configured robot and records
-observation, proposal, detector, diagnosis, and safety-decision events.
+observation, proposal, detector, diagnosis, and safety-decision events. An
+optional `SafetyGateway` can add per-robot APPROVE/REJECT/HOLD decisions using
+caller-supplied timestamped `SafetyState` records and explicit numeric action
+mappings. Missing safety state produces HOLD.
 
 ## Explicit limitations
 
 - The runner is proposal-only. It has no actuator, simulator execution, or
-  physical robot connection and records `execution_status=not_executed`.
+  physical robot connection and records `execution_status=not_executed`. A gateway
+  APPROVE is only permission under configured scalar limits, not execution or a
+  physical-safety guarantee.
 - The current action anomaly score is an output-behaviour baseline, not a
   perception-failure detector.
 - Alarm-pattern classes (nominal/local/common/ambiguous) are not causal
