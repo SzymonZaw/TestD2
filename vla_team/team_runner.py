@@ -18,6 +18,10 @@ from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .reconfiguration import response_for_alarm_pattern
 from .safety_gateway import SafetyDecision, SafetyGateway, SafetyState
 from .image_features import TemporalImagePerceptionMonitor
+from .multichannel_diagnosis import (
+    MultiChannelDiagnosis, MultiChannelHypothesisModel, MultiChannelSignature,
+    diagnose_multichannel,
+)
 from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
 
 
@@ -40,6 +44,7 @@ class TeamStepResult:
     perception_alarm_flags: tuple[bool | None, ...] = ()
     perception_statuses: tuple[str, ...] = ()
     set_valued_diagnosis: DiagnosisResult | None = None
+    multichannel_diagnosis: MultiChannelDiagnosis | None = None
 
 
 @dataclass
@@ -60,6 +65,7 @@ class TeamMonitoringRunner:
     perception_monitors: Mapping[str, TemporalImagePerceptionMonitor] | None = None
     perception_thresholds: Mapping[str, ThresholdDetector] | None = None
     diagnosis_model: HypothesisModel | None = None
+    multichannel_diagnosis_model: MultiChannelHypothesisModel | None = None
     _episode_id: str | None = field(default=None, init=False)
     _last_step: int = field(default=-1, init=False)
     _last_timestamp: float = field(default=-1.0, init=False)
@@ -97,6 +103,11 @@ class TeamMonitoringRunner:
                 raise ValueError("runner diagnosis model must describe a single-step observation horizon")
             if len(sample[0]) != len(robot_ids):
                 raise ValueError("diagnosis model robot width must match runner robot IDs")
+        if self.multichannel_diagnosis_model is not None:
+            if not isinstance(self.multichannel_diagnosis_model, MultiChannelHypothesisModel):
+                raise TypeError("multichannel_diagnosis_model must be a MultiChannelHypothesisModel")
+            if self.multichannel_diagnosis_model.robot_ids != tuple(sorted(robot_ids)):
+                raise ValueError("multi-channel diagnosis robot order must match runner robot order")
         if not callable(self.action_mapper):
             raise TypeError("action_mapper must be callable")
         if self.safety_gateway is not None:
@@ -132,6 +143,8 @@ class TeamMonitoringRunner:
         *,
         timestamp: float,
         safety_states: Mapping[str, SafetyState] | None = None,
+        independent_hazard_cue: bool | None = None,
+        communication_availability: Mapping[tuple[str, str], bool] | None = None,
     ) -> TeamStepResult:
         """Process one synchronized observation from every robot.
 
@@ -163,6 +176,18 @@ class TeamMonitoringRunner:
         if step_index != self._last_step + 1:
             raise ValueError("team step indices must be consecutive and start at zero")
 
+        if independent_hazard_cue is not None and type(independent_hazard_cue) is not bool:
+            raise ValueError("independent_hazard_cue must be bool or None")
+        if communication_availability is not None:
+            if not isinstance(communication_availability, Mapping):
+                raise TypeError("communication_availability must be a mapping")
+            for edge, available in communication_availability.items():
+                if (not isinstance(edge, tuple) or len(edge) != 2
+                        or edge[0] not in self.robot_ids or edge[1] not in self.robot_ids
+                        or edge[0] == edge[1]):
+                    raise ValueError("communication keys must be directed (sender, recipient) robot pairs")
+                if type(available) is not bool:
+                    raise ValueError("communication availability values must be bool")
         if self.safety_gateway is None and safety_states is not None:
             raise ValueError("safety_states require a configured safety_gateway")
         if safety_states is not None and not set(safety_states).issubset(set(self.robot_ids)):
@@ -297,6 +322,33 @@ class TeamMonitoringRunner:
                 (tuple(alarm_flags),), self.diagnosis_model
             )
         response = response_for_alarm_pattern(tuple(alarm_flags))
+        multichannel_diagnosis = None
+        if self.multichannel_diagnosis_model is not None:
+            robot_count = len(self.robot_ids)
+            perception_evidence = (
+                tuple(perception_alarm_flags)
+                if self.perception_monitors is not None
+                else (None,) * robot_count
+            )
+            communication_matrix = tuple(
+                tuple(
+                    None if sender == recipient else (
+                        None if communication_availability is None
+                        else communication_availability.get((sender_id, recipient_id))
+                    )
+                    for recipient, recipient_id in enumerate(self.robot_ids)
+                )
+                for sender, sender_id in enumerate(self.robot_ids)
+            )
+            signature = MultiChannelSignature(
+                tuple(alarm_flags),
+                perception_evidence,
+                independent_hazard_cue,
+                communication_matrix,
+            )
+            multichannel_diagnosis = diagnose_multichannel(
+                signature, self.multichannel_diagnosis_model
+            )
         team_event_id = f"{self._episode_id}:{step_index}:team"
         step_events.extend((
             EpisodeEvent(
@@ -311,6 +363,14 @@ class TeamMonitoringRunner:
                      "candidate_hypothesis_ids": list(set_valued_diagnosis.candidate_hypothesis_ids),
                      "identified_hypothesis_id": set_valued_diagnosis.identified_hypothesis_id,
                      "model_scope": "configured_single_step_action_alarm_signature_model",
+                 },
+                 "multichannel_diagnosis": None if multichannel_diagnosis is None else {
+                     "status": multichannel_diagnosis.status.value,
+                     "candidate_hypothesis_ids": list(multichannel_diagnosis.candidate_hypothesis_ids),
+                     "identified_hypothesis_id": multichannel_diagnosis.identified_hypothesis_id,
+                     "channels": ["action_alarm", "temporal_rgb_alarm", "independent_hazard_cue", "directed_communication_availability"],
+                     "missingness_semantics": "None_is_unavailable_not_clear",
+                     "model_scope": "configured_single_step_finite_multichannel_signature_model",
                  }},
                 source_ids=tuple(source_ids[r] for r in self.robot_ids),
             ),
@@ -338,7 +398,7 @@ class TeamMonitoringRunner:
             self._episode_id, step_index, self.robot_ids, tuple(alarm_flags),
             diagnosis, response, tuple(step_events), tuple(safety_decisions),
             tuple(perception_scores), tuple(perception_alarm_flags), tuple(perception_statuses),
-            set_valued_diagnosis,
+            set_valued_diagnosis, multichannel_diagnosis,
         )
 
     def trace(self) -> EpisodeTrace:
