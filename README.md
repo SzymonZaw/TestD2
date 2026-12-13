@@ -234,6 +234,23 @@ Dane dostępne online dla agentów są eksportowane osobno od etykiet ground tru
 To pierwszy deterministyczny harness zespołu, a nie fizyczny symulator, rzeczywiste środowisko VLA ani dowód bezpieczeństwa. Integracja adapterów VLA, dynamiczna diagnoza, safety supervisor, rekonfiguracja ról i closed-loop world dynamics pozostają kolejnymi etapami.
 
 
+### Temporalna diagnoza z niezależnym kanałem dowodowym — v0.1
+
+Moduł `vla_team.evidence_diagnosis` przyjmuje zsynchronizowane okna
+obserwacji: indywidualne flagi percepcji robotów oraz osobny, niezależny cue
+zadaniowy. Raportuje utrzymującą się sprzeczność (cue dodatni przy braku
+alarmów wszystkich robotów), ale zachowuje alternatywne wyjaśnienia, takie jak
+wielokrotne lokalne przeoczenia lub fałszywie dodatni cue. Ujemny albo
+niedostępny cue nie jest traktowany jako dowód bezpieczeństwa. Moduł nie
+odczytuje ground truth i nie wyznacza prawdopodobieństw ani przyczynowości.
+
+**Ważne:** cue musi pochodzić z osobno zdefiniowanego źródła online. Nie wolno
+wypełniać go z `actual_hazard` ani etykiet offline. Moduł jest obecnie
+backendem diagnostycznym dla jawnie przekazanego strumienia; nie jest jeszcze
+zintegrowany z symulatorem ani TeamMonitoringRunner. Model szumu, awarie
+wspólne i kalibracja kanału pozostają do implementacji.
+Dokumentacja: [Temporal independent-evidence diagnosis v0.1](docs/vla-team-temporal-independent-evidence-diagnosis-v0.1.md).
+
 ### Diagnoza zbiorowa w symulatorze — v0.1
 
 Moduł `vla_team.simulation_diagnosis` łączy wyłącznie obserwacje online symulatora z istniejącym silnikiem diagnozy zbiorowej. Hipotezy lokalnego błędu, błędu wspólnego, nominalnego braku zagrożenia i fałszywych alarmów są porównywane jako zbiory zgodnych wyjaśnień. Ground truth jest wykorzystywany wyłącznie przez osobną funkcję ewaluacji offline.
