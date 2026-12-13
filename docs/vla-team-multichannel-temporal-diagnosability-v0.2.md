@@ -75,3 +75,27 @@ from RGB/action errors is an explicit design assumption, not an empirically
 validated fact. The common-cause scenario is represented by a specified
 temporal pattern, not a learned causal process. The model does not yet infer
 unknown fault classes or estimate conditional dependence from data.
+
+
+## Executed design result
+
+The GitHub Actions run [49138633346](https://github.com/SzymonZaw/TestD2/actions/runs/49138633346)
+completed successfully, including all seven protocol tests, experiment execution,
+and artifact upload. The artifact is named
+`multichannel-temporal-diagnosability`.
+
+| Window | Communication observed: identified / 6 | Communication unavailable: identified / 6 |
+|---:|---:|---:|
+| 1 step | 1 (16.7%) | 0 (0%) |
+| 2 steps | 4 (66.7%) | 2 (33.3%) |
+| 3 steps | 6 (100%) | 4 (66.7%) |
+
+With communication observed, the mean candidate-set size fell from 4.33 at one
+step to 1.00 at three steps. When communication was unavailable, it fell from
+6.00 to 1.33. At the three-step horizon, the two remaining ambiguous cases are
+the nominal trace and the local communication-fault trace, which become
+observationally equivalent after the directed link observations are masked.
+
+These percentages describe only the six hand-authored deterministic scenarios.
+They are not estimates of real-world diagnostic accuracy, sensitivity, or
+probability of fault identification.
