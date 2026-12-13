@@ -96,10 +96,11 @@ def _cluster_bootstrap(rows: Sequence[tuple[str, bool, bool]], samples: int,
 def analyze_pairwise(episodes: Iterable[EmpiricalTeamEpisode], *,
                      bootstrap_samples: int = 2000, seed: int = 7) -> dict:
     """Analyze verified paired labels; resample independent cluster IDs, not frames."""
+    episode_rows = list(episodes)
     groups: dict[tuple, list[tuple[str, bool, bool]]] = defaultdict(list)
     excluded_unverified = 0
     excluded_missing = 0
-    for episode in episodes:
+    for episode in episode_rows:
         robot_ids = sorted(episode.robots)
         for i, robot_a in enumerate(robot_ids):
             for robot_b in robot_ids[i + 1:]:
@@ -140,7 +141,7 @@ def analyze_pairwise(episodes: Iterable[EmpiricalTeamEpisode], *,
     return {
         "schema_version": "vla-team-error-correlation-report-0.1",
         "analysis": "verified_episode_level_pairwise_binary_error_association",
-        "n_input_episodes": len(list(episodes)) if not isinstance(episodes, Sequence) else len(episodes),
+        "n_input_episodes": len(episode_rows),
         "excluded_unverified_pair_labels": excluded_unverified,
         "excluded_missing_pair_labels": excluded_missing,
         "results": reports,
