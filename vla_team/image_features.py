@@ -29,12 +29,16 @@ class RGBImageFeatureExtractor:
         self.feature_extractor_id = f"{self.algorithm_id}:grid={grid_size}:rgb01"
 
     @staticmethod
-    def _to_hwc(image):
+    def _to_hwc(image, layout="auto"):
+        if layout not in ("auto", "CHW", "HWC"):
+            raise ValueError("layout must be 'auto', 'CHW', or 'HWC'")
         if callable(getattr(image, "detach", None)):
             image = image.detach()
         if callable(getattr(image, "cpu", None)):
             image = image.cpu()
         if callable(getattr(image, "convert", None)) and callable(getattr(image, "getpixel", None)):
+            if layout == "CHW":
+                raise ValueError("PIL images use HWC layout")
             image = image.convert("RGB")
             width, height = image.size
             rows = [[image.getpixel((x, y)) for x in range(width)] for y in range(height)]
@@ -44,7 +48,8 @@ class RGBImageFeatureExtractor:
                 image = image.tolist()
             if not isinstance(image, (list, tuple)) or not image:
                 raise ValueError("image must be a non-empty image-like object")
-            layout = None
+            requested_layout = layout
+            inferred_layout = None
             if original_shape is not None:
                 try:
                     shape = tuple(int(dimension) for dimension in original_shape)
@@ -52,16 +57,18 @@ class RGBImageFeatureExtractor:
                     shape = ()
                 if len(shape) == 3:
                     if shape[0] in (3, 4) and shape[2] not in (3, 4):
-                        layout = "CHW"
+                        inferred_layout = "CHW"
                     elif shape[2] in (3, 4) and shape[0] not in (3, 4):
+                        inferred_layout = "HWC"
+            if requested_layout == "auto":
+                layout = inferred_layout
+                if layout is None:
+                    if (len(image) in (3, 4) and isinstance(image[0], (list, tuple))
+                            and image[0] and isinstance(image[0][0], (list, tuple))
+                            and len(image[0][0]) not in (3, 4)):
+                        layout = "CHW"
+                    else:
                         layout = "HWC"
-            if layout is None:
-                if (len(image) in (3, 4) and isinstance(image[0], (list, tuple))
-                        and image[0] and isinstance(image[0][0], (list, tuple))
-                        and len(image[0][0]) not in (3, 4)):
-                    layout = "CHW"
-                else:
-                    layout = "HWC"
             if layout == "CHW":
                 channels = image[:3]
                 height, width = len(channels[0]), len(channels[0][0])
@@ -100,8 +107,8 @@ class RGBImageFeatureExtractor:
         return [[tuple(channel / scale for channel in pixel) for pixel in row]
                 for row in result]
 
-    def extract(self, image) -> tuple[float, ...]:
-        rows = self._to_hwc(image)
+    def extract(self, image, *, layout="auto") -> tuple[float, ...]:
+        rows = self._to_hwc(image, layout=layout)
         height, width = len(rows), len(rows[0])
         count = height * width
         means = [0.0, 0.0, 0.0]
