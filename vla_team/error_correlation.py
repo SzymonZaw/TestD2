@@ -113,18 +113,23 @@ def analyze_pairwise(episodes: Iterable[EmpiricalTeamEpisode], *,
                     if left.verification_status != "verified" or right.verification_status != "verified":
                         excluded_unverified += 1
                         continue
+                    model_pair = (episode.robot_model_ids.get(robot_a, episode.model_id),
+                                  episode.robot_model_ids.get(robot_b, episode.model_id))
+                    checkpoint_pair = (episode.robot_checkpoints.get(robot_a, episode.checkpoint_revision or "unspecified"),
+                                       episode.robot_checkpoints.get(robot_b, episode.checkpoint_revision or "unspecified"))
                     key = (episode.condition, episode.task_id, episode.execution_mode,
-                           episode.model_id, episode.checkpoint_revision, error_type, robot_a, robot_b)
+                           model_pair, checkpoint_pair, error_type, robot_a, robot_b)
                     groups[key].append((episode.cluster_id, left.value, right.value))
     reports = []
     for key, rows in sorted(groups.items()):
-        condition, task, mode, model, checkpoint, error_type, robot_a, robot_b = key
+        condition, task, mode, model_pair, checkpoint_pair, error_type, robot_a, robot_b = key
         values = [(a, b) for _, a, b in rows]
         metrics = _metrics(values)
         clusters = {cluster for cluster, _, _ in rows}
         metrics.update({
             "condition": condition, "task_id": task, "execution_mode": mode,
-            "model_id": model, "checkpoint_revision": checkpoint, "error_type": error_type,
+            "model_id": "|".join(model_pair), "model_pair": list(model_pair),
+            "checkpoint_pair": list(checkpoint_pair), "error_type": error_type,
             "robot_a": robot_a, "robot_b": robot_b,
             "independent_clusters": len(clusters),
             "bootstrap": _cluster_bootstrap(rows, bootstrap_samples, seed),
