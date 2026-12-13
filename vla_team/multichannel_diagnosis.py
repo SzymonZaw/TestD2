@@ -171,7 +171,8 @@ def diagnose_multichannel_trace(
     """Diagnose a fixed temporal window, retaining all hypotheses consistent with observed channels."""
     if not isinstance(observed_trace, tuple) or not observed_trace:
         raise ValueError("observed_trace must be a non-empty tuple")
-    expected_horizon = len(next(iter(model.allowed_traces.values()))[0])
+    first_hypothesis_traces = next(iter(model.allowed_traces.values()))
+    expected_horizon = len(next(iter(first_hypothesis_traces)))
     if len(observed_trace) != expected_horizon:
         raise ValueError("observed trace horizon does not match temporal model")
     for signature in observed_trace:
