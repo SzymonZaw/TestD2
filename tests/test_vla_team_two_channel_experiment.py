@@ -36,6 +36,7 @@ class TwoChannelExperimentTests(unittest.TestCase):
             independent_sensitivity=1.0,
             independent_specificity=1.0,
             independent_common_dropout_probability=0.0,
+            independent_local_dropout_probability=0.0,
             seed=4,
         )
         result = simulate_two_channel_evidence(trace, noise)
