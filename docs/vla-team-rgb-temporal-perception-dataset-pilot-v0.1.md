@@ -11,8 +11,10 @@
 - `observation.images.top` → `top`
 - `observation.images.wrist` → `wrist`
 
-The script uses `RGBImageFeatureExtractor(grid_size=4)` and the existing
-`TemporalPerceptionProfile`. It does not load SmolVLA weights, use reference
+The script resizes RGB frames to 64×64 with bilinear interpolation before
+applying `RGBImageFeatureExtractor(grid_size=4)`, and uses the existing
+`TemporalPerceptionProfile`. The resize policy is included in the extractor
+identity and manifest. It does not load SmolVLA weights, use reference
 actions, connect to a simulator or robot, or execute commands.
 
 ## Reproducible command
