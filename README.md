@@ -604,7 +604,7 @@ python -m vla_team.smolvla_sequence --dataset-id lerobot/svla_so100_pickplace --
 
 Uruchomić w zgodnym środowisku LeRobot/SmolVLA po sprawdzeniu normalizacji checkpointu. Wynik to sekwencja propozycji offline jednego modelu na jednym nagraniu: `executed=false`. Nie jest to pomiar korelacji między robotami ani etykieta błędu percepcji.
 
-Notebook [paired_smolvla_empirical_capture.ipynb](../notebooks/paired_smolvla_empirical_capture.ipynb) pozostaje narzędziem **opcjonalnego** eksperymentu offline pairing i słusznie wymaga drugiego nagrania. Nie należy go uruchamiać jako pierwszego kroku programu badawczego.
+Notebook [paired_smolvla_empirical_capture.ipynb](notebooks/paired_smolvla_empirical_capture.ipynb) pozostaje narzędziem **opcjonalnego** eksperymentu offline pairing i słusznie wymaga drugiego nagrania. Nie należy go uruchamiać jako pierwszego kroku programu badawczego.
 
 ### Stan implementacji
 
