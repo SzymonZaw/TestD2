@@ -32,6 +32,34 @@ python scripts/run_mujoco_team_simulator.py --headless --fault local --steps 60
 - Offline positions, injected causes and unsafe-proximity labels are stored in
   `ground_truth.json`; they are not part of `online.json`.
 
+## Proposal-only VLA adapter hook
+
+The Python API accepts one `VLAAdapter` per robot:
+
+```python
+from vla_team.mujoco_team_simulator import MujocoConfig, run_mujoco_team_episode
+from vla_team.vla_interface import DeterministicStubVLA
+
+adapters = {
+    "robot-1": DeterministicStubVLA("test-only-a"),
+    "robot-2": DeterministicStubVLA("test-only-b"),
+}
+result = run_mujoco_team_episode(
+    MujocoConfig(max_steps=20), render=True, vla_adapters=adapters
+)
+proposals = [step["vla_proposals"] for step in result["online"]["steps"]]
+```
+
+For a real SmolVLA adapter, construct two independent `LeRobotSmolVLAAdapter`
+instances with valid, audited checkpoint pre/post-processors and pass them in
+the same mapping. The simulator supplies each adapter an overhead-camera local
+RGB crop and a two-value planar position state. Checkpoint feature compatibility
+and normalization must be validated before inference. Adapter output is logged
+as a proposal only (`execution_status=proposal_only_not_executed`). It does not
+control MuJoCo actuators; the evidence supervisor remains the source of
+advance/hold commands. Rendered RGB/OpenGL is required; the headless geometric
+proxy is explicitly rejected as VLA input.
+
 ## Important limitations
 
 This is a planar two-dimensional rigid-body simulation in MuJoCo, not a
