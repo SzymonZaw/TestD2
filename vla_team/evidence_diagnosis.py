@@ -134,8 +134,10 @@ def diagnose_temporal_evidence(
         explanation = "The independent evidence channel is unavailable throughout this window."
 
     ordered = tuple(sorted(candidates))
-    status = DiagnosisStatus.IDENTIFIED if len(ordered) == 1 else (
-        DiagnosisStatus.AMBIGUOUS if ordered else DiagnosisStatus.UNKNOWN
+    status = DiagnosisStatus.UNKNOWN if not available else (
+        DiagnosisStatus.IDENTIFIED if len(ordered) == 1 else (
+            DiagnosisStatus.AMBIGUOUS if ordered else DiagnosisStatus.UNKNOWN
+        )
     )
     return TemporalEvidenceDiagnosis(
         status=status,
