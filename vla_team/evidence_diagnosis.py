@@ -98,6 +98,7 @@ def diagnose_temporal_evidence(
     if corroborated:
         candidates.add("common_cause_miss")
         candidates.add("multiple_local_miss:all")
+        candidates.add("nominal_clear")
         candidates.add("independent_cue_false_positive")
         if len(corroborated) < len(positive):
             candidates.add("mixed_or_transient_primary_failure")
@@ -106,12 +107,15 @@ def diagnose_temporal_evidence(
             "primary channel reports clear; shared miss is plausible but not uniquely identified."
         )
     elif positive:
+        candidates.add("nominal_clear")
         for step in positive:
             missed = tuple(robot for robot, flag in zip(robot_ids, step.primary_flags) if not flag)
             detected = tuple(robot for robot, flag in zip(robot_ids, step.primary_flags) if flag)
             if missed:
                 candidates.add("local_miss:" + ",".join(missed))
                 candidates.add("multiple_local_miss:" + ",".join(missed))
+            else:
+                candidates.add("nominal_hazard_detected")
             if detected:
                 candidates.add("false_alarm:" + ",".join(detected))
         candidates.add("independent_cue_false_positive")
