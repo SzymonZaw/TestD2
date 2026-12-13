@@ -638,3 +638,29 @@ naturalnej korelacji awarii ani fizycznego bezpieczeństwa.
 
 Dokumentacja i ograniczenia: [S1 visual simulator v0.1](docs/vla-team-visual-simulator-s1-v0.1.md).
 Testy: `python -m unittest discover -s tests -p "test_visual_team_simulator.py" -v`.
+
+
+### S1.2 — opcjonalny backend fizyczny MuJoCo
+
+Dla eksperymentów z dynamiką i kontaktami można doinstalować opcjonalny silnik:
+
+```bash
+pip install -r requirements-simulation.txt
+python scripts/run_mujoco_team_simulator.py --fault shared --steps 120
+```
+
+W trybie headless (bez obrazów RGB; kamera jest zastąpiona geometrycznym proxy):
+
+```bash
+python scripts/run_mujoco_team_simulator.py --headless --fault local --steps 60
+```
+
+Backend symuluje dwa roboty planarno-ruchowe, geometrię przeszkody, sterowanie
+pozycją, RGB z kamery overhead (w trybie renderowanym), niezależny kanał
+proximity, diagnozę temporalną i inkrementalny fail-closed supervisor.
+Ground truth jest zapisywany oddzielnie od wejścia online. To nadal model
+badawczy, nie model konkretnego robota ani certyfikowany safety controller.
+Wyników z headless proxy nie wolno opisywać jako wyników percepcji obrazowej.
+
+Dokumentacja: [MuJoCo S1.2 v0.1](docs/vla-team-mujoco-s1-v0.1.md).
+Opcjonalny CI: [MuJoCo simulation workflow](.github/workflows/mujoco-simulation.yml).
