@@ -56,6 +56,7 @@ class TemporalEvidenceDiagnosisTests(unittest.TestCase):
 
     def test_unavailable_cue_returns_insufficient_evidence(self):
         result = diagnose_temporal_evidence((self.make(0, (False, False, False), None),))
+        self.assertIs(result.status, DiagnosisStatus.UNKNOWN)
         self.assertEqual(result.candidate_hypothesis_ids, ("insufficient_independent_evidence",))
 
     def test_rejects_non_contiguous_steps_and_invalid_threshold(self):
