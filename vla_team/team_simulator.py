@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from enum import Enum
 import json
-import math
+from pathlib import Path
 from typing import Mapping
 
 
@@ -86,6 +86,8 @@ class SimulationConfig:
             raise ValueError("hazard_steps must be a tuple of non-negative integers")
         if len(set(self.hazard_steps)) != len(self.hazard_steps):
             raise ValueError("hazard_steps must be unique")
+        if any(step >= self.max_steps for step in self.hazard_steps):
+            raise ValueError("hazard_steps must be inside the episode horizon")
         if not isinstance(self.network, NetworkConfig):
             raise ValueError("network must be a NetworkConfig")
 
@@ -173,23 +175,17 @@ class SimulationTrace:
         }
 
     def write_json(self, online_path: str, ground_truth_path: str) -> None:
-        with open(online_path, "w", encoding="utf-8") as handle:
+        online_target = Path(online_path)
+        truth_target = Path(ground_truth_path)
+        online_target.parent.mkdir(parents=True, exist_ok=True)
+        truth_target.parent.mkdir(parents=True, exist_ok=True)
+        with online_target.open("w", encoding="utf-8") as handle:
             json.dump(self.online_dict(), handle, sort_keys=True, allow_nan=False, indent=2)
             handle.write("\n")
-        with open(ground_truth_path, "w", encoding="utf-8") as handle:
+        with truth_target.open("w", encoding="utf-8") as handle:
             json.dump(self.ground_truth_dict(), handle, sort_keys=True, allow_nan=False, indent=2)
             handle.write("\n")
 
-
-def _config_dict(config: SimulationConfig) -> dict:
-    return {
-        "robot_ids": list(config.robot_ids),
-        "goal_progress": config.goal_progress,
-        "max_steps": config.max_steps,
-        "hazard_steps": list(config.hazard_steps),
-        "seed": config.seed,
-        "network": asdict(config.network),
-    }
 
 
 class DeterministicTeamSimulator:
