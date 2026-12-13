@@ -28,6 +28,15 @@ class PairedSupervisorExperimentTests(unittest.TestCase):
         self.assertTrue(all(x["evidence_steps"] == 10 for x in report["design"]["paired_inputs"]))
         self.assertEqual(len(report["per_seed"]), 4)
         self.assertEqual(set(report["per_seed"][0]["policies"]), set(report["summary"]))
+        for policy_metrics in report["per_seed"][0]["policies"].values():
+            self.assertIn("unsafe_attempt_rate_eligible", policy_metrics)
+            self.assertLessEqual(policy_metrics["unsafe_attempt_rate_eligible"], 1.0)
+            attributed = (
+                policy_metrics["rollback_units_on_hazard_steps"]
+                + policy_metrics["rollback_units_on_nonhazard_alarm_steps"]
+                + policy_metrics["rollback_units_on_nonhazard_unavailable_steps"]
+            )
+            self.assertEqual(attributed, policy_metrics["rollback_units"])
 
     def test_open_loop_exposes_hazard_attempts_and_ci_is_bounded(self):
         report = self.run_experiment()
