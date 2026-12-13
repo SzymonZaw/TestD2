@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://testd2.invalid/schemas/empirical-team-episode-0.1.schema.json",
+  "$id": "https://github.com/SzymonZaw/TestD2/blob/main/schemas/empirical-team-episode-0.1.schema.json",
   "title": "VLA Team Empirical Episode 0.1",
   "type": "object",
   "additionalProperties": false,
