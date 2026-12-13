@@ -282,3 +282,25 @@ Pierwszy wynik jest istotnym ograniczeniem identyfikowalności: wektor samych ze
 Kod: [simulation_diagnosis.py](vla_team/simulation_diagnosis.py). Protokół i interpretacja: [simulator diagnosis v0.1](docs/vla-team-simulator-diagnosis-v0.1.md). Testy: [test_vla_team_simulation_diagnosis.py](tests/test_vla_team_simulation_diagnosis.py).
 
 To wynik testu identyfikowalności w abstrakcyjnym modelu, nie walidacja diagnozy przyczynowej na rzeczywistych robotach.
+
+
+### Closed-loop supervisor z dwiema kanałami percepcji — v0.1
+
+Nowy moduł `vla_team.closed_loop_supervisor` podłącza zaszumione obserwacje
+dwukanałowe do abstrakcyjnej pętli zadania. Dodatni alarm któregokolwiek
+robota, dodatni niezależny cue lub niedostępność niezależnego kanału zatrzymuje
+zespół. Wznowienie wymaga kolejnych kroków bez alarmów; przy zatrzymaniu
+nadzorca rotuje rolę niezależnego monitora i może cofnąć ograniczoną ilość
+ostatniego postępu. To nie jest identyfikacja uszkodzonego robota: rotacja
+zmienia przydział operacyjny bez przypisywania winy.
+
+Uruchomienie:
+
+```bash
+python scripts/run_closed_loop_experiment.py --steps 100 --robots 3 --hazard-period 5 --seed 2026 --goal-progress 20 --clear-steps-to-resume 2 --rollback-progress-units 1 --output results/closed-loop-pilot.json
+```
+
+Wyniki online (decyzje, role, postęp) i ground truth (rzeczywiste zagrożenia,
+próby niebezpiecznego postępu) są eksportowane osobno. Metryki raportują
+niebezpieczne próby, odsetek zatrzymanych kroków, rollback i ukończenie zadania.
+Protokół i ograniczenia: [Closed-loop supervisor v0.1](docs/vla-team-closed-loop-supervisor-v0.1.md).
