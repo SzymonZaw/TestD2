@@ -60,7 +60,7 @@ def main() -> int:
         "output": str(args.output),
         "seed_count": report["design"]["seed_count"],
         "summary": report["summary"],
-        "paired_differences_vs_open_loop": report["paired_differences_vs_open_loop"],
+        "all_pairwise_paired_differences": report["all_pairwise_paired_differences"],
     }, indent=2, sort_keys=True, allow_nan=False))
     return 0
 
