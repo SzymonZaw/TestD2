@@ -24,10 +24,14 @@ def main():
     args = parser.parse_args()
     config = MujocoConfig(max_steps=args.steps, seed=args.seed)
     faults = ()
-    if args.fault == "local":
-        faults = (MujocoFault("local_camera_dropout", args.fault_start, args.fault_end, "robot-1"),)
-    elif args.fault == "shared":
-        faults = (MujocoFault("shared_camera_dropout", args.fault_start, args.fault_end),)
+    if args.fault != "none":
+        if args.fault_start >= args.steps:
+            parser.error("--fault-start must be smaller than --steps")
+        fault_end = min(args.fault_end, args.steps - 1)
+        if args.fault == "local":
+            faults = (MujocoFault("local_camera_dropout", args.fault_start, fault_end, "robot-1"),)
+        else:
+            faults = (MujocoFault("shared_camera_dropout", args.fault_start, fault_end),)
     result = run_mujoco_team_episode(config, faults, render=not args.headless)
     write_mujoco_episode(result, args.output)
     unsafe = sum(len(step["unsafe_proximity"]) for step in result["ground_truth"]["steps"])
