@@ -27,7 +27,7 @@ def episode(index, a, b, *, condition="nominal", cluster=None, verification="ver
 
 class EmpiricalCorrelationTests(unittest.TestCase):
     def result(self, rows, **kwargs):
-        return analyze_pairwise(rows, bootstrap_samples=kwargs.get("bootstrap_samples", 0))["results"][0]
+        return next(r for r in analyze_pairwise(rows, bootstrap_samples=kwargs.get("bootstrap_samples", 0))["results"] if r["error_type"] == "perception")
 
     def test_perfect_positive_phi(self):
         rows = [episode(i, bool(i % 2), bool(i % 2)) for i in range(8)]
