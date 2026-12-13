@@ -79,7 +79,7 @@ The online and ground-truth JSON files are deliberately separate. Never pass the
 ## Tests
 
 ```bash
-python -m unittest tests.test_vla_team_team_simulator -v
+python -m unittest discover -s tests -p "test_vla_team_team_simulator.py" -v
 ```
 
 The CI workflow also discovers the test via the `test_vla_team*.py` pattern.
