@@ -60,7 +60,10 @@ class EmpiricalCorrelationTests(unittest.TestCase):
         row["robots"]["B"]["errors"]["perception"]["value"] = None
         parsed = EmpiricalTeamEpisode.from_dict(row)
         report = analyze_pairwise([parsed], bootstrap_samples=0)
-        self.assertEqual(report["results"], [])
+        result_types = {row["error_type"] for row in report["results"]}
+        self.assertNotIn("perception", result_types)
+        self.assertIn("action", result_types)
+        self.assertIn("execution", result_types)
         self.assertGreater(report["excluded_missing_pair_labels"], 0)
 
     def test_cluster_bootstrap_is_reproducible(self):
