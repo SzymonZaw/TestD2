@@ -476,3 +476,24 @@ python scripts/run_multichannel_temporal_experiment.py --output results/multicha
 To deterministyczny eksperyment skończonego modelu, a nie empiryczna estymacja
 częstości awarii, model sieci pakietowej ani walidacja na fizycznych robotach.
 Protokół: [Temporal multi-channel diagnosability v0.2](docs/vla-team-multichannel-temporal-diagnosability-v0.2.md).
+
+
+### Sekwencyjny ślad rzeczywistego inference SmolVLA
+
+Moduł `vla_team.smolvla_sequence` zapisuje kolejne propozycje modelu z
+jednego ciągłego fragmentu epizodu LeRobot. Dataset revision jest wymagany
+jawnie; adapter jest ładowany raz, a kolejność kroków i identyfikatory epizodu
+są zachowane. Każdy krok trafia do append-only JSONL wraz z fingerprintami
+wejściowych obrazów, metadanymi modelu i osobno oznaczoną akcją referencyjną
+datasetu.
+
+Przykład (po weryfikacji normalizacji checkpointu):
+
+```bash
+python -m vla_team.smolvla_sequence --dataset-id lerobot/svla_so100_pickplace --dataset-revision 728583b5eaf9e739a7f119e2def466fa1d552402 --episode 0 --start-step 0 --num-steps 16 --checkpoint /path/to/verified/pretrained_model --rename-map '{"observation.images.top":"observation.images.camera1","observation.images.wrist":"observation.images.camera2"}' --empty-cameras 1 --trace-output results/smolvla-episode-0.jsonl
+```
+
+To nadal offline'owe propozycje jednej polityki na jednym nagranym ramieniu:
+`executed=false`, bez połączenia z robotem. Fingerprinty obrazów nie
+zastępują samych klatek, a ślad nie dowodzi kompetencji zadaniowej ani
+diagnozowalności awarii. Protokół: [Sequential offline SmolVLA traces v0.1](docs/vla-team-smolvla-sequential-traces-v0.1.md).
