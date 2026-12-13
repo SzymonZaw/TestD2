@@ -8,7 +8,7 @@ from vla_team.two_channel_experiment import (
     PerceptionNoiseConfig, SensorEvidenceRecord, SensorEvidenceTrace,
 )
 from vla_team.uncertainty_supervisor_experiment import (
-    POLICIES, run_uncertainty_supervisor_experiment,
+    POLICIES, inject_cross_channel_common_cause, run_uncertainty_supervisor_experiment,
 )
 
 
@@ -69,6 +69,47 @@ class UncertaintySupervisorTests(unittest.TestCase):
         self.assertEqual(len(first["summary"]), 5)
         self.assertIn("unknown_hold", first["summary"])
         self.assertIn("None is UNKNOWN", first["design"]["unknown_semantics"])
+
+
+    def test_shared_cause_forces_both_channels_clear_and_is_offline_only(self):
+        trace = self.make_trace(
+            [True, True, True],
+            flags=[(True, True), (True, False), (False, False)],
+            hazards=[False, True, True],
+        )
+        stressed = inject_cross_channel_common_cause(trace, probability=1.0, seed=17)
+        self.assertEqual(stressed.records[0].evidence.primary_flags, (True, True))
+        self.assertEqual(stressed.records[0].evidence.independent_hazard_cue, True)
+        for record in stressed.records[1:]:
+            self.assertEqual(record.evidence.primary_flags, (False, False))
+            self.assertIs(record.evidence.independent_hazard_cue, False)
+            self.assertTrue(record.cross_channel_common_miss_sampled)
+        online = stressed.online_dict()
+        self.assertNotIn("cross_channel_common_miss_sampled", str(online))
+        self.assertNotIn("actual_hazard", str(online))
+        self.assertTrue(all(
+            row["cross_channel_common_miss_sampled"]
+            for row in stressed.ground_truth_dict()["steps"][1:]
+        ))
+
+    def test_shared_cause_experiment_reports_ambiguous_signature(self):
+        report = run_uncertainty_supervisor_experiment(
+            seeds=(3, 4), steps=10, robots=2, hazard_period=2,
+            goal_progress=4, bootstrap_samples=100,
+            cross_channel_common_miss_probability=1.0,
+        )
+        self.assertEqual(report["design"]["cross_channel_common_miss_probability"], 1.0)
+        for row in report["per_seed"]:
+            metrics = row["policies"]["unknown_hold"]
+            self.assertGreater(metrics["shared_cause_steps"], 0)
+            self.assertEqual(metrics["ambiguous_signature_fraction"], 1.0)
+            self.assertEqual(metrics["identified_signature_fraction"], 0.0)
+
+    def test_shared_cause_probability_is_validated(self):
+        with self.assertRaises(ValueError):
+            inject_cross_channel_common_cause(
+                self.make_trace([False]), probability=1.1, seed=1,
+            )
 
 
 if __name__ == "__main__":
