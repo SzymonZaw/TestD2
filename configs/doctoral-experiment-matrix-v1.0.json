@@ -1,0 +1,214 @@
+{
+  "schema_version": "doctoral-experiment-matrix-1.0",
+  "status": "planned_not_executed",
+  "charter": "docs/doctoral-charter-fixed-v1.0.md",
+  "architecture": "docs/doctoral-experimental-architecture-v1.0.md",
+  "evidence_tracks": [
+    {
+      "id": "D",
+      "name": "public_real_data_offline",
+      "role": "real-image/model behaviour and annotation protocol",
+      "required_for_start": true,
+      "claims_allowed": [
+        "offline perception/action analysis when independently labelled"
+      ],
+      "claims_forbidden": [
+        "natural multi-robot closed-loop error dependence",
+        "physical execution error without telemetry"
+      ],
+      "current_status": "partial_pipeline_exists_dataset_a_pinned_second_recording_not_required"
+    },
+    {
+      "id": "S0",
+      "name": "abstract_discrete_simulation",
+      "role": "logic and controlled diagnosis/supervisor tests",
+      "required_for_start": true,
+      "claims_allowed": [
+        "synthetic controlled fault injection and abstract policy comparisons"
+      ],
+      "claims_forbidden": [
+        "visual perception performance",
+        "physical safety",
+        "natural empirical fault rates"
+      ],
+      "current_status": "prototype_exists"
+    },
+    {
+      "id": "S1",
+      "name": "visual_multi_robot_simulation",
+      "role": "rendered observations and controlled local/common visual perturbations",
+      "required_for_start": false,
+      "claims_allowed": [
+        "simulator-grounded visual robustness under declared interventions"
+      ],
+      "claims_forbidden": [
+        "physical-world validity without external validation"
+      ],
+      "current_status": "planned"
+    },
+    {
+      "id": "S2",
+      "name": "closed_loop_vla_simulation",
+      "role": "VLA action feedback into shared simulated world",
+      "required_for_start": false,
+      "claims_allowed": [
+        "closed-loop simulated team behaviour"
+      ],
+      "claims_forbidden": [
+        "physical execution claims"
+      ],
+      "current_status": "planned"
+    },
+    {
+      "id": "P",
+      "name": "physical_validation",
+      "role": "limited laboratory validation",
+      "required_for_start": false,
+      "claims_allowed": [
+        "observed physical outcomes within tested setup"
+      ],
+      "claims_forbidden": [
+        "universal safety or generalisation beyond tested setup"
+      ],
+      "current_status": "future_optional_subject_to_lab_access"
+    }
+  ],
+  "minimum_factors": {
+    "robot_count": [
+      2,
+      3
+    ],
+    "fault_classes": [
+      "nominal",
+      "local_perception",
+      "common_perception",
+      "local_semantic_interpretation",
+      "common_model_or_processor",
+      "camera_or_sensor",
+      "communication",
+      "action_or_execution"
+    ],
+    "dependence_conditions": [
+      "independent",
+      "partially_dependent",
+      "common_mode"
+    ],
+    "communication_conditions": [
+      "reliable",
+      "delayed",
+      "dropped",
+      "duplicated",
+      "masked"
+    ],
+    "temporal_history_steps": [
+      1,
+      2,
+      3
+    ],
+    "independent_verification_channel": [
+      true,
+      false
+    ]
+  },
+  "baselines": [
+    "no_supervisor",
+    "individual_detector",
+    "alarm_or",
+    "majority_vote",
+    "disagreement_only",
+    "fail_closed_stop",
+    "static_diagnosis",
+    "temporal_diagnosis_without_common_cause_model",
+    "proposed_full_method",
+    "component_ablations"
+  ],
+  "primary_metrics": {
+    "dependence": [
+      "per_robot_marginal_error_rate",
+      "joint_error_rate",
+      "conditional_error_rate",
+      "phi",
+      "odds_ratio"
+    ],
+    "diagnosis": [
+      "per_class_precision_recall_f1",
+      "macro_f1",
+      "false_alarm_rate",
+      "false_clear_rate",
+      "diagnosis_delay",
+      "ambiguity_rate",
+      "calibration_when_probabilistic"
+    ],
+    "team_outcome": [
+      "unsafe_action_attempts",
+      "unsafe_executions_if_telemetry_exists",
+      "task_success",
+      "completion_time",
+      "hold_time",
+      "rollback_count",
+      "role_changes",
+      "communication_cost",
+      "compute_overhead"
+    ]
+  },
+  "analysis_rules": {
+    "unit_of_resampling": "independent_episode_or_session_cluster",
+    "paired_policy_comparison": true,
+    "report_marginal_error_rates_before_dependence": true,
+    "match_or_stratify_marginal_competence": true,
+    "phi_when_zero_marginal_variance": null,
+    "separate_online_observations_from_offline_ground_truth": true,
+    "pre_register_primary_endpoints_before_confirmatory_run": true
+  },
+  "gates": [
+    {
+      "id": "G0",
+      "name": "literature_and_dataset_audit",
+      "status": "not_started"
+    },
+    {
+      "id": "G1",
+      "name": "S0_reproducibility",
+      "status": "prototype_exists_needs_common_manifest"
+    },
+    {
+      "id": "G2",
+      "name": "public_data_offline",
+      "status": "partial_pipeline_exists_needs_independent_semantic_ground_truth"
+    },
+    {
+      "id": "G3",
+      "name": "S1_visual_simulation",
+      "status": "not_implemented"
+    },
+    {
+      "id": "G4",
+      "name": "S2_closed_loop_simulation",
+      "status": "not_implemented"
+    },
+    {
+      "id": "G5",
+      "name": "method_confirmatory_evaluation",
+      "status": "not_started"
+    },
+    {
+      "id": "G6",
+      "name": "physical_validation",
+      "status": "optional_future"
+    },
+    {
+      "id": "G7",
+      "name": "reproducibility_and_synthesis",
+      "status": "not_started"
+    }
+  ],
+  "integrity_constraints": [
+    "never fabricate empirical traces or labels",
+    "never expose offline ground truth to online agents",
+    "never infer perception error from action proposal alone",
+    "never infer execution error without execution telemetry",
+    "never call offline pairing a physical multi-robot experiment",
+    "never call abstract S0 a visual or physics simulation",
+    "never claim physical safety from simulator results"
+  ]
+}
