@@ -95,34 +95,33 @@ def diagnose_temporal_evidence(
     ]
     candidates: set[str] = set()
 
-    if corroborated:
-        candidates.add("common_cause_miss")
-        candidates.add("multiple_local_miss:all")
-        candidates.add("nominal_clear")
-        candidates.add("independent_cue_false_positive")
-        if len(corroborated) < len(positive):
-            candidates.add("mixed_or_transient_primary_failure")
-        explanation = (
-            "Independent cue repeatedly/temporarily reports a hazard while every "
-            "primary channel reports clear; shared miss is plausible but not uniquely identified."
-        )
-    elif positive:
-        candidates.add("nominal_clear")
+    if positive:
+        # A false-positive independent cue remains an alternative for every
+        # positive-cue pattern; enumerate primary-channel explanations too.
+        candidates.update(("nominal_clear", "independent_cue_false_positive"))
         for step in positive:
             missed = tuple(robot for robot, flag in zip(robot_ids, step.primary_flags) if not flag)
             detected = tuple(robot for robot, flag in zip(robot_ids, step.primary_flags) if flag)
-            if missed:
+            if not missed:
+                candidates.add("nominal_hazard_detected")
+            elif len(missed) == len(robot_ids):
+                candidates.add("common_cause_miss")
+                candidates.add("multiple_local_miss:all")
+            else:
                 candidates.add("local_miss:" + ",".join(missed))
                 candidates.add("multiple_local_miss:" + ",".join(missed))
-            else:
-                candidates.add("nominal_hazard_detected")
             if detected:
                 candidates.add("false_alarm:" + ",".join(detected))
-        candidates.add("independent_cue_false_positive")
-        explanation = (
-            "The independent cue is positive, but primary channels disagree; "
-            "local misses and false alarms cannot be causally separated from this evidence alone."
-        )
+        if corroborated:
+            explanation = (
+                "Independent cue reports a hazard while every primary channel reports clear "
+                "on at least one step; a shared miss is plausible but not uniquely identified."
+            )
+        else:
+            explanation = (
+                "The independent cue is positive but primary channels are not all clear; "
+                "local misses, false alarms, and a false-positive cue remain alternatives."
+            )
     elif available:
         candidates.update(("nominal_clear", "primary_and_independent_cue_miss"))
         explanation = (
