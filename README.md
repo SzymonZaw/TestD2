@@ -434,3 +434,21 @@ kandydatów i identyfikator hipotezy tylko wtedy, gdy jest ona jednoznaczna.
 Model jest dostarczany przez eksperymentatora; unikalność oznacza identyfikowalność
 wyłącznie względem tego modelu. Wyniki temporalnego RGB pozostają osobnym kanałem
 i nie są automatycznie łączone z alarmami akcji.
+
+
+### Wielokanałowa diagnoza zespołu (v0.1)
+
+Nowy moduł `vla_team.multichannel_diagnosis` i opcjonalny parametr
+`multichannel_diagnosis_model` w `TeamMonitoringRunner` pozwalają opisać
+skończone sygnatury czterech kanałów: alarmy akcji, alarmy temporalnego RGB,
+niezależny sygnał zagrożenia oraz dostępność każdego skierowanego łącza
+komunikacyjnego. `None` oznacza brak dostępnej obserwacji, a nie wynik
+negatywny. Dostępność komunikacji jest jawnym wejściem dostarczanym przez
+warstwę komunikacyjną; nie jest zgadywana z innych danych.
+
+Diagnoza zwraca cały zbiór zgodnych hipotez. Wynik jednoznaczny oznacza
+wyłącznie unikalność w skonfigurowanym modelu skończonym. Wersja v0.1 jest
+jednokrokowa i definiowana przez eksperymentatora; nie uczy prawdopodobieństw,
+nie estymuje częstości wspólnej przyczyny i nie dowodzi rzeczywistej przyczynowości.
+Niezależny sygnał musi pochodzić z osobnego źródła pomiarowego, a nie z etykiet
+ground truth symulatora.
