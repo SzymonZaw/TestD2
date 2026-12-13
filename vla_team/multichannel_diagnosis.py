@@ -93,3 +93,108 @@ def diagnose_multichannel(
     if len(candidates) > 1:
         return MultiChannelDiagnosis(DiagnosisStatus.AMBIGUOUS, candidates, None, signature)
     return MultiChannelDiagnosis(DiagnosisStatus.UNKNOWN, (), None, signature)
+
+
+MultiChannelTrace = tuple[MultiChannelSignature, ...]
+
+
+@dataclass(frozen=True)
+class MultiChannelTemporalHypothesisModel:
+    """Finite set of permitted heterogeneous evidence traces at a fixed horizon."""
+    robot_ids: tuple[str, ...]
+    allowed_traces: Mapping[str, frozenset[MultiChannelTrace]]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.robot_ids, tuple) or len(self.robot_ids) < 2:
+            raise ValueError("robot_ids must contain at least two robots")
+        if any(not isinstance(robot, str) or not robot.strip() for robot in self.robot_ids):
+            raise ValueError("robot IDs must be non-empty strings")
+        if len(set(self.robot_ids)) != len(self.robot_ids):
+            raise ValueError("robot IDs must be unique")
+        if not isinstance(self.allowed_traces, Mapping) or not self.allowed_traces:
+            raise ValueError("allowed_traces must be a non-empty mapping")
+        all_traces = []
+        for hypothesis_id, traces in self.allowed_traces.items():
+            if not isinstance(hypothesis_id, str) or not hypothesis_id.strip():
+                raise ValueError("hypothesis IDs must be non-empty strings")
+            if not isinstance(traces, (set, frozenset)) or not traces:
+                raise ValueError(f"{hypothesis_id} needs a non-empty set of traces")
+            for trace in traces:
+                if not isinstance(trace, tuple) or not trace:
+                    raise ValueError("each trace must be a non-empty tuple")
+                for signature in trace:
+                    if not isinstance(signature, MultiChannelSignature):
+                        raise TypeError("trace entries must be MultiChannelSignature values")
+                    signature.validate(len(self.robot_ids))
+                all_traces.append(trace)
+        horizons = {len(trace) for trace in all_traces}
+        if len(horizons) != 1:
+            raise ValueError("all permitted traces must have the same horizon")
+
+
+@dataclass(frozen=True)
+class MultiChannelTemporalDiagnosis:
+    status: DiagnosisStatus
+    candidate_hypothesis_ids: tuple[str, ...]
+    identified_hypothesis_id: str | None
+    observed_trace: MultiChannelTrace
+
+
+def _signature_matches_observation(
+    observed: MultiChannelSignature,
+    permitted: MultiChannelSignature,
+) -> bool:
+    """Observed None is a wildcard for unavailable evidence; it is never False."""
+    if observed.action_alarms != permitted.action_alarms:
+        return False
+    if any(
+        value is not None and value != permitted_value
+        for value, permitted_value in zip(observed.perception_alarms, permitted.perception_alarms)
+    ):
+        return False
+    if (observed.independent_hazard_cue is not None
+            and observed.independent_hazard_cue != permitted.independent_hazard_cue):
+        return False
+    for observed_row, permitted_row in zip(
+        observed.communication_available, permitted.communication_available
+    ):
+        for value, permitted_value in zip(observed_row, permitted_row):
+            if value is not None and value != permitted_value:
+                return False
+    return True
+
+
+def diagnose_multichannel_trace(
+    observed_trace: MultiChannelTrace,
+    model: MultiChannelTemporalHypothesisModel,
+) -> MultiChannelTemporalDiagnosis:
+    """Diagnose a fixed temporal window, retaining all hypotheses consistent with observed channels."""
+    if not isinstance(observed_trace, tuple) or not observed_trace:
+        raise ValueError("observed_trace must be a non-empty tuple")
+    expected_horizon = len(next(iter(model.allowed_traces.values()))[0])
+    if len(observed_trace) != expected_horizon:
+        raise ValueError("observed trace horizon does not match temporal model")
+    for signature in observed_trace:
+        if not isinstance(signature, MultiChannelSignature):
+            raise TypeError("observed trace entries must be MultiChannelSignature values")
+        signature.validate(len(model.robot_ids))
+    candidates = []
+    for hypothesis_id, traces in model.allowed_traces.items():
+        if any(
+            all(_signature_matches_observation(obs, allowed)
+                for obs, allowed in zip(observed_trace, permitted_trace))
+            for permitted_trace in traces
+        ):
+            candidates.append(hypothesis_id)
+    candidate_ids = tuple(sorted(candidates))
+    if len(candidate_ids) == 1:
+        return MultiChannelTemporalDiagnosis(
+            DiagnosisStatus.IDENTIFIED, candidate_ids, candidate_ids[0], observed_trace
+        )
+    if candidate_ids:
+        return MultiChannelTemporalDiagnosis(
+            DiagnosisStatus.AMBIGUOUS, candidate_ids, None, observed_trace
+        )
+    return MultiChannelTemporalDiagnosis(
+        DiagnosisStatus.UNKNOWN, (), None, observed_trace
+    )
