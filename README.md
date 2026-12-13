@@ -407,3 +407,19 @@ python scripts/run_correlated_channel_experiment.py --seed-start 100 --seed-coun
 Protokół i ograniczenia: [Correlated cross-channel false-clear experiment v0.1](docs/vla-team-correlated-channel-experiment-v0.1.md).
 To syntetyczny test granicy diagnozowalności, a nie skalibrowany model fizycznej
 awarii ani dowód bezpieczeństwa robotów.
+
+
+### Integracja temporalnego monitorowania RGB z TeamMonitoringRunner
+
+TeamMonitoringRunner może opcjonalnie przyjmować dla każdego robota
+TemporalImagePerceptionMonitor oraz osobny, skalibrowany ThresholdDetector.
+Klatki należy przekazywać w obserwacji pod kluczami
+observation.images.<camera_id>. Pierwsza poprawna klatka inicjalizuje stan
+(warmup); kolejne dają wynik temporalnego odchylenia i flagę alarmu. Brak,
+błędny format lub luka czasowa są zapisywane jako jawna niedostępność
+(alarm=null), a nie jako brak alarmu. Wyniki percepcji są odrębne od detekcji
+anomalii akcji i nie są jeszcze łączone w decyzję zespołową. To deterministyczny,
+ręcznie zaprojektowany deskryptor RGB, nie model semantycznego rozumienia sceny
+ani dowód wykrycia zagrożenia.
+
+Szczegóły: [Synchronized multi-robot monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
