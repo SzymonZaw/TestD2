@@ -109,3 +109,13 @@ the number of seeds before drawing strong conclusions.
 This experiment is useful for testing the software protocol and detecting
 obvious policy trade-offs. It cannot establish physical robot safety or
 validate the dissertation's scientific hypotheses on its own.
+
+
+## Follow-up analysis
+
+The extended follow-up adds an exposure-adjusted unsafe-attempt denominator
+and an offline audit of rollback units by hazard/evidence category. It also
+provides a 4 × 4 sensitivity grid over primary common-miss probability and
+independent-channel common-dropout probability, plus a 100-seed main-run
+configuration. See [Paired supervisor sensitivity and rollback audit v0.1](vla-team-paired-supervisor-sensitivity-v0.1.md)
+for the updated protocol, commands and interpretation safeguards.
