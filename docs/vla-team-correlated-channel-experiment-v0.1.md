@@ -13,10 +13,10 @@ independence follows from using different software or sensors.
 ## Fault model
 
 For each hazard step, sample a Bernoulli latent event with
-\`cross_channel_common_miss_probability = q\`. When sampled, it forces:
+`cross_channel_common_miss_probability = q`. When sampled, it forces:
 
-- every robot's primary perception flag to \<escape>\`False\`</escape>;
-- the independent task-level hazard cue to \<escape>\`False\`</escape>.
+- every robot's primary perception flag to `False`;
+- the independent task-level hazard cue to `False`.
 
 The latent event is hazard-conditioned and does not alter non-hazard steps.
 Other primary-channel noise and independent-channel dropout remain active on
@@ -62,14 +62,14 @@ ambiguity occurs in the generated stress-test data.
 
 ## Run
 
-\`\`\`bash
+```bash
 python scripts/run_correlated_channel_experiment.py \\
   --seed-start 100 --seed-count 50 --steps 100 --robots 3 \\
   --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 \\
   --shared-cause-grid 0,0.05,0.2,0.4 \\
   --independent-dropout-grid 0,0.05,0.2,0.4 \\
   --output results/correlated-channel-supervisor-grid.json
-\`\`\`
+```
 
 ## Interpretation
 
