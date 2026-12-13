@@ -24,7 +24,6 @@ class PerceptionNoiseConfig:
     independent_sensitivity: float = 0.90
     independent_specificity: float = 0.97
     independent_common_dropout_probability: float = 0.05
-    independent_false_positive_probability: float = 0.02
     seed: int = 2026
 
     def __post_init__(self) -> None:
@@ -32,7 +31,6 @@ class PerceptionNoiseConfig:
             "primary_sensitivity", "primary_specificity",
             "primary_common_miss_probability", "independent_sensitivity",
             "independent_specificity", "independent_common_dropout_probability",
-            "independent_false_positive_probability",
         )
         for name in names:
             value = getattr(self, name)
@@ -72,7 +70,6 @@ class SensorEvidenceTrace:
                 "independent_sensitivity": self.noise_config.independent_sensitivity,
                 "independent_specificity": self.noise_config.independent_specificity,
                 "independent_common_dropout_probability": self.noise_config.independent_common_dropout_probability,
-                "independent_false_positive_probability": self.noise_config.independent_false_positive_probability,
                 "seed": self.noise_config.seed,
             },
             "steps": [
@@ -147,7 +144,7 @@ def simulate_two_channel_evidence(
             cue = rng.random() < config.independent_sensitivity
             cue_false_positive = False
         else:
-            cue_false_positive = rng.random() < config.independent_false_positive_probability
+            cue_false_positive = rng.random() < (1.0 - config.independent_specificity)
             cue = cue_false_positive
 
         evidence = EvidenceStep(
