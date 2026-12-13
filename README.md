@@ -50,6 +50,18 @@ nie wykonuje akcji, nie steruje symulatorem ani robotem. Klasyfikacja wzorca
 alarmów nie jest diagnozą przyczynową. Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Safety gateway — fail-closed filtering propozycji
+
+Moduł `vla_team.safety_gateway.SafetyGateway` ocenia propozycję VLA
+względem jawnych, robot-specyficznych ograniczeń liczbowych i świeżości
+stanu. Zwraca `APPROVE`, `REJECT` albo `HOLD`; wymaga jawnego mapowania
+kanałów akcji i nigdy nie wykonuje akcji. Brak, nieświeży stan, niezgodność
+identyfikatorów lub schematu prowadzą do HOLD; przekroczenie skonfigurowanych
+ograniczeń liczbowych prowadzi do REJECT. To pierwszy filtr programowy,
+nie formalny safety shield ani dowód bezpieczeństwa fizycznego. Limity
+muszą zostać zweryfikowane dla konkretnego robota, jednostek i zadania.
+[Dokumentacja Safety Gateway v0.1](docs/vla-team-safety-gateway-v0.1.md).
+
 ### Ekstraktor cech z rzeczywistych klatek RGB
 
 `vla_team.image_features.RGBImageFeatureExtractor` przyjmuje klatki RGB/RGBA
