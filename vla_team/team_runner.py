@@ -301,6 +301,7 @@ class TeamMonitoringRunner:
             alarm_flags.append(alarm)
             if self.perception_monitors is not None:
                 perception_event_id = f"{self._episode_id}:{step_index}:{robot_id}:perception"
+                auxiliary_evidence_source_ids.append(perception_event_id)
                 step_events.append(EpisodeEvent(
                     perception_event_id, self._episode_id, robot_id, step_index,
                     float(timestamp), EpisodeEventKind.DETECTOR,
