@@ -71,7 +71,7 @@ synchronized team step. Call `trace()` to retrieve the online event trace.
 
 This is an orchestration baseline, not the completed doctoral method. Optional
 handcrafted RGB temporal feature monitoring is integrated, but learned semantic
-perception, distributed communication, dynamic causal diagnosis, a verified
+perception, distributed communication, learned dynamic causal diagnosis, a verified
 safety shield, role reassignment, rollback, closed-loop execution, and statistical
 experiment orchestration remain outside this runner.
 
@@ -95,3 +95,27 @@ single-step, deterministic, and experimenter-specified; it does not learn
 channel likelihoods, estimate common-cause rates, model temporal dependence,
 or prove real-world causation. The independent cue must come from a genuinely
 separate instrumented source, never from simulator ground truth.
+
+
+## Finite-horizon multi-channel diagnosis v0.2
+
+An optional `multichannel_temporal_diagnosis_model` adds a fixed-length
+sliding window to the runner. The window resets at each episode boundary and
+diagnosis remains in warm-up until the configured horizon is available. The
+model enumerates permitted sequences of complete multi-channel signatures;
+observed `None` values are treated as unavailable channels and therefore do
+not constrain candidate hypotheses. All compatible hypotheses are retained.
+
+The companion deterministic design experiment is run with:
+
+```bash
+python scripts/run_multichannel_temporal_experiment.py --output results/multichannel-temporal-diagnosability.json
+```
+
+It contains nominal, local-perception, common-cause-perception,
+multiple-local-perception, and directed local communication-fault scenarios.
+It compares 1-, 2-, and 3-step windows with communication observed and masked.
+This tests finite-model distinguishability and missing-data effects, not
+stochastic fault probabilities or physical robot behaviour. The scenario
+signatures are constructed by the experimenter and should be treated as
+protocol fixtures, not empirical fault distributions.
