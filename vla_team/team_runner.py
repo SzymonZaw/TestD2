@@ -13,6 +13,7 @@ from typing import Any
 from .action_anomaly import RobustActionProfile
 from .detectors import ThresholdDetector
 from .diagnosis import classify_pattern
+from .diagnosability import DiagnosisResult, HypothesisModel, diagnose_trace
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .reconfiguration import response_for_alarm_pattern
 from .safety_gateway import SafetyDecision, SafetyGateway, SafetyState
@@ -38,6 +39,7 @@ class TeamStepResult:
     perception_scores: tuple[float | None, ...] = ()
     perception_alarm_flags: tuple[bool | None, ...] = ()
     perception_statuses: tuple[str, ...] = ()
+    set_valued_diagnosis: DiagnosisResult | None = None
 
 
 @dataclass
@@ -57,6 +59,7 @@ class TeamMonitoringRunner:
     safety_gateway: SafetyGateway | None = None
     perception_monitors: Mapping[str, TemporalImagePerceptionMonitor] | None = None
     perception_thresholds: Mapping[str, ThresholdDetector] | None = None
+    diagnosis_model: HypothesisModel | None = None
     _episode_id: str | None = field(default=None, init=False)
     _last_step: int = field(default=-1, init=False)
     _last_timestamp: float = field(default=-1.0, init=False)
@@ -85,6 +88,13 @@ class TeamMonitoringRunner:
             if any(not isinstance(value, ThresholdDetector)
                    for value in self.perception_thresholds.values()):
                 raise TypeError("every perception monitor requires a calibrated ThresholdDetector")
+        if self.diagnosis_model is not None:
+            if not isinstance(self.diagnosis_model, HypothesisModel):
+                raise TypeError("diagnosis_model must be a HypothesisModel")
+            sample_trace = next(iter(self.diagnosis_model.allowed_traces.values()))
+            sample = next(iter(sample_trace))
+            if len(sample) != len(robot_ids):
+                raise ValueError("diagnosis model robot width must match runner robot IDs")
         if not callable(self.action_mapper):
             raise TypeError("action_mapper must be callable")
         if self.safety_gateway is not None:
@@ -190,6 +200,9 @@ class TeamMonitoringRunner:
                     and key[len(camera_prefix):]
                 }
                 if not cameras:
+                    self.perception_monitors[robot_id].reset_episode(
+                        self._episode_id, robot_id
+                    )
                     perception_status = "unavailable_missing_camera_frames"
                 else:
                     try:
@@ -276,6 +289,11 @@ class TeamMonitoringRunner:
                 ))
 
         diagnosis = classify_pattern(tuple(alarm_flags))
+        set_valued_diagnosis = None
+        if self.diagnosis_model is not None:
+            set_valued_diagnosis = diagnose_trace(
+                (tuple(alarm_flags),), self.diagnosis_model
+            )
         response = response_for_alarm_pattern(tuple(alarm_flags))
         team_event_id = f"{self._episode_id}:{step_index}:team"
         step_events.extend((
@@ -285,7 +303,13 @@ class TeamMonitoringRunner:
                 {"alarm_pattern_class": diagnosis,
                  "robot_order": list(self.robot_ids),
                  "alarm_flags": list(alarm_flags),
-                 "causal_attribution": "not_performed_by_alarm_pattern_baseline"},
+                 "causal_attribution": "not_performed_by_alarm_pattern_baseline",
+                 "set_valued_diagnosis": None if set_valued_diagnosis is None else {
+                     "status": set_valued_diagnosis.status.value,
+                     "candidate_hypothesis_ids": list(set_valued_diagnosis.candidate_hypothesis_ids),
+                     "identified_hypothesis_id": set_valued_diagnosis.identified_hypothesis_id,
+                     "model_scope": "configured_single_step_action_alarm_signature_model",
+                 }},
                 source_ids=tuple(source_ids[r] for r in self.robot_ids),
             ),
             EpisodeEvent(
@@ -312,6 +336,7 @@ class TeamMonitoringRunner:
             self._episode_id, step_index, self.robot_ids, tuple(alarm_flags),
             diagnosis, response, tuple(step_events), tuple(safety_decisions),
             tuple(perception_scores), tuple(perception_alarm_flags), tuple(perception_statuses),
+            set_valued_diagnosis,
         )
 
     def trace(self) -> EpisodeTrace:
