@@ -7,6 +7,9 @@ from vla_team.safety_gateway import SafetyGateway, SafetyLimits, SafetyState, Sa
 from vla_team.vla_interface import DeterministicStubVLA, VLAActionProposal, VLAObservation
 from vla_team.image_features import RGBImageFeatureExtractor, TemporalImagePerceptionMonitor
 from vla_team.feature_temporal import TemporalPerceptionProfile
+from vla_team.diagnosability import (
+    DiagnosisStatus, FailureHypothesis, HypothesisKind, HypothesisModel,
+)
 
 
 def profile(robot_id):
@@ -291,6 +294,71 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
         }
         result = runner.process_step(observations, timestamp=2.0)
         self.assertEqual(result.perception_statuses, ("warmup", "warmup"))
+
+
+    def diagnosis_model(self, ambiguous=False):
+        hypotheses = (
+            FailureHypothesis("nominal", HypothesisKind.NOMINAL),
+            FailureHypothesis("local-r1", HypothesisKind.FAULT_LOCAL, ("r1",)),
+            FailureHypothesis("local-r2", HypothesisKind.FAULT_LOCAL, ("r2",)),
+            FailureHypothesis("common", HypothesisKind.COMMON_CAUSE),
+        )
+        traces = {
+            "nominal": frozenset({((False, False),)}),
+            "local-r1": frozenset({((True, False),)}),
+            "local-r2": frozenset({((False, True),)}),
+            "common": frozenset({((False, False),) if ambiguous else ((True, True),)}),
+        }
+        return HypothesisModel(hypotheses, traces)
+
+    def test_set_valued_diagnosis_identifies_only_unique_signature(self):
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            diagnosis_model=self.diagnosis_model(),
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(self.observations(), timestamp=1.0)
+        self.assertEqual(result.set_valued_diagnosis.status, DiagnosisStatus.IDENTIFIED)
+        self.assertEqual(result.set_valued_diagnosis.identified_hypothesis_id, "nominal")
+        event = next(e for e in result.events if e.kind.value == "diagnosis")
+        self.assertEqual(event.payload["set_valued_diagnosis"]["candidate_hypothesis_ids"], ["nominal"])
+
+    def test_set_valued_diagnosis_preserves_observational_ambiguity(self):
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            diagnosis_model=self.diagnosis_model(ambiguous=True),
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(self.observations(), timestamp=1.0)
+        self.assertEqual(result.set_valued_diagnosis.status, DiagnosisStatus.AMBIGUOUS)
+        self.assertEqual(
+            result.set_valued_diagnosis.candidate_hypothesis_ids,
+            ("common", "nominal"),
+        )
+        self.assertIsNone(result.set_valued_diagnosis.identified_hypothesis_id)
+
+    def test_missing_camera_resets_temporal_baseline(self):
+        runner = self.perception_runner()
+        runner.reset_episode("episode-1")
+        frame = [[(10, 10, 10), (10, 10, 10)], [(10, 10, 10), (10, 10, 10)]]
+        runner.process_step(self.image_observations(0, frame), timestamp=1.0)
+        missing = {
+            robot: VLAObservation("episode-1", robot, 1, "move safely", {})
+            for robot in self.robot_ids
+        }
+        result = runner.process_step(missing, timestamp=2.0)
+        self.assertEqual(result.perception_statuses, (
+            "unavailable_missing_camera_frames", "unavailable_missing_camera_frames"
+        ))
+        resumed = runner.process_step(self.image_observations(2, frame), timestamp=3.0)
+        self.assertEqual(resumed.perception_statuses, ("warmup", "warmup"))
+        self.assertEqual(resumed.perception_scores, (None, None))
 
 
 if __name__ == "__main__":
