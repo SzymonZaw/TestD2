@@ -24,6 +24,7 @@ class PerceptionNoiseConfig:
     independent_sensitivity: float = 0.90
     independent_specificity: float = 0.97
     independent_common_dropout_probability: float = 0.05
+    independent_local_dropout_probability: float = 0.03
     seed: int = 2026
 
     def __post_init__(self) -> None:
@@ -31,6 +32,7 @@ class PerceptionNoiseConfig:
             "primary_sensitivity", "primary_specificity",
             "primary_common_miss_probability", "independent_sensitivity",
             "independent_specificity", "independent_common_dropout_probability",
+            "independent_local_dropout_probability",
         )
         for name in names:
             value = getattr(self, name)
@@ -50,7 +52,8 @@ class SensorEvidenceRecord:
     primary_local_miss_robots: tuple[str, ...]
     primary_false_alarm_robots: tuple[str, ...]
     independent_common_dropout_sampled: bool
-    independent_false_positive_sampled: bool
+    independent_local_miss_robots: tuple[str, ...]
+    independent_false_alarm_robots: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,7 @@ class SensorEvidenceTrace:
                 "independent_sensitivity": self.noise_config.independent_sensitivity,
                 "independent_specificity": self.noise_config.independent_specificity,
                 "independent_common_dropout_probability": self.noise_config.independent_common_dropout_probability,
+                "independent_local_dropout_probability": self.noise_config.independent_local_dropout_probability,
                 "seed": self.noise_config.seed,
             },
             "steps": [
@@ -94,7 +98,8 @@ class SensorEvidenceTrace:
                     "primary_local_miss_robots": list(r.primary_local_miss_robots),
                     "primary_false_alarm_robots": list(r.primary_false_alarm_robots),
                     "independent_common_dropout_sampled": r.independent_common_dropout_sampled,
-                    "independent_false_positive_sampled": r.independent_false_positive_sampled,
+                    "independent_local_miss_robots": list(r.independent_local_miss_robots),
+                    "independent_false_alarm_robots": list(r.independent_false_alarm_robots),
                 }
                 for r in self.records
             ],
@@ -137,19 +142,27 @@ def simulate_two_channel_evidence(
             flags.append(bool(detected))
 
         cue_dropout = rng.random() < config.independent_common_dropout_probability
+        independent_local_misses = []
+        independent_false_alarms = []
         if cue_dropout:
             cue = None
-            cue_false_positive = False
-        elif hazard:
-            cue = rng.random() < config.independent_sensitivity
-            cue_false_positive = False
         else:
-            cue_false_positive = rng.random() < (1.0 - config.independent_specificity)
-            cue = cue_false_positive
+            cue_votes = []
+            for robot in ids:
+                if hazard:
+                    local_dropout = rng.random() < config.independent_local_dropout_probability
+                    detected = (not local_dropout) and (rng.random() < config.independent_sensitivity)
+                    if not detected:
+                        independent_local_misses.append(robot)
+                else:
+                    detected = rng.random() < (1.0 - config.independent_specificity)
+                    if detected:
+                        independent_false_alarms.append(robot)
+                cue_votes.append(bool(detected))
+            # Task-level cue aggregates separate per-robot evidence sensors.
+            cue = any(cue_votes)
 
-        evidence = EvidenceStep(
-            truth.step_index, ids, tuple(flags), cue,
-        )
+        evidence = EvidenceStep(truth.step_index, ids, tuple(flags), cue)
         records.append(SensorEvidenceRecord(
             evidence=evidence,
             actual_hazard=hazard,
@@ -157,8 +170,10 @@ def simulate_two_channel_evidence(
             primary_local_miss_robots=tuple(local_misses),
             primary_false_alarm_robots=tuple(false_alarms),
             independent_common_dropout_sampled=bool(cue_dropout),
-            independent_false_positive_sampled=bool(cue_false_positive),
+            independent_local_miss_robots=tuple(independent_local_misses),
+            independent_false_alarm_robots=tuple(independent_false_alarms),
         ))
+
     return SensorEvidenceTrace(ids, tuple(records), config)
 
 
