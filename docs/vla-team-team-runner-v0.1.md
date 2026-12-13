@@ -8,7 +8,11 @@ action profiles, calibrated threshold detectors, coarse alarm-pattern
 classification, response selection, and the episode event contract.
 
 It processes one synchronized observation per configured robot and records
-observation, proposal, detector, diagnosis, and safety-decision events. An
+observation, proposal, action-detector, optional RGB-perception-detector,
+diagnosis, and safety-decision events. Optional per-robot
+TemporalImagePerceptionMonitor instances can score frames under
+observation.images.<camera_id> using a separately fitted temporal profile
+and calibrated ThresholdDetector. An
 optional `SafetyGateway` can add per-robot APPROVE/REJECT/HOLD decisions using
 caller-supplied timestamped `SafetyState` records and explicit numeric action
 mappings. Missing safety state produces HOLD.
@@ -19,8 +23,16 @@ mappings. Missing safety state produces HOLD.
   physical robot connection and records `execution_status=not_executed`. A gateway
   APPROVE is only permission under configured scalar limits, not execution or a
   physical-safety guarantee.
-- The current action anomaly score is an output-behaviour baseline, not a
-  perception-failure detector.
+- The action anomaly score is an output-behaviour baseline, not a
+  perception-failure detector. RGB perception monitoring is optional and
+  independent: it reports low-level temporal feature deviation, does not fuse
+  with action alarms or alter the team response, and does not establish a
+  semantic perception failure or hazard.
+- Perception monitoring requires exact camera frames under
+  observation.images.<camera_id>. The first valid frame is warmup; missing,
+  malformed, or discontinuous frames are explicitly recorded as unavailable
+  with a null alarm flag, never as an all-clear. A frame gap resets that
+  robot's temporal baseline and requires a new warmup frame.
 - Alarm-pattern classes (nominal/local/common/ambiguous) are not causal
   diagnoses. The event explicitly records that causal attribution was not
   performed. Set-valued causal diagnosis remains a separate component and is
