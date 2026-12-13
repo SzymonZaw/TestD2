@@ -24,17 +24,8 @@ def _feature_kind(feature):
     return str(value).upper()
 
 
-def inspect_checkpoint_features(checkpoint):
-    """Load checkpoint metadata and reject invented/mismatched state mappings."""
-    try:
-        from lerobot.configs.policies import PreTrainedConfig
-        from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
-    except ImportError as exc:
-        raise RuntimeError("Install a compatible LeRobot SmolVLA environment first") from exc
-    config = PreTrainedConfig.from_pretrained(checkpoint)
-    if not isinstance(config, SmolVLAConfig):
-        raise TypeError(f"{checkpoint!r} is not a SmolVLA checkpoint")
-    features = getattr(config, "input_features", None)
+def validate_mujoco_input_features(features):
+    """Pure feature-schema gate; no guessed state projection is permitted."""
     if not isinstance(features, dict) or not features:
         raise ValueError("checkpoint has no declared input_features")
     states = [(key, feature) for key, feature in features.items()
@@ -52,10 +43,21 @@ def inspect_checkpoint_features(checkpoint):
         )
     if not visuals:
         raise ValueError("checkpoint declares no visual input feature")
-    # This simulator provides one genuine rendered RGB camera per robot.
-    # Additional checkpoint camera slots are left masked by SmolVLA.
-    return config, state_key, visuals[0][0], len(visuals) - 1
+    return state_key, visuals[0][0], len(visuals) - 1
 
+
+def inspect_checkpoint_features(checkpoint):
+    """Load checkpoint metadata and reject invented/mismatched state mappings."""
+    try:
+        from lerobot.configs.policies import PreTrainedConfig
+        from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
+    except ImportError as exc:
+        raise RuntimeError("Install a compatible LeRobot SmolVLA environment first") from exc
+    config = PreTrainedConfig.from_pretrained(checkpoint)
+    if not isinstance(config, SmolVLAConfig):
+        raise TypeError(f"{checkpoint!r} is not a SmolVLA checkpoint")
+    state_key, visual_key, missing_visuals = validate_mujoco_input_features(config.input_features)
+    return config, state_key, visual_key, missing_visuals
 
 def make_batch_builder(state_key, visual_key):
     def build(observation):
