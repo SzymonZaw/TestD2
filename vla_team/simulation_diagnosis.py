@@ -41,9 +41,10 @@ def build_simulator_hypothesis_model(robot_ids: Iterable[str]) -> HypothesisMode
         raise ValueError("at least two non-empty robot IDs are required")
     if len(set(ids)) != len(ids):
         raise ValueError("robot IDs must be unique")
-    width = len(ids)
-    all_false = (tuple(False for _ in ids),)
-    all_true = (tuple(True for _ in ids),)
+    all_false = tuple(False for _ in ids)
+    all_true = tuple(True for _ in ids)
+    all_false_trace = (all_false,)
+    all_true_trace = (all_true,)
 
     hypotheses = [
         FailureHypothesis("nominal_clear", HypothesisKind.NOMINAL),
@@ -52,9 +53,9 @@ def build_simulator_hypothesis_model(robot_ids: Iterable[str]) -> HypothesisMode
         FailureHypothesis("unknown_out_of_model", HypothesisKind.UNKNOWN_OUT_OF_MODEL),
     ]
     allowed = {
-        "nominal_clear": frozenset(all_false),
-        "common_cause_miss": frozenset({all_false[0] and all_false}),
-        "nominal_hazard_detected": frozenset(all_true),
+        "nominal_clear": frozenset({all_false_trace}),
+        "common_cause_miss": frozenset({all_false_trace}),
+        "nominal_hazard_detected": frozenset({all_true_trace}),
         "unknown_out_of_model": frozenset(),
     }
     for subset in _subsets(ids):
