@@ -32,7 +32,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Run auditor unit tests
-        run: python -m unittest tests.test_correlated_channel_result_audit -v
+        run: python -m unittest discover -s tests -p 'test_correlated_channel_result_audit.py' -v
       - name: Run paired correlated-channel grid
         run: |
           python -u scripts/run_correlated_channel_experiment.py \
