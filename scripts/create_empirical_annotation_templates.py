@@ -36,6 +36,12 @@ def load_paired_traces(path: str):
 
 
 def build_templates(groups):
+    if not isinstance(groups, dict):
+        normalized = defaultdict(list)
+        for row in groups:
+            pairing = row.get("pairing", {})
+            normalized[pairing.get("pair_episode_id")].append(row)
+        groups = normalized
     output = []
     for pair_episode_id, rows in sorted(groups.items()):
         robot_ids = sorted({row["pairing"]["robot_id"] for row in rows})
