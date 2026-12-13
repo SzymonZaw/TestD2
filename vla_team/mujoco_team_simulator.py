@@ -76,7 +76,6 @@ def _model_xml(config: MujocoConfig) -> str:
     bodies, actuators = [], []
     palette = ("0.1 0.3 0.9 1", "0.1 0.7 0.3 1", "0.6 0.2 0.7 1")
     for i, robot in enumerate(config.robot_ids):
-        x, y = config.start_positions[i]
         bodies.append(
             f'<body name="{robot}" pos="0 0 0.08">'
             f'<joint name="{robot}_x" type="slide" axis="1 0 0" damping="8"/>'
@@ -146,8 +145,6 @@ def run_mujoco_team_episode(
     supervisor = OnlineEvidenceSupervisor(config.resume_clear_steps)
     history = deque(maxlen=config.diagnosis_window)
     online_steps, truth_steps, frames = [], [], []
-    stopped = False
-    clear_streak = 0
     last_diagnosis = None
     for step in range(config.max_steps):
         positions_before = {
@@ -158,7 +155,6 @@ def run_mujoco_team_episode(
             f for f in faults if f.start_step <= step <= f.end_step
         ]
         primary_flags, observation_records, gt_fault_records = [], [], []
-        frame_names = []
         if renderer is not None:
             renderer.update_scene(data, camera="overhead")
             shared_frame = renderer.render().copy()
@@ -185,12 +181,12 @@ def run_mujoco_team_episode(
                 cx = int((x + 1.6) / 3.2 * w)
                 cy = int((1.2 - y) / 2.4 * h)
                 local_view = view[max(0, cy-55):min(h, cy+56), max(0, cx-55):min(w, cx+56)]
-                red = (local_view[:, :, 0] > 120) & (view[:, :, 0] > view[:, :, 1] * 1.7) & (view[:, :, 0] > view[:, :, 2] * 1.7)
+                red = (local_view[:, :, 0] > 120) & (local_view[:, :, 0] > local_view[:, :, 1] * 1.7) & (local_view[:, :, 0] > local_view[:, :, 2] * 1.7)
                 camera_detected = int(np.count_nonzero(red)) >= 30
             else:
                 # Headless CI mode uses a camera-channel geometric proxy. It is
                 # not an image-based result and is labelled explicitly.
-                camera_detected = range_cue
+                camera_detected = range_cue and not bool(local_active)
             primary_flags.append(bool(camera_detected))
             frame_name = f"frames/step-{step:04d}-{robot}.png" if view is not None else None
             if frame_name and view is not None:
