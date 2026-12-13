@@ -47,7 +47,7 @@ class RGBImageFeatureExtractorTests(unittest.TestCase):
             [[0.0, 1.0, 0.5], [1.0, 0.0, 0.5], [0.25, 0.25, 0.25]],
         ]
         extractor = RGBImageFeatureExtractor(grid_size=1)
-        self.assertEqual(extractor.extract(chw), extractor.extract(hwc))
+        self.assertEqual(extractor.extract(chw, layout="CHW"), extractor.extract(hwc))
 
     def test_camera_order_is_deterministic_and_camera_ids_are_pinned(self):
         extractor = RGBImageFeatureExtractor(grid_size=1)
