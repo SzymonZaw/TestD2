@@ -3,6 +3,7 @@ import unittest
 from vla_team.action_anomaly import ActionProposalSample, fit_robust_action_profile
 from vla_team.detectors import DetectorRecord, fit_threshold_detector
 from vla_team.team_runner import TeamMonitoringRunner
+from vla_team.safety_gateway import SafetyGateway, SafetyLimits, SafetyState, SafetyStatus
 from vla_team.vla_interface import DeterministicStubVLA, VLAActionProposal, VLAObservation
 
 
@@ -127,6 +128,75 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
         })()
         with self.assertRaises(ValueError):
             self.runner.process_step(self.observations(), timestamp=1.0)
+
+
+    def test_optional_safety_gateway_filters_each_robot_proposal(self):
+        gateway = SafetyGateway({
+            robot: SafetyLimits(
+                action_bounds={"joint": (-1.0, 1.0)},
+                required_state_keys=("joint_state",),
+                max_state_age=0.2,
+            )
+            for robot in self.robot_ids
+        })
+        runner = TeamMonitoringRunner(
+            adapters={
+                robot: NumericStub(f"model-{robot}", 0.0)
+                for robot in self.robot_ids
+            },
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            safety_gateway=gateway,
+        )
+        runner.reset_episode("episode-1")
+        states = {
+            robot: SafetyState(
+                "episode-1", robot, 0, 1.0, {"joint_state": 0.0}
+            )
+            for robot in self.robot_ids
+        }
+        result = runner.process_step(
+            self.observations(), timestamp=1.05, safety_states=states
+        )
+        self.assertEqual(
+            [decision.status for decision in result.safety_decisions],
+            [SafetyStatus.APPROVE, SafetyStatus.APPROVE],
+        )
+        safety_event = next(
+            event for event in result.events if event.kind.value == "safety_decision"
+        )
+        self.assertEqual(len(safety_event.payload["safety_gateway_decisions"]), 2)
+        self.assertEqual(safety_event.payload["execution_status"], "not_executed")
+
+    def test_optional_safety_gateway_holds_when_state_is_missing(self):
+        gateway = SafetyGateway({
+            robot: SafetyLimits(
+                action_bounds={"joint": (-1.0, 1.0)},
+                required_state_keys=("joint_state",),
+            )
+            for robot in self.robot_ids
+        })
+        runner = TeamMonitoringRunner(
+            adapters={
+                robot: NumericStub(f"model-{robot}", 0.0)
+                for robot in self.robot_ids
+            },
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            safety_gateway=gateway,
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(self.observations(), timestamp=1.0)
+        self.assertEqual(
+            [decision.status for decision in result.safety_decisions],
+            [SafetyStatus.HOLD, SafetyStatus.HOLD],
+        )
+        self.assertTrue(all(
+            decision.approved_action is None
+            for decision in result.safety_decisions
+        ))
 
 
 if __name__ == "__main__":
