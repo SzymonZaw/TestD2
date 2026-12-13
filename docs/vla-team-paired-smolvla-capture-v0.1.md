@@ -73,3 +73,26 @@ complete. Keep perception, action, and execution labels separate.
 Only level 3 directly supports claims about naturally occurring team-level
 dependence under interaction. A positive statistical association in levels 1–2
 does not establish a common causal mechanism.
+
+## GitHub jako kanoniczne archiwum wyników
+
+Notebook Colab zapisuje wyniki bezpośrednio w repozytorium
+`SzymonZaw/TestD2`, na gałęzi `main`. Colab jest wyłącznie środowiskiem
+obliczeniowym; jego lokalny filesystem nie jest archiwum badania.
+
+- Surowe ślady: `results/empirical/paired-smolvla/<pair-episode-id>.jsonl`
+- Szablony anotacji: `data/empirical/annotation-templates/<pair-episode-id>.jsonl`
+
+Przed uruchomieniem dodaj w Colab Secrets sekret `GITHUB_TOKEN` z
+uprawnieniem Contents: Read and write ograniczonym do tego repozytorium.
+Notebook używa tokenu tylko do pojedynczego polecenia `git push`; nie
+zapisuje go w notebooku, remote URL ani historii Git. Po udanym pushu
+wyświetla SHA commita oraz bezpośrednie URL-e do obu plików. Nieudany push
+kończy komórkę błędem — lokalny plik nie jest uznawany za zapisany wynik.
+
+Każdy `PAIR_EPISODE_ID` musi być unikalny. Notebook odmawia nadpisania
+istniejącego pliku, aby zachować surowe ślady. Przed commitowaniem danych
+sprawdź, czy nagrania nie zawierają danych poufnych lub danych osób trzecich:
+repozytorium jest publiczne. Nie commituj kluczy, tokenów ani checkpointów.
+Checkpoint może być pobierany z Drive, ale wyniki eksperymentu są archiwizowane
+na GitHubie.
