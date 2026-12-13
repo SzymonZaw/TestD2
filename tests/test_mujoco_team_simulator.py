@@ -6,6 +6,8 @@ try:
 except ImportError:
     HAS_MUJOCO = False
 
+from vla_team.vla_interface import DeterministicStubVLA
+
 from vla_team.mujoco_team_simulator import (
     MujocoConfig, MujocoFault, run_mujoco_team_episode,
 )
@@ -37,6 +39,16 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         )
         faults = result["ground_truth"]["steps"][1]["active_faults"]
         self.assertEqual({x["robot_id"] for x in faults}, {"robot-1"})
+
+    def test_vla_adapter_requires_real_rendered_rgb_not_headless_proxy(self):
+        adapters = {
+            "robot-1": DeterministicStubVLA("stub-a"),
+            "robot-2": DeterministicStubVLA("stub-b"),
+        }
+        with self.assertRaisesRegex(ValueError, "require rendered RGB"):
+            run_mujoco_team_episode(
+                MujocoConfig(max_steps=2), render=False, vla_adapters=adapters
+            )
 
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
