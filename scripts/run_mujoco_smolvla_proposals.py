@@ -8,6 +8,7 @@ position and whose saved normalization processors pass the strict audit.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 import json
 from pathlib import Path
 import sys
@@ -26,7 +27,7 @@ def _feature_kind(feature):
 
 def validate_mujoco_input_features(features):
     """Pure feature-schema gate; no guessed state projection is permitted."""
-    if not isinstance(features, dict) or not features:
+    if not isinstance(features, Mapping) or not features:
         raise ValueError("checkpoint has no declared input_features")
     states = [(key, feature) for key, feature in features.items()
               if _feature_kind(feature).endswith("STATE") or key == "observation.state"]
