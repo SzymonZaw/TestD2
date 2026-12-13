@@ -67,17 +67,17 @@ Important interpretation: `or_stop` has 100% task completion in these scenarios 
 - RGB feature extraction and temporal feature-deviation monitor.
 - Dataset pipeline for the pinned SO-100 pick-and-place dataset (execution must be verified from an actual artifact before claiming dataset results).
 - Abstract multi-robot task simulator with local and common hazard-miss injections.
-- Set-valued simulator and temporal independent-evidence diagnosis.
+- Finite-horizon set-valued diagnosability, partial-observation probabilistic diagnosis, joint observation/communication diagnosis, simulator diagnosis, and temporal independent-evidence diagnosis (first-generation research primitives; probability tables are specified by the experimenter rather than learned/calibrated from VLA traces).
 - Synthetic two-channel perception experiment.
-- Evidence-driven supervisor with hold/stop, bounded rollback, and monitor reassignment variants.
+- Evidence-driven supervisor with hold/stop, bounded rollback, and monitor reassignment variants; first-generation alarm-pattern response/reconfiguration primitive.
 - Paired multi-seed supervisor experiments, sensitivity analysis, uncertainty handling, and correlated-channel common-miss experiment.
-- SmolVLA adapter and normalization guards, fine-tuning pilot notebook, checkpoint verification script.
+- Backend-neutral VLA observation/proposal contract, SmolVLA adapter and normalization guards, compact inference trace store, fine-tuning pilot notebook, checkpoint verification script.
 
 ### Not yet complete
 - Audited inference traces from the fine-tuned SmolVLA checkpoint, including proof that the correct normalization/unnormalization path is applied to the actual loaded policy.
 - Multi-agent VLA runtime with synchronized observations, timestamps, robot identities, and explicit action semantics.
 - A single integrated perception-to-diagnosis pipeline using actual per-robot observations and proposal streams.
-- A calibrated diagnosis model that estimates uncertainty and supports out-of-model hypotheses using training/calibration data only.
+- An integrated diagnosis pipeline that binds the existing set-valued, probabilistic, and joint-diagnosis primitives to actual VLA/perception/communication traces; probability tables are currently specified by the experimenter and are not yet learned and calibrated from empirical VLA data.
 - An explicit safety gateway with state/action constraints, reject/hold/approved-action records, and tests for fail-safe behavior.
 - Diagnosis-aware task/role reconfiguration with feasibility checks, conflict resolution, rollback semantics, and recovery conditions.
 - Shared closed-loop environment in which executed actions alter subsequent observations and task state.
