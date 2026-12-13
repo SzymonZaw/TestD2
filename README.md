@@ -664,3 +664,5 @@ Wyników z headless proxy nie wolno opisywać jako wyników percepcji obrazowej.
 
 Dokumentacja: [MuJoCo S1.2 v0.1](docs/vla-team-mujoco-s1-v0.1.md).
 Opcjonalny CI: [MuJoCo simulation workflow](.github/workflows/mujoco-simulation.yml).
+
+Real SmolVLA proposal-only experiment in MuJoCo: see [`docs/vla-team-mujoco-s1-v0.1.md`](docs/vla-team-mujoco-s1-v0.1.md) and run `scripts/run_mujoco_smolvla_proposals.py` with two compatible checkpoints. The script enforces exact simulator state-shape and canonical normalization checks; it does not execute VLA actions.
