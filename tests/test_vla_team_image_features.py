@@ -44,7 +44,7 @@ class RGBImageFeatureExtractorTests(unittest.TestCase):
         chw = ArrayLike()
         hwc = [
             [[1.0, 0.0, 0.5], [0.0, 1.0, 0.5], [0.5, 0.5, 0.5]],
-            [[0.0, 1.0, 0.5], [1.0, 0.0, 0.5], [0.25, 0.25, 0.25]],
+            [[0.0, 1.0, 0.25], [1.0, 0.0, 0.25], [0.5, 0.5, 0.25]],
         ]
         extractor = RGBImageFeatureExtractor(grid_size=1)
         self.assertEqual(extractor.extract(chw, layout="CHW"), extractor.extract(hwc))
