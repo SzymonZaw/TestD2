@@ -30,7 +30,6 @@ closed_loop = run_closed_loop_supervision(
     sensor_trace,
     goal_progress=20,
     config=SupervisorConfig(
-        persistent_alarm_steps=2,
         clear_steps_to_resume=2,
         rollback_progress_units=1,
     ),
