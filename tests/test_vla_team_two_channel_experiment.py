@@ -12,7 +12,7 @@ class TwoChannelExperimentTests(unittest.TestCase):
     def make_trace(self):
         config = SimulationConfig(
             robot_ids=("r1", "r2", "r3"),
-            goal_progress=2,
+            goal_progress=9,
             max_steps=8,
             hazard_steps=(1, 3, 5, 7),
             seed=91,
