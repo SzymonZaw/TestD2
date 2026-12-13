@@ -69,7 +69,7 @@ class SimulationDiagnosisTests(unittest.TestCase):
         self.assertEqual(metrics["episodes"], len(trace.online_steps))
         self.assertEqual(metrics["set_valued_coverage"], 1.0)
         self.assertEqual(metrics["identified_fraction"], 0.0)
-        self.assertEqual(metrics["selective_risk"], 0.0)
+        self.assertIsNone(metrics["selective_risk"])
 
     def test_model_rejects_invalid_robot_sets(self):
         with self.assertRaises(ValueError):
