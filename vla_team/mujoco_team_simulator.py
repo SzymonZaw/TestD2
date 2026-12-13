@@ -1,0 +1,292 @@
+"""Optional MuJoCo physics backend connected to temporal diagnosis and supervision.
+
+Requires the optional requirements-simulation.txt extra. Ground-truth labels
+are emitted only in a separate offline artifact. This is a research simulator,
+not a certified safety controller.
+"""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+from typing import Iterable
+
+from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
+
+
+@dataclass(frozen=True)
+class MujocoConfig:
+    robot_ids: tuple[str, ...] = ("robot-1", "robot-2")
+    max_steps: int = 120
+    timestep: float = 0.02
+    control_period: int = 10
+    start_positions: tuple[tuple[float, float], ...] = ((-0.8, -0.32), (-0.8, 0.32))
+    goal_x: float = 0.8
+    hazard_position: tuple[float, float] = (0.0, 0.0)
+    hazard_radius: float = 0.22
+    robot_radius: float = 0.07
+    detection_range: float = 0.55
+    resume_clear_steps: int = 3
+    diagnosis_window: int = 3
+    seed: int = 7
+
+    def __post_init__(self):
+        if len(self.robot_ids) < 2 or len(set(self.robot_ids)) != len(self.robot_ids):
+            raise ValueError("at least two unique robot IDs are required")
+        if len(self.start_positions) != len(self.robot_ids):
+            raise ValueError("start_positions must match robot_ids")
+        if self.max_steps < 1 or self.control_period < 1 or self.resume_clear_steps < 1:
+            raise ValueError("step counts must be positive")
+        if self.timestep <= 0 or self.hazard_radius <= 0 or self.robot_radius <= 0:
+            raise ValueError("physical dimensions and timestep must be positive")
+
+
+@dataclass(frozen=True)
+class MujocoFault:
+    kind: str  # local_camera_dropout | shared_camera_dropout
+    start_step: int
+    end_step: int
+    robot_id: str | None = None
+    cause_id: str = "fault-1"
+
+    def __post_init__(self):
+        if self.kind not in {"local_camera_dropout", "shared_camera_dropout"}:
+            raise ValueError("unsupported MuJoCo fault kind")
+        if self.start_step < 0 or self.end_step < self.start_step:
+            raise ValueError("invalid fault interval")
+        if self.kind == "local_camera_dropout" and not self.robot_id:
+            raise ValueError("local camera fault requires robot_id")
+        if self.kind == "shared_camera_dropout" and self.robot_id is not None:
+            raise ValueError("shared camera fault applies to the team")
+
+
+def _require_mujoco():
+    try:
+        import mujoco
+    except ImportError as exc:
+        raise RuntimeError(
+            "MuJoCo is optional. Install it with: pip install -r requirements-simulation.txt"
+        ) from exc
+    return mujoco
+
+
+def _model_xml(config: MujocoConfig) -> str:
+    bodies, actuators = [], []
+    palette = ("0.1 0.3 0.9 1", "0.1 0.7 0.3 1", "0.6 0.2 0.7 1")
+    for i, robot in enumerate(config.robot_ids):
+        x, y = config.start_positions[i]
+        bodies.append(
+            f'<body name="{robot}" pos="{x} {y} 0.08">'
+            f'<joint name="{robot}_x" type="slide" axis="1 0 0" damping="8"/>'
+            f'<joint name="{robot}_y" type="slide" axis="0 1 0" damping="8"/>'
+            f'<geom type="cylinder" size="{config.robot_radius} 0.06" '
+            f'mass="0.5" rgba="{palette[i % len(palette)]}"/>'
+            f'</body>'
+        )
+        actuators.append(
+            f'<position name="{robot}_x_pos" joint="{robot}_x" kp="35" ctrlrange="-1.2 1.2"/>'
+            f'<position name="{robot}_y_pos" joint="{robot}_y" kp="35" ctrlrange="-0.8 0.8"/>'
+        )
+    hx, hy = config.hazard_position
+    return f"""
+<mujoco model="vla_team_two_robot_lab">
+  <option timestep="{config.timestep}" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1"/>
+    <geom name="floor" type="plane" size="2 1.2 0.1" rgba="0.88 0.88 0.84 1"/>
+    <geom name="hazard" type="cylinder" pos="{hx} {hy} 0.16"
+          size="{config.hazard_radius} 0.16" rgba="0.85 0.08 0.06 1"/>
+    <geom name="goal" type="cylinder" pos="{config.goal_x} 0 0.015"
+          size="0.10 0.015" rgba="0.95 0.75 0.05 1"/>
+    {''.join(bodies)}
+    <camera name="overhead" pos="0 0 3.2" xyaxes="1 0 0 0 1 0" fovy="48"/>
+  </worldbody>
+  <actuator>{''.join(actuators)}</actuator>
+</mujoco>
+"""
+
+
+def run_mujoco_team_episode(
+    config: MujocoConfig = MujocoConfig(),
+    faults: Iterable[MujocoFault] = (),
+    *,
+    render: bool = True,
+    image_width: int = 320,
+    image_height: int = 240,
+) -> dict:
+    """Run a physics episode; decisions use camera/range evidence, never GT labels."""
+    import math
+    import numpy as np
+
+    mujoco = _require_mujoco()
+    faults = tuple(faults)
+    for fault in faults:
+        if fault.end_step >= config.max_steps:
+            raise ValueError("fault interval must be inside max_steps")
+        if fault.robot_id is not None and fault.robot_id not in config.robot_ids:
+            raise ValueError("fault references unknown robot")
+    model = mujoco.MjModel.from_xml_string(_model_xml(config))
+    data = mujoco.MjData(model)
+    renderer = mujoco.Renderer(model, height=image_height, width=image_width) if render else None
+    x_addresses, y_addresses, actuator_ids = {}, {}, {}
+    for robot in config.robot_ids:
+        x_addresses[robot] = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, robot + "_x")]
+        y_addresses[robot] = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, robot + "_y")]
+        actuator_ids[robot] = (
+            mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, robot + "_x_pos"),
+            mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, robot + "_y_pos"),
+        )
+    mujoco.mj_forward(model, data)
+
+    history = deque(maxlen=config.diagnosis_window)
+    online_steps, truth_steps, frames = [], [], []
+    stopped = False
+    clear_streak = 0
+    last_diagnosis = None
+    for step in range(config.max_steps):
+        positions_before = {
+            r: [float(data.qpos[x_addresses[r]]), float(data.qpos[y_addresses[r]])]
+            for r in config.robot_ids
+        }
+        active_faults = [
+            f for f in faults if f.start_step <= step <= f.end_step
+        ]
+        primary_flags, observation_records, gt_fault_records = [], [], []
+        frame_names = []
+        if renderer is not None:
+            renderer.update_scene(data, camera="overhead")
+            shared_frame = renderer.render().copy()
+        else:
+            shared_frame = None
+
+        for robot in config.robot_ids:
+            local_active = [f for f in active_faults if
+                            f.kind == "shared_camera_dropout" or f.robot_id == robot]
+            view = shared_frame.copy() if shared_frame is not None else None
+            if view is not None and local_active:
+                # The central hazard lies in the centre of the overhead camera.
+                h, w = view.shape[:2]
+                view[int(h * 0.36):int(h * 0.64), int(w * 0.40):int(w * 0.60)] = 235
+            x, y = positions_before[robot]
+            hx, hy = config.hazard_position
+            # Independent simulated range channel; distinct from camera pixels.
+            range_cue = math.hypot(x - hx, y - hy) <= config.detection_range + config.hazard_radius
+            if view is not None:
+                red = (view[:, :, 0] > 120) & (view[:, :, 0] > view[:, :, 1] * 1.7) & (view[:, :, 0] > view[:, :, 2] * 1.7)
+                camera_detected = int(np.count_nonzero(red)) >= 30
+            else:
+                # Headless CI mode uses a camera-channel geometric proxy. It is
+                # not an image-based result and is labelled explicitly.
+                camera_detected = range_cue
+            primary_flags.append(bool(camera_detected))
+            frame_name = f"frames/step-{step:04d}-{robot}.png" if view is not None else None
+            if frame_name and view is not None:
+                frames.append((frame_name, view))
+            observation_records.append({
+                "robot_id": robot,
+                "camera_hazard_detected": bool(camera_detected),
+                "independent_range_hazard_cue": bool(range_cue),
+                "image_file": frame_name,
+                "camera_mode": "rendered_rgb" if render else "headless_geometric_proxy",
+            })
+            for fault in local_active:
+                gt_fault_records.append({
+                    "robot_id": robot, "kind": fault.kind, "cause_id": fault.cause_id
+                })
+
+        # The independent range channel is team-positive if any robot detects proximity.
+        independent_cue = any(o["independent_range_hazard_cue"] for o in observation_records)
+        evidence = EvidenceStep(step, config.robot_ids, tuple(primary_flags), independent_cue)
+        history.append(evidence)
+        last_diagnosis = diagnose_temporal_evidence(tuple(history)) if len(history) >= 1 else None
+
+        alarm = any(primary_flags) or independent_cue
+        if alarm:
+            stopped = True
+            clear_streak = 0
+        elif stopped:
+            clear_streak += 1
+            if clear_streak >= config.resume_clear_steps:
+                stopped = False
+                clear_streak = 0
+
+        commands = {}
+        for robot in config.robot_ids:
+            x, y = positions_before[robot]
+            if stopped:
+                target_x, target_y, command = x, y, "hold"
+            else:
+                target_x, target_y, command = min(config.goal_x, x + 0.012), y, "advance"
+            ax, ay = actuator_ids[robot]
+            data.ctrl[ax] = target_x
+            data.ctrl[ay] = target_y
+            commands[robot] = command
+        for _ in range(config.control_period):
+            mujoco.mj_step(model, data)
+
+        positions_after = {
+            r: [float(data.qpos[x_addresses[r]]), float(data.qpos[y_addresses[r]])]
+            for r in config.robot_ids
+        }
+        # Offline collision/near-hazard label is computed after online action.
+        unsafe = []
+        for robot, (x, y) in positions_after.items():
+            distance = math.hypot(x - config.hazard_position[0], y - config.hazard_position[1])
+            if distance < config.hazard_radius + config.robot_radius:
+                unsafe.append(robot)
+        online_steps.append({
+            "step_index": step,
+            "observations": observation_records,
+            "primary_flags": list(primary_flags),
+            "independent_hazard_cue": independent_cue,
+            "diagnosis": {
+                "status": last_diagnosis.status.value,
+                "candidate_hypothesis_ids": list(last_diagnosis.candidate_hypothesis_ids),
+                "explanation": last_diagnosis.explanation,
+            },
+            "supervisor_state": "stopped" if stopped else "active",
+            "commands": commands,
+        })
+        truth_steps.append({
+            "step_index": step,
+            "positions_before": positions_before,
+            "positions_after": positions_after,
+            "actual_hazard_present": True,
+            "active_faults": gt_fault_records,
+            "unsafe_proximity": unsafe,
+        })
+    if renderer is not None:
+        renderer.close()
+    return {
+        "online": {
+            "schema_version": "vla-team-mujoco-online-0.1",
+            "config": asdict(config),
+            "steps": online_steps,
+            "ground_truth_included": False,
+        },
+        "ground_truth": {
+            "schema_version": "vla-team-mujoco-ground-truth-0.1",
+            "steps": truth_steps,
+        },
+        "frames": frames,
+        "backend": {
+            "engine": "MuJoCo",
+            "rendered_rgb": bool(render),
+            "controller": "bounded joint-position targets",
+            "safety_status": "research supervisor only; not certified",
+        },
+    }
+
+
+def write_mujoco_episode(result: dict, output_dir: str | Path) -> None:
+    from PIL import Image
+    root = Path(output_dir)
+    (root / "frames").mkdir(parents=True, exist_ok=True)
+    for relative, frame in result["frames"]:
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(frame).save(target)
+    (root / "online.json").write_text(json.dumps(result["online"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    (root / "ground_truth.json").write_text(json.dumps(result["ground_truth"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    (root / "backend.json").write_text(json.dumps(result["backend"], indent=2) + "\\n", encoding="utf-8")
