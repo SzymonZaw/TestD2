@@ -232,3 +232,14 @@ Moduł `vla_team.team_simulator` udostępnia deterministyczny, dyskretny symulat
 Dane dostępne online dla agentów są eksportowane osobno od etykiet ground truth przeznaczonych wyłącznie do ewaluacji. Przykład, ograniczenia i API: [Deterministic multi-robot team simulator v0.1](docs/vla-team-team-simulator-v0.1.md).
 
 To pierwszy deterministyczny harness zespołu, a nie fizyczny symulator, rzeczywiste środowisko VLA ani dowód bezpieczeństwa. Integracja adapterów VLA, dynamiczna diagnoza, safety supervisor, rekonfiguracja ról i closed-loop world dynamics pozostają kolejnymi etapami.
+
+
+### Diagnoza zbiorowa w symulatorze — v0.1
+
+Moduł `vla_team.simulation_diagnosis` łączy wyłącznie obserwacje online symulatora z istniejącym silnikiem diagnozy zbiorowej. Hipotezy lokalnego błędu, błędu wspólnego, nominalnego braku zagrożenia i fałszywych alarmów są porównywane jako zbiory zgodnych wyjaśnień. Ground truth jest wykorzystywany wyłącznie przez osobną funkcję ewaluacji offline.
+
+Pierwszy wynik jest istotnym ograniczeniem identyfikowalności: wektor samych zer nie odróżnia nominalnej sceny od wspólnego przeoczenia, a mieszany wektor alarmów nie rozstrzyga między lokalnym przeoczeniem a fałszywymi alarmami pozostałych robotów. Moduł zachowuje takie przypadki jako `ambiguous`, zamiast przypisywać przyczynę bez wystarczających danych.
+
+Kod: [simulation_diagnosis.py](vla_team/simulation_diagnosis.py). Protokół i interpretacja: [simulator diagnosis v0.1](docs/vla-team-simulator-diagnosis-v0.1.md). Testy: [test_vla_team_simulation_diagnosis.py](tests/test_vla_team_simulation_diagnosis.py).
+
+To wynik testu identyfikowalności w abstrakcyjnym modelu, nie walidacja diagnozy przyczynowej na rzeczywistych robotach.
