@@ -1,0 +1,65 @@
+name: Correlated cross-channel experiment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/correlated-channel-experiment.yml"
+      - "vla_team/**"
+      - "scripts/run_correlated_channel_experiment.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run paired correlated-channel grid
+        run: |
+          python -u scripts/run_correlated_channel_experiment.py \
+            --seed-start 100 \
+            --seed-count 50 \
+            --steps 100 \
+            --robots 3 \
+            --hazard-period 5 \
+            --goal-progress 20 \
+            --bootstrap-samples 2000 \
+            --shared-cause-grid 0,0.05,0.2,0.4 \
+            --independent-dropout-grid 0,0.05,0.2,0.4 \
+            --output results/correlated-channel-supervisor-grid.json
+      - name: Validate result JSON
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("results/correlated-channel-supervisor-grid.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data["schema_version"] == "vla-team-correlated-channel-supervisor-grid-0.1"
+          assert data["design"]["scenario_count"] == 16
+          assert data["design"]["seed_count"] == 50
+          assert len(data["scenarios"]) == 16
+          assert all(len(s["report"]["per_seed"]) == 50 for s in data["scenarios"])
+          print("Validated:", path, path.stat().st_size, "bytes")
+          PY
+      - name: Upload experiment result
+        uses: actions/upload-artifact@v4
+        with:
+          name: correlated-channel-supervisor-grid
+          path: results/correlated-channel-supervisor-grid.json
+          if-no-files-found: error
+          retention-days: 30
