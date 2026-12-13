@@ -14,6 +14,18 @@
     "execution_mode": {"enum": ["offline_inference", "offline_replay", "simulation", "physical"]},
     "model_id": {"type": "string", "minLength": 1},
     "checkpoint_revision": {"type": ["string", "null"]},
+    "robot_model_ids": {
+      "type": "object", "description": "Optional robot-specific model IDs for paired checkpoints.",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "robot_checkpoints": {
+      "type": "object", "description": "Optional robot-specific checkpoint identifiers or immutable revisions.",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "trace_refs": {
+      "type": "object", "description": "Optional per-robot paired inference trace IDs.",
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+    },
     "robots": {
       "type": "object", "minProperties": 2,
       "additionalProperties": {
