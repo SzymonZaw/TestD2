@@ -60,6 +60,44 @@ control MuJoCo actuators; the evidence supervisor remains the source of
 advance/hold commands. Rendered RGB/OpenGL is required; the headless geometric
 proxy is explicitly rejected as VLA input.
 
+## Real SmolVLA proposal experiment (strict preflight)
+
+A two-adapter experiment can be launched with:
+
+```bash
+python scripts/run_mujoco_smolvla_proposals.py \
+  --checkpoint-a YOUR_COMPATIBLE_CHECKPOINT_A \
+  --checkpoint-b YOUR_COMPATIBLE_CHECKPOINT_B \
+  --fault shared --steps 24
+```
+
+The script loads two independent policy/processor instances, checks the
+checkpoint-declared state feature before inference, requires its exact shape
+to be `(2,)` for the simulator's planar position, and relies on the adapter's
+strict canonical state/action normalization audit. It refuses to pad, truncate,
+rename by suffix, fabricate state values, or run with incomplete processor
+statistics. One real RGB camera is mapped to one declared visual feature;
+remaining camera slots are masked rather than duplicated.
+
+`online.json` records proposal values, raw/postprocessed action diagnostics,
+and supervisor states. `proposal_supervisor_comparison.json` counts steps where
+the supervisor stopped while VLA proposals were present. This is an override-
+opportunity audit, not a claim that VLA actions and HOLD/ADVANCE commands share
+the same action space. No VLA proposal is executed.
+
+The previously examined `lerobot/smolvla_base` processor artifacts lacked the
+canonical `observation.state` and `action` statistics keys, so the existing
+adapter's normalization guard is expected to reject that checkpoint. The
+script also rejects checkpoints whose state shape is not exactly two. A
+compatible checkpoint must be trained/exported with explicit simulator input
+features and valid matching processor statistics. A real compatible checkpoint
+has not yet been supplied or validated in this repository. If A and B use the
+same checkpoint ID, the two adapter instances are independent runtime instances
+but this is not independent-checkpoint replication.
+
+Headless CI cannot run this experiment: rendered RGB and a working MuJoCo
+OpenGL backend are required. No empirical result should be claimed until the
+script completes and the output artifacts are inspected.
 ## Important limitations
 
 This is a planar two-dimensional rigid-body simulation in MuJoCo, not a
