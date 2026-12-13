@@ -315,11 +315,19 @@ na identycznych strumieniach percepcji w obrębie każdego seeda:
 postęp/ukończenie zadania, bootstrapowe 95% przedziały ufności na poziomie
 całych seedów oraz sparowane różnice dla wszystkich par polityk.
 
-Uruchomienie pilota:
+Uruchomienie rozszerzonego przebiegu (100 seedów, 5000 replik bootstrapu):
 
 ```bash
-python scripts/run_paired_supervisor_experiment.py --seed-start 100 --seed-count 20 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --output results/paired-supervisor-pilot.json
+python scripts/run_paired_supervisor_experiment.py --seed-start 100 --seed-count 100 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 5000 --output results/paired-supervisor-pilot-100seeds.json
 ```
+
+Analiza wrażliwości obejmuje siatkę 4 × 4 wspólnego przeoczenia kanału primary (0, 0.1, 0.3, 0.5) i wspólnego dropout niezależnego kanału (0, 0.05, 0.2, 0.4), po 50 seedów na komórkę:
+
+```bash
+python scripts/run_paired_supervisor_sensitivity.py --seed-start 100 --seed-count 50 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --output results/paired-supervisor-sensitivity.json
+```
+
+Metryki zawierają też exposure-adjusted unsafe-attempt rate oraz offline'ową atrybucję rollbacków według tego, czy krok rollbacku pokrywał się z hazardem, niehazardowym alarmem czy brakiem niezależnego cue. Interpretacja i ograniczenia: [Paired supervisor sensitivity and rollback audit v0.1](docs/vla-team-paired-supervisor-sensitivity-v0.1.md).
 
 Wszystkie warianty w obrębie seeda otrzymują ten sam immutable sensor trace.
 Przedziały bootstrapowe resamplują seedy, nie pojedyncze kroki. To nadal
@@ -330,7 +338,7 @@ dowodem bezpieczeństwa fizycznych robotów. Protokół:
 
 ### Colab: paired supervisor ablation pilot
 
-A CPU-only Google Colab notebook runs the five-policy paired multi-seed supervisor experiment, displays seed-level bootstrap summaries and pairwise contrasts, and optionally saves the JSON report to Google Drive:
+A CPU-only Google Colab notebook runs the five-policy paired experiment with 100 seeds and 5,000 bootstrap resamples, then the 16-cell sensitivity grid with 50 seeds per cell. It displays the policy summaries, exposure-adjusted safety metric and rollback audit, and uploads both JSON reports to GitHub:
 
 - [Open the paired supervisor ablation pilot in Colab](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/paired_supervisor_ablation_pilot.ipynb)
 - [Notebook source](notebooks/paired_supervisor_ablation_pilot.ipynb)
