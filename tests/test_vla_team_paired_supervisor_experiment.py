@@ -36,7 +36,7 @@ class PairedSupervisorExperimentTests(unittest.TestCase):
         self.assertGreaterEqual(open_loop["ci95_low"], 0.0)
         self.assertLessEqual(open_loop["ci95_high"], 1.0)
         self.assertIn(
-            "unsafe_attempt_rate_difference_vs_open_loop",
+            "unsafe_attempt_rate_difference",
             report["all_pairwise_paired_differences"]["full_supervisor_minus_open_loop"],
         )
 
