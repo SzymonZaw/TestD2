@@ -57,5 +57,5 @@ class PerceptionDatasetProtocolTests(unittest.TestCase):
         self.assertEqual(grouped["blur"]["tpr"], 1.0)
 
 
-if __/name__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
