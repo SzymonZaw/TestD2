@@ -55,6 +55,25 @@ class TwoChannelExperimentTests(unittest.TestCase):
         self.assertTrue(all(r.evidence.independent_hazard_cue is None for r in result.records))
         self.assertTrue(all(r.independent_common_dropout_sampled for r in result.records))
 
+    def test_independent_local_sensor_dropout_is_distinct_from_common_dropout(self):
+        trace = self.make_trace()
+        noise = PerceptionNoiseConfig(
+            primary_sensitivity=1.0,
+            primary_specificity=1.0,
+            primary_common_miss_probability=0.0,
+            independent_sensitivity=1.0,
+            independent_specificity=1.0,
+            independent_common_dropout_probability=0.0,
+            independent_local_dropout_probability=1.0,
+            seed=6,
+        )
+        result = simulate_two_channel_evidence(trace, noise)
+        for record in result.records:
+            if record.actual_hazard:
+                self.assertIs(record.evidence.independent_hazard_cue, False)
+                self.assertEqual(set(record.independent_local_miss_robots), {"r1", "r2", "r3"})
+                self.assertFalse(record.independent_common_dropout_sampled)
+
     def test_online_export_does_not_contain_ground_truth_labels(self):
         trace = simulate_two_channel_evidence(self.make_trace(), PerceptionNoiseConfig(seed=8))
         online = trace.online_dict()
