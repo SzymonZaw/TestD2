@@ -86,7 +86,11 @@ class TeamSimulatorTests(unittest.TestCase):
         self.assertFalse(online["ground_truth_included"])
         self.assertIn("steps", truth)
         self.assertNotIn("ground_truth_steps", online)
+        self.assertNotIn("hazard_steps", online["config"])
+        self.assertNotIn("final_progress", online)
+        self.assertNotIn("task_success", online)
         self.assertNotIn("fault_labels", str(online))
+        self.assertIn("task_success", truth)
 
     def test_rejects_bad_robot_sets_and_fault_targets(self):
         with self.assertRaises(ValueError):
