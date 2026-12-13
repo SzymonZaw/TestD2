@@ -33,8 +33,8 @@ def _metrics(rows: Sequence[tuple[bool, bool]]) -> dict:
         "p_b_error_given_a_error": both / aa if aa else None,
         "p_a_error_given_b_error": both / bb if bb else None,
         "phi": phi, "phi_status": "defined" if phi is not None else "undefined_one_class",
-        "odds_ratio_raw": raw_or if math.isfinite(raw_or) else None,
-        "odds_ratio_raw_status": ("finite" if math.isfinite(raw_or) else
+        "odds_ratio_raw": raw_or if raw_or is not None and math.isfinite(raw_or) else None,
+        "odds_ratio_raw_status": ("finite" if raw_or is not None and math.isfinite(raw_or) else
                                   "infinite" if raw_or == math.inf else "undefined"),
         "odds_ratio_haldane_anscombe_0_5": corrected_or,
         "contingency": {"both": both, "a_only": a_only, "b_only": b_only, "neither": neither},
