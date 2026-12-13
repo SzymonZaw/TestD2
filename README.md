@@ -344,3 +344,30 @@ A CPU-only Google Colab notebook runs the five-policy paired experiment with 100
 - [Notebook source](notebooks/paired_supervisor_ablation_pilot.ipynb)
 
 The experiment is synthetic and abstract: it does not run VLA inference, connect to robots, execute actions, or establish physical safety. Record the repository commit printed by the notebook alongside any reported result.
+
+
+### Eksperyment nadzorcy świadomego niepewności — v0.1
+
+Nowe rozszerzenie `vla_team.uncertainty_supervisor_experiment` porównuje
+pięć polityk obsługi niedostępnego kanału niezależnego: `or_stop`,
+`legacy_fail_closed_rollback`, `unknown_hold`,
+`bounded_wait_recovery` i `hazard_evidence_rollback`. Kluczowa reguła:
+`independent_hazard_cue=None` oznacza UNKNOWN, wymusza HOLD i nigdy nie
+zwiększa licznika jawnych obserwacji all-clear. Polityka
+`hazard_evidence_rollback` cofa postęp wyłącznie po dodatnim dowodzie
+zagrożenia, a nie z powodu samej niedostępności kanału.
+
+Uruchom siatkę dropout dla 50 sparowanych seedów:
+
+```bash
+python scripts/run_uncertainty_supervisor_experiment.py --seed-start 100 --seed-count 50 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --independent-dropout-grid 0,0.05,0.2,0.4 --output results/uncertainty-supervisor-dropout-grid.json
+```
+
+Wszystkie polityki w danym seedzie otrzymują ten sam immutable strumień
+dowodowy; bootstrap resampluje całe seedy. Metryki obejmują unsafe attempts,
+ukończenie zadania, rollback i ekspozycję na UNKNOWN. Szczegóły:
+[Uncertainty-aware supervisor experiment v0.1](docs/vla-team-uncertainty-supervisor-experiment-v0.1.md).
+
+To nadal syntetyczny eksperyment abstrakcyjny. `bounded_wait_recovery`
+oznacza wymóg trzech kolejnych jawnych obserwacji all-clear, a nie timeout
+sprzętowy ani automatyczną naprawę czujnika.
