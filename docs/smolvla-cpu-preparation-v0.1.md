@@ -17,12 +17,13 @@ Pinned inputs:
 
 1. Report Python/PyTorch runtime and continue without CUDA.
 2. Install the pinned LeRobot release and SmolVLA extras.
-3. Check the installed PyTorch build and repair `torchvision` to the explicitly mapped compatible version from the matching PyTorch CPU/CUDA wheel index, without replacing `torch`. The mapping includes PyTorch 2.14.1 -> TorchVision 0.29.1; then import `LeRobotDataset` from the pinned checkout.
-4. Load the exact pinned dataset revision and inspect feature/statistic keys.
-5. Require canonical dataset statistics for `observation.state` and `action`; no suffix matching or guessed aliases are allowed.
-6. Read one real frame and check finite six-dimensional state/action vectors and task text.
-7. Load only the base policy configuration and check its declared six-dimensional state/action contract and camera slots.
-8. Exercise the repository's `build_smolvla_batch` mapper on the real frame.
+3. Install a mutually compatible CPU stack: PyTorch `2.10.0`, TorchVision `0.25.0`, TorchAudio `2.10.0`, TorchCodec `0.10.0`, plus system FFmpeg. This matches the declared upper bounds in LeRobot `v0.4.4`; PyTorch `2.14.1` is outside that release's supported dependency range.
+4. Restart the Colab runtime after installation, then verify the four package versions and import the TorchCodec video decoder.
+5. Load the exact pinned dataset revision and inspect feature/statistic keys.
+6. Require canonical dataset statistics for `observation.state` and `action`; no suffix matching or guessed aliases are allowed.
+7. Read one real frame and check finite six-dimensional state/action vectors and task text.
+8. Load only the base policy configuration and check its declared six-dimensional state/action contract and camera slots.
+9. Exercise the repository's `build_smolvla_batch` mapper on the real frame.
 
 The notebook intentionally fails closed if the observed dataset metadata or model feature contract differs from these assumptions. In particular, if canonical statistics are absent, do not manufacture a mapping from similarly named keys.
 
