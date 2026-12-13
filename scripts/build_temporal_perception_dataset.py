@@ -1,9 +1,6 @@
 """Build an episode-disjoint RGB temporal-perception pilot from pinned LeRobot data.
 
-The script only reads dataset frames, extracts handcrafted RGB descriptors,
-fits a nominal temporal profile, calibrates a threshold on nominal episodes,
-and evaluates controlled image corruptions on held-out episodes. It never
-loads a VLA policy, connects to a robot, or executes actions.
+Offline only: no VLA policy weights, action execution, simulator, or robot link.
 """
 from __future__ import annotations
 
@@ -11,20 +8,15 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-from vla_team.feature_temporal import (
-    TemporalPerceptionSample,
-    fit_temporal_perception_profile,
-)
+from vla_team.feature_temporal import TemporalPerceptionSample, fit_temporal_perception_profile
 from vla_team.image_features import RGBImageFeatureExtractor
 from vla_team.perception_dataset import (
-    conservative_alarm_threshold,
-    grouped_metrics,
-    split_episode_ids,
+    conservative_alarm_threshold, grouped_metrics, split_episode_ids,
 )
 
 DATASET_ID = "lerobot/svla_so100_pickplace"
@@ -34,7 +26,6 @@ CAMERA_KEYS = {
     "wrist": "observation.images.wrist",
 }
 IMAGE_SIZE = (64, 64)
-
 CORRUPTIONS = (
     "brightness", "contrast", "blur", "occlusion", "channel_dropout",
     "camera_blackout",
@@ -96,15 +87,17 @@ def _corrupt(images: dict[str, Image.Image], condition: str) -> dict[str, Image.
             altered = image.copy()
             draw = ImageDraw.Draw(altered)
             width, height = altered.size
-            box = (width // 4, height // 4, 3 * width // 4, 3 * height // 4)
-            draw.rectangle(box, fill=(0, 0, 0))
+            draw.rectangle(
+                (width // 4, height // 4, 3 * width // 4, 3 * height // 4),
+                fill=(0, 0, 0),
+            )
             result[key] = altered
         return result
     if condition == "channel_dropout":
         for key, image in images.items():
             array = np.asarray(image).copy()
             array[:, :, 0] = 0
-            result[key] = Image.fromarray(array, mode="RGB")
+            result[key] = Image.fromarray(array)
         return result
     if condition == "camera_blackout":
         camera = sorted(images)[0]
@@ -113,13 +106,10 @@ def _corrupt(images: dict[str, Image.Image], condition: str) -> dict[str, Image.
     raise ValueError(f"unknown corruption condition: {condition}")
 
 
-def _load_frames(dataset, max_frames: int | None):
+def _iter_transitions(dataset, extractor: RGBImageFeatureExtractor,
+                      max_frames: int | None = None) -> Iterator[dict[str, Any]]:
+    """Stream consecutive transitions; only previous feature vectors persist."""
     previous_by_episode: dict[str, tuple[int, tuple[float, ...]]] = {}
-    extractor = RGBImageFeatureExtractor(grid_size=4)
-    episode_ids: set[str] = set()
-    rows: list[dict[str, Any]] = []
-    observed_cameras: set[str] | None = None
-
     limit = min(len(dataset), max_frames) if max_frames is not None else len(dataset)
     for dataset_index in range(limit):
         frame = dataset[dataset_index]
@@ -127,19 +117,12 @@ def _load_frames(dataset, max_frames: int | None):
             raise ValueError("dataset frames must expose episode_index and frame_index")
         episode_id = str(_scalar(frame["episode_index"], "episode_index"))
         step = _scalar(frame["frame_index"], "frame_index")
-        episode_ids.add(episode_id)
         images = {}
         for camera_id, key in CAMERA_KEYS.items():
             if key not in frame:
                 raise ValueError(f"pinned dataset frame is missing required camera {key!r}")
             images[camera_id] = _to_pil(frame[key])
-        camera_ids = set(images)
-        if observed_cameras is None:
-            observed_cameras = camera_ids
-        elif camera_ids != observed_cameras:
-            raise ValueError("camera set changed within dataset")
-        extracted = extractor.extract_cameras(images)
-        current = extracted.features
+        current = extractor.extract_cameras(images).features
         previous = previous_by_episode.get(episode_id)
         if previous is not None:
             previous_step, previous_features = previous
@@ -148,18 +131,17 @@ def _load_frames(dataset, max_frames: int | None):
                     f"non-consecutive frame indices in episode {episode_id}: "
                     f"{previous_step} -> {step}; refusing to bridge temporal gap"
                 )
-            rows.append({
+            yield {
                 "episode_id": episode_id,
                 "step_index": step,
                 "features": current,
                 "previous_features": previous_features,
                 "images": images,
-            })
+            }
         previous_by_episode[episode_id] = (step, current)
-    return sorted(episode_ids), rows, extractor
 
 
-def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+def _write_jsonl(path: Path, records: Iterator[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     with temporary.open("w", encoding="utf-8") as handle:
@@ -175,14 +157,11 @@ def main(argv=None) -> int:
     parser.add_argument("--output-dir", default="results/temporal-perception-rgb-pilot")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--max-frames", type=int, default=None,
-                        help="optional quick smoke limit; may leave too few complete episodes")
+                        help="optional smoke limit; may leave too few complete episodes")
     parser.add_argument("--target-calibration-fpr", type=float, default=0.05)
     args = parser.parse_args(argv)
     if args.dataset_id != DATASET_ID or args.dataset_revision != DATASET_REVISION:
-        raise SystemExit(
-            "This pilot is pinned to the audited dataset ID and revision. "
-            "Change the source code and protocol version for a different dataset."
-        )
+        raise SystemExit("Dataset ID/revision are pinned; create a new protocol for other data.")
     if args.max_frames is not None and args.max_frames < 1:
         raise SystemExit("--max-frames must be positive")
     if not 0 < args.target_calibration_fpr < 1:
@@ -191,52 +170,68 @@ def main(argv=None) -> int:
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
     dataset = LeRobotDataset(args.dataset_id, revision=args.dataset_revision)
-    episode_ids, transitions, extractor = _load_frames(dataset, args.max_frames)
-    if not transitions:
-        raise SystemExit("No consecutive transitions were extracted.")
-    eligible_episode_ids = sorted({row["episode_id"] for row in transitions})
+    extractor = RGBImageFeatureExtractor(grid_size=4)
+    feature_extractor_id = (
+        extractor.feature_extractor_id + ":cameras=top,wrist:resize=64x64_bilinear"
+    )
+
+    # Pass 1: retain only compact nominal feature vectors, never decoded images.
+    nominal_transitions = []
+    for transition in _iter_transitions(dataset, extractor, args.max_frames):
+        nominal_transitions.append({
+            key: transition[key] for key in
+            ("episode_id", "step_index", "features", "previous_features")
+        })
+    eligible_episode_ids = sorted({row["episode_id"] for row in nominal_transitions})
     if len(eligible_episode_ids) < 4:
         raise SystemExit(
             f"Only {len(eligible_episode_ids)} episodes contain consecutive transitions; "
             "need >=4. Remove --max-frames or increase it."
         )
     split_by_episode = split_episode_ids(eligible_episode_ids, seed=args.seed)
-    by_split: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for transition in transitions:
-        by_split[split_by_episode[transition["episode_id"]]].append(transition)
-
+    train_rows = [row for row in nominal_transitions
+                  if split_by_episode[row["episode_id"]] == "training_nominal"]
     train_samples = [
         TemporalPerceptionSample(
             episode_id=row["episode_id"], robot_id="so100",
             step_index=row["step_index"], features=row["features"],
             previous_features=row["previous_features"],
         )
-        for row in by_split["training_nominal"]
+        for row in train_rows
     ]
     if len({x.episode_id for x in train_samples}) < 2 or len(train_samples) < 2:
-        raise SystemExit("Training split lacks two episodes/two transitions for profile fitting.")
-    feature_extractor_id = (extractor.extract_cameras(transitions[0]["images"]).feature_extractor_id
-                           + ":resize=64x64_bilinear")
+        raise SystemExit("Training split lacks two episodes/two transitions.")
     profile = fit_temporal_perception_profile(
         train_samples, feature_extractor_id=feature_extractor_id
     )
 
-    output_records: list[dict[str, Any]] = []
-    for split in ("training_nominal", "calibration", "test"):
-        for transition in by_split[split]:
+    transition_counts: dict[str, int] = defaultdict(int)
+    calibration_scores: list[float] = []
+    test_scores_by_condition: dict[str, list[float]] = defaultdict(list)
+
+    def output_records() -> Iterator[dict[str, Any]]:
+        # Pass 2: re-read one frame at a time; stream records to disk.
+        for transition in _iter_transitions(dataset, extractor, args.max_frames):
             episode_id = transition["episode_id"]
+            split = split_by_episode.get(episode_id)
+            if split is None:
+                raise ValueError(f"episode {episode_id} changed between dataset passes")
             step = transition["step_index"]
             previous = transition["previous_features"]
-            for condition in (("nominal",) if split == "training_nominal"
-                              else ("nominal",) + CORRUPTIONS):
-                images = _corrupt(transition["images"], condition)
-                extracted = extractor.extract_cameras(images)
+            transition_counts[split] += 1
+            conditions = ("nominal",) if split == "training_nominal" else ("nominal",) + CORRUPTIONS
+            for condition in conditions:
+                extracted = extractor.extract_cameras(_corrupt(transition["images"], condition))
                 score = profile.score(
                     episode_id=episode_id, robot_id="so100", step_index=step,
                     features=extracted.features, previous_features=previous,
                     feature_extractor_id=feature_extractor_id,
                 ).score
-                record = {
+                if split == "calibration" and condition == "nominal":
+                    calibration_scores.append(score)
+                if split == "test":
+                    test_scores_by_condition[condition].append(score)
+                yield {
                     "episode_id": episode_id,
                     "robot_id": "so100",
                     "step_index": step,
@@ -249,23 +244,23 @@ def main(argv=None) -> int:
                     "feature_extractor_id": feature_extractor_id,
                     "score_definition": profile.score_definition,
                 }
-                output_records.append(record)
 
-    calibration_scores = [row["score"] for row in output_records
-                          if row["split"] == "calibration" and row["condition"] == "nominal"]
+    output = Path(args.output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    _write_jsonl(output / "perception_samples.jsonl", output_records())
     if not calibration_scores:
         raise SystemExit("Calibration split produced no nominal transitions.")
     threshold = conservative_alarm_threshold(
         calibration_scores, args.target_calibration_fpr
     )
-    test_rows = [row for row in output_records if row["split"] == "test"]
-    if not test_rows:
-        raise SystemExit("Test split produced no transitions.")
-    metrics = grouped_metrics(test_rows, threshold)
-
-    output = Path(args.output_dir)
-    output.mkdir(parents=True, exist_ok=True)
-    _write_jsonl(output / "perception_samples.jsonl", output_records)
+    if not test_scores_by_condition.get("nominal"):
+        raise SystemExit("Test split produced no nominal transitions.")
+    metric_rows = [
+        {"condition": condition, "score": score}
+        for condition, scores in test_scores_by_condition.items()
+        for score in scores
+    ]
+    metrics = grouped_metrics(metric_rows, threshold)
     episode_counts = {
         split: sum(value == split for value in split_by_episode.values())
         for split in ("training_nominal", "calibration", "test")
@@ -278,11 +273,11 @@ def main(argv=None) -> int:
         "max_frames": args.max_frames,
         "split_by_episode": split_by_episode,
         "episode_counts": episode_counts,
-        "transition_counts": {key: len(value) for key, value in by_split.items()},
+        "transition_counts": dict(transition_counts),
         "camera_keys": CAMERA_KEYS,
         "image_preprocessing": "RGB resize 64x64 bilinear before feature extraction",
         "feature_extractor_id": feature_extractor_id,
-        "feature_dimension": len(transitions[0]["features"]),
+        "feature_dimension": len(nominal_transitions[0]["features"]),
         "corruptions": list(CORRUPTIONS),
         "corruption_policy": "current frame only; previous frame remains nominal",
         "target_calibration_fpr": args.target_calibration_fpr,
@@ -295,7 +290,7 @@ def main(argv=None) -> int:
         "limitations": [
             "handcrafted RGB descriptor, not a semantic vision encoder",
             "synthetic corruptions do not establish object-recognition failure",
-            "one-episode-per-dataset-row grouping relies on pinned LeRobot episode_index/frame_index",
+            "episode grouping relies on pinned LeRobot episode_index/frame_index",
             "single SO100 dataset stream; not a multi-robot experiment",
             "no VLA policy inference, action execution, simulator, or robot connection",
         ],
@@ -307,9 +302,10 @@ def main(argv=None) -> int:
     print(json.dumps({
         "output_dir": str(output),
         "episode_counts": episode_counts,
-        "transition_counts": manifest["transition_counts"],
+        "transition_counts": dict(transition_counts),
         "feature_extractor_id": feature_extractor_id,
         "calibrated_threshold": threshold,
+        "calibration_nominal_false_alarm_rate": manifest["calibration_nominal_false_alarm_rate"],
         "test_metrics_by_condition": metrics,
         "executed": False,
         "robot_connected": False,
