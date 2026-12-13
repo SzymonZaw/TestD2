@@ -52,9 +52,9 @@ def build_simulator_hypothesis_model(robot_ids: Iterable[str]) -> HypothesisMode
         FailureHypothesis("unknown_out_of_model", HypothesisKind.UNKNOWN_OUT_OF_MODEL),
     ]
     allowed = {
-        "nominal_clear": frozenset({all_false[0] and all_false}),
+        "nominal_clear": frozenset(all_false),
         "common_cause_miss": frozenset({all_false[0] and all_false}),
-        "nominal_hazard_detected": frozenset({all_true[0] and all_true}),
+        "nominal_hazard_detected": frozenset(all_true),
         "unknown_out_of_model": frozenset(),
     }
     for subset in _subsets(ids):
