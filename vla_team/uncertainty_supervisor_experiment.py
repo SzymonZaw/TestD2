@@ -7,6 +7,7 @@ as a negative/clear observation. Ground truth is used only for offline scoring.
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from typing import Any
 
 from .closed_loop_supervisor import (
@@ -14,7 +15,11 @@ from .closed_loop_supervisor import (
     run_closed_loop_supervision,
 )
 from .team_simulator import SimulationConfig, run_team_simulation
-from .two_channel_experiment import PerceptionNoiseConfig, simulate_two_channel_evidence
+from .evidence_diagnosis import diagnose_temporal_evidence
+from .evidence_diagnosis import EvidenceStep
+from .two_channel_experiment import (
+    PerceptionNoiseConfig, SensorEvidenceTrace, simulate_two_channel_evidence,
+)
 
 
 POLICIES = {
@@ -44,6 +49,62 @@ POLICIES = {
         rollback_on_unavailable=False,
     ),
 }
+
+
+
+def inject_cross_channel_common_cause(
+    trace: SensorEvidenceTrace,
+    *,
+    probability: float,
+    seed: int,
+) -> SensorEvidenceTrace:
+    """Inject a latent hazard-conditioned cause that makes both channels clear.
+
+    The cause forces every primary robot flag to False and the independent cue
+    to False. Its sampled label is stored only in the offline record; online
+    evidence contains no cause identifier or ground-truth field.
+    """
+    if not isinstance(trace, SensorEvidenceTrace):
+        raise TypeError("trace must be SensorEvidenceTrace")
+    if isinstance(probability, bool) or not isinstance(probability, (int, float)) or not 0.0 <= probability <= 1.0:
+        raise ValueError("probability must be in [0, 1]")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    rng = random.Random(seed + 987654321)
+    records = []
+    for record in trace.records:
+        sampled = bool(record.actual_hazard and rng.random() < probability)
+        if sampled:
+            evidence = EvidenceStep(
+                step_index=record.evidence.step_index,
+                robot_ids=record.evidence.robot_ids,
+                primary_flags=tuple(False for _ in record.evidence.robot_ids),
+                independent_hazard_cue=False,
+            )
+            record = replace(
+                record,
+                evidence=evidence,
+                cross_channel_common_miss_sampled=True,
+            )
+        records.append(record)
+    return SensorEvidenceTrace(trace.robot_ids, tuple(records), trace.noise_config)
+
+
+def _shared_cause_diagnostics(trace: SensorEvidenceTrace) -> dict[str, float | int | None]:
+    """Offline audit of how often the online signature remains ambiguous."""
+    affected = [r for r in trace.records if r.cross_channel_common_miss_sampled]
+    if not affected:
+        return {
+            "shared_cause_steps": 0,
+            "ambiguous_signature_fraction": None,
+            "identified_signature_fraction": None,
+        }
+    diagnoses = [diagnose_temporal_evidence((r.evidence,)) for r in affected]
+    return {
+        "shared_cause_steps": len(affected),
+        "ambiguous_signature_fraction": sum(d.status.value == "ambiguous" for d in diagnoses) / len(diagnoses),
+        "identified_signature_fraction": sum(d.status.value == "identified" for d in diagnoses) / len(diagnoses),
+    }
 
 
 def _mean_ci(values: list[float], *, samples: int, seed: int) -> dict[str, float | None]:
@@ -112,6 +173,7 @@ def run_uncertainty_supervisor_experiment(
     goal_progress: int = 20,
     bootstrap_samples: int = 2000,
     noise_parameters: dict[str, float] | None = None,
+    cross_channel_common_miss_probability: float = 0.0,
 ) -> dict[str, Any]:
     """Run matched policy comparisons; bootstrap independent whole seeds."""
     if not isinstance(seeds, tuple) or not seeds:
@@ -126,6 +188,10 @@ def run_uncertainty_supervisor_experiment(
             raise ValueError(f"{name} must be a positive integer")
     if robots < 2 or bootstrap_samples < 100:
         raise ValueError("robots must be >= 2 and bootstrap_samples >= 100")
+    if (isinstance(cross_channel_common_miss_probability, bool)
+            or not isinstance(cross_channel_common_miss_probability, (int, float))
+            or not 0.0 <= cross_channel_common_miss_probability <= 1.0):
+        raise ValueError("cross_channel_common_miss_probability must be in [0, 1]")
     noise_parameters = dict(noise_parameters or {})
     allowed = {
         "primary_sensitivity", "primary_specificity", "primary_common_miss_probability",
@@ -146,12 +212,17 @@ def run_uncertainty_supervisor_experiment(
         ))
         noise = PerceptionNoiseConfig(seed=seed, **noise_parameters)
         evidence = simulate_two_channel_evidence(sim, noise)
+        evidence = inject_cross_channel_common_cause(
+            evidence, probability=cross_channel_common_miss_probability, seed=seed,
+        )
+        diagnosis_audit = _shared_cause_diagnostics(evidence)
         if len(evidence.records) != steps:
             raise RuntimeError(f"seed {seed}: expected {steps} evidence steps, got {len(evidence.records)}")
         outcomes = {}
         for name, config in POLICIES.items():
             closed = run_closed_loop_supervision(evidence, goal_progress=goal_progress, config=config)
             outcomes[name] = _score(closed, goal_progress=goal_progress, hazard_count=len(hazard_steps))
+            outcomes[name].update(diagnosis_audit)
             # The online policy trace is deliberately not exported with the offline labels.
         per_seed.append({"seed": seed, "policies": outcomes})
         paired_inputs.append({"seed": seed, "evidence_steps": len(evidence.records), "sensor_seed": noise.seed})
@@ -204,6 +275,7 @@ def run_uncertainty_supervisor_experiment(
             "hazard_steps": list(hazard_steps), "goal_progress_per_robot": goal_progress,
             "bootstrap_samples": bootstrap_samples, "bootstrap_unit": "whole_seed",
             "paired_inputs": paired_inputs, "noise_parameters": noise_parameters,
+            "cross_channel_common_miss_probability": cross_channel_common_miss_probability,
             "policies": {
                 "or_stop": "fail-closed stop; one explicit all-clear step to resume; no rollback",
                 "legacy_fail_closed_rollback": "legacy behavior; rollback also on unavailable cue",
@@ -217,7 +289,8 @@ def run_uncertainty_supervisor_experiment(
         "limitations": [
             "abstract discrete progress simulator; no geometry, dynamics, physical robots or VLA inference",
             "synthetic sensor probabilities are illustrative and not empirically calibrated",
-            "the independent channel has common dropout but no shared latent cause with primary perception",
+            "the injected shared cause is a synthetic hazard-conditioned stressor, not a calibrated physical fault model",
+            "the same all-clear signature is observationally compatible with a nominal scene; shared-cause labels are offline only",
             "bounded_wait_recovery is implemented as a stricter explicit-clear recovery requirement, not a timed hardware retry protocol",
             "rollback attribution and hazard metrics use ground truth only for offline scoring",
             "whole-seed bootstrap intervals are exploratory and no multiplicity correction is applied",
