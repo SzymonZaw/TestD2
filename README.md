@@ -576,3 +576,45 @@ To nadal offline'owe propozycje jednej polityki na jednym nagranym ramieniu:
 `executed=false`, bez połączenia z robotem. Fingerprinty obrazów nie
 zastępują samych klatek, a ślad nie dowodzi kompetencji zadaniowej ani
 diagnozowalności awarii. Protokół: [Sequential offline SmolVLA traces v0.1](docs/vla-team-smolvla-sequential-traces-v0.1.md).
+
+## Program eksperymentalny doktoratu — architektura v1.0
+
+Obowiązująca karta doktoratu pozostaje nadrzędna. Szczegółowy program eksperymentalny i bramki walidacyjne opisuje [architektura eksperymentalna v1.0](docs/doctoral-experimental-architecture-v1.0.md), a jej parametry i statusy są zapisane w [maszynowo czytelnej macierzy eksperymentów](configs/doctoral-experiment-matrix-v1.0.json).
+
+**Nie trzeba przygotowywać drugiego robota ani drugiego nagrania, aby rozpocząć badania.** Program ma trzy rozdzielone tory:
+- **D — publiczne dane rzeczywiste/offline:** obrazy i nagrania LeRobot do oceny zachowania modelu oraz opracowania niezależnego protokołu anotacji. Opcjonalny paired capture wymaga dwóch odpowiednich nagrań, ale nie jest warunkiem startu.
+- **S — symulacja:** główny tor kontrolowanych eksperymentów zależności błędów, diagnozowalności i rekonfiguracji. Istniejący symulator jest poziomem S0 (abstrakcyjny, dyskretny); wizualne S1 i closed-loop VLA S2 są jawnie oznaczone jako prace do wykonania.
+- **P — roboty fizyczne:** przyszła walidacja laboratoryjna, jeśli będzie dostępny sprzęt lub współpraca. Nie jest wymagana do pierwszych etapów.
+
+### Co uruchomić teraz — bez drugiego nagrania
+
+1. Powtórzyć kontrolowany baseline S0:
+
+```bash
+python scripts/run_correlated_channel_experiment.py --seed-start 100 --seed-count 50 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --shared-cause-grid 0,0.05,0.2,0.4 --independent-dropout-grid 0,0.05,0.2,0.4 --output results/correlated-channel-supervisor-grid.json
+```
+
+To eksperyment syntetyczny, a prawdopodobieństwa fault injection są parametrami interwencji, nie empirycznie zmierzonymi częstościami awarii.
+
+2. Uruchomić sekwencyjne offline inference na jednym publicznym nagraniu — bez `DATASET_B`:
+
+```bash
+python -m vla_team.smolvla_sequence --dataset-id lerobot/svla_so100_pickplace --dataset-revision 728583b5eaf9e739a7f119e2def466fa1d552402 --episode 0 --start-step 0 --num-steps 16 --checkpoint lerobot/smolvla_base --rename-map '{"observation.images.top":"observation.images.camera1","observation.images.wrist":"observation.images.camera2"}' --empty-cameras 1 --trace-output results/smolvla-single-dataset-pilot.jsonl
+```
+
+Uruchomić w zgodnym środowisku LeRobot/SmolVLA po sprawdzeniu normalizacji checkpointu. Wynik to sekwencja propozycji offline jednego modelu na jednym nagraniu: `executed=false`. Nie jest to pomiar korelacji między robotami ani etykieta błędu percepcji.
+
+Notebook [paired_smolvla_empirical_capture.ipynb](../notebooks/paired_smolvla_empirical_capture.ipynb) pozostaje narzędziem **opcjonalnego** eksperymentu offline pairing i słusznie wymaga drugiego nagrania. Nie należy go uruchamiać jako pierwszego kroku programu badawczego.
+
+### Stan implementacji
+
+| Element | Stan |
+|---|---|
+| S0 — abstrakcyjna symulacja, fault injection, supervisor | prototyp istnieje; potrzebna wspólna reprodukowalność i manifesty |
+| D — publiczne dane i sekwencyjne inference | częściowy pipeline istnieje; brakuje niezależnego semantic ground truth |
+| S1 — wizualna symulacja wielorobotowa | do zaprojektowania i wdrożenia |
+| S2 — zamknięta pętla VLA–symulator–obserwacje | do wdrożenia |
+| P — walidacja fizyczna | przyszła, zależna od dostępu do laboratorium |
+
+Statusy te są celowo konserwatywne. Sam fakt istnienia prototypu lub udanego uruchomienia syntetycznego eksperymentu nie oznacza walidacji naukowej metody ani bezpieczeństwa fizycznego.
+
