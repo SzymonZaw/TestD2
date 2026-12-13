@@ -146,6 +146,45 @@ Marginalne kompetencje są raportowane, ale nie wyrównywane; to wymaga
 odpowiedniego projektu eksperymentu. Offline paired traces nie zastępują
 walidacji zespołu closed-loop.
 
+
+### Sparowane ślady inference SmolVLA i niezależna anotacja
+
+`vla_team.paired_smolvla_capture` uruchamia dwie niezależne instancje adaptera
+SmolVLA na dwóch jawnie wskazanych, zsynchronizowanych nagraniach LeRobot.
+Zapisuje surowe i postprocessowane propozycje, stan obserwacji, fingerprinty
+obrazów, checkpointy i metadane runtime. Wymaga zgodnych instrukcji zadania
+na sparowanych krokach. Nie wykonuje akcji. Jest to **offline paired-recording
+evidence**, a nie fizyczny eksperyment wielorobotowy.
+
+```bash
+python scripts/run_paired_smolvla_capture.py \
+  --dataset-a lerobot/svla_so100_pickplace \
+  --dataset-b <second-robot-recording> \
+  --revision-a 728583b5eaf9e739a7f119e2def466fa1d552402 \
+  --episode-a 0 --episode-b 0 --step-start 0 --steps 20 \
+  --robot-a robot-a --robot-b robot-b \
+  --checkpoint-a /path/to/checkpoint-a --checkpoint-b /path/to/checkpoint-b \
+  --condition nominal --pair-episode-id paired-0001 --cluster-id session-0001 \
+  --output results/paired-smolvla-traces.jsonl
+```
+
+Nie ma w repo drugiego nagrania robota — `--dataset-b` musi wskazywać
+rzeczywisty, niezależny zapis. Szablony anotacji bez automatycznego etykietowania:
+
+```bash
+python scripts/create_empirical_annotation_templates.py \
+  --input results/paired-smolvla-traces.jsonl \
+  --output data/annotation-templates.jsonl
+```
+
+Instrukcja anotacji: [Empirical annotation handbook v0.1](docs/vla-team-empirical-annotation-handbook-v0.1.md).
+Protokół capture: [Paired SmolVLA capture v0.1](docs/vla-team-paired-smolvla-capture-v0.1.md).
+
+SmolVLA nie udostępnia w tym adapterze jawnego semantic scene-state estimate,
+więc sam ślad propozycji nie wystarcza do etykiety błędu percepcji. Błąd
+wykonania jest nieobserwowalny w trybie offline. W obu przypadkach etykiety
+muszą pozostać null, dopóki nie pojawi się odpowiednie niezależne źródło GT.
+
 ## Testy
 
 Uruchom testy całego repozytorium:
