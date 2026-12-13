@@ -56,10 +56,14 @@ jobs:
           assert all(len(s["report"]["per_seed"]) == 50 for s in data["scenarios"])
           print("Validated:", path, path.stat().st_size, "bytes")
           PY
+      - name: Audit result artifact and capture provenance
+        run: |
+          python scripts/audit_correlated_channel_results.py \\
+            results/correlated-channel-supervisor-grid.json \\
+            --output results/correlated-channel-supervisor-audit.json
       - name: Upload experiment result
         uses: actions/upload-artifact@v4
         with:
           name: correlated-channel-supervisor-grid
-          path: results/correlated-channel-supervisor-grid.json
-          if-no-files-found: error
+          path: results/correlated-channel-supervisor-grid.json\n          if-no-files-found: error\n          retention-days: 30\n      - name: Upload audited summary\n        uses: actions/upload-artifact@v4\n        with:\n          name: correlated-channel-supervisor-audit\n          path: results/correlated-channel-supervisor-audit.json\n          if-no-files-found: error
           retention-days: 30
