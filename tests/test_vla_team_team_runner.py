@@ -10,6 +10,9 @@ from vla_team.feature_temporal import TemporalPerceptionProfile
 from vla_team.diagnosability import (
     DiagnosisStatus, FailureHypothesis, HypothesisKind, HypothesisModel,
 )
+from vla_team.multichannel_diagnosis import (
+    MultiChannelHypothesisModel, MultiChannelSignature,
+)
 
 
 def profile(robot_id):
@@ -359,6 +362,110 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
         resumed = runner.process_step(self.image_observations(2, frame), timestamp=3.0)
         self.assertEqual(resumed.perception_statuses, ("warmup", "warmup"))
         self.assertEqual(resumed.perception_scores, (None, None))
+
+
+    def multichannel_model(self, ambiguous=False, cue=True):
+        robot_ids = tuple(sorted(self.robot_ids))
+        nominal = MultiChannelSignature(
+            (False, False), (None, None), cue,
+            ((None, True), (False, None)),
+        )
+        common = MultiChannelSignature(
+            (False, False), (None, None), cue,
+            ((None, True), (False, None)),
+        )
+        local = MultiChannelSignature(
+            (True, False), (None, None), cue,
+            ((None, True), (False, None)),
+        )
+        signatures = {"nominal": frozenset({nominal}), "local-r1": frozenset({local})}
+        if ambiguous:
+            signatures["common-cause"] = frozenset({common})
+        else:
+            signatures["common-cause"] = frozenset({
+                MultiChannelSignature(
+                    (False, False), (None, None), not cue,
+                    ((None, True), (False, None)),
+                )
+            })
+        return MultiChannelHypothesisModel(robot_ids, signatures), nominal
+
+    def test_multichannel_diagnosis_uses_independent_cue_and_directed_links(self):
+        model, expected = self.multichannel_model()
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            multichannel_diagnosis_model=model,
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(
+            self.observations(), timestamp=1.0,
+            independent_hazard_cue=True,
+            communication_availability={("r1", "r2"): True, ("r2", "r1"): False},
+        )
+        self.assertEqual(result.multichannel_diagnosis.status, DiagnosisStatus.IDENTIFIED)
+        self.assertEqual(result.multichannel_diagnosis.identified_hypothesis_id, "nominal")
+        self.assertEqual(result.multichannel_diagnosis.observed_signature, expected)
+        event = next(e for e in result.events if e.kind.value == "diagnosis")
+        self.assertEqual(event.payload["multichannel_diagnosis"]["channels"], [
+            "action_alarm", "temporal_rgb_alarm", "independent_hazard_cue",
+            "directed_communication_availability",
+        ])
+
+    def test_multichannel_diagnosis_preserves_common_cause_ambiguity(self):
+        model, _ = self.multichannel_model(ambiguous=True)
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            multichannel_diagnosis_model=model,
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(
+            self.observations(), timestamp=1.0,
+            independent_hazard_cue=True,
+            communication_availability={("r1", "r2"): True, ("r2", "r1"): False},
+        )
+        self.assertEqual(result.multichannel_diagnosis.status, DiagnosisStatus.AMBIGUOUS)
+        self.assertEqual(
+            result.multichannel_diagnosis.candidate_hypothesis_ids,
+            ("common-cause", "nominal"),
+        )
+        self.assertIsNone(result.multichannel_diagnosis.identified_hypothesis_id)
+
+    def test_multichannel_none_is_not_collapsed_to_negative_cue(self):
+        model, _ = self.multichannel_model(cue=False)
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            multichannel_diagnosis_model=model,
+        )
+        runner.reset_episode("episode-1")
+        result = runner.process_step(
+            self.observations(), timestamp=1.0,
+            independent_hazard_cue=None,
+            communication_availability={("r1", "r2"): True, ("r2", "r1"): False},
+        )
+        self.assertEqual(result.multichannel_diagnosis.status, DiagnosisStatus.UNKNOWN)
+
+    def test_multichannel_model_requires_runner_robot_order(self):
+        model, _ = self.multichannel_model()
+        reversed_model = MultiChannelHypothesisModel(
+            tuple(reversed(model.robot_ids)), model.allowed_signatures
+        )
+        with self.assertRaises(ValueError):
+            TeamMonitoringRunner(
+                adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+                profiles={robot: profile(robot) for robot in self.robot_ids},
+                thresholds={robot: threshold(robot) for robot in self.robot_ids},
+                action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+                multichannel_diagnosis_model=reversed_model,
+            )
 
 
 if __name__ == "__main__":
