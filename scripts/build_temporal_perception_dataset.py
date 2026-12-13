@@ -33,6 +33,8 @@ CAMERA_KEYS = {
     "top": "observation.images.top",
     "wrist": "observation.images.wrist",
 }
+IMAGE_SIZE = (64, 64)
+
 CORRUPTIONS = (
     "brightness", "contrast", "blur", "occlusion", "channel_dropout",
     "camera_blackout",
@@ -70,7 +72,9 @@ def _to_pil(value: Any) -> Image.Image:
         if high <= 1:
             array = array * 255.0
     array = np.clip(array, 0, 255).astype(np.uint8)
-    return Image.fromarray(array).convert("RGB")
+    return Image.fromarray(array).convert("RGB").resize(
+        IMAGE_SIZE, resample=Image.Resampling.BILINEAR
+    )
 
 
 def _corrupt(images: dict[str, Image.Image], condition: str) -> dict[str, Image.Image]:
@@ -211,7 +215,8 @@ def main(argv=None) -> int:
     ]
     if len({x.episode_id for x in train_samples}) < 2 or len(train_samples) < 2:
         raise SystemExit("Training split lacks two episodes/two transitions for profile fitting.")
-    feature_extractor_id = extractor.extract_cameras(transitions[0]["images"]).feature_extractor_id
+    feature_extractor_id = (extractor.extract_cameras(transitions[0]["images"]).feature_extractor_id
+                           + ":resize=64x64_bilinear")
     profile = fit_temporal_perception_profile(
         train_samples, feature_extractor_id=feature_extractor_id
     )
@@ -229,7 +234,7 @@ def main(argv=None) -> int:
                 score = profile.score(
                     episode_id=episode_id, robot_id="so100", step_index=step,
                     features=extracted.features, previous_features=previous,
-                    feature_extractor_id=extracted.feature_extractor_id,
+                    feature_extractor_id=feature_extractor_id,
                 ).score
                 record = {
                     "episode_id": episode_id,
@@ -241,7 +246,7 @@ def main(argv=None) -> int:
                     "features": list(extracted.features),
                     "previous_features": list(previous),
                     "score": score,
-                    "feature_extractor_id": extracted.feature_extractor_id,
+                    "feature_extractor_id": feature_extractor_id,
                     "score_definition": profile.score_definition,
                 }
                 output_records.append(record)
@@ -275,6 +280,7 @@ def main(argv=None) -> int:
         "episode_counts": episode_counts,
         "transition_counts": {key: len(value) for key, value in by_split.items()},
         "camera_keys": CAMERA_KEYS,
+        "image_preprocessing": "RGB resize 64x64 bilinear before feature extraction",
         "feature_extractor_id": feature_extractor_id,
         "feature_dimension": len(transitions[0]["features"]),
         "corruptions": list(CORRUPTIONS),
