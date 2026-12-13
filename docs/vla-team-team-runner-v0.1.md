@@ -74,3 +74,24 @@ handcrafted RGB temporal feature monitoring is integrated, but learned semantic
 perception, distributed communication, dynamic causal diagnosis, a verified
 safety shield, role reassignment, rollback, closed-loop execution, and statistical
 experiment orchestration remain outside this runner.
+
+
+## Optional multi-channel diagnosis v0.1
+
+The runner can accept a `MultiChannelHypothesisModel` with an explicit robot
+ordering and finite allowed signatures. Each one-step signature preserves four
+separate evidence families: per-robot action alarms, per-robot temporal RGB
+alarms, an independent hazard cue, and directed pairwise communication
+availability. RGB warm-up/missing values and unavailable independent cues are
+represented as `None`; omitted communication edges are also `None`. They are
+not converted to negative evidence. Communication availability is an explicit
+online input supplied by the caller, not inferred from whether a message happens
+to be present in a VLA observation.
+
+The diagnosis returns all compatible hypothesis IDs and never selects between
+observationally equivalent hypotheses. An identified result is unique only
+within the configured finite signature model. This v0.1 implementation is
+single-step, deterministic, and experimenter-specified; it does not learn
+channel likelihoods, estimate common-cause rates, model temporal dependence,
+or prove real-world causation. The independent cue must come from a genuinely
+separate instrumented source, never from simulator ground truth.
