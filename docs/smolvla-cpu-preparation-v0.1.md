@@ -17,11 +17,12 @@ Pinned inputs:
 
 1. Report Python/PyTorch runtime and continue without CUDA.
 2. Install the pinned LeRobot release and SmolVLA extras.
-3. Load the exact pinned dataset revision and inspect feature/statistic keys.
-4. Require canonical dataset statistics for `observation.state` and `action`; no suffix matching or guessed aliases are allowed.
-5. Read one real frame and check finite six-dimensional state/action vectors and task text.
-6. Load only the base policy configuration and check its declared six-dimensional state/action contract and camera slots.
-7. Exercise the repository's `build_smolvla_batch` mapper on the real frame.
+3. Check the installed PyTorch build and repair `torchvision` to the explicitly mapped compatible version from the matching PyTorch CPU/CUDA wheel index, without replacing `torch`; then import `LeRobotDataset` from the pinned checkout.
+4. Load the exact pinned dataset revision and inspect feature/statistic keys.
+5. Require canonical dataset statistics for `observation.state` and `action`; no suffix matching or guessed aliases are allowed.
+6. Read one real frame and check finite six-dimensional state/action vectors and task text.
+7. Load only the base policy configuration and check its declared six-dimensional state/action contract and camera slots.
+8. Exercise the repository's `build_smolvla_batch` mapper on the real frame.
 
 The notebook intentionally fails closed if the observed dataset metadata or model feature contract differs from these assumptions. In particular, if canonical statistics are absent, do not manufacture a mapping from similarly named keys.
 
