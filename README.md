@@ -618,3 +618,23 @@ Notebook [paired_smolvla_empirical_capture.ipynb](notebooks/paired_smolvla_empir
 
 Statusy te są celowo konserwatywne. Sam fakt istnienia prototypu lub udanego uruchomienia syntetycznego eksperymentu nie oznacza walidacji naukowej metody ani bezpieczeństwa fizycznego.
 
+
+
+### S1 — wizualny symulator wielorobotowy (prototyp)
+
+Pierwszy wizualny etap S1 jest dostępny bez sprzętu, konta zewnętrznego ani
+drugiego nagrania. Uruchom:
+
+```bash
+python scripts/run_visual_team_simulator.py --fault shared --seed 7 --steps 30
+```
+
+Symulator tworzy wspólną scenę top-down, osobne obrazy PPM dla dwóch robotów,
+proste decyzje closed-loop i kontrolowane lokalne/wspólne zasłonięcia. Zapisuje
+oddzielnie `online.json` i offline-only `ground_truth.json`. Detektor to
+jawny baseline czerwonych pikseli, nie semantyczny model percepcji ani VLA;
+ruch jest kinematyczny, bez fizyki i kolizji. Wyniki nie stanowią dowodu
+naturalnej korelacji awarii ani fizycznego bezpieczeństwa.
+
+Dokumentacja i ograniczenia: [S1 visual simulator v0.1](docs/vla-team-visual-simulator-s1-v0.1.md).
+Testy: `python -m unittest discover -s tests -p "test_visual_team_simulator.py" -v`.
