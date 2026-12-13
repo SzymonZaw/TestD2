@@ -179,7 +179,7 @@ python scripts/create_empirical_annotation_templates.py \
 
 
 
-Notebook Colab do przeprowadzenia capture (wymaga drugiego, rzeczywistego nagrania):
+Notebook Colab do przeprowadzenia capture (wymaga drugiego, rzeczywistego nagrania; **bez Google Drive**): Checkpointy są pobierane z Hugging Face Hub (`lerobot/smolvla_base` domyślnie); wcześniejszy checkpoint fine-tuningu należy wcześniej opublikować w Hub, jeśli ma być użyty.
 Wyniki są automatycznie commitowane bezpośrednio do GitHub `main`
 (`results/empirical/paired-smolvla/`), a szablony anotacji do
 `data/empirical/annotation-templates/`. Colab jest tylko środowiskiem
