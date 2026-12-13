@@ -106,7 +106,7 @@ class TeamSimulatorTests(unittest.TestCase):
             FaultInjection(0, FaultKind.COMMON_HAZARD_MISS, "bad", ("r1",))
 
     def test_fault_cannot_be_scheduled_outside_episode(self):
-        config = SimulationConfig(max_steps=2)
+        config = SimulationConfig(max_steps=2, hazard_steps=())
         with self.assertRaises(ValueError):
             DeterministicTeamSimulator(
                 config, (FaultInjection(2, FaultKind.COMMON_HAZARD_MISS, "late"),)
