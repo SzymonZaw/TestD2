@@ -23,12 +23,16 @@ class SupervisorConfig:
     persistent_alarm_steps: int = 2
     clear_steps_to_resume: int = 2
     rollback_progress_units: int = 1
+    reassign_monitor: bool = True
+    stop_on_evidence: bool = True
 
     def __post_init__(self) -> None:
         for name in ("persistent_alarm_steps", "clear_steps_to_resume"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if type(self.reassign_monitor) is not bool or type(self.stop_on_evidence) is not bool:
+            raise ValueError("reassign_monitor and stop_on_evidence must be bool")
         value = self.rollback_progress_units
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError("rollback_progress_units must be a non-negative integer")
@@ -143,11 +147,12 @@ def run_closed_loop_supervision(
         rollback: dict[str, int] = {robot: 0 for robot in ids}
         reason = "all_channels_clear"
 
-        if alarm or unavailable:
+        if (alarm or unavailable) and config.stop_on_evidence:
             clear_streak = 0
             if state is SupervisorState.ACTIVE:
                 state = SupervisorState.STOPPED
-                sentinel_index = (sentinel_index + 1) % len(ids)
+                if config.reassign_monitor:
+                    sentinel_index = (sentinel_index + 1) % len(ids)
                 reason = "hazard_evidence_stop" if alarm else "independent_channel_unavailable"
                 for robot in previous_advanced:
                     amount = min(config.rollback_progress_units, progress[robot])
@@ -163,7 +168,7 @@ def run_closed_loop_supervision(
                 reason = "resume_after_consecutive_clear_evidence"
             else:
                 reason = "waiting_for_clear_evidence"
-        elif not all_clear:
+        elif not all_clear and config.stop_on_evidence:
             # Defensive branch for future tri-state evidence extensions.
             state = SupervisorState.STOPPED
             reason = "fail_closed_unclassified_evidence"
