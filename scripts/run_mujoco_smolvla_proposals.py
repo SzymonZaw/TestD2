@@ -116,10 +116,12 @@ def main():
     )
 
     faults = ()
+    fault_start = min(4, args.steps - 1)
+    fault_end = min(9, args.steps - 1)
     if args.fault == "local":
-        faults = (MujocoFault("local_camera_dropout", 4, min(9, args.steps - 1), "robot-1"),)
+        faults = (MujocoFault("local_camera_dropout", fault_start, fault_end, "robot-1"),)
     elif args.fault == "shared":
-        faults = (MujocoFault("shared_camera_dropout", 4, min(9, args.steps - 1)),)
+        faults = (MujocoFault("shared_camera_dropout", fault_start, fault_end),)
 
     result = run_mujoco_team_episode(
         MujocoConfig(max_steps=args.steps),
@@ -154,7 +156,7 @@ def main():
         "schema_version": "mujoco-smolvla-proposal-supervisor-comparison-0.1",
         "checkpoint_a": args.checkpoint_a,
         "checkpoint_b": checkpoint_b,
-        "independent_checkpoint_replication": checkpoint_a != checkpoint_b,
+        "independent_checkpoint_replication": args.checkpoint_a != checkpoint_b,
         "adapter_instances": 2,
         "steps": rows,
         "supervisor_stopped_steps": sum(r["supervisor_state"] == "stopped" for r in rows),
