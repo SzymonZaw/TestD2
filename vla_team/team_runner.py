@@ -16,6 +16,7 @@ from .diagnosis import classify_pattern
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .reconfiguration import response_for_alarm_pattern
 from .safety_gateway import SafetyDecision, SafetyGateway, SafetyState
+from .image_features import TemporalImagePerceptionMonitor
 from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
 
 
@@ -34,6 +35,9 @@ class TeamStepResult:
     response: Any
     events: tuple[EpisodeEvent, ...]
     safety_decisions: tuple[SafetyDecision, ...] = ()
+    perception_scores: tuple[float | None, ...] = ()
+    perception_alarm_flags: tuple[bool | None, ...] = ()
+    perception_statuses: tuple[str, ...] = ()
 
 
 @dataclass
@@ -51,6 +55,8 @@ class TeamMonitoringRunner:
     thresholds: Mapping[str, ThresholdDetector]
     action_mapper: ActionMapper
     safety_gateway: SafetyGateway | None = None
+    perception_monitors: Mapping[str, TemporalImagePerceptionMonitor] | None = None
+    perception_thresholds: Mapping[str, ThresholdDetector] | None = None
     _episode_id: str | None = field(default=None, init=False)
     _last_step: int = field(default=-1, init=False)
     _last_timestamp: float = field(default=-1.0, init=False)
@@ -68,6 +74,17 @@ class TeamMonitoringRunner:
             raise TypeError("every robot requires a RobustActionProfile")
         if any(not isinstance(value, ThresholdDetector) for value in self.thresholds.values()):
             raise TypeError("every robot requires a calibrated ThresholdDetector")
+        if (self.perception_monitors is None) != (self.perception_thresholds is None):
+            raise ValueError("perception_monitors and perception_thresholds must be configured together")
+        if self.perception_monitors is not None:
+            if set(self.perception_monitors) != robot_ids or set(self.perception_thresholds or {}) != robot_ids:
+                raise ValueError("perception monitors and thresholds must match runner robot IDs")
+            if any(not isinstance(value, TemporalImagePerceptionMonitor)
+                   for value in self.perception_monitors.values()):
+                raise TypeError("every robot requires a TemporalImagePerceptionMonitor")
+            if any(not isinstance(value, ThresholdDetector)
+                   for value in self.perception_thresholds.values()):
+                raise TypeError("every perception monitor requires a calibrated ThresholdDetector")
         if not callable(self.action_mapper):
             raise TypeError("action_mapper must be callable")
         if self.safety_gateway is not None:
@@ -89,6 +106,9 @@ class TeamMonitoringRunner:
         self._events = []
         if self.safety_gateway is not None:
             self.safety_gateway.reset_episode(episode_id)
+        if self.perception_monitors is not None:
+            for robot_id, monitor in self.perception_monitors.items():
+                monitor.reset_episode(episode_id, robot_id)
         for adapter in self.adapters.values():
             reset = getattr(adapter, "reset", None)
             if callable(reset):
@@ -140,6 +160,9 @@ class TeamMonitoringRunner:
         alarm_flags: list[bool] = []
         source_ids: dict[str, str] = {}
         safety_decisions: list[SafetyDecision] = []
+        perception_scores: list[float | None] = []
+        perception_alarm_flags: list[bool | None] = []
+        perception_statuses: list[str] = []
         for robot_id in self.robot_ids:
             observation = observations[robot_id]
             proposal = self.adapters[robot_id].propose(observation)
@@ -155,6 +178,43 @@ class TeamMonitoringRunner:
                 action=mapped_action,
             )
             alarm = self.thresholds[robot_id].predict_score(score.score)
+            perception_score = None
+            perception_alarm = None
+            perception_status = "not_configured"
+            if self.perception_monitors is not None:
+                camera_prefix = "observation.images."
+                cameras = {
+                    key[len(camera_prefix):]: value
+                    for key, value in observation.observation.items()
+                    if isinstance(key, str) and key.startswith(camera_prefix)
+                    and key[len(camera_prefix):]
+                }
+                if not cameras:
+                    perception_status = "unavailable_missing_camera_frames"
+                else:
+                    try:
+                        temporal_score = self.perception_monitors[robot_id].score_frame(
+                            episode_id=self._episode_id,
+                            robot_id=robot_id,
+                            step_index=step_index,
+                            cameras=cameras,
+                        )
+                        if temporal_score is None:
+                            perception_status = "warmup"
+                        else:
+                            perception_score = temporal_score.score
+                            perception_alarm = self.perception_thresholds[robot_id].predict_score(
+                                temporal_score.score
+                            )
+                            perception_status = "scored"
+                    except (TypeError, ValueError):
+                        self.perception_monitors[robot_id].reset_episode(
+                            self._episode_id, robot_id
+                        )
+                        perception_status = "unavailable_invalid_or_discontinuous_frame"
+                perception_scores.append(perception_score)
+                perception_alarm_flags.append(perception_alarm)
+                perception_statuses.append(perception_status)
             if self.safety_gateway is not None:
                 safety_decisions.append(self.safety_gateway.evaluate(
                     robot_id=robot_id,
@@ -198,6 +258,22 @@ class TeamMonitoringRunner:
                 ),
             ))
             alarm_flags.append(alarm)
+            if self.perception_monitors is not None:
+                perception_event_id = f"{self._episode_id}:{step_index}:{robot_id}:perception"
+                step_events.append(EpisodeEvent(
+                    perception_event_id, self._episode_id, robot_id, step_index,
+                    float(timestamp), EpisodeEventKind.DETECTOR,
+                    {
+                        "detector": "rgb_temporal_perception_threshold_v0.1",
+                        "status": perception_status,
+                        "score": perception_score,
+                        "threshold": self.perception_thresholds[robot_id].threshold,
+                        "alarm": perception_alarm,
+                        "feature_extractor": self.perception_monitors[robot_id].extractor.feature_extractor_id,
+                        "interpretation": "low_level_rgb_temporal_deviation_not_semantic_hazard_detection",
+                    },
+                    source_ids=(observation_id,),
+                ))
 
         diagnosis = classify_pattern(tuple(alarm_flags))
         response = response_for_alarm_pattern(tuple(alarm_flags))
@@ -235,6 +311,7 @@ class TeamMonitoringRunner:
         return TeamStepResult(
             self._episode_id, step_index, self.robot_ids, tuple(alarm_flags),
             diagnosis, response, tuple(step_events), tuple(safety_decisions),
+            tuple(perception_scores), tuple(perception_alarm_flags), tuple(perception_statuses),
         )
 
     def trace(self) -> EpisodeTrace:
