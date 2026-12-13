@@ -20,6 +20,11 @@ class MultiChannelSignature:
     communication_available: tuple[tuple[bool | None, ...], ...]
 
     def validate(self, robot_count: int) -> None:
+        if not isinstance(self.action_alarms, tuple) or not isinstance(self.perception_alarms, tuple):
+            raise ValueError("per-robot evidence channels must be tuples")
+        if (not isinstance(self.communication_available, tuple)
+                or any(not isinstance(row, tuple) for row in self.communication_available)):
+            raise ValueError("communication availability must be a tuple-of-tuples matrix")
         if len(self.action_alarms) != robot_count or any(type(x) is not bool for x in self.action_alarms):
             raise ValueError("action alarms must be bool values in robot order")
         if len(self.perception_alarms) != robot_count or any(
@@ -51,13 +56,13 @@ class MultiChannelHypothesisModel:
             raise ValueError("robot IDs must be non-empty strings")
         if len(set(self.robot_ids)) != len(self.robot_ids):
             raise ValueError("robot IDs must be unique")
-        if not self.allowed_signatures:
-            raise ValueError("at least one hypothesis is required")
+        if not isinstance(self.allowed_signatures, Mapping) or not self.allowed_signatures:
+            raise ValueError("at least one hypothesis is required in a mapping")
         for hypothesis_id, signatures in self.allowed_signatures.items():
             if not isinstance(hypothesis_id, str) or not hypothesis_id.strip():
                 raise ValueError("hypothesis IDs must be non-empty strings")
-            if not signatures:
-                raise ValueError(f"{hypothesis_id} needs at least one allowed signature")
+            if not isinstance(signatures, (set, frozenset)) or not signatures:
+                raise ValueError(f"{hypothesis_id} needs a non-empty set of allowed signatures")
             for signature in signatures:
                 if not isinstance(signature, MultiChannelSignature):
                     raise TypeError("allowed signatures must be MultiChannelSignature values")
