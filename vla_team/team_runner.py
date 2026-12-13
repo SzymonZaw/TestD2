@@ -15,6 +15,7 @@ from .detectors import ThresholdDetector
 from .diagnosis import classify_pattern
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .reconfiguration import response_for_alarm_pattern
+from .safety_gateway import SafetyDecision, SafetyGateway, SafetyState
 from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
 
 
@@ -32,6 +33,7 @@ class TeamStepResult:
     diagnosis_class: str
     response: Any
     events: tuple[EpisodeEvent, ...]
+    safety_decisions: tuple[SafetyDecision, ...] = ()
 
 
 @dataclass
@@ -48,6 +50,7 @@ class TeamMonitoringRunner:
     profiles: Mapping[str, RobustActionProfile]
     thresholds: Mapping[str, ThresholdDetector]
     action_mapper: ActionMapper
+    safety_gateway: SafetyGateway | None = None
     _episode_id: str | None = field(default=None, init=False)
     _last_step: int = field(default=-1, init=False)
     _last_timestamp: float = field(default=-1.0, init=False)
@@ -67,6 +70,11 @@ class TeamMonitoringRunner:
             raise TypeError("every robot requires a calibrated ThresholdDetector")
         if not callable(self.action_mapper):
             raise TypeError("action_mapper must be callable")
+        if self.safety_gateway is not None:
+            if not isinstance(self.safety_gateway, SafetyGateway):
+                raise TypeError("safety_gateway must be a SafetyGateway")
+            if set(self.safety_gateway.robot_ids) != robot_ids:
+                raise ValueError("safety gateway robot IDs must match runner robot IDs")
 
     @property
     def robot_ids(self) -> tuple[str, ...]:
@@ -79,6 +87,8 @@ class TeamMonitoringRunner:
         self._last_step = -1
         self._last_timestamp = -1.0
         self._events = []
+        if self.safety_gateway is not None:
+            self.safety_gateway.reset_episode(episode_id)
         for adapter in self.adapters.values():
             reset = getattr(adapter, "reset", None)
             if callable(reset):
@@ -89,6 +99,7 @@ class TeamMonitoringRunner:
         observations: Mapping[str, VLAObservation],
         *,
         timestamp: float,
+        safety_states: Mapping[str, SafetyState] | None = None,
     ) -> TeamStepResult:
         """Process one synchronized observation from every robot.
 
@@ -120,9 +131,15 @@ class TeamMonitoringRunner:
         if step_index != self._last_step + 1:
             raise ValueError("team step indices must be consecutive and start at zero")
 
+        if self.safety_gateway is None and safety_states is not None:
+            raise ValueError("safety_states require a configured safety_gateway")
+        if safety_states is not None and not set(safety_states).issubset(set(self.robot_ids)):
+            raise ValueError("safety_states contain unknown robot IDs")
+
         step_events: list[EpisodeEvent] = []
         alarm_flags: list[bool] = []
         source_ids: dict[str, str] = {}
+        safety_decisions: list[SafetyDecision] = []
         for robot_id in self.robot_ids:
             observation = observations[robot_id]
             proposal = self.adapters[robot_id].propose(observation)
@@ -138,6 +155,16 @@ class TeamMonitoringRunner:
                 action=mapped_action,
             )
             alarm = self.thresholds[robot_id].predict_score(score.score)
+            if self.safety_gateway is not None:
+                safety_decisions.append(self.safety_gateway.evaluate(
+                    robot_id=robot_id,
+                    episode_id=self._episode_id,
+                    step_index=step_index,
+                    now=float(timestamp),
+                    proposal=proposal,
+                    state=None if safety_states is None else safety_states.get(robot_id),
+                    action=mapped_action,
+                ))
             observation_id = f"{self._episode_id}:{step_index}:{robot_id}:observation"
             proposal_id = f"{self._episode_id}:{step_index}:{robot_id}:proposal"
             detector_id = f"{self._episode_id}:{step_index}:{robot_id}:detector"
@@ -192,6 +219,12 @@ class TeamMonitoringRunner:
                  "restrict_motion": response.restrict_motion,
                  "request_independent_observation": response.request_independent_observation,
                  "candidate_member_index": response.candidate_member_for_verification,
+                 "safety_gateway_decisions": [
+                     {"robot_id": decision.robot_id,
+                      "status": decision.status.value,
+                      "reason_codes": list(decision.reason_codes)}
+                     for decision in safety_decisions
+                 ],
                  "execution_status": "not_executed"},
                 source_ids=(f"{team_event_id}:diagnosis",),
             ),
@@ -201,7 +234,7 @@ class TeamMonitoringRunner:
         self._last_timestamp = float(timestamp)
         return TeamStepResult(
             self._episode_id, step_index, self.robot_ids, tuple(alarm_flags),
-            diagnosis, response, tuple(step_events),
+            diagnosis, response, tuple(step_events), tuple(safety_decisions),
         )
 
     def trace(self) -> EpisodeTrace:
