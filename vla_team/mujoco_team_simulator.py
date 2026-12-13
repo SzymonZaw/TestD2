@@ -228,6 +228,7 @@ def run_mujoco_team_episode(
                         for key, value in proposal.action.items()
                     },
                     "predicted_termination": proposal.predicted_termination,
+                    "diagnostics": getattr(vla_adapters[robot], "last_action_diagnostics", None),
                     "execution_status": "proposal_only_not_executed",
                 })
             if frame_name and view is not None:
