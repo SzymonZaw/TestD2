@@ -78,7 +78,7 @@ Important interpretation: `or_stop` has 100% task completion in these scenarios 
 - Multi-agent VLA runtime with synchronized observations, timestamps, robot identities, and explicit action semantics.
 - A single integrated perception-to-diagnosis pipeline using actual per-robot observations and proposal streams.
 - An integrated diagnosis pipeline that binds the existing set-valued, probabilistic, and joint-diagnosis primitives to actual VLA/perception/communication traces; probability tables are currently specified by the experimenter and are not yet learned and calibrated from empirical VLA data.
-- An explicit safety gateway with state/action constraints, reject/hold/approved-action records, and tests for fail-safe behavior.
+- A first fail-closed numeric safety gateway now exists and is optionally integrated into TeamMonitoringRunner. It checks named action/state envelopes, state freshness, exact channel sets, and per-step action deltas; missing/stale state yields HOLD. It is not a formal safety shield, collision checker, invariant proof, or physical safety guarantee.
 - Diagnosis-aware task/role reconfiguration with feasibility checks, conflict resolution, rollback semantics, and recovery conditions.
 - Shared closed-loop environment in which executed actions alter subsequent observations and task state.
 - End-to-end multi-agent VLA evaluation, realistic correlated-fault families, and a frozen benchmark protocol.
@@ -124,11 +124,13 @@ Every interface must be versioned and validated. No implicit action dimension, j
 - Calibrate probability outputs only on held-out calibration episodes; evaluate coverage, selective risk, Brier/log score where applicable, calibration error, false attribution, and OOD recall.
 - Acceptance: tests include observationally equivalent hypotheses and ensure no causal label is emitted when evidence cannot identify it.
 
-### WP4 — Safety gateway
-- Define environment-specific state/action constraints and a deterministic decision record.
+### WP4 — Safety gateway (first software-filter milestone implemented)
+- Implemented: `vla_team/safety_gateway.py`, robot-specific `SafetyLimits`, `SafetyState`, deterministic APPROVE/REJECT/HOLD records, stale/missing-state fail-closed handling, action/state bounds, action-delta limits, and replay prevention.
+- Optional integration into `TeamMonitoringRunner` records per-robot gateway decisions. No executor is connected.
+- Remaining: derive and validate physical/task-specific limits; add geometry, collision, reachability, barrier-function or other justified safety constraints; verify against the actual environment.
 - Support APPROVE, REJECT, HOLD, emergency-stop request, and auditable reason codes.
 - Require explicit robot/action mapping and reject missing or stale state.
-- Acceptance: property and adversarial tests show invalid, stale, out-of-bounds, or unverified proposals cannot reach the executor.
+- Acceptance still pending: property and adversarial tests must show invalid, stale, out-of-bounds, or unverified proposals cannot reach a real or simulated executor. Current tests validate the software filter only; no executor is connected.
 
 ### WP5 — Diagnosis-aware reconfiguration
 - Implement task/role allocation with robot capability, availability, communication, and safety constraints.
@@ -169,3 +171,13 @@ Every interface must be versioned and validated. No implicit action dimension, j
 7. Close the loop in the shared environment and freeze the final benchmark.
 
 The thesis title and fixed doctoral charter remain unchanged. This roadmap is an implementation plan, not a claim that the scientific gap or final method has already been validated.
+
+
+## Progress update — 2026-12-13
+
+- Correlated-channel experiment rerun and audited in GitHub Actions run [49135779708](https://github.com/SzymonZaw/TestD2/actions/runs/49135779708). The 16-scenario, 50-seed-per-scenario artifact passed schema/grid/seed/policy validation. SHA-256 of the source JSON: `1542ba6a69fedc56dfe971fa350c4f0d9d82694f3e19448c0e756abee1c5d95a`.
+- Added result auditor: `scripts/audit_correlated_channel_results.py`, tests: `tests/test_correlated_channel_result_audit.py`.
+- Added `vla_team/safety_gateway.py` and `tests/test_vla_team_safety_gateway.py`.
+- Integrated optional per-robot safety decisions into `TeamMonitoringRunner`; missing safety state yields HOLD; gateway approvals are still proposal-only and do not execute actions.
+- Validation: VLA team research core passed on commit `80127d10a811508d06769870e4ddc61a97bdccb0`; full Python tests passed on the same commit (workflow run [49136414688](https://github.com/SzymonZaw/TestD2/actions/runs/49136414688)); Python checks passed on that code lineage. Documentation-only commits followed.
+- Next: connect temporal RGB monitors and communication evidence to the synchronized runner, then implement diagnosis-aware task/role reconfiguration and closed-loop environment execution.
