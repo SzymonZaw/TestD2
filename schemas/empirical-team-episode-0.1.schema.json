@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://testd2.invalid/schemas/empirical-team-episode-0.1.schema.json",
+  "title": "VLA Team Empirical Episode 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "episode_id", "cluster_id", "condition", "task_id", "execution_mode", "model_id", "checkpoint_revision", "robots"],
+  "properties": {
+    "schema_version": {"const": "vla-team-empirical-episode-0.1"},
+    "episode_id": {"type": "string", "minLength": 1},
+    "cluster_id": {"type": "string", "minLength": 1, "description": "Independent resampling unit; episodes sharing a scene/replay/config should share a cluster."},
+    "condition": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "execution_mode": {"enum": ["offline_inference", "offline_replay", "simulation", "physical"]},
+    "model_id": {"type": "string", "minLength": 1},
+    "checkpoint_revision": {"type": ["string", "null"]},
+    "robots": {
+      "type": "object", "minProperties": 2,
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["errors"],
+        "properties": {
+          "errors": {
+            "type": "object", "additionalProperties": false,
+            "required": ["perception", "action", "execution"],
+            "properties": {
+              "perception": {"$ref": "#/$defs/annotation"},
+              "action": {"$ref": "#/$defs/annotation"},
+              "execution": {"$ref": "#/$defs/annotation"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "annotation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["value", "ground_truth_source", "labeler", "verification_status"],
+      "properties": {
+        "value": {"type": ["boolean", "null"]},
+        "ground_truth_source": {"type": "string", "minLength": 1},
+        "labeler": {"type": "string", "minLength": 1},
+        "verification_status": {"enum": ["verified", "provisional", "unverified"]}
+      }
+    }
+  }
+}
