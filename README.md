@@ -423,3 +423,14 @@ ręcznie zaprojektowany deskryptor RGB, nie model semantycznego rozumienia sceny
 ani dowód wykrycia zagrożenia.
 
 Szczegóły: [Synchronized multi-robot monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
+
+
+### Diagnoza zbiorowa w TeamMonitoringRunner
+
+Opcjonalny parametr `diagnosis_model` przyjmuje `HypothesisModel` o horyzoncie
+jednego kroku i szerokości równej liczbie robotów. Dla wektora alarmów detektora
+akcji runner zapisuje status `IDENTIFIED`, `AMBIGUOUS` lub `UNKNOWN`, pełny zbiór
+kandydatów i identyfikator hipotezy tylko wtedy, gdy jest ona jednoznaczna.
+Model jest dostarczany przez eksperymentatora; unikalność oznacza identyfikowalność
+wyłącznie względem tego modelu. Wyniki temporalnego RGB pozostają osobnym kanałem
+i nie są automatycznie łączone z alarmami akcji.
