@@ -213,3 +213,13 @@ Lokalny projekt SAFE/VLA-Tug również pozostaje odrębny; nie jest implementowa
 - Nie nazywamy wzorca wspólnych alarmów dowodem wspólnej przyczyny.
 - Nie przypisujemy winy konkretnemu robotowi, gdy dostępne dane tego nie identyfikują.
 - Wynik negatywny dla hipotezy lub baseline'u nie zmienia samoczynnie tematu doktoratu.
+
+### Episode-disjoint RGB temporal-perception pilot
+
+The new offline pipeline `scripts/build_temporal_perception_dataset.py` reads the pinned SO100 pick-and-place dataset (top + wrist cameras), creates nominal RGB feature transitions, fits the temporal profile only on training episodes, calibrates an alarm threshold on separate nominal episodes, and evaluates six controlled image corruptions on held-out episodes. It writes `perception_samples.jsonl` and a reproducibility `manifest.json`. It does not load SmolVLA, execute actions, or connect to a robot. Run it in the pinned LeRobot environment:
+
+```bash
+python scripts/build_temporal_perception_dataset.py --seed 2026 --output-dir results/temporal-perception-rgb-pilot
+```
+
+Protocol, split rules, perturbation definitions and interpretation limits: [RGB temporal-perception dataset pilot v0.1](docs/vla-team-rgb-temporal-perception-dataset-pilot-v0.1.md). This is a software pipeline awaiting its first real dataset run, not validated semantic perception detection.
