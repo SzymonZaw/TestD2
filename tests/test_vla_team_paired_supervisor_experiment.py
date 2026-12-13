@@ -37,7 +37,7 @@ class PairedSupervisorExperimentTests(unittest.TestCase):
         self.assertLessEqual(open_loop["ci95_high"], 1.0)
         self.assertIn(
             "unsafe_attempt_rate_difference",
-            report["all_pairwise_paired_differences"]["full_supervisor_minus_open_loop"],
+            report["all_pairwise_paired_differences"]["open_loop_minus_full_supervisor"],
         )
 
     def test_bootstrap_is_reproducible(self):
