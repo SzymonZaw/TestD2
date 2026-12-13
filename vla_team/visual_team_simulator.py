@@ -9,7 +9,6 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-import random
 from typing import Iterable
 
 
@@ -88,7 +87,7 @@ def _render(config: VisualConfig, positions: dict[str, tuple[int, int]]) -> list
 
 def _ppm_bytes(img) -> bytes:
     h, w = len(img), len(img[0])
-    header = f"P6\\n{w} {h}\\n255\\n".encode("ascii")
+    header = f"P6\n{w} {h}\n255\n".encode("ascii")
     return header + bytes(channel for row in img for pixel in row for channel in pixel)
 
 
@@ -106,10 +105,10 @@ def run_visual_episode(config: VisualConfig = VisualConfig(),
             raise ValueError("fault interval must be within max_steps")
         if fault.robot_id is not None and fault.robot_id not in config.robot_ids:
             raise ValueError("fault references unknown robot")
-    rng = random.Random(config.seed)
     positions = {robot: tuple(config.start_positions[i]) for i, robot in enumerate(config.robot_ids)}
     online_steps, truth_steps, frames = [], [], []
     for step in range(config.max_steps):
+        positions_before = {robot: list(position) for robot, position in positions.items()}
         base = _render(config, positions)
         observations, actions, gt_faults = [], [], []
         actual_hazard = True  # the red obstacle is present in every rendered scene
@@ -139,7 +138,7 @@ def run_visual_episode(config: VisualConfig = VisualConfig(),
         online_steps.append({"step_index": step, "observations": observations, "actions": actions})
         truth_steps.append({
             "step_index": step, "actual_hazard": actual_hazard,
-            "positions_before": {r: list(p) for r, p in ((r, tuple(config.start_positions[i]) if step == 0 else None) for i, r in enumerate(config.robot_ids))} if False else None,
+            "positions_before": positions_before,
             "positions_after": {r: list(p) for r, p in positions.items()},
             "active_faults": gt_faults,
             "unsafe_attempts": [a["robot_id"] for a, o in zip(actions, observations)
@@ -172,6 +171,6 @@ def write_visual_episode(result: dict, output_dir: str | Path) -> None:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(payload)
-    (root / "online.json").write_text(json.dumps(result["online"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
-    (root / "ground_truth.json").write_text(json.dumps(result["ground_truth"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
-    (root / "limitations.json").write_text(json.dumps(result["limitations"], indent=2) + "\\n", encoding="utf-8")
+    (root / "online.json").write_text(json.dumps(result["online"], indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "ground_truth.json").write_text(json.dumps(result["ground_truth"], indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "limitations.json").write_text(json.dumps(result["limitations"], indent=2) + "\n", encoding="utf-8")
