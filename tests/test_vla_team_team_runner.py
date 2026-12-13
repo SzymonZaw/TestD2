@@ -12,7 +12,9 @@ from vla_team.diagnosability import (
 )
 from vla_team.multichannel_diagnosis import (
     MultiChannelHypothesisModel, MultiChannelSignature,
+    MultiChannelTemporalHypothesisModel,
 )
+from vla_team.multichannel_temporal_experiment import controlled_hypothesis_traces
 
 
 def profile(robot_id):
@@ -499,6 +501,51 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
             result.perception_alarm_flags,
         )
         self.assertTrue(all(isinstance(value, bool) for value in result.perception_alarm_flags))
+
+
+    def test_runner_temporal_multichannel_diagnosis_warms_up_then_keeps_ambiguity(self):
+        traces = controlled_hypothesis_traces()
+        model = MultiChannelTemporalHypothesisModel(
+            tuple(sorted(self.robot_ids)),
+            {key: frozenset({value}) for key, value in traces.items()},
+        )
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            multichannel_temporal_diagnosis_model=model,
+        )
+        runner.reset_episode("temporal-run")
+        first = runner.process_step({
+            robot: VLAObservation("temporal-run", robot, 0, "task", {})
+            for robot in self.robot_ids
+        }, timestamp=1.0)
+        second = runner.process_step({
+            robot: VLAObservation("temporal-run", robot, 1, "task", {})
+            for robot in self.robot_ids
+        }, timestamp=2.0)
+        third = runner.process_step({
+            robot: VLAObservation("temporal-run", robot, 2, "task", {})
+            for robot in self.robot_ids
+        }, timestamp=3.0)
+        self.assertIsNone(first.multichannel_temporal_diagnosis)
+        self.assertIsNone(second.multichannel_temporal_diagnosis)
+        self.assertEqual(
+            third.multichannel_temporal_diagnosis.status, DiagnosisStatus.AMBIGUOUS
+        )
+        self.assertEqual(
+            third.multichannel_temporal_diagnosis.candidate_hypothesis_ids,
+            ("common-cause-perception", "local-communication-r1-to-r2", "nominal"),
+        )
+        diagnosis_event = next(e for e in third.events if e.kind.value == "diagnosis")
+        self.assertEqual(
+            diagnosis_event.payload["multichannel_temporal_diagnosis"]["required_horizon"], 3
+        )
+        self.assertIn(
+            "communication-availability",
+            [e.event_id.split(":")[-1] for e in third.events],
+        )
 
 
 if __name__ == "__main__":
