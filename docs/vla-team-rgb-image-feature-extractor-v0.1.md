@@ -47,3 +47,8 @@ score = monitor.score_frame(
 
 The fitted profile must have been trained with the exact same
 `feature_extractor_id`, including camera IDs and grid configuration.
+
+
+## Explicit layout for ambiguous small images
+
+For tensor/array objects with unambiguous three-dimensional shape metadata, the extractor infers CHW or HWC when the channel dimension is distinguishable. Some shapes are inherently ambiguous (for example CHW `(3, H, 3)` versus HWC `(3, W, 3)`). For these inputs, pass `layout="CHW"` or `layout="HWC"` to `extract`; the default is `layout="auto"`. PIL images are treated as HWC.
