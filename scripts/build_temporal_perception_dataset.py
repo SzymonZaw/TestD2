@@ -10,9 +10,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import json
-import math
 from pathlib import Path
-import random
 from typing import Any
 
 import numpy as np
@@ -272,6 +270,7 @@ def main(argv=None) -> int:
         "dataset_id": args.dataset_id,
         "dataset_revision": args.dataset_revision,
         "seed": args.seed,
+        "max_frames": args.max_frames,
         "split_by_episode": split_by_episode,
         "episode_counts": episode_counts,
         "transition_counts": {key: len(value) for key, value in by_split.items()},
@@ -282,6 +281,9 @@ def main(argv=None) -> int:
         "corruption_policy": "current frame only; previous frame remains nominal",
         "target_calibration_fpr": args.target_calibration_fpr,
         "calibration_nominal_transitions": len(calibration_scores),
+        "calibration_nominal_false_alarm_rate": sum(
+            score >= threshold for score in calibration_scores
+        ) / len(calibration_scores),
         "calibrated_threshold": threshold,
         "test_metrics_by_condition": metrics,
         "limitations": [
