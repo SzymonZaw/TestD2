@@ -468,5 +468,38 @@ class TeamMonitoringRunnerTests(unittest.TestCase):
             )
 
 
+    def test_multichannel_diagnosis_receives_temporal_rgb_alarm_values(self):
+        signatures = frozenset(
+            MultiChannelSignature(
+                (False, False), (first, second), None,
+                ((None, None), (None, None)),
+            )
+            for first in (False, True) for second in (False, True)
+        )
+        model = MultiChannelHypothesisModel(
+            tuple(sorted(self.robot_ids)), {"one-configured-model": signatures}
+        )
+        runner = TeamMonitoringRunner(
+            adapters={robot: NumericStub(f"model-{robot}", 0.0) for robot in self.robot_ids},
+            profiles={robot: profile(robot) for robot in self.robot_ids},
+            thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            action_mapper=lambda proposal: {"joint": proposal.action["packed"]},
+            perception_monitors={robot: perception_monitor(robot) for robot in self.robot_ids},
+            perception_thresholds={robot: threshold(robot) for robot in self.robot_ids},
+            multichannel_diagnosis_model=model,
+        )
+        runner.reset_episode("episode-1")
+        frame_a = [[(0, 0, 0), (0, 0, 0)], [(0, 0, 0), (0, 0, 0)]]
+        frame_b = [[(255, 255, 255), (255, 255, 255)], [(255, 255, 255), (255, 255, 255)]]
+        runner.process_step(self.image_observations(0, frame_a), timestamp=1.0)
+        result = runner.process_step(self.image_observations(1, frame_b), timestamp=2.0)
+        self.assertEqual(result.multichannel_diagnosis.status, DiagnosisStatus.IDENTIFIED)
+        self.assertEqual(
+            result.multichannel_diagnosis.observed_signature.perception_alarms,
+            result.perception_alarm_flags,
+        )
+        self.assertTrue(all(isinstance(value, bool) for value in result.perception_alarm_flags))
+
+
 if __name__ == "__main__":
     unittest.main()
