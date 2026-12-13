@@ -326,3 +326,13 @@ Przedziały bootstrapowe resamplują seedy, nie pojedyncze kroki. To nadal
 syntetyczny model dyskretny z ilustracyjnymi parametrami percepcji; nie jest
 dowodem bezpieczeństwa fizycznych robotów. Protokół:
 [Paired supervisor ablation v0.1](docs/vla-team-paired-supervisor-ablation-v0.1.md).
+
+
+### Colab: paired supervisor ablation pilot
+
+A CPU-only Google Colab notebook runs the five-policy paired multi-seed supervisor experiment, displays seed-level bootstrap summaries and pairwise contrasts, and optionally saves the JSON report to Google Drive:
+
+- [Open the paired supervisor ablation pilot in Colab](https://colab.research.google.com/github/SzymonZaw/TestD2/blob/main/notebooks/paired_supervisor_ablation_pilot.ipynb)
+- [Notebook source](notebooks/paired_supervisor_ablation_pilot.ipynb)
+
+The experiment is synthetic and abstract: it does not run VLA inference, connect to robots, execute actions, or establish physical safety. Record the repository commit printed by the notebook alongside any reported result.
