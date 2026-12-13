@@ -53,6 +53,8 @@ class SensorEvidenceRecord:
     independent_common_dropout_sampled: bool
     independent_local_miss_robots: tuple[str, ...]
     independent_false_alarm_robots: tuple[str, ...]
+    # Offline-only label for a latent cause that suppresses both channels.
+    cross_channel_common_miss_sampled: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,7 @@ class SensorEvidenceTrace:
                     "independent_common_dropout_sampled": r.independent_common_dropout_sampled,
                     "independent_local_miss_robots": list(r.independent_local_miss_robots),
                     "independent_false_alarm_robots": list(r.independent_false_alarm_robots),
+                    "cross_channel_common_miss_sampled": r.cross_channel_common_miss_sampled,
                 }
                 for r in self.records
             ],
