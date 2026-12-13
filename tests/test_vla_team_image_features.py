@@ -30,7 +30,7 @@ class RGBImageFeatureExtractorTests(unittest.TestCase):
         self.assertEqual(extractor.extract(hwc), extractor.extract(chw))
 
 
-    def test_shape_metadata_disambiguates_chw_when_width_is_three(self):
+    def test_explicit_layout_disambiguates_chw_when_width_is_three(self):
         class ArrayLike:
             shape = (3, 2, 3)
 
