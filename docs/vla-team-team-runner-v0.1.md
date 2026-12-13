@@ -9,7 +9,9 @@ classification, response selection, and the episode event contract.
 
 It processes one synchronized observation per configured robot and records
 observation, proposal, action-detector, optional RGB-perception-detector,
-diagnosis, and safety-decision events. Optional per-robot
+diagnosis, and safety-decision events. An optional single-step `HypothesisModel`
+can additionally perform set-valued diagnosis over the configured robot-order
+action-alarm signature; all compatible hypotheses are retained. Optional per-robot
 TemporalImagePerceptionMonitor instances can score frames under
 observation.images.<camera_id> using a separately fitted temporal profile
 and calibrated ThresholdDetector. An
@@ -33,6 +35,14 @@ mappings. Missing safety state produces HOLD.
   malformed, or discontinuous frames are explicitly recorded as unavailable
   with a null alarm flag, never as an all-clear. A frame gap resets that
   robot's temporal baseline and requires a new warmup frame.
+- The optional set-valued diagnosis is only as sound and complete as its
+  caller-supplied finite hypothesis/signature model. In this runner it consumes
+  action-alarm signatures only, with a one-step horizon; it does not learn
+  likelihoods, calibrate priors, or fuse RGB alarms. A singleton means unique
+  within that configured model, not proven real-world causation.
+- RGB temporal alarms remain a separate evidence stream and are not currently
+  fused into the set-valued diagnosis; shared perception causes require an
+  explicitly modeled observation process and empirical calibration.
 - Alarm-pattern classes (nominal/local/common/ambiguous) are not causal
   diagnoses. The event explicitly records that causal attribution was not
   performed. Set-valued causal diagnosis remains a separate component and is
