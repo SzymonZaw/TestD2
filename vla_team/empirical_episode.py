@@ -5,7 +5,7 @@ It does not create labels or infer errors from perturbation conditions.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 import json
 
@@ -78,6 +78,9 @@ class EmpiricalTeamEpisode:
     model_id: str
     checkpoint_revision: str | None
     robots: Mapping[str, RobotErrorLabels]
+    robot_model_ids: Mapping[str, str] = field(default_factory=dict)
+    robot_checkpoints: Mapping[str, str] = field(default_factory=dict)
+    trace_refs: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for name in ("episode_id", "cluster_id", "condition", "task_id", "model_id"):
@@ -90,13 +93,24 @@ class EmpiricalTeamEpisode:
             raise ValueError("at least two robot annotations are required")
         if set(self.robots) != {v.robot_id for v in self.robots.values()}:
             raise ValueError("robot mapping keys must match robot_id values")
+        for mapping_name, mapping in (("robot_model_ids", self.robot_model_ids),
+                                      ("robot_checkpoints", self.robot_checkpoints)):
+            if mapping and (set(mapping) != set(self.robots) or
+                            any(not isinstance(v, str) or not v.strip() for v in mapping.values())):
+                raise ValueError(f"{mapping_name} must map every robot to a non-empty string")
+        if self.trace_refs and (set(self.trace_refs) != set(self.robots) or
+                                any(not isinstance(v, tuple) or not v or
+                                    any(not isinstance(ref, str) or not ref.strip() for ref in v)
+                                    for v in self.trace_refs.values())):
+            raise ValueError("trace_refs must map every robot to a non-empty tuple of trace IDs")
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "EmpiricalTeamEpisode":
         expected = {"schema_version", "episode_id", "cluster_id", "condition",
                     "task_id", "execution_mode", "model_id", "checkpoint_revision", "robots"}
-        if not isinstance(value, Mapping) or set(value) != expected:
-            raise ValueError(f"episode keys must be exactly {sorted(expected)}")
+        optional = {"robot_model_ids", "robot_checkpoints", "trace_refs"}
+        if not isinstance(value, Mapping) or not expected.issubset(value) or set(value) - expected - optional:
+            raise ValueError(f"episode keys must include {sorted(expected)} and only optional {sorted(optional)}")
         if value["schema_version"] != SCHEMA_VERSION:
             raise ValueError(f"unsupported schema_version; expected {SCHEMA_VERSION}")
         robots = value["robots"]
@@ -108,6 +122,9 @@ class EmpiricalTeamEpisode:
             execution_mode=value["execution_mode"], model_id=value["model_id"],
             checkpoint_revision=value["checkpoint_revision"],
             robots={rid: RobotErrorLabels.from_dict(rid, item) for rid, item in robots.items()},
+            robot_model_ids=value.get("robot_model_ids", {}),
+            robot_checkpoints=value.get("robot_checkpoints", {}),
+            trace_refs={rid: tuple(refs) for rid, refs in value.get("trace_refs", {}).items()},
         )
 
     def to_dict(self) -> dict[str, Any]:
