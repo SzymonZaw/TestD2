@@ -304,3 +304,25 @@ Wyniki online (decyzje, role, postęp) i ground truth (rzeczywiste zagrożenia,
 próby niebezpiecznego postępu) są eksportowane osobno. Metryki raportują
 niebezpieczne próby, odsetek zatrzymanych kroków, rollback i ukończenie zadania.
 Protokół i ograniczenia: [Closed-loop supervisor v0.1](docs/vla-team-closed-loop-supervisor-v0.1.md).
+
+
+### Sparowany eksperyment wieloseedowy nadzorcy — v0.1
+
+Skrypt `scripts/run_paired_supervisor_experiment.py` porównuje pięć polityk
+na identycznych strumieniach percepcji w obrębie każdego seeda:
+`open_loop`, `or_stop`, `full_supervisor`, `no_rollback` i
+`no_reassignment`. Raportuje niebezpieczne próby, odsetek zatrzymanych kroków,
+postęp/ukończenie zadania, bootstrapowe 95% przedziały ufności na poziomie
+całych seedów oraz sparowane różnice dla wszystkich par polityk.
+
+Uruchomienie pilota:
+
+```bash
+python scripts/run_paired_supervisor_experiment.py --seed-start 100 --seed-count 20 --steps 100 --robots 3 --hazard-period 5 --goal-progress 20 --bootstrap-samples 2000 --output results/paired-supervisor-pilot.json
+```
+
+Wszystkie warianty w obrębie seeda otrzymują ten sam immutable sensor trace.
+Przedziały bootstrapowe resamplują seedy, nie pojedyncze kroki. To nadal
+syntetyczny model dyskretny z ilustracyjnymi parametrami percepcji; nie jest
+dowodem bezpieczeństwa fizycznych robotów. Protokół:
+[Paired supervisor ablation v0.1](docs/vla-team-paired-supervisor-ablation-v0.1.md).
