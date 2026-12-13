@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Iterable
 
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
+from .closed_loop_supervisor import OnlineEvidenceSupervisor
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,7 @@ def _model_xml(config: MujocoConfig) -> str:
     for i, robot in enumerate(config.robot_ids):
         x, y = config.start_positions[i]
         bodies.append(
-            f'<body name="{robot}" pos="{x} {y} 0.08">'
+            f'<body name="{robot}" pos="0 0 0.08">'
             f'<joint name="{robot}_x" type="slide" axis="1 0 0" damping="8"/>'
             f'<joint name="{robot}_y" type="slide" axis="0 1 0" damping="8"/>'
             f'<geom type="cylinder" size="{config.robot_radius} 0.06" '
@@ -137,8 +138,12 @@ def run_mujoco_team_episode(
             mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, robot + "_x_pos"),
             mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, robot + "_y_pos"),
         )
+    for robot, (start_x, start_y) in zip(config.robot_ids, config.start_positions):
+        data.qpos[x_addresses[robot]] = start_x
+        data.qpos[y_addresses[robot]] = start_y
     mujoco.mj_forward(model, data)
 
+    supervisor = OnlineEvidenceSupervisor(config.resume_clear_steps)
     history = deque(maxlen=config.diagnosis_window)
     online_steps, truth_steps, frames = [], [], []
     stopped = False
@@ -164,16 +169,23 @@ def run_mujoco_team_episode(
             local_active = [f for f in active_faults if
                             f.kind == "shared_camera_dropout" or f.robot_id == robot]
             view = shared_frame.copy() if shared_frame is not None else None
-            if view is not None and local_active:
-                # The central hazard lies in the centre of the overhead camera.
-                h, w = view.shape[:2]
-                view[int(h * 0.36):int(h * 0.64), int(w * 0.40):int(w * 0.60)] = 235
             x, y = positions_before[robot]
+            if view is not None and local_active:
+                # Mask the hazard region in the world-camera image before the local crop.
+                h, w = view.shape[:2]
+                hx_world, hy_world = config.hazard_position
+                hx_pixel = int((hx_world + 1.6) / 3.2 * w)
+                hy_pixel = int((1.2 - hy_world) / 2.4 * h)
+                view[max(0, hy_pixel-28):min(h, hy_pixel+28), max(0, hx_pixel-28):min(w, hx_pixel+28)] = 235
             hx, hy = config.hazard_position
             # Independent simulated range channel; distinct from camera pixels.
             range_cue = math.hypot(x - hx, y - hy) <= config.detection_range + config.hazard_radius
             if view is not None:
-                red = (view[:, :, 0] > 120) & (view[:, :, 0] > view[:, :, 1] * 1.7) & (view[:, :, 0] > view[:, :, 2] * 1.7)
+                h, w = view.shape[:2]
+                cx = int((x + 1.6) / 3.2 * w)
+                cy = int((1.2 - y) / 2.4 * h)
+                local_view = view[max(0, cy-55):min(h, cy+56), max(0, cx-55):min(w, cx+56)]
+                red = (local_view[:, :, 0] > 120) & (view[:, :, 0] > view[:, :, 1] * 1.7) & (view[:, :, 0] > view[:, :, 2] * 1.7)
                 camera_detected = int(np.count_nonzero(red)) >= 30
             else:
                 # Headless CI mode uses a camera-channel geometric proxy. It is
@@ -182,7 +194,7 @@ def run_mujoco_team_episode(
             primary_flags.append(bool(camera_detected))
             frame_name = f"frames/step-{step:04d}-{robot}.png" if view is not None else None
             if frame_name and view is not None:
-                frames.append((frame_name, view))
+                frames.append((frame_name, local_view))
             observation_records.append({
                 "robot_id": robot,
                 "camera_hazard_detected": bool(camera_detected),
@@ -201,27 +213,17 @@ def run_mujoco_team_episode(
         history.append(evidence)
         last_diagnosis = diagnose_temporal_evidence(tuple(history)) if len(history) >= 1 else None
 
-        alarm = any(primary_flags) or independent_cue
-        if alarm:
-            stopped = True
-            clear_streak = 0
-        elif stopped:
-            clear_streak += 1
-            if clear_streak >= config.resume_clear_steps:
-                stopped = False
-                clear_streak = 0
-
-        commands = {}
+        supervisor_state, commands, supervisor_reason = supervisor.process_step(evidence)
+        stopped = supervisor_state.value == "stopped"
         for robot in config.robot_ids:
             x, y = positions_before[robot]
             if stopped:
-                target_x, target_y, command = x, y, "hold"
+                target_x, target_y = x, y
             else:
-                target_x, target_y, command = min(config.goal_x, x + 0.012), y, "advance"
+                target_x, target_y = min(config.goal_x, x + 0.012), y
             ax, ay = actuator_ids[robot]
             data.ctrl[ax] = target_x
             data.ctrl[ay] = target_y
-            commands[robot] = command
         for _ in range(config.control_period):
             mujoco.mj_step(model, data)
 
@@ -245,7 +247,8 @@ def run_mujoco_team_episode(
                 "candidate_hypothesis_ids": list(last_diagnosis.candidate_hypothesis_ids),
                 "explanation": last_diagnosis.explanation,
             },
-            "supervisor_state": "stopped" if stopped else "active",
+            "supervisor_state": supervisor_state.value,
+            "supervisor_reason": supervisor_reason,
             "commands": commands,
         })
         truth_steps.append({
