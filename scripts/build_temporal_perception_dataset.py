@@ -190,14 +190,15 @@ def main(argv=None) -> int:
 
     dataset = LeRobotDataset(args.dataset_id, revision=args.dataset_revision)
     episode_ids, transitions, extractor = _load_frames(dataset, args.max_frames)
-    if len(episode_ids) < 4:
-        raise SystemExit(
-            f"Only {len(episode_ids)} episodes were loaded; need >=4 complete episodes. "
-            "Remove --max-frames or increase it."
-        )
     if not transitions:
         raise SystemExit("No consecutive transitions were extracted.")
-    split_by_episode = split_episode_ids(episode_ids, seed=args.seed)
+    eligible_episode_ids = sorted({row["episode_id"] for row in transitions})
+    if len(eligible_episode_ids) < 4:
+        raise SystemExit(
+            f"Only {len(eligible_episode_ids)} episodes contain consecutive transitions; "
+            "need >=4. Remove --max-frames or increase it."
+        )
+    split_by_episode = split_episode_ids(eligible_episode_ids, seed=args.seed)
     by_split: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for transition in transitions:
         by_split[split_by_episode[transition["episode_id"]]].append(transition)
@@ -212,12 +213,12 @@ def main(argv=None) -> int:
     ]
     if len({x.episode_id for x in train_samples}) < 2 or len(train_samples) < 2:
         raise SystemExit("Training split lacks two episodes/two transitions for profile fitting.")
+    feature_extractor_id = extractor.extract_cameras(transitions[0]["images"]).feature_extractor_id
     profile = fit_temporal_perception_profile(
-        train_samples, feature_extractor_id=extractor.feature_extractor_id
+        train_samples, feature_extractor_id=feature_extractor_id
     )
 
     output_records: list[dict[str, Any]] = []
-    score_by_identity: dict[tuple[str, int, str], float] = {}
     for split in ("training_nominal", "calibration", "test"):
         for transition in by_split[split]:
             episode_id = transition["episode_id"]
@@ -246,8 +247,6 @@ def main(argv=None) -> int:
                     "score_definition": profile.score_definition,
                 }
                 output_records.append(record)
-                if split == "calibration" and condition == "nominal":
-                    score_by_identity[(episode_id, step, condition)] = score
 
     calibration_scores = [row["score"] for row in output_records
                           if row["split"] == "calibration" and row["condition"] == "nominal"]
@@ -277,7 +276,7 @@ def main(argv=None) -> int:
         "episode_counts": episode_counts,
         "transition_counts": {key: len(value) for key, value in by_split.items()},
         "camera_keys": CAMERA_KEYS,
-        "feature_extractor_id": extractor.feature_extractor_id,
+        "feature_extractor_id": feature_extractor_id,
         "feature_dimension": len(transitions[0]["features"]),
         "corruptions": list(CORRUPTIONS),
         "corruption_policy": "current frame only; previous frame remains nominal",
@@ -301,7 +300,7 @@ def main(argv=None) -> int:
         "output_dir": str(output),
         "episode_counts": episode_counts,
         "transition_counts": manifest["transition_counts"],
-        "feature_extractor_id": extractor.feature_extractor_id,
+        "feature_extractor_id": feature_extractor_id,
         "calibrated_threshold": threshold,
         "test_metrics_by_condition": metrics,
         "executed": False,
