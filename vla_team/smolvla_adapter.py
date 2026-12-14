@@ -60,17 +60,37 @@ class LeRobotSmolVLAAdapter:
             raise ValueError("empty_cameras must be a non-negative integer")
         try:
             import torch
-            from lerobot.policies.factory import make_pre_post_processors
             from lerobot.configs.policies import PreTrainedConfig
             from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
             from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+            from lerobot.processor import PolicyProcessorPipeline
+            from lerobot.processor.converters import (
+                batch_to_transition,
+                policy_action_to_transition,
+                transition_to_batch,
+                transition_to_policy_action,
+            )
+            from lerobot.utils.constants import (
+                POLICY_POSTPROCESSOR_DEFAULT_NAME,
+                POLICY_PREPROCESSOR_DEFAULT_NAME,
+            )
         except ImportError:
             try:
                 import torch
-                from lerobot.policies.factory import make_pre_post_processors
                 from lerobot.configs.policies import PreTrainedConfig
                 from lerobot.common.policies.smolvla.configuration_smolvla import SmolVLAConfig
                 from lerobot.common.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+                from lerobot.processor import PolicyProcessorPipeline
+                from lerobot.processor.converters import (
+                    batch_to_transition,
+                    policy_action_to_transition,
+                    transition_to_batch,
+                    transition_to_policy_action,
+                )
+                from lerobot.utils.constants import (
+                    POLICY_POSTPROCESSOR_DEFAULT_NAME,
+                    POLICY_PREPROCESSOR_DEFAULT_NAME,
+                )
             except ImportError as exc:
                 raise ImportError(
                     'Install a compatible LeRobot checkout with SmolVLA dependencies '
@@ -94,10 +114,21 @@ class LeRobotSmolVLAAdapter:
         policy = SmolVLAPolicy.from_pretrained(
             checkpoint, config=policy_config
         ).to(device).eval()
-        preprocessor, postprocessor = make_pre_post_processors(
-            policy.config,
-            checkpoint,
-            preprocessor_overrides={"device_processor": {"device": str(device)}},
+        # Load the two saved pipelines directly. The global policy factory imports
+        # every LeRobot policy family and environment, which is unnecessary here.
+        preprocessor = PolicyProcessorPipeline.from_pretrained(
+            pretrained_model_name_or_path=checkpoint,
+            config_filename=POLICY_PREPROCESSOR_DEFAULT_NAME + ".json",
+            overrides={"device_processor": {"device": str(device)}},
+            to_transition=batch_to_transition,
+            to_output=transition_to_batch,
+        )
+        postprocessor = PolicyProcessorPipeline.from_pretrained(
+            pretrained_model_name_or_path=checkpoint,
+            config_filename=POLICY_POSTPROCESSOR_DEFAULT_NAME + ".json",
+            overrides={},
+            to_transition=policy_action_to_transition,
+            to_output=transition_to_policy_action,
         )
         # Fail closed: LeRobot can silently pass tensors through when canonical
         # normalization keys are absent from the saved processor artifacts.
