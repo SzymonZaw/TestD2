@@ -63,6 +63,7 @@ class LeRobotSmolVLAAdapter:
             from lerobot.configs.policies import PreTrainedConfig
             from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
             from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+            from lerobot.policies.smolvla import processor_smolvla as _smolvla_processors
             from lerobot.processor import PolicyProcessorPipeline
             from lerobot.processor.converters import (
                 batch_to_transition,
@@ -80,6 +81,7 @@ class LeRobotSmolVLAAdapter:
                 from lerobot.configs.policies import PreTrainedConfig
                 from lerobot.common.policies.smolvla.configuration_smolvla import SmolVLAConfig
                 from lerobot.common.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+                from lerobot.common.policies.smolvla import processor_smolvla as _smolvla_processors
                 from lerobot.processor import PolicyProcessorPipeline
                 from lerobot.processor.converters import (
                     batch_to_transition,
