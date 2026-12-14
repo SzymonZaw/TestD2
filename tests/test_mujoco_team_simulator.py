@@ -199,6 +199,47 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
                 },
             )
 
+    def test_automatic_local_diagnosis_hands_off_after_persistent_single_robot_miss(self):
+        config = MujocoConfig(max_steps=35, diagnosis_window=3)
+        fault = MujocoFault("local_camera_dropout", 12, 28, "robot-1")
+        result = run_mujoco_team_episode(
+            config, (fault,), render=False,
+            safety_gateway=self._gateway_for_team(config),
+            automatic_reconfiguration=True,
+        )
+        self.assertTrue(result["backend"]["automatic_local_fault_diagnosis_enabled"])
+        steps = result["online"]["steps"]
+        localized = [
+            step for step in steps
+            if step["reconfiguration"]["local_diagnosis"]["candidate_faulty_robots"] == ["robot-1"]
+        ]
+        self.assertTrue(localized, "expected online localization of robot-1 camera miss")
+        handoffs = [
+            step for step in steps
+            if step["reconfiguration"]["transition"] == "handoff"
+        ]
+        self.assertTrue(handoffs, "expected automatic handoff after persistent local diagnosis")
+        self.assertEqual(handoffs[0]["reconfiguration"]["task_owner"], "robot-2")
+        self.assertIn("robot-1", handoffs[0]["reconfiguration"]["excluded_robots"])
+
+    def test_automatic_diagnosis_keeps_shared_camera_miss_ambiguous(self):
+        config = MujocoConfig(max_steps=35, diagnosis_window=3)
+        fault = MujocoFault("shared_camera_dropout", 12, 28)
+        result = run_mujoco_team_episode(
+            config, (fault,), render=False,
+            safety_gateway=self._gateway_for_team(config),
+            automatic_reconfiguration=True,
+        )
+        diagnosed = [
+            step["reconfiguration"]["local_diagnosis"]
+            for step in result["online"]["steps"]
+            if step["reconfiguration"]["local_diagnosis"]["status"] != "unknown"
+        ]
+        self.assertTrue(diagnosed)
+        self.assertTrue(all(item["status"] == "ambiguous" for item in diagnosed))
+        self.assertTrue(all(not item["candidate_faulty_robots"] or len(item["candidate_faulty_robots"]) > 1 for item in diagnosed))
+        self.assertTrue(all(not step["reconfiguration"]["excluded_robots"] for step in result["online"]["steps"]))
+
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
             run_mujoco_team_episode(
