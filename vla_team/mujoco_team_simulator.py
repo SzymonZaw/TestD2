@@ -23,6 +23,7 @@ from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .team_reconfiguration import DiagnosisAwareRoleAllocator
+from .local_fault_diagnosis import diagnose_local_camera_fault
 
 
 @dataclass(frozen=True)
@@ -150,14 +151,19 @@ def run_mujoco_team_episode(
     safety_gateway: SafetyGateway | None = None,
     communication_faults: Iterable[MujocoCommunicationFault] = (),
     reconfiguration_diagnoses: Mapping[int, Mapping[str, object]] | None = None,
+    automatic_reconfiguration: bool = False,
 ) -> dict:
-    """Run MuJoCo; optional role changes consume explicit online diagnoses, never GT labels."""
+    """Run MuJoCo with optional automatic online local-fault diagnosis and role reconfiguration."""
     import math
     import numpy as np
 
     mujoco = _require_mujoco()
     faults = tuple(faults)
     communication_faults = tuple(communication_faults)
+    if type(automatic_reconfiguration) is not bool:
+        raise TypeError("automatic_reconfiguration must be bool")
+    if automatic_reconfiguration and reconfiguration_diagnoses is not None:
+        raise ValueError("automatic and caller-supplied reconfiguration diagnoses are mutually exclusive")
     if reconfiguration_diagnoses is not None:
         if not isinstance(reconfiguration_diagnoses, Mapping):
             raise TypeError("reconfiguration_diagnoses must map step indices to online diagnosis records")
@@ -178,7 +184,7 @@ def run_mujoco_team_episode(
                 raise ValueError("candidate_faulty_robots must be unique")
     reconfiguration_allocator = (
         DiagnosisAwareRoleAllocator(config.robot_ids)
-        if reconfiguration_diagnoses is not None else None
+        if automatic_reconfiguration or reconfiguration_diagnoses is not None else None
     )
     if safety_gateway is not None:
         if not isinstance(safety_gateway, SafetyGateway):
@@ -226,6 +232,7 @@ def run_mujoco_team_episode(
 
     supervisor = OnlineEvidenceSupervisor(config.resume_clear_steps)
     history = deque(maxlen=config.diagnosis_window)
+    local_diagnosis_history = deque(maxlen=config.diagnosis_window)
     online_steps, truth_steps, frames = [], [], []
     last_diagnosis = None
     for step in range(config.max_steps):
@@ -317,6 +324,17 @@ def run_mujoco_team_episode(
         independent_cue = any(o["independent_range_hazard_cue"] for o in observation_records)
         evidence = EvidenceStep(step, config.robot_ids, tuple(primary_flags), independent_cue)
         history.append(evidence)
+        local_diagnosis_history.append({
+            "step_index": step,
+            "camera_flags": {
+                record["robot_id"]: record["camera_hazard_detected"]
+                for record in observation_records
+            },
+            "independent_range_cues": {
+                record["robot_id"]: record["independent_range_hazard_cue"]
+                for record in observation_records
+            },
+        })
         last_diagnosis = diagnose_temporal_evidence(tuple(history)) if len(history) >= 1 else None
 
         supervisor_state, commands, supervisor_reason = supervisor.process_step(evidence)
@@ -372,11 +390,22 @@ def run_mujoco_team_episode(
 
         reconfiguration_record = None
         task_owner = None
+        local_diagnosis = None
         if reconfiguration_allocator is not None:
-            diagnosis_input = reconfiguration_diagnoses.get(step, {
-                "diagnosis_status": "unknown",
-                "candidate_faulty_robots": (),
-            })
+            if automatic_reconfiguration:
+                local_diagnosis = diagnose_local_camera_fault(
+                    tuple(local_diagnosis_history), config.robot_ids,
+                    minimum_persistent_steps=2,
+                )
+                diagnosis_input = {
+                    "diagnosis_status": local_diagnosis.diagnosis_status,
+                    "candidate_faulty_robots": local_diagnosis.candidate_faulty_robots,
+                }
+            else:
+                diagnosis_input = reconfiguration_diagnoses.get(step, {
+                    "diagnosis_status": "unknown",
+                    "candidate_faulty_robots": (),
+                })
             role_decision = reconfiguration_allocator.update(
                 step_index=step,
                 diagnosis_status=diagnosis_input["diagnosis_status"],
@@ -391,7 +420,23 @@ def run_mujoco_team_episode(
                 "excluded_robots": list(role_decision.excluded_robots),
                 "reason_codes": list(role_decision.reason_codes),
                 "transition": role_decision.transition,
-                "diagnosis_input_source": "caller_supplied_online_diagnosis_not_ground_truth",
+                "diagnosis_input_source": (
+                    "online_local_camera_vs_simulated_geometric_range_proxy"
+                    if automatic_reconfiguration
+                    else "caller_supplied_online_diagnosis_not_ground_truth"
+                ),
+                "local_diagnosis": (
+                    {
+                        "status": local_diagnosis.diagnosis_status,
+                        "candidate_faulty_robots": list(local_diagnosis.candidate_faulty_robots),
+                        "window_start": local_diagnosis.window_start,
+                        "window_end": local_diagnosis.window_end,
+                        "steps_observed": local_diagnosis.steps_observed,
+                        "explanation": local_diagnosis.explanation,
+                        "evidence_source": local_diagnosis.evidence_source,
+                    }
+                    if local_diagnosis is not None else None
+                ),
             }
             task_owner = role_decision.task_owner
 
@@ -562,9 +607,13 @@ def run_mujoco_team_episode(
             "safety_gateway_enabled": safety_gateway is not None,
             "vla_actions_executed": False,
             "diagnosis_aware_reconfiguration_enabled": reconfiguration_allocator is not None,
+            "automatic_local_fault_diagnosis_enabled": automatic_reconfiguration,
             "reconfiguration_diagnosis_source": (
-                "caller_supplied_online_diagnosis_not_ground_truth"
-                if reconfiguration_allocator is not None else None
+                "online_local_camera_vs_simulated_geometric_range_proxy"
+                if automatic_reconfiguration else (
+                    "caller_supplied_online_diagnosis_not_ground_truth"
+                    if reconfiguration_allocator is not None else None
+                )
             ),
         },
     }
