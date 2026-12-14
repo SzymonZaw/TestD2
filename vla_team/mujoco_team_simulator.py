@@ -506,3 +506,7 @@ def write_mujoco_episode(result: dict, output_dir: str | Path) -> None:
     (root / "online.json").write_text(json.dumps(result["online"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
     (root / "ground_truth.json").write_text(json.dumps(result["ground_truth"], indent=2, sort_keys=True) + "\\n", encoding="utf-8")
     (root / "backend.json").write_text(json.dumps(result["backend"], indent=2) + "\\n", encoding="utf-8")
+    (root / "episode_trace.json").write_text(
+        json.dumps(result["episode_trace"], indent=2, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
