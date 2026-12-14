@@ -78,7 +78,7 @@ Important interpretation: `or_stop` has 100% task completion in these scenarios 
 - Multi-agent VLA runtime with synchronized observations, timestamps, robot identities, and explicit action semantics.
 - A single integrated perception-to-diagnosis pipeline using actual per-robot observations and proposal streams.
 - An integrated diagnosis pipeline that binds the existing set-valued, probabilistic, and joint-diagnosis primitives to actual VLA/perception/communication traces; probability tables are currently specified by the experimenter and are not yet learned and calibrated from empirical VLA data.
-- A first fail-closed numeric safety gateway now exists and is optionally integrated into TeamMonitoringRunner. It checks named action/state envelopes, state freshness, exact channel sets, and per-step action deltas; missing/stale state yields HOLD. It is not a formal safety shield, collision checker, invariant proof, or physical safety guarantee.
+- A first fail-closed numeric safety gateway exists in vla_team/safety_gateway.py, is optionally integrated into TeamMonitoringRunner, and now gates the MuJoCo reference-controller target commands before actuator writes. The MuJoCo integration records APPROVE/REJECT/HOLD decisions; rejected/held targets fall back to the current pose. This is a numeric envelope filter, not a formal safety shield, collision checker, invariant proof, or physical safety guarantee. VLA proposals remain proposal-only and are not executed.
 - Diagnosis-aware task/role reconfiguration with feasibility checks, conflict resolution, rollback semantics, and recovery conditions.
 - Shared closed-loop environment in which executed actions alter subsequent observations and task state.
 - End-to-end multi-agent VLA evaluation, realistic correlated-fault families, and a frozen benchmark protocol.
@@ -130,7 +130,7 @@ Every interface must be versioned and validated. No implicit action dimension, j
 - Remaining: derive and validate physical/task-specific limits; add geometry, collision, reachability, barrier-function or other justified safety constraints; verify against the actual environment.
 - Support APPROVE, REJECT, HOLD, emergency-stop request, and auditable reason codes.
 - Require explicit robot/action mapping and reject missing or stale state.
-- Acceptance still pending: property and adversarial tests must show invalid, stale, out-of-bounds, or unverified proposals cannot reach a real or simulated executor. Current tests validate the software filter only; no executor is connected.
+- Partial simulation acceptance added: MuJoCo tests exercise approved reference-controller targets and verify out-of-envelope targets are rejected and the robot holds its current pose. Remaining: adversarial stale/missing/replay tests at the simulator boundary, geometry/collision constraints, and a separately validated action mapper before any VLA action can reach an executor. No physical executor is connected.
 
 ### WP5 — Diagnosis-aware reconfiguration
 - Implement task/role allocation with robot capability, availability, communication, and safety constraints.
@@ -181,3 +181,13 @@ The thesis title and fixed doctoral charter remain unchanged. This roadmap is an
 - Integrated optional per-robot safety decisions into `TeamMonitoringRunner`; missing safety state yields HOLD; gateway approvals are still proposal-only and do not execute actions.
 - Validation: VLA team research core passed on commit `80127d10a811508d06769870e4ddc61a97bdccb0`; full Python tests passed on the same commit (workflow run [49136414688](https://github.com/SzymonZaw/TestD2/actions/runs/49136414688)); Python checks passed on that code lineage. Documentation-only commits followed.
 - Next: connect temporal RGB monitors and communication evidence to the synchronized runner, then implement diagnosis-aware task/role reconfiguration and closed-loop environment execution.
+
+
+## Progress update — 2026-12-14
+
+- Integrated the existing SafetyGateway into run_mujoco_team_episode as an optional pre-actuation filter for the MuJoCo reference controller. Each robot's target position is represented as an explicitly named numeric proposal; current planar state and simulation timestamp are supplied to the gateway.
+- APPROVE sends only the gateway-approved target to MuJoCo. REJECT/HOLD sends the current pose instead. Every decision, reason code, source label, and execution status is stored in the online trace. The backend metadata explicitly records that VLA actions were not executed.
+- Added --safety-gateway to scripts/run_mujoco_team_simulator.py; the flag uses explicit per-robot action/state bounds and per-step action-delta limits.
+- Added MuJoCo integration tests for (a) approved reference-controller targets reaching the simulator and (b) out-of-envelope targets being rejected with the robot held at its current pose.
+- Scope boundary: this is an integration test of the safety gateway with a deterministic reference controller. It does not establish VLA closed-loop execution, collision avoidance guarantees, or physical safety. The SmolVLA adapter continues to produce proposal-only records.
+- Validation status: source files and tests have been committed to main; GitHub Actions validation is pending. No claim is made that the tests or a MuJoCo episode were run locally or in Colab.
