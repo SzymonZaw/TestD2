@@ -12,7 +12,12 @@ import json
 from pathlib import Path
 from typing import Iterable, Mapping
 
-from .vla_interface import VLAAdapter, VLAObservation, validate_adapter_output
+from .vla_interface import (
+    VLAActionProposal, VLAAdapter, VLAObservation, validate_adapter_output,
+)
+from .safety_gateway import (
+    SafetyDecision, SafetyGateway, SafetyState, SafetyStatus,
+)
 
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
@@ -118,6 +123,7 @@ def run_mujoco_team_episode(
     image_height: int = 240,
     vla_adapters: Mapping[str, VLAAdapter] | None = None,
     instruction: str = "Move toward the goal while avoiding the red hazard.",
+    safety_gateway: SafetyGateway | None = None,
 ) -> dict:
     """Run a physics episode; decisions use camera/range evidence, never GT labels."""
     import math
@@ -125,6 +131,12 @@ def run_mujoco_team_episode(
 
     mujoco = _require_mujoco()
     faults = tuple(faults)
+    if safety_gateway is not None:
+        if not isinstance(safety_gateway, SafetyGateway):
+            raise TypeError("safety_gateway must be a SafetyGateway instance")
+        if set(safety_gateway.robot_ids) != set(config.robot_ids):
+            raise ValueError("safety_gateway robot IDs must exactly match the MuJoCo team")
+        safety_gateway.reset_episode("mujoco-episode")
     if vla_adapters is not None:
         if not isinstance(vla_adapters, Mapping) or set(vla_adapters) != set(config.robot_ids):
             raise ValueError("vla_adapters must provide exactly one adapter per configured robot")
@@ -253,12 +265,43 @@ def run_mujoco_team_episode(
 
         supervisor_state, commands, supervisor_reason = supervisor.process_step(evidence)
         stopped = supervisor_state.value == "stopped"
+        safety_records = []
+        sim_time = step * config.control_period * config.timestep
         for robot in config.robot_ids:
             x, y = positions_before[robot]
             if stopped:
                 target_x, target_y = x, y
             else:
                 target_x, target_y = min(config.goal_x, x + 0.012), y
+            if safety_gateway is not None:
+                action = {"target_x": float(target_x), "target_y": float(target_y)}
+                proposal = VLAActionProposal(
+                    episode_id="mujoco-episode", robot_id=robot, step_index=step,
+                    model_id="mujoco-reference-controller-v1", action=action,
+                )
+                state = SafetyState(
+                    episode_id="mujoco-episode", robot_id=robot, step_index=step,
+                    timestamp=sim_time, values={"x": float(x), "y": float(y)},
+                )
+                decision = safety_gateway.evaluate(
+                    robot_id=robot, episode_id="mujoco-episode", step_index=step,
+                    now=sim_time, proposal=proposal, state=state, action=action,
+                )
+                safety_records.append({
+                    "robot_id": robot,
+                    "status": decision.status.value,
+                    "reason_codes": list(decision.reason_codes),
+                    "approved_action": dict(decision.approved_action)
+                    if decision.approved_action is not None else None,
+                    "source": "mujoco_reference_controller_not_vla",
+                    "execution_status": "executed_after_gateway" if decision.status is SafetyStatus.APPROVE else "held_not_executed",
+                })
+                if decision.status is SafetyStatus.APPROVE:
+                    target_x = decision.approved_action["target_x"]
+                    target_y = decision.approved_action["target_y"]
+                else:
+                    # Fail closed: rejected or unavailable proposals hold current pose.
+                    target_x, target_y = x, y
             ax, ay = actuator_ids[robot]
             data.ctrl[ax] = target_x
             data.ctrl[ay] = target_y
@@ -288,6 +331,7 @@ def run_mujoco_team_episode(
             "supervisor_state": supervisor_state.value,
             "supervisor_reason": supervisor_reason,
             "commands": commands,
+            "safety_decisions": safety_records,
             "vla_proposals": vla_proposals,
         })
         truth_steps.append({
@@ -316,7 +360,9 @@ def run_mujoco_team_episode(
             "engine": "MuJoCo",
             "rendered_rgb": bool(render),
             "controller": "bounded joint-position targets",
-            "safety_status": "research supervisor only; not certified",
+            "safety_status": "optional fail-closed numeric gateway on reference-controller targets; not a formal safety shield or physical guarantee",
+            "safety_gateway_enabled": safety_gateway is not None,
+            "vla_actions_executed": False,
         },
     }
 
