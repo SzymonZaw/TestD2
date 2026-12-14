@@ -63,6 +63,7 @@ class LeRobotSmolVLAAdapter:
             from lerobot.configs.policies import PreTrainedConfig
             from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
             from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+            # Import registers the custom SmolVLA processor step used by saved pipelines.
             from lerobot.policies.smolvla import processor_smolvla as _smolvla_processors
             from lerobot.processor import PolicyProcessorPipeline
             from lerobot.processor.converters import (
@@ -75,29 +76,12 @@ class LeRobotSmolVLAAdapter:
                 POLICY_POSTPROCESSOR_DEFAULT_NAME,
                 POLICY_PREPROCESSOR_DEFAULT_NAME,
             )
-        except ImportError:
-            try:
-                import torch
-                from lerobot.configs.policies import PreTrainedConfig
-                from lerobot.common.policies.smolvla.configuration_smolvla import SmolVLAConfig
-                from lerobot.common.policies.smolvla.modeling_smolvla import SmolVLAPolicy
-                from lerobot.common.policies.smolvla import processor_smolvla as _smolvla_processors
-                from lerobot.processor import PolicyProcessorPipeline
-                from lerobot.processor.converters import (
-                    batch_to_transition,
-                    policy_action_to_transition,
-                    transition_to_batch,
-                    transition_to_policy_action,
-                )
-                from lerobot.utils.constants import (
-                    POLICY_POSTPROCESSOR_DEFAULT_NAME,
-                    POLICY_PREPROCESSOR_DEFAULT_NAME,
-                )
-            except ImportError as exc:
-                raise ImportError(
-                    'Install a compatible LeRobot checkout with SmolVLA dependencies '
-                    '(official setup: pip install -e ".[smolvla]")'
-                ) from exc
+        except ImportError as exc:
+            raise ImportError(
+                "SmolVLA import failed in the active LeRobot runtime. "
+                "The notebook installs the missing SmolVLA dependencies without changing "
+                "the existing PyTorch/torchvision/torchao runtime."
+            ) from exc
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # config.json includes the discriminator field "type". Load through
