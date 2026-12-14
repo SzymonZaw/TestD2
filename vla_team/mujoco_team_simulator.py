@@ -402,7 +402,7 @@ def run_mujoco_team_episode(
             execution_status = (
                 "executed_after_gateway" if safety_gateway is not None and safety_approved[robot]
                 else "executed_without_gateway" if safety_gateway is None
-                else "held_by_safety_gateway"
+                else "held_not_executed"
             )
             if reconfiguration_allocator is not None and robot != task_owner:
                 target_x, target_y = x, y
