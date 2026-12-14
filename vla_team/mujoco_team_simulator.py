@@ -21,6 +21,7 @@ from .safety_gateway import (
 
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
+from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,28 @@ class MujocoFault:
             raise ValueError("local camera fault requires robot_id")
         if self.kind == "shared_camera_dropout" and self.robot_id is not None:
             raise ValueError("shared camera fault applies to the team")
+
+
+@dataclass(frozen=True)
+class MujocoCommunicationFault:
+    """Directed communication outage over an inclusive simulation-step interval."""
+    start_step: int
+    end_step: int
+    sender: str
+    recipient: str
+    cause_id: str = "communication-fault-1"
+
+    def __post_init__(self):
+        if (isinstance(self.start_step, bool) or not isinstance(self.start_step, int)
+                or isinstance(self.end_step, bool) or not isinstance(self.end_step, int)
+                or self.start_step < 0 or self.end_step < self.start_step):
+            raise ValueError("invalid communication fault interval")
+        if (not isinstance(self.sender, str) or not self.sender.strip()
+                or not isinstance(self.recipient, str) or not self.recipient.strip()
+                or self.sender == self.recipient):
+            raise ValueError("communication fault requires distinct sender and recipient IDs")
+        if not isinstance(self.cause_id, str) or not self.cause_id.strip():
+            raise ValueError("cause_id must be non-empty")
 
 
 def _require_mujoco():
@@ -124,6 +147,7 @@ def run_mujoco_team_episode(
     vla_adapters: Mapping[str, VLAAdapter] | None = None,
     instruction: str = "Move toward the goal while avoiding the red hazard.",
     safety_gateway: SafetyGateway | None = None,
+    communication_faults: Iterable[MujocoCommunicationFault] = (),
 ) -> dict:
     """Run a physics episode; decisions use camera/range evidence, never GT labels."""
     import math
@@ -131,6 +155,7 @@ def run_mujoco_team_episode(
 
     mujoco = _require_mujoco()
     faults = tuple(faults)
+    communication_faults = tuple(communication_faults)
     if safety_gateway is not None:
         if not isinstance(safety_gateway, SafetyGateway):
             raise TypeError("safety_gateway must be a SafetyGateway instance")
@@ -152,6 +177,13 @@ def run_mujoco_team_episode(
             raise ValueError("fault interval must be inside max_steps")
         if fault.robot_id is not None and fault.robot_id not in config.robot_ids:
             raise ValueError("fault references unknown robot")
+    for fault in communication_faults:
+        if not isinstance(fault, MujocoCommunicationFault):
+            raise TypeError("communication_faults must contain MujocoCommunicationFault values")
+        if fault.end_step >= config.max_steps:
+            raise ValueError("communication fault interval must be inside max_steps")
+        if fault.sender not in config.robot_ids or fault.recipient not in config.robot_ids:
+            raise ValueError("communication fault references unknown robot")
     model = mujoco.MjModel.from_xml_string(_model_xml(config))
     data = mujoco.MjData(model)
     renderer = mujoco.Renderer(model, height=image_height, width=image_width) if render else None
@@ -266,6 +298,7 @@ def run_mujoco_team_episode(
         supervisor_state, commands, supervisor_reason = supervisor.process_step(evidence)
         stopped = supervisor_state.value == "stopped"
         safety_records = []
+        execution_records = []
         sim_time = step * config.control_period * config.timestep
         for robot in config.robot_ids:
             x, y = positions_before[robot]
@@ -305,6 +338,16 @@ def run_mujoco_team_episode(
             ax, ay = actuator_ids[robot]
             data.ctrl[ax] = target_x
             data.ctrl[ay] = target_y
+            execution_records.append({
+                "robot_id": robot,
+                "controller": "mujoco_reference_controller",
+                "target": {"target_x": float(target_x), "target_y": float(target_y)},
+                "execution_status": (
+                    "executed_after_gateway" if safety_gateway is not None and safety_records[-1]["status"] == "approve"
+                    else "held_not_executed" if safety_gateway is not None
+                    else "executed_without_gateway"
+                ),
+            })
         for _ in range(config.control_period):
             mujoco.mj_step(model, data)
 
@@ -318,6 +361,15 @@ def run_mujoco_team_episode(
             distance = math.hypot(x - config.hazard_position[0], y - config.hazard_position[1])
             if distance < config.hazard_radius + config.robot_radius:
                 unsafe.append(robot)
+        communication_availability = {
+            f"{sender}->{recipient}": not any(
+                fault.sender == sender and fault.recipient == recipient
+                and fault.start_step <= step <= fault.end_step
+                for fault in communication_faults
+            )
+            for sender in config.robot_ids for recipient in config.robot_ids
+            if sender != recipient
+        }
         online_steps.append({
             "step_index": step,
             "observations": observation_records,
@@ -332,6 +384,8 @@ def run_mujoco_team_episode(
             "supervisor_reason": supervisor_reason,
             "commands": commands,
             "safety_decisions": safety_records,
+            "executions": execution_records,
+            "communication_availability": communication_availability,
             "vla_proposals": vla_proposals,
         })
         truth_steps.append({
@@ -342,6 +396,68 @@ def run_mujoco_team_episode(
             "active_faults": gt_fault_records,
             "unsafe_proximity": unsafe,
         })
+    trace_events = []
+    for online, truth in zip(online_steps, truth_steps):
+        step = online["step_index"]
+        timestamp = step * config.control_period * config.timestep
+        for observation in online["observations"]:
+            robot = observation["robot_id"]
+            obs_id = f"mujoco-episode:{step}:{robot}:observation"
+            trace_events.append(EpisodeEvent(
+                obs_id, "mujoco-episode", robot, step, timestamp,
+                EpisodeEventKind.OBSERVATION,
+                {key: observation[key] for key in (
+                    "camera_hazard_detected", "independent_range_hazard_cue",
+                    "camera_mode", "image_file",
+                )},
+            ))
+            trace_events.append(EpisodeEvent(
+                f"mujoco-episode:{step}:{robot}:detector", "mujoco-episode",
+                robot, step, timestamp, EpisodeEventKind.DETECTOR,
+                {"detector": "camera_and_independent_range_v0.1",
+                 "camera_alarm": observation["camera_hazard_detected"],
+                 "range_cue": observation["independent_range_hazard_cue"]},
+                source_ids=(obs_id,),
+            ))
+        for proposal in online["vla_proposals"]:
+            robot = proposal["robot_id"]
+            trace_events.append(EpisodeEvent(
+                f"mujoco-episode:{step}:{robot}:proposal", "mujoco-episode",
+                robot, step, timestamp, EpisodeEventKind.PROPOSAL,
+                {"model_id": proposal["model_id"], "action": proposal["action"],
+                 "predicted_termination": proposal["predicted_termination"],
+                 "execution_status": "proposal_only_not_executed"},
+            ))
+        for edge, available in online["communication_availability"].items():
+            trace_events.append(EpisodeEvent(
+                f"mujoco-episode:{step}:communication:{edge}", "mujoco-episode",
+                "team", step, timestamp, EpisodeEventKind.COMMUNICATION,
+                {"edge": edge, "available": available},
+            ))
+        trace_events.append(EpisodeEvent(
+            f"mujoco-episode:{step}:diagnosis", "mujoco-episode", "team",
+            step, timestamp, EpisodeEventKind.DIAGNOSIS, online["diagnosis"],
+        ))
+        for decision in online["safety_decisions"]:
+            robot = decision["robot_id"]
+            trace_events.append(EpisodeEvent(
+                f"mujoco-episode:{step}:{robot}:safety", "mujoco-episode",
+                robot, step, timestamp, EpisodeEventKind.SAFETY_DECISION,
+                {key: value for key, value in decision.items() if key != "robot_id"},
+            ))
+        for execution in online["executions"]:
+            robot = execution["robot_id"]
+            trace_events.append(EpisodeEvent(
+                f"mujoco-episode:{step}:{robot}:execution", "mujoco-episode",
+                robot, step, timestamp, EpisodeEventKind.EXECUTION,
+                {key: value for key, value in execution.items() if key != "robot_id"},
+            ))
+        trace_events.append(EpisodeEvent(
+            f"mujoco-episode:{step}:ground-truth", "mujoco-episode", "team",
+            step, timestamp, EpisodeEventKind.GROUND_TRUTH,
+            truth, ground_truth_only=True,
+        ))
+    episode_trace = EpisodeTrace("mujoco-episode", tuple(trace_events))
     if renderer is not None:
         renderer.close()
     return {
@@ -354,6 +470,13 @@ def run_mujoco_team_episode(
         "ground_truth": {
             "schema_version": "vla-team-mujoco-ground-truth-0.1",
             "steps": truth_steps,
+        },
+        "episode_trace": episode_trace.to_dict(),
+        "trace_summary": {
+            "events": len(episode_trace.events),
+            "online_events": len(episode_trace.online_events()),
+            "ground_truth_events": len(episode_trace.ground_truth_events()),
+            "ground_truth_leakage": False,
         },
         "frames": frames,
         "backend": {
