@@ -97,11 +97,8 @@ class LeRobotSmolVLAAdapter:
         # CPU-only machines. Set the config device before constructing policy.
         policy_config.device = str(device)
         policy_config.empty_cameras = empty_cameras
-        policy = SmolVLAPolicy.from_pretrained(
-            checkpoint, config=policy_config
-        ).to(device).eval()
-        # Load the two saved pipelines directly. The global policy factory imports
-        # every LeRobot policy family and environment, which is unnecessary here.
+        # Validate saved processor artifacts BEFORE downloading/loading the multi-GB
+        # VLM weights. A malformed base checkpoint must fail fast and cheaply.
         preprocessor = PolicyProcessorPipeline.from_pretrained(
             pretrained_model_name_or_path=checkpoint,
             config_filename=POLICY_PREPROCESSOR_DEFAULT_NAME + ".json",
@@ -118,7 +115,13 @@ class LeRobotSmolVLAAdapter:
         )
         # Fail closed: LeRobot can silently pass tensors through when canonical
         # normalization keys are absent from the saved processor artifacts.
-        validate_smolvla_normalization_processors(policy.config, preprocessor, postprocessor)
+        validate_smolvla_normalization_processors(policy_config, preprocessor, postprocessor)
+
+        # Only load the 2+ GB VLM/policy weights after the checkpoint has passed
+        # the normalization contract. This avoids wasting CPU time and bandwidth.
+        policy = SmolVLAPolicy.from_pretrained(
+            checkpoint, config=policy_config
+        ).to(device).eval()
         if batch_builder is None:
             from .smolvla_dataset import build_smolvla_batch
             input_features = getattr(policy.config, "input_features", None)
