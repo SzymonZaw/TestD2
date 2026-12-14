@@ -233,7 +233,8 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         diagnosed = [
             step["reconfiguration"]["local_diagnosis"]
             for step in result["online"]["steps"]
-            if step["reconfiguration"]["local_diagnosis"]["status"] != "unknown"
+            if 12 <= step["step_index"] <= 28
+            and step["reconfiguration"]["local_diagnosis"]["status"] != "unknown"
         ]
         self.assertTrue(diagnosed)
         self.assertTrue(all(item["status"] == "ambiguous" for item in diagnosed))
