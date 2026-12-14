@@ -46,3 +46,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_mujoco_team_simulator.py" -v
       - name: Run small headless episode
         run: python scripts/run_mujoco_team_simulator.py --headless --fault shared --steps 12 --output /tmp/mujoco-smoke
+      - name: Run safety-gateway headless episode
+        run: python scripts/run_mujoco_team_simulator.py --headless --safety-gateway --fault local --steps 12 --output /tmp/mujoco-safety-gateway-smoke
