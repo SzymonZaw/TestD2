@@ -394,6 +394,11 @@ def run_mujoco_team_episode(
             "positions_after": positions_after,
             "actual_hazard_present": True,
             "active_faults": gt_fault_records,
+            "active_communication_faults": [
+                {"sender": fault.sender, "recipient": fault.recipient, "cause_id": fault.cause_id}
+                for fault in communication_faults
+                if fault.start_step <= step <= fault.end_step
+            ],
             "unsafe_proximity": unsafe,
         })
     trace_events = []
