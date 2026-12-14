@@ -16,7 +16,7 @@ from .vla_interface import (
     VLAActionProposal, VLAAdapter, VLAObservation, validate_adapter_output,
 )
 from .safety_gateway import (
-    SafetyDecision, SafetyGateway, SafetyState, SafetyStatus,
+    SafetyGateway, SafetyState, SafetyStatus,
 )
 
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
