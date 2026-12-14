@@ -191,3 +191,14 @@ The thesis title and fixed doctoral charter remain unchanged. This roadmap is an
 - Added MuJoCo integration tests for (a) approved reference-controller targets reaching the simulator and (b) out-of-envelope targets being rejected with the robot held at its current pose.
 - Scope boundary: this is an integration test of the safety gateway with a deterministic reference controller. It does not establish VLA closed-loop execution, collision avoidance guarantees, or physical safety. The SmolVLA adapter continues to produce proposal-only records.
 - Validation: GitHub Actions MuJoCo workflow run [49191309555](https://github.com/SzymonZaw/TestD2/actions/runs/49191309555) completed successfully. It compiled the modules, passed the MuJoCo test file (including the new gateway tests), ran the existing headless episode, and ran a second headless episode with --safety-gateway enabled. Repository-wide Python tests [49191309486](https://github.com/SzymonZaw/TestD2/actions/runs/49191309486) and Python checks [49191309541](https://github.com/SzymonZaw/TestD2/actions/runs/49191309541) also completed successfully. These are GitHub Actions results; no claim is made that tests or a MuJoCo episode were run locally or in Colab.
+
+
+## Progress update — synchronized MuJoCo runtime
+
+- Added directed inter-robot communication fault injection via `MujocoCommunicationFault` and CLI options `--communication-dropout`, `--communication-start`, and `--communication-end`.
+- Each synchronized MuJoCo step now records both directed communication edges. Availability is online evidence; the active fault identity/cause remains offline-only ground truth.
+- Added a versioned `EpisodeTrace` artifact with observation, detector, proposal, communication, diagnosis, safety-decision, execution, and ground-truth events. Ground-truth events are explicitly marked `ground_truth_only`; the trace exposes online and offline partitions and summary counts.
+- Added per-robot execution records for the MuJoCo reference controller and persist the combined trace as `episode_trace.json`.
+- VLA adapter outputs, when configured, remain proposal-only. The simulator still executes the deterministic reference controller, optionally filtered by `SafetyGateway`; no VLA action mapping/execution is claimed.
+- Added tests for directed communication dropout and online/offline trace separation. CI now runs a communication-fault smoke episode in addition to the prior physics and gateway runs.
+- Validation is pending for the latest commit; check the linked GitHub Actions workflow before treating this increment as accepted.
