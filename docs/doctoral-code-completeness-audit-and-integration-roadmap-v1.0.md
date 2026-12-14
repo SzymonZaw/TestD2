@@ -126,7 +126,7 @@ Every interface must be versioned and validated. No implicit action dimension, j
 
 ### WP4 — Safety gateway (first software-filter milestone implemented)
 - Implemented: `vla_team/safety_gateway.py`, robot-specific `SafetyLimits`, `SafetyState`, deterministic APPROVE/REJECT/HOLD records, stale/missing-state fail-closed handling, action/state bounds, action-delta limits, and replay prevention.
-- Optional integration into `TeamMonitoringRunner` records per-robot gateway decisions. No executor is connected.
+- Optional integration into `TeamMonitoringRunner` records per-robot gateway decisions. The MuJoCo reference-controller targets now pass through the gateway before the simulator actuator interface; VLA proposals are still not connected to that executor.
 - Remaining: derive and validate physical/task-specific limits; add geometry, collision, reachability, barrier-function or other justified safety constraints; verify against the actual environment.
 - Support APPROVE, REJECT, HOLD, emergency-stop request, and auditable reason codes.
 - Require explicit robot/action mapping and reject missing or stale state.
@@ -162,13 +162,13 @@ Every interface must be versioned and validated. No implicit action dimension, j
 
 ## 7. Immediate next implementation sequence
 
-1. Add automated result-artifact audit and provenance capture for the correlated-channel experiment.
+1. Extend the MuJoCo gateway integration with stale/missing/replay adversarial tests and geometry-aware constraints.
 2. Obtain and audit a real SmolVLA inference trace from the fine-tuned checkpoint.
-3. Implement versioned multi-agent runtime records and replay.
-4. Integrate temporal perception/action monitors into the runtime.
-5. Implement safety gateway before connecting any executor.
-6. Implement diagnosis-aware role/task reconfiguration.
-7. Close the loop in the shared environment and freeze the final benchmark.
+3. Implement versioned multi-agent runtime records and deterministic replay.
+4. Integrate temporal perception/action monitors and communication evidence into the synchronized runtime.
+5. Define and validate a checkpoint-specific VLA action mapper; only then consider routing VLA actions through the gateway.
+6. Implement diagnosis-aware role/task reconfiguration with feasibility, rollback, and hysteresis.
+7. Close the loop across VLA proposals, monitoring, diagnosis, safety filtering, reconfiguration, and MuJoCo execution; then freeze the benchmark.
 
 The thesis title and fixed doctoral charter remain unchanged. This roadmap is an implementation plan, not a claim that the scientific gap or final method has already been validated.
 
