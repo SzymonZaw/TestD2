@@ -9,6 +9,7 @@ if str(ROOT) not in sys.path:
 from vla_team.mujoco_team_simulator import (
     MujocoConfig, MujocoFault, run_mujoco_team_episode, write_mujoco_episode,
 )
+from vla_team.safety_gateway import SafetyGateway, SafetyLimits
 
 
 def main():
@@ -21,6 +22,8 @@ def main():
     parser.add_argument("--fault-end", type=int, default=8)
     parser.add_argument("--headless", action="store_true",
                         help="skip RGB rendering; uses a geometric camera proxy, not image evidence")
+    parser.add_argument("--safety-gateway", action="store_true",
+                        help="filter reference-controller targets through the fail-closed numeric gateway")
     args = parser.parse_args()
     config = MujocoConfig(max_steps=args.steps, seed=args.seed)
     faults = ()
@@ -32,10 +35,28 @@ def main():
             faults = (MujocoFault("local_camera_dropout", args.fault_start, fault_end, "robot-1"),)
         else:
             faults = (MujocoFault("shared_camera_dropout", args.fault_start, fault_end),)
-    result = run_mujoco_team_episode(config, faults, render=not args.headless)
+    gateway = None
+    if args.safety_gateway:
+        limits = {
+            robot: SafetyLimits(
+                action_bounds={"target_x": (-1.2, 1.2), "target_y": (-0.8, 0.8)},
+                state_bounds={"x": (-1.2, 1.2), "y": (-0.8, 0.8)},
+                required_state_keys=("x", "y"),
+                max_state_age=0.0,
+                max_action_delta={"target_x": 0.05, "target_y": 0.05},
+            )
+            for robot in config.robot_ids
+        }
+        gateway = SafetyGateway(limits)
+    result = run_mujoco_team_episode(
+        config, faults, render=not args.headless, safety_gateway=gateway,
+    )
     write_mujoco_episode(result, args.output)
     unsafe = sum(len(step["unsafe_proximity"]) for step in result["ground_truth"]["steps"])
     print(f"engine=MuJoCo steps={args.steps} rendered_rgb={not args.headless} unsafe_proximity_events={unsafe}")
+    if args.safety_gateway:
+        statuses = [d["status"] for step in result["online"]["steps"] for d in step["safety_decisions"]]
+        print(f"safety_gateway_decisions={len(statuses)} approved={statuses.count('approve')} held={statuses.count('hold')} rejected={statuses.count('reject')}")
     print(f"results={args.output}; online.json excludes ground truth")
     return 0
 
