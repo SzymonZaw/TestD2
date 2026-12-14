@@ -9,7 +9,7 @@ except ImportError:
 from vla_team.vla_interface import DeterministicStubVLA
 
 from vla_team.mujoco_team_simulator import (
-    MujocoConfig, MujocoFault, run_mujoco_team_episode,
+    MujocoCommunicationFault, MujocoConfig, MujocoFault, run_mujoco_team_episode,
 )
 from vla_team.safety_gateway import SafetyGateway, SafetyLimits
 
@@ -99,6 +99,34 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         for robot in config.robot_ids:
             self.assertAlmostEqual(before[robot][0], after[robot][0], places=6)
             self.assertAlmostEqual(before[robot][1], after[robot][1], places=6)
+
+    def test_synchronized_trace_separates_online_evidence_from_ground_truth(self):
+        result = run_mujoco_team_episode(MujocoConfig(max_steps=3), render=False)
+        trace = result["episode_trace"]
+        self.assertEqual(trace["episode_id"], "mujoco-episode")
+        self.assertFalse(result["online"]["ground_truth_included"])
+        self.assertEqual(result["trace_summary"]["ground_truth_events"], 3)
+        self.assertFalse(result["trace_summary"]["ground_truth_leakage"])
+        kinds = {event["kind"] for event in trace["events"]}
+        self.assertTrue({"observation", "detector", "communication", "diagnosis", "execution", "ground_truth"}.issubset(kinds))
+        online = [event for event in trace["events"] if not event["ground_truth_only"]]
+        self.assertFalse(any(event["kind"] == "ground_truth" for event in online))
+
+    def test_directed_communication_dropout_is_logged_without_leaking_cause_online(self):
+        fault = MujocoCommunicationFault(1, 2, "robot-1", "robot-2", "link-loss-a")
+        result = run_mujoco_team_episode(
+            MujocoConfig(max_steps=4), render=False, communication_faults=(fault,),
+        )
+        step0 = result["online"]["steps"][0]["communication_availability"]
+        step1 = result["online"]["steps"][1]["communication_availability"]
+        self.assertTrue(step0["robot-1->robot-2"])
+        self.assertFalse(step1["robot-1->robot-2"])
+        self.assertTrue(step1["robot-2->robot-1"])
+        self.assertEqual(
+            result["ground_truth"]["steps"][1]["active_communication_faults"],
+            [{"sender": "robot-1", "recipient": "robot-2", "cause_id": "link-loss-a"}],
+        )
+        self.assertNotIn("active_communication_faults", result["online"]["steps"][1])
 
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
