@@ -230,3 +230,20 @@ The CLI accepts a JSON file through `--reconfiguration-diagnoses-json` and requi
 **Important boundary:** the current temporal evidence diagnoser still does not identify a specific faulty robot. The reconfiguration input is therefore explicitly caller-supplied online diagnosis evidence; it is not silently inferred from team-level hypothesis labels and is not read from simulator ground truth. The current controller remains the MuJoCo reference controller, not SmolVLA. This integration exercises the role handoff and actuation hold path, but does not yet close the perception-to-localized-diagnosis loop.
 
 Added MuJoCo integration tests cover persistent identified fault handoff, ambiguity without exclusion, communication-loss team hold, and the requirement for an enabled safety gateway. CI status is pending for the integration commits at the time of this note.
+
+
+## Progress update — 2026-12-14: automatic local-fault diagnosis connected to reconfiguration
+
+Added `vla_team/local_fault_diagnosis.py` and connected it directly to the MuJoCo episode loop. In automatic mode, each synchronized step records per-robot camera detection and the simulator's independent geometric proximity cue. The local diagnoser requires at least two robots to have positive proximity cues and a persistent, consistent single-camera miss before identifying one robot. Multiple simultaneous misses remain ambiguous (shared cause versus multiple local failures); inadequate cue coverage remains unknown. The online diagnosis is passed directly to `DiagnosisAwareRoleAllocator`, and the resulting owner/standby/excluded roles gate the reference-controller targets through the existing SafetyGateway.
+
+This is deliberately scoped to the simulator: the so-called independent range channel is an idealized geometric proximity proxy computed from MuJoCo state, not a physical sensor and not a learned perception output. It is not ground-truth fault-label access, but it is also not evidence of real-world diagnosability. The controller is still the MuJoCo reference controller; SmolVLA proposals are not executed.
+
+The CLI now supports `--automatic-reconfiguration` and requires `--safety-gateway`. Example headless reproducibility run with a local camera dropout while both robots start within the proxy's corroboration range:
+
+```bash
+python scripts/run_mujoco_team_simulator.py --headless --safety-gateway \
+  --automatic-reconfiguration --fault local --fault-start 2 --fault-end 25 \
+  --steps 30 --output results/automatic-local-diagnosis
+```
+
+Added unit tests for persistent single-robot localization, shared-camera ambiguity, inadequate independent-cue coverage, inconsistent/transient misses and non-consecutive evidence windows. Added MuJoCo integration tests for automatic local-fault handoff and non-exclusion under a shared camera fault. CI was triggered for commit `6bc73d731cf95b4cba1392d4d7bf7c4124e791c8`; results were still running when this note was written.
