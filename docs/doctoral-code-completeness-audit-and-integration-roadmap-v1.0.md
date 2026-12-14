@@ -212,3 +212,21 @@ The thesis title and fixed doctoral charter remain unchanged. This roadmap is an
 - Added six unit tests covering persistent-fault handoff, ambiguity, communication loss, safety veto, recovery hysteresis, and monotonic step validation.
 - Python unit-test and compile checks were triggered on GitHub Actions for commit `5f0c355adc306176bd41f022a964c8f53673fa81`; results must be checked before treating this milestone as validated.
 - Remaining: map actual diagnosis hypotheses to robot identities, integrate the allocator into the MuJoCo action loop, test task feasibility/capabilities and rollback, and evaluate against non-reconfiguration baselines. This component is a first allocator primitive, not a complete diagnosis-aware team reconfiguration system.
+
+
+## Progress update — 2026-12-14: MuJoCo role-allocation integration
+
+The diagnosis-aware role allocator is now connected to the MuJoCo actuation loop behind an explicit online-diagnosis input. When enabled, it consumes per-step `diagnosis_status` and `candidate_faulty_robots` records, the simulator's directed communication-availability matrix, and the per-robot SafetyGateway approvals. A persistent unique local-fault diagnosis can hand the single logical task-owner role to the other robot; ambiguous/unknown diagnoses do not create exclusions. Communication loss or a safety veto forces a team hold. Non-owner and excluded robots are commanded to hold, and role/transition/execution records are included in the online trace.
+
+The CLI accepts a JSON file through `--reconfiguration-diagnoses-json` and requires `--safety-gateway`. Example shape:
+
+```json
+{
+  "0": {"diagnosis_status": "identified", "candidate_faulty_robots": ["robot-1"]},
+  "1": {"diagnosis_status": "identified", "candidate_faulty_robots": ["robot-1"]}
+}
+```
+
+**Important boundary:** the current temporal evidence diagnoser still does not identify a specific faulty robot. The reconfiguration input is therefore explicitly caller-supplied online diagnosis evidence; it is not silently inferred from team-level hypothesis labels and is not read from simulator ground truth. The current controller remains the MuJoCo reference controller, not SmolVLA. This integration exercises the role handoff and actuation hold path, but does not yet close the perception-to-localized-diagnosis loop.
+
+Added MuJoCo integration tests cover persistent identified fault handoff, ambiguity without exclusion, communication-loss team hold, and the requirement for an enabled safety gateway. CI status is pending for the integration commits at the time of this note.
