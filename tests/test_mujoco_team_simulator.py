@@ -11,6 +11,7 @@ from vla_team.vla_interface import DeterministicStubVLA
 from vla_team.mujoco_team_simulator import (
     MujocoConfig, MujocoFault, run_mujoco_team_episode,
 )
+from vla_team.safety_gateway import SafetyGateway, SafetyLimits
 
 
 @unittest.skipUnless(HAS_MUJOCO, "install requirements-simulation.txt for MuJoCo tests")
@@ -49,6 +50,55 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
             run_mujoco_team_episode(
                 MujocoConfig(max_steps=2), render=False, vla_adapters=adapters
             )
+
+    def test_safety_gateway_approves_reference_controller_before_actuation(self):
+        config = MujocoConfig(max_steps=4)
+        limits = {
+            robot: SafetyLimits(
+                action_bounds={"target_x": (-1.2, 1.2), "target_y": (-0.8, 0.8)},
+                state_bounds={"x": (-1.2, 1.2), "y": (-0.8, 0.8)},
+                required_state_keys=("x", "y"),
+                max_state_age=0.0,
+                max_action_delta={"target_x": 0.05, "target_y": 0.05},
+            )
+            for robot in config.robot_ids
+        }
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=SafetyGateway(limits),
+        )
+        decisions = [
+            decision
+            for step in result["online"]["steps"]
+            for decision in step["safety_decisions"]
+        ]
+        self.assertEqual(len(decisions), config.max_steps * len(config.robot_ids))
+        self.assertTrue(all(item["status"] == "approve" for item in decisions))
+        self.assertTrue(all(item["source"] == "mujoco_reference_controller_not_vla" for item in decisions))
+        self.assertTrue(all(item["execution_status"] == "executed_after_gateway" for item in decisions))
+        self.assertFalse(result["backend"]["vla_actions_executed"])
+
+    def test_safety_gateway_rejects_out_of_envelope_target_and_holds_robot(self):
+        config = MujocoConfig(max_steps=2)
+        limits = {
+            robot: SafetyLimits(
+                action_bounds={"target_x": (-0.8, -0.8), "target_y": (-0.8, 0.8)},
+                state_bounds={"x": (-1.2, 1.2), "y": (-0.8, 0.8)},
+                required_state_keys=("x", "y"),
+                max_state_age=0.0,
+            )
+            for robot in config.robot_ids
+        }
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=SafetyGateway(limits),
+        )
+        first = result["online"]["steps"][0]["safety_decisions"]
+        self.assertEqual({item["status"] for item in first}, {"reject"})
+        self.assertTrue(all(item["execution_status"] == "held_not_executed" for item in first))
+        before = result["ground_truth"]["steps"][0]["positions_before"]
+        after = result["ground_truth"]["steps"][0]["positions_after"]
+        for robot in config.robot_ids:
+            self.assertAlmostEqual(before[robot][0], after[robot][0], places=6)
+            self.assertAlmostEqual(before[robot][1], after[robot][1], places=6)
 
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
