@@ -202,3 +202,13 @@ The thesis title and fixed doctoral charter remain unchanged. This roadmap is an
 - VLA adapter outputs, when configured, remain proposal-only. The simulator still executes the deterministic reference controller, optionally filtered by `SafetyGateway`; no VLA action mapping/execution is claimed.
 - Added tests for directed communication dropout and online/offline trace separation. CI now runs a communication-fault smoke episode in addition to the prior physics and gateway runs.
 - Validation: the MuJoCo GitHub Actions workflow [49191856944](https://github.com/SzymonZaw/TestD2/actions/runs/49191856944) completed successfully on code commit `97427bbb4ee2ac18beced4dc372e550aed469bb3`: all nine MuJoCo tests passed, including trace separation and directed communication dropout; compileall passed; reference episode, safety-gateway episode, and bidirectional communication-dropout episode all completed and wrote trace artifacts. Repository-wide Python tests [49191856913](https://github.com/SzymonZaw/TestD2/actions/runs/49191856913) and Python checks [49191856837](https://github.com/SzymonZaw/TestD2/actions/runs/49191856837) also completed successfully on the same code commit.
+
+
+## Progress update — diagnosis-aware role allocation (2026-12-14)
+
+- Added `vla_team/team_reconfiguration.py`: a standalone, stateful role allocator with persistent-diagnosis confirmation, recovery hysteresis, explicit communication-feasibility checks, and SafetyGateway approval inputs.
+- The allocator changes logical task ownership only. It does not execute actions and is not yet wired into the MuJoCo episode loop; the integration boundary is intentionally explicit rather than claiming end-to-end reconfiguration.
+- Conservative behavior: ambiguous/unknown diagnosis never excludes a robot; incomplete directed communication or any missing safety approval produces team hold; recovery requires consecutive explicit clear diagnoses.
+- Added six unit tests covering persistent-fault handoff, ambiguity, communication loss, safety veto, recovery hysteresis, and monotonic step validation.
+- Python unit-test and compile checks were triggered on GitHub Actions for commit `5f0c355adc306176bd41f022a964c8f53673fa81`; results must be checked before treating this milestone as validated.
+- Remaining: map actual diagnosis hypotheses to robot identities, integrate the allocator into the MuJoCo action loop, test task feasibility/capabilities and rollback, and evaluate against non-reconfiguration baselines. This component is a first allocator primitive, not a complete diagnosis-aware team reconfiguration system.
