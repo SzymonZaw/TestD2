@@ -48,3 +48,5 @@ jobs:
         run: python scripts/run_mujoco_team_simulator.py --headless --fault shared --steps 12 --output /tmp/mujoco-smoke
       - name: Run safety-gateway headless episode
         run: python scripts/run_mujoco_team_simulator.py --headless --safety-gateway --fault local --steps 12 --output /tmp/mujoco-safety-gateway-smoke
+      - name: Run synchronized communication-fault episode
+        run: python scripts/run_mujoco_team_simulator.py --headless --communication-dropout both --steps 12 --output /tmp/mujoco-communication-smoke
