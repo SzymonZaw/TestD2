@@ -200,8 +200,8 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
             )
 
     def test_automatic_local_diagnosis_hands_off_after_persistent_single_robot_miss(self):
-        config = MujocoConfig(max_steps=35, diagnosis_window=3)
-        fault = MujocoFault("local_camera_dropout", 12, 28, "robot-1")
+        config = MujocoConfig(max_steps=30, diagnosis_window=3, start_positions=((-0.55, -0.32), (-0.55, 0.32)))
+        fault = MujocoFault("local_camera_dropout", 2, 25, "robot-1")
         result = run_mujoco_team_episode(
             config, (fault,), render=False,
             safety_gateway=self._gateway_for_team(config),
@@ -223,8 +223,8 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         self.assertIn("robot-1", handoffs[0]["reconfiguration"]["excluded_robots"])
 
     def test_automatic_diagnosis_keeps_shared_camera_miss_ambiguous(self):
-        config = MujocoConfig(max_steps=35, diagnosis_window=3)
-        fault = MujocoFault("shared_camera_dropout", 12, 28)
+        config = MujocoConfig(max_steps=30, diagnosis_window=3, start_positions=((-0.55, -0.32), (-0.55, 0.32)))
+        fault = MujocoFault("shared_camera_dropout", 2, 25)
         result = run_mujoco_team_episode(
             config, (fault,), render=False,
             safety_gateway=self._gateway_for_team(config),
@@ -233,7 +233,7 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         diagnosed = [
             step["reconfiguration"]["local_diagnosis"]
             for step in result["online"]["steps"]
-            if 12 <= step["step_index"] <= 28
+            if 2 <= step["step_index"] <= 25
             and step["reconfiguration"]["local_diagnosis"]["status"] != "unknown"
         ]
         self.assertTrue(diagnosed)
