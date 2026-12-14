@@ -128,6 +128,77 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         )
         self.assertNotIn("active_communication_faults", result["online"]["steps"][1])
 
+    def _gateway_for_team(self, config):
+        limits = {
+            robot: SafetyLimits(
+                action_bounds={"target_x": (-1.2, 1.2), "target_y": (-0.8, 0.8)},
+                state_bounds={"x": (-1.2, 1.2), "y": (-0.8, 0.8)},
+                required_state_keys=("x", "y"),
+                max_state_age=0.0,
+                max_action_delta={"target_x": 0.05, "target_y": 0.05},
+            )
+            for robot in config.robot_ids
+        }
+        return SafetyGateway(limits)
+
+    def test_persistent_identified_local_fault_hands_off_task_owner(self):
+        config = MujocoConfig(max_steps=4)
+        diagnoses = {
+            0: {"diagnosis_status": "identified", "candidate_faulty_robots": ("robot-1",)},
+            1: {"diagnosis_status": "identified", "candidate_faulty_robots": ("robot-1",)},
+        }
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=self._gateway_for_team(config),
+            reconfiguration_diagnoses=diagnoses,
+        )
+        steps = result["online"]["steps"]
+        self.assertEqual(steps[0]["reconfiguration"]["task_owner"], "robot-1")
+        self.assertEqual(steps[1]["reconfiguration"]["task_owner"], "robot-2")
+        self.assertEqual(steps[1]["reconfiguration"]["excluded_robots"], ["robot-1"])
+        executions = {item["robot_id"]: item for item in steps[1]["executions"]}
+        self.assertEqual(executions["robot-1"]["execution_status"], "held_by_reconfiguration_excluded_fault_candidate")
+        self.assertEqual(executions["robot-2"]["execution_status"], "executed_after_gateway")
+        self.assertTrue(result["backend"]["diagnosis_aware_reconfiguration_enabled"])
+
+    def test_ambiguous_diagnosis_does_not_exclude_robot(self):
+        config = MujocoConfig(max_steps=3)
+        diagnoses = {
+            0: {"diagnosis_status": "ambiguous", "candidate_faulty_robots": ("robot-1", "robot-2")},
+            1: {"diagnosis_status": "ambiguous", "candidate_faulty_robots": ("robot-1", "robot-2")},
+        }
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=self._gateway_for_team(config),
+            reconfiguration_diagnoses=diagnoses,
+        )
+        for step in result["online"]["steps"]:
+            self.assertEqual(step["reconfiguration"]["excluded_robots"], [])
+            self.assertEqual(step["reconfiguration"]["task_owner"], "robot-1")
+
+    def test_communication_loss_forces_team_hold_during_reconfiguration(self):
+        config = MujocoConfig(max_steps=3)
+        diagnoses = {
+            0: {"diagnosis_status": "identified", "candidate_faulty_robots": ("robot-1",)},
+            1: {"diagnosis_status": "identified", "candidate_faulty_robots": ("robot-1",)},
+        }
+        link_fault = MujocoCommunicationFault(1, 1, "robot-1", "robot-2")
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=self._gateway_for_team(config),
+            communication_faults=(link_fault,), reconfiguration_diagnoses=diagnoses,
+        )
+        step = result["online"]["steps"][1]
+        self.assertEqual(step["reconfiguration"]["status"], "team_hold")
+        self.assertIsNone(step["reconfiguration"]["task_owner"])
+        self.assertTrue(all(item["execution_status"] == "held_by_reconfiguration_team_hold" for item in step["executions"]))
+
+    def test_reconfiguration_requires_safety_gateway(self):
+        with self.assertRaisesRegex(ValueError, "requires an enabled SafetyGateway"):
+            run_mujoco_team_episode(
+                MujocoConfig(max_steps=2), render=False,
+                reconfiguration_diagnoses={
+                    0: {"diagnosis_status": "unknown", "candidate_faulty_robots": ()},
+                },
+            )
+
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
             run_mujoco_team_episode(
