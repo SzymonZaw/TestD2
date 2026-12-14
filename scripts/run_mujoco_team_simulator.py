@@ -33,6 +33,8 @@ def main():
     parser.add_argument("--communication-end", type=int, default=8)
     parser.add_argument("--reconfiguration-diagnoses-json", default=None,
                         help="JSON object keyed by step; each value has diagnosis_status and candidate_faulty_robots")
+    parser.add_argument("--automatic-reconfiguration", action="store_true",
+                        help="diagnose persistent local camera misses online from per-robot geometric proximity cues")
     args = parser.parse_args()
     config = MujocoConfig(max_steps=args.steps, seed=args.seed)
     faults = ()
@@ -57,6 +59,10 @@ def main():
             for robot in config.robot_ids
         }
         gateway = SafetyGateway(limits)
+    if args.automatic_reconfiguration and not args.safety_gateway:
+        parser.error("--automatic-reconfiguration requires --safety-gateway")
+    if args.automatic_reconfiguration and args.reconfiguration_diagnoses_json:
+        parser.error("automatic and JSON-supplied diagnoses cannot be combined")
     reconfiguration_diagnoses = None
     if args.reconfiguration_diagnoses_json:
         if not args.safety_gateway:
@@ -92,6 +98,7 @@ def main():
         config, faults, render=not args.headless, safety_gateway=gateway,
         communication_faults=communication_faults,
         reconfiguration_diagnoses=reconfiguration_diagnoses,
+        automatic_reconfiguration=args.automatic_reconfiguration,
     )
     write_mujoco_episode(result, args.output)
     unsafe = sum(len(step["unsafe_proximity"]) for step in result["ground_truth"]["steps"])
@@ -99,10 +106,17 @@ def main():
     if args.safety_gateway:
         statuses = [d["status"] for step in result["online"]["steps"] for d in step["safety_decisions"]]
         print(f"safety_gateway_decisions={len(statuses)} approved={statuses.count('approve')} held={statuses.count('hold')} rejected={statuses.count('reject')}")
-    if reconfiguration_diagnoses is not None:
+    if reconfiguration_diagnoses is not None or args.automatic_reconfiguration:
         handoffs = sum(step["reconfiguration"]["transition"] == "handoff" for step in result["online"]["steps"])
         holds = sum(step["reconfiguration"]["status"] == "team_hold" for step in result["online"]["steps"])
         print(f"reconfiguration_steps={args.steps} handoffs={handoffs} team_hold_steps={holds}")
+        if args.automatic_reconfiguration:
+            localized = sum(
+                step["reconfiguration"]["local_diagnosis"]["status"] == "identified"
+                and bool(step["reconfiguration"]["local_diagnosis"]["candidate_faulty_robots"])
+                for step in result["online"]["steps"]
+            )
+            print(f"automatic_local_fault_diagnoses={localized}")
     print(f"trace_events={result['trace_summary']['events']} online_events={result['trace_summary']['online_events']} ground_truth_events={result['trace_summary']['ground_truth_events']}")
     print(f"results={args.output}; online.json and episode_trace.json mark ground truth separately")
     return 0
