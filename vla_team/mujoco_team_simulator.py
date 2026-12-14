@@ -22,6 +22,7 @@ from .safety_gateway import (
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
+from .team_reconfiguration import DiagnosisAwareRoleAllocator
 
 
 @dataclass(frozen=True)
@@ -148,14 +149,37 @@ def run_mujoco_team_episode(
     instruction: str = "Move toward the goal while avoiding the red hazard.",
     safety_gateway: SafetyGateway | None = None,
     communication_faults: Iterable[MujocoCommunicationFault] = (),
+    reconfiguration_diagnoses: Mapping[int, Mapping[str, object]] | None = None,
 ) -> dict:
-    """Run a physics episode; decisions use camera/range evidence, never GT labels."""
+    """Run MuJoCo; optional role changes consume explicit online diagnoses, never GT labels."""
     import math
     import numpy as np
 
     mujoco = _require_mujoco()
     faults = tuple(faults)
     communication_faults = tuple(communication_faults)
+    if reconfiguration_diagnoses is not None:
+        if not isinstance(reconfiguration_diagnoses, Mapping):
+            raise TypeError("reconfiguration_diagnoses must map step indices to online diagnosis records")
+        if safety_gateway is None:
+            raise ValueError("diagnosis-aware reconfiguration requires an enabled SafetyGateway")
+        for diagnosis_step, record in reconfiguration_diagnoses.items():
+            if (isinstance(diagnosis_step, bool) or not isinstance(diagnosis_step, int)
+                    or diagnosis_step < 0 or diagnosis_step >= config.max_steps):
+                raise ValueError("reconfiguration diagnosis step is outside the episode")
+            if not isinstance(record, Mapping) or set(record) != {"diagnosis_status", "candidate_faulty_robots"}:
+                raise ValueError("each reconfiguration diagnosis must define diagnosis_status and candidate_faulty_robots")
+            if record["diagnosis_status"] not in {"identified", "ambiguous", "unknown"}:
+                raise ValueError("unsupported reconfiguration diagnosis status")
+            candidates = record["candidate_faulty_robots"]
+            if not isinstance(candidates, tuple) or any(robot not in config.robot_ids for robot in candidates):
+                raise ValueError("candidate_faulty_robots must be a tuple of configured robot IDs")
+            if len(set(candidates)) != len(candidates):
+                raise ValueError("candidate_faulty_robots must be unique")
+    reconfiguration_allocator = (
+        DiagnosisAwareRoleAllocator(config.robot_ids)
+        if reconfiguration_diagnoses is not None else None
+    )
     if safety_gateway is not None:
         if not isinstance(safety_gateway, SafetyGateway):
             raise TypeError("safety_gateway must be a SafetyGateway instance")
@@ -297,15 +321,23 @@ def run_mujoco_team_episode(
 
         supervisor_state, commands, supervisor_reason = supervisor.process_step(evidence)
         stopped = supervisor_state.value == "stopped"
-        safety_records = []
-        execution_records = []
         sim_time = step * config.control_period * config.timestep
+        communication_availability = {
+            (sender, recipient): not any(
+                fault.sender == sender and fault.recipient == recipient
+                and fault.start_step <= step <= fault.end_step
+                for fault in communication_faults
+            )
+            for sender in config.robot_ids for recipient in config.robot_ids
+            if sender != recipient
+        }
+        safety_records = []
+        approved_targets = {}
+        safety_approved = {}
         for robot in config.robot_ids:
             x, y = positions_before[robot]
-            if stopped:
-                target_x, target_y = x, y
-            else:
-                target_x, target_y = min(config.goal_x, x + 0.012), y
+            target_x, target_y = (x, y) if stopped else (min(config.goal_x, x + 0.012), y)
+            approved = safety_gateway is None
             if safety_gateway is not None:
                 action = {"target_x": float(target_x), "target_y": float(target_y)}
                 proposal = VLAActionProposal(
@@ -320,6 +352,12 @@ def run_mujoco_team_episode(
                     robot_id=robot, episode_id="mujoco-episode", step_index=step,
                     now=sim_time, proposal=proposal, state=state, action=action,
                 )
+                approved = decision.status is SafetyStatus.APPROVE
+                if approved:
+                    target_x = decision.approved_action["target_x"]
+                    target_y = decision.approved_action["target_y"]
+                else:
+                    target_x, target_y = x, y
                 safety_records.append({
                     "robot_id": robot,
                     "status": decision.status.value,
@@ -327,14 +365,52 @@ def run_mujoco_team_episode(
                     "approved_action": dict(decision.approved_action)
                     if decision.approved_action is not None else None,
                     "source": "mujoco_reference_controller_not_vla",
-                    "execution_status": "executed_after_gateway" if decision.status is SafetyStatus.APPROVE else "held_not_executed",
+                    "execution_status": "approved_not_yet_assigned",
                 })
-                if decision.status is SafetyStatus.APPROVE:
-                    target_x = decision.approved_action["target_x"]
-                    target_y = decision.approved_action["target_y"]
-                else:
-                    # Fail closed: rejected or unavailable proposals hold current pose.
-                    target_x, target_y = x, y
+            safety_approved[robot] = approved
+            approved_targets[robot] = (float(target_x), float(target_y))
+
+        reconfiguration_record = None
+        task_owner = None
+        if reconfiguration_allocator is not None:
+            diagnosis_input = reconfiguration_diagnoses.get(step, {
+                "diagnosis_status": "unknown",
+                "candidate_faulty_robots": (),
+            })
+            role_decision = reconfiguration_allocator.update(
+                step_index=step,
+                diagnosis_status=diagnosis_input["diagnosis_status"],
+                candidate_faulty_robots=diagnosis_input["candidate_faulty_robots"],
+                communication_availability=communication_availability,
+                safety_approved=safety_approved,
+            )
+            reconfiguration_record = {
+                "status": role_decision.status,
+                "roles": dict(role_decision.roles),
+                "task_owner": role_decision.task_owner,
+                "excluded_robots": list(role_decision.excluded_robots),
+                "reason_codes": list(role_decision.reason_codes),
+                "transition": role_decision.transition,
+                "diagnosis_input_source": "caller_supplied_online_diagnosis_not_ground_truth",
+            }
+            task_owner = role_decision.task_owner
+
+        execution_records = []
+        for robot in config.robot_ids:
+            x, y = positions_before[robot]
+            target_x, target_y = approved_targets[robot]
+            execution_status = (
+                "executed_after_gateway" if safety_gateway is not None and safety_approved[robot]
+                else "executed_without_gateway" if safety_gateway is None
+                else "held_by_safety_gateway"
+            )
+            if reconfiguration_allocator is not None and robot != task_owner:
+                target_x, target_y = x, y
+                role = reconfiguration_record["roles"][robot]
+                execution_status = "held_by_reconfiguration_" + role
+            elif reconfiguration_allocator is not None and task_owner is None:
+                target_x, target_y = x, y
+                execution_status = "held_by_reconfiguration_team_hold"
             ax, ay = actuator_ids[robot]
             data.ctrl[ax] = target_x
             data.ctrl[ay] = target_y
@@ -342,12 +418,10 @@ def run_mujoco_team_episode(
                 "robot_id": robot,
                 "controller": "mujoco_reference_controller",
                 "target": {"target_x": float(target_x), "target_y": float(target_y)},
-                "execution_status": (
-                    "executed_after_gateway" if safety_gateway is not None and safety_records[-1]["status"] == "approve"
-                    else "held_not_executed" if safety_gateway is not None
-                    else "executed_without_gateway"
-                ),
+                "execution_status": execution_status,
             })
+            if safety_gateway is not None:
+                safety_records[config.robot_ids.index(robot)]["execution_status"] = execution_status
         for _ in range(config.control_period):
             mujoco.mj_step(model, data)
 
@@ -361,15 +435,6 @@ def run_mujoco_team_episode(
             distance = math.hypot(x - config.hazard_position[0], y - config.hazard_position[1])
             if distance < config.hazard_radius + config.robot_radius:
                 unsafe.append(robot)
-        communication_availability = {
-            f"{sender}->{recipient}": not any(
-                fault.sender == sender and fault.recipient == recipient
-                and fault.start_step <= step <= fault.end_step
-                for fault in communication_faults
-            )
-            for sender in config.robot_ids for recipient in config.robot_ids
-            if sender != recipient
-        }
         online_steps.append({
             "step_index": step,
             "observations": observation_records,
@@ -385,7 +450,11 @@ def run_mujoco_team_episode(
             "commands": commands,
             "safety_decisions": safety_records,
             "executions": execution_records,
-            "communication_availability": communication_availability,
+            "communication_availability": {
+                f"{sender}->{recipient}": available
+                for (sender, recipient), available in communication_availability.items()
+            },
+            "reconfiguration": reconfiguration_record,
             "vla_proposals": vla_proposals,
         })
         truth_steps.append({
@@ -441,7 +510,8 @@ def run_mujoco_team_episode(
             ))
         trace_events.append(EpisodeEvent(
             f"mujoco-episode:{step}:diagnosis", "mujoco-episode", "team",
-            step, timestamp, EpisodeEventKind.DIAGNOSIS, online["diagnosis"],
+            step, timestamp, EpisodeEventKind.DIAGNOSIS,
+            {**online["diagnosis"], "reconfiguration": online["reconfiguration"]},
         ))
         for decision in online["safety_decisions"]:
             robot = decision["robot_id"]
@@ -491,6 +561,11 @@ def run_mujoco_team_episode(
             "safety_status": "optional fail-closed numeric gateway on reference-controller targets; not a formal safety shield or physical guarantee",
             "safety_gateway_enabled": safety_gateway is not None,
             "vla_actions_executed": False,
+            "diagnosis_aware_reconfiguration_enabled": reconfiguration_allocator is not None,
+            "reconfiguration_diagnosis_source": (
+                "caller_supplied_online_diagnosis_not_ground_truth"
+                if reconfiguration_allocator is not None else None
+            ),
         },
     }
 
