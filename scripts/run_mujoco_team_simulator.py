@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from vla_team.mujoco_team_simulator import (
-    MujocoConfig, MujocoFault, run_mujoco_team_episode, write_mujoco_episode,
+    MujocoCommunicationFault, MujocoConfig, MujocoFault,
+    run_mujoco_team_episode, write_mujoco_episode,
 )
 from vla_team.safety_gateway import SafetyGateway, SafetyLimits
 
@@ -24,6 +25,11 @@ def main():
                         help="skip RGB rendering; uses a geometric camera proxy, not image evidence")
     parser.add_argument("--safety-gateway", action="store_true",
                         help="filter reference-controller targets through the fail-closed numeric gateway")
+    parser.add_argument("--communication-dropout",
+                        choices=("none", "robot-1-to-robot-2", "robot-2-to-robot-1", "both"),
+                        default="none")
+    parser.add_argument("--communication-start", type=int, default=2)
+    parser.add_argument("--communication-end", type=int, default=8)
     args = parser.parse_args()
     config = MujocoConfig(max_steps=args.steps, seed=args.seed)
     faults = ()
@@ -48,8 +54,23 @@ def main():
             for robot in config.robot_ids
         }
         gateway = SafetyGateway(limits)
+    communication_faults = ()
+    if args.communication_dropout != "none":
+        if args.communication_start >= args.steps:
+            parser.error("--communication-start must be smaller than --steps")
+        end = min(args.communication_end, args.steps - 1)
+        links = {
+            "robot-1-to-robot-2": (("robot-1", "robot-2"),),
+            "robot-2-to-robot-1": (("robot-2", "robot-1"),),
+            "both": (("robot-1", "robot-2"), ("robot-2", "robot-1")),
+        }[args.communication_dropout]
+        communication_faults = tuple(
+            MujocoCommunicationFault(args.communication_start, end, sender, recipient)
+            for sender, recipient in links
+        )
     result = run_mujoco_team_episode(
         config, faults, render=not args.headless, safety_gateway=gateway,
+        communication_faults=communication_faults,
     )
     write_mujoco_episode(result, args.output)
     unsafe = sum(len(step["unsafe_proximity"]) for step in result["ground_truth"]["steps"])
@@ -57,7 +78,8 @@ def main():
     if args.safety_gateway:
         statuses = [d["status"] for step in result["online"]["steps"] for d in step["safety_decisions"]]
         print(f"safety_gateway_decisions={len(statuses)} approved={statuses.count('approve')} held={statuses.count('hold')} rejected={statuses.count('reject')}")
-    print(f"results={args.output}; online.json excludes ground truth")
+    print(f"trace_events={result['trace_summary']['events']} online_events={result['trace_summary']['online_events']} ground_truth_events={result['trace_summary']['ground_truth_events']}")
+    print(f"results={args.output}; online.json and episode_trace.json mark ground truth separately")
     return 0
 
 
