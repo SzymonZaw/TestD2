@@ -326,3 +326,30 @@ walidacji. Nie jest to integracja RGB → lokalna diagnoza → allocator w jedny
 runtime, nie dodaje semantycznego detektora człowieka i nie zmienia statusów
 walidacji fizycznej/VLA. Po zmianach wymagane jest potwierdzenie CI na nowych
 commitach.
+
+
+## 13. Wspólny kontrakt diagnozy i kontrolowany replay RGB → allocator — 2026-12-16
+
+Dodano `vla-team-diagnosis-evidence-0.1` jako wspólną granicę pomiędzy
+źródłową diagnostyką a allocator'em. Kontrakt waliduje status, roster robotów,
+indeksy i czas, źródło dowodów oraz okno obserwacji. Adapter przekazuje
+allocator'owi wyłącznie status i kandydatów; łączność i zatwierdzenia
+bezpieczeństwa pozostają osobnymi wymaganymi wejściami.
+
+Pipeline RGB emituje teraz rekordy kontraktu. Nowy
+`run_rgb_reconfiguration_experiment.py` wykonuje kontrolowany replay offline:
+dekodowanie klatek → czerwony marker detector → diagnoza z niezależnym cue →
+kontrakt → allocator ról. Testy obejmują lokalny persistent miss i handoff,
+wspólny miss pozostający niejednoznaczny oraz veto bezpieczeństwa powodujące
+team hold.
+
+MuJoCo konwertuje automatyczną diagnozę lokalną do tego samego kontraktu i
+przyjmuje rekordy zewnętrzne przez `diagnosis_evidence` /
+`--diagnosis-evidence-json`. Stare `reconfiguration_diagnoses` pozostaje
+obsługiwane przez jawnie oznaczony adapter kompatybilności.
+
+Granica dowodowa pozostaje niezmieniona: fizyczne pochodzenie i sensory są
+deklarowane przez dostawcę danych; MuJoCo używa idealizowanego proxy
+geometrycznego. Replay nie jest runtime'em czasu rzeczywistego, nie steruje
+robotem i nie stanowi gwarancji bezpieczeństwa. Semantyczny detektor nadal
+wymaga anotowanych danych i kalibracji.
