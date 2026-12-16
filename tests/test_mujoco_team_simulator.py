@@ -12,6 +12,7 @@ from vla_team.mujoco_team_simulator import (
     MujocoCommunicationFault, MujocoConfig, MujocoFault, run_mujoco_team_episode,
 )
 from vla_team.safety_gateway import SafetyGateway, SafetyLimits
+from vla_team.diagnosis_evidence import make_diagnosis_evidence
 
 
 @unittest.skipUnless(HAS_MUJOCO, "install requirements-simulation.txt for MuJoCo tests")
@@ -159,6 +160,39 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         self.assertEqual(executions["robot-1"]["execution_status"], "held_by_reconfiguration_excluded_fault_candidate")
         self.assertEqual(executions["robot-2"]["execution_status"], "executed_after_gateway")
         self.assertTrue(result["backend"]["diagnosis_aware_reconfiguration_enabled"])
+
+    def test_versioned_diagnosis_evidence_drives_role_handoff(self):
+        config = MujocoConfig(max_steps=3)
+        evidence = {
+            step: make_diagnosis_evidence(
+                robot_ids=config.robot_ids,
+                episode_id="physical-capture-episode-1",
+                step_index=step,
+                timestamp_s=float(step),
+                diagnosis_status="identified",
+                candidate_faulty_robots=("robot-1",),
+                evidence_source="physical_rgb_detector_vs_independent_physical_sensor",
+                window_start_step=step,
+                window_end_step=step,
+                observations_in_window=1,
+            )
+            for step in (0, 1)
+        }
+        result = run_mujoco_team_episode(
+            config, render=False, safety_gateway=self._gateway_for_team(config),
+            diagnosis_evidence=evidence,
+        )
+        steps = result["online"]["steps"]
+        self.assertEqual(steps[1]["reconfiguration"]["task_owner"], "robot-2")
+        self.assertEqual(steps[1]["reconfiguration"]["excluded_robots"], ["robot-1"])
+        self.assertEqual(
+            steps[1]["reconfiguration"]["diagnosis_evidence"]["schema_version"],
+            "vla-team-diagnosis-evidence-0.1",
+        )
+        self.assertEqual(
+            steps[1]["reconfiguration"]["diagnosis_evidence"]["evidence_source"],
+            "physical_rgb_detector_vs_independent_physical_sensor",
+        )
 
     def test_ambiguous_diagnosis_does_not_exclude_robot(self):
         config = MujocoConfig(max_steps=3)
