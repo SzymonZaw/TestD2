@@ -58,6 +58,13 @@ def run_rgb_reconfiguration_experiment(
             "diagnosis_status": parsed.diagnosis_status,
             "candidate_faulty_robots": list(parsed.candidate_faulty_robots),
             "evidence_source": parsed.evidence_source,
+            "communication_availability": [
+                {"sender": sender, "recipient": recipient, "available": available}
+                for (sender, recipient), available in sorted(
+                    communication_availability_by_step[step].items()
+                )
+            ],
+            "safety_approved": dict(safety_approved_by_step[step]),
             "reconfiguration": {
                 "status": decision.status,
                 "roles": dict(decision.roles),
