@@ -15,7 +15,7 @@ from .detectors import ThresholdDetector
 from .diagnosis import classify_pattern
 from .diagnosability import DiagnosisResult, HypothesisModel, diagnose_trace
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
-from .reconfiguration import response_for_alarm_pattern
+from .alarm_response import response_for_alarm_pattern
 from .safety_gateway import SafetyDecision, SafetyGateway, SafetyState
 from .image_features import TemporalImagePerceptionMonitor
 from .multichannel_diagnosis import (
