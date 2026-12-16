@@ -4,6 +4,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from vla_team.rgb_perception_pipeline import RedMarkerDetector
 from vla_team.rgb_reconfiguration_experiment import run_rgb_reconfiguration_experiment
