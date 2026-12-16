@@ -87,7 +87,7 @@ class DiagnosisEvidenceContractTests(unittest.TestCase):
         self.assertEqual(parsed.episode_id, "episode-1")
         self.assertEqual(decision.task_owner, "robot-2")
         self.assertEqual(decision.excluded_robots, ("robot-1",))
-        self.assertIs(pipeline.allocator._excluded, pipeline.allocator._excluded)
+        self.assertEqual(pipeline.allocator._excluded, {"robot-1"})
 
     def test_allocator_adapter_fails_closed_on_missing_safety_input(self):
         allocator = DiagnosisAwareRoleAllocator(self.robot_ids)
