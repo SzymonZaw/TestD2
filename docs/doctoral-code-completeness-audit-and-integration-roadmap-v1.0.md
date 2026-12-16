@@ -285,3 +285,14 @@ MuJoCo geometric-proxy path remains simulation-only.
 ## 10. Master checklist kompletności kodu doktorskiego
 
 Szczegółowy rejestr wymagań, statusów DONE/PARTIAL/BLOCKED/NOT STARTED, kryteriów akceptacji, dowodów, zależności i definicji ukończenia znajduje się w dokumencie [Master checklist kompletności kodu doktorskiego v1.0](doctoral-code-completeness-master-checklist-v1.0.md). Statusy checklisty są migawką stanu repozytorium na 2026-12-16 i nie należy utożsamiać testów jednostkowych lub symulacji z walidacją fizyczną.
+
+
+## 11. RGB detector pipeline implementation update — 2026-12-16
+
+Added the first executable image-to-diagnosis path:
+- `vla_team/rgb_perception_pipeline.py`: decodes referenced RGB frames, runs a deterministic red-marker pixel detector, extracts RGB descriptors and per-robot temporal feature deltas, hashes frames, and passes measured detector outputs to the synchronized diagnosis module.
+- `scripts/run_rgb_perception_pipeline.py`: JSONL capture CLI with explicit robot roster, frame root, detector threshold/tolerance, timestamp-skew and persistence settings.
+- `tests/test_rgb_perception_pipeline.py`: generated-image tests for local persistent miss, shared miss, decode failure, provenance flag and threshold validation.
+- `docs/rgb-perception-pipeline-v0.1.md`: input contract, run instructions and evidence boundaries.
+
+**Scope limit:** this is a working RGB pixel-processing baseline, not a semantic object/hazard detector. The red-marker fraction is a heuristic score, not a probability; its threshold still needs task-specific calibration. Temporal RGB feature deltas are recorded but are not yet fused into causal diagnosis. Test fixtures use generated images and synthetic independent-sensor cues. No physical capture, semantic recognition, VLA inference, actuation or physical safety claim is established. The corresponding checklist items PER-03 and PER-04 are therefore PARTIAL, not DONE.
