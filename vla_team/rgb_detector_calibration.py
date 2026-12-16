@@ -66,10 +66,10 @@ def validate_annotation(record: Mapping[str, Any]) -> None:
         raise ValueError("annotator_labels must contain at least two independent annotators")
     for annotator, label in votes.items():
         _nonempty(annotator, "annotator ID")
-        if label not in _LABELS - {"uncertain"}:
+        if not isinstance(label, str) or label not in _LABELS - {"uncertain"}:
             raise ValueError("independent annotator labels must be positive or negative")
     final_label = record["adjudicated_label"]
-    if final_label not in _LABELS:
+    if not isinstance(final_label, str) or final_label not in _LABELS:
         raise ValueError("adjudicated_label must be positive, negative or uncertain")
     adjudicator = record["adjudicator_id"]
     distinct_votes = set(votes.values())
@@ -275,8 +275,24 @@ def calibrate_red_marker_detector(
         label == "negative" for _, label in test_rows
     ):
         raise ValueError("test split must contain both positive and negative adjudicated labels")
+    calibration_identity = {
+        "detector_id": detector.detector_id,
+        "channel_tolerance": channel_tolerance,
+        "selected_threshold": threshold,
+        "calibration_episode_ids": list(splits["calibration"]),
+        "calibration_frame_sha256": sorted(
+            item["frame_sha256"] for item in prepared
+            if split_by_episode[item["episode_id"]] == "calibration"
+        ),
+        "calibration_metrics": calibration_metrics,
+        "max_fpr_constraint": max_fpr,
+    }
+    calibration_id = "sha256:" + hashlib.sha256(
+        json.dumps(calibration_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     return {
         "schema_version": "vla-team-rgb-detector-calibration-0.1",
+        "calibration_id": calibration_id,
         "detector": {
             "detector_id": detector.detector_id,
             "type": "red_marker_pixel_fraction_baseline",
