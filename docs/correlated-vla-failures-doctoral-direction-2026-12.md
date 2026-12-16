@@ -8,7 +8,7 @@
 **Status:** aktywny kandydat badawczy do pogłębionej weryfikacji; nie potwierdzona luka i nie prerejestracja.  
 **Data:** 12 grudnia 2026 r.  
 **Zakres:** zdecentralizowane zespoły robotów wykorzystujących modele Vision-Language-Action (VLA).  
-**Granica zakresu:** ten kierunek jest odrębny od Sentinel/IPI, od środowiskowej stigmergii VLM opisanej w innych dokumentach repozytorium oraz od implementacji lokalnego projektu VLA-Tug.
+**Granica zakresu:** dokument rozwija aktualny temat VLA z karty doktorskiej. Nie obejmuje dawnych linii Sentinel/IPI ani odrębnego projektu VLA-Tug; nie ustanawia równoległego tematu rozprawy.
 
 > **Uwaga o hierarchii dokumentów (aktualizacja zgodności):** jedynym obowiązującym tytułem, celem i zestawem zadań pozostaje karta doktorska v1.0. Wszystkie poniższe hipotezy i etapy są podrzędnym planem operacyjnym. W szczególności bezpieczna rekonfiguracja nie jest opcjonalnym dodatkiem: należy do stałego celu i Z6–Z8, choć jej implementacja następuje po analizie baseline'ów i diagnozowalności. Klasyfikacja wzorców alarmów w aktualnym pakiecie kodu nie jest jeszcze formalną diagnozą przyczyny.
 
