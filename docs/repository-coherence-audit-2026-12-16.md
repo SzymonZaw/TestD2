@@ -129,8 +129,10 @@ Usunięto z aktywnego drzewa:
 - stare środowisko browser-lab, pliki przykładowej konfiguracji sekretów i browser-integration workflow;
 - root-level moduły visual-stigmergy/embodied-visual-stigmergy, ich skrypty i testy;
 - dokumentację protokołów IPI, AgentDojo, browser-agent, visual stigmergy, donor-bank i ich dawnych audytów;
-- dawne notatki alternatywnych kierunków (AgentPSO i kolejne novelty audits niezwiązane z aktualnym zakresem);
+- dawne notatki alternatywnych kierunków (AgentPSO, audyty novelty dotyczące visual-stigmergy, stare plany IPI/ASP i dokumenty o proweniencji agentów webowych);
 - nieużywany evaluator browser-agent oraz tymczasowy `vla_team.team_behavior_oracle`, który nie był częścią kanonicznego pipeline'u;
+- osierocony `tests/test_paired_experiment.py`, który importował usunięty `lab_experiment.py`;
+- stare schematy IPI/trial-result (`ipi-canary-data-policy-v1`, `trial-result-v2/v3`);
 - zduplikowany workflow `python-checks.yml`; pełne testy pozostają w `python-tests.yml`.
 
 Zaktualizowano README tak, aby nie opisywał usuniętych modułów. `project_check.py` uruchamia teraz pełny pozostały zestaw testów zamiast wyłącznie testów o nazwie `test_vla_team*.py`.
@@ -139,8 +141,11 @@ Zaktualizowano README tak, aby nie opisywał usuniętych modułów. `project_che
 
 1. Sprawdzić pozostałe dokumenty problemu badawczego i literatury pod kątem zgodności z kartą; usunięcie starych programów nie potwierdza jeszcze luki naukowej.
 2. Ujednolicić wewnątrz `vla_team/` wielość API diagnozy, monitorowania i rekonfiguracji. W szczególności ustalić kanoniczny kontrakt diagnozy i jedną ścieżkę decyzji końcowej.
-3. Rozstrzygnąć, czy `visual_team_simulator.py` jest nadal potrzebnym backendem walidacyjnym tego samego problemu, czy pozostałością odrębnej linii visual-stigmergy. Nie usuwać go bez sprawdzenia importów i roli w eksperymentach VLA.
+3. `vla_team.visual_team_simulator` pozostaje jako uproszczony, wczesny backend wizualny S1 tego samego problemu VLA. Przywrócono jego runner `scripts/run_visual_team_simulator.py` i testy `tests/test_visual_team_simulator.py`. Jest odrębny od usuniętej linii visual-stigmergy, ale nie zastępuje MuJoCo ani nie stanowi walidacji VLA/real-robot.
 4. Zaktualizować master checklistę i roadmapę po kolejnych zmianach; nie zmieniać statusów DONE/BLOCKED bez nowych dowodów.
 5. Uruchomić CI po zakończeniu usuwania i sprawdzić, czy pełna suite nie ma osieroconych importów ani testów.
 
 **Stan:** główne obce linie kodu i ich aktywne CI zostały usunięte z `main`; spójność wewnętrznej architektury VLA oraz status CI wymagają dalszej weryfikacji.
+
+
+Dodatkowa kontrola wykazała, że pełna suite nadal zawierała osierocony test `tests/test_paired_experiment.py`, importujący usunięty `lab_experiment.py`; test został usunięty. Wcześniej omyłkowo usunięty runner i test wizualnego symulatora S1 zostały przywrócone, ponieważ ten moduł jest opisany jako wczesny backend walidacyjny VLA, a nie jako visual-stigmergy. Po przywróceniu ponownie uruchomiono CI; wynik dla najnowszego commita należy potwierdzić przed zamknięciem audytu.
