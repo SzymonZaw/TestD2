@@ -42,6 +42,7 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
                     "timestamp_s": float(step),
                     "robot_id": "robot-1",
                     "camera_id": "camera-1",
+                    "capture_origin": "physical",
                     "frame_ref": relative.as_posix(),
                     "frame_sha256": digest,
                     "target_name": "red_marker",
