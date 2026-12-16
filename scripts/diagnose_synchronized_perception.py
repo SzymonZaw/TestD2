@@ -14,7 +14,7 @@ from vla_team.synchronized_perception import (
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="JSONL synchronized physical sensor records")
-    parser.add_argument("--output", required=True, help="JSON output path for online diagnosis")
+    parser.add_argument("--output", required=True, help="JSON output path for online diagnosis")\n    parser.add_argument("--frame-root", required=True, help="root directory containing the captured RGB frame files")
     parser.add_argument("--robot-ids", required=True,
                         help="comma-separated robot IDs; must match every record")
     parser.add_argument("--max-skew-ms", type=float, default=50.0,
