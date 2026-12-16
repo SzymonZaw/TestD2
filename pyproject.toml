@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vla-team-research"
 version = "0.2.0"
-description = "Dependency-free research core for correlated failures in multi-robot VLA teams"
+description = "Research toolkit for diagnosability and safe reconfiguration of multi-robot VLA teams under correlated perception failures"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
