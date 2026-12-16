@@ -73,6 +73,8 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | REC-01 | Allocator ról reaguje na identified/ambiguous/unknown, stosuje histerezę i nie wyklucza robota na podstawie niejednoznacznej diagnozy. | DONE | `vla_team/team_reconfiguration.py` i testy. |
 | REC-02 | Decyzja allocator'a jest zintegrowana z pętlą symulatora; owner/standby/hold wpływa na przydział celów sterownika referencyjnego. | DONE | `vla_team/mujoco_team_simulator.py`; wyłącznie symulacja i kontroler referencyjny. |
 | REC-03 | Automatyczna diagnoza lokalnego błędu kamery wykorzystuje niezależny kanał pomiarowy w symulacji i przekazuje wynik do allocator'a. | DONE | `vla_team/local_fault_diagnosis.py` i integracja MuJoCo; niezależny kanał jest idealizowanym proxy geometrycznym. |
+
+| REC-04 | Licznik powrotu robota do zespołu rośnie wyłącznie przy kolejnych jednoznacznych czystych diagnozach, pełnej komunikacji i zgodzie safety wszystkich robotów. | DONE (software logic) | `vla_team/team_reconfiguration.py`; test regresyjny utraty komunikacji i veto safety. |
 | REC-04 | Przydział uwzględnia kompetencje, dostępność, zasięg, osiągalność, ograniczenia geometryczne, konflikt zasobów i koszt przełączenia. | NOT STARTED | Obecny allocator jest logiczny; nie rozwiązuje pełnego problemu wykonalności zadania. |
 | REC-05 | Obsługa rollback, recovery, utraty łączności, konfliktów zadań i degradacji z audytowalnymi powodami. | PARTIAL | Histereza/recovery i fail-closed hold istnieją; pełne rollback i wielozadaniowe konflikty nie są domknięte. |
 | REC-06 | Wykazanie przewagi nad baseline'ami: bez diagnozy, diagnoza bez rekonfiguracji, rekonfiguracja bez korelacji, proste OR/voting/hold. | NOT STARTED | Wymaga wspólnego benchmarku i zamrożonych konfiguracji. |
@@ -216,9 +218,9 @@ pozostaje poza zakresem obecnego czerwonego baseline'u.
 
 | ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
 |---|---|---|---|
-| DIA-05 | Wersjonowany kontrakt diagnozy z walidacją statusu, robot IDs, kroku, czasu, źródła i okna obserwacji; wspólny adapter do allocator'a. | DONE (software contract) | `vla_team/diagnosis_evidence.py`; testy walidacji i adaptera. |
-| INT-01 | RGB pipeline emituje kontrakt diagnozy, a kontrolowany eksperyment przekazuje go do allocator'a. | DONE (offline replay) | `vla_team/rgb_reconfiguration_experiment.py`; `scripts/run_rgb_reconfiguration_experiment.py`; test lokalnego handoff i niejednoznaczności. |
-| INT-02 | MuJoCo używa tego samego kontraktu dla automatycznej diagnozy i wejścia zewnętrznego. | DONE (simulation adapter) | `mujoco_team_simulator.py` oraz `--diagnosis-evidence-json`; workflow MuJoCo sprawdza integrację. |
+| DIA-05 | Wersjonowany kontrakt diagnozy z walidacją statusu, robot IDs, kroku, czasu, źródła i okna obserwacji; wspólny adapter do allocator'a. | DONE (software contract) | `vla_team/diagnosis_evidence.py` (`DiagnosisReconfigurationPipeline`); testy walidacji i wspólnego wejścia decyzyjnego. |
+| INT-01 | RGB pipeline emituje kontrakt diagnozy, a kontrolowany eksperyment przekazuje go do allocator'a. | DONE (offline replay) | `DiagnosisReconfigurationPipeline` → `vla_team/rgb_reconfiguration_experiment.py`; `scripts/run_rgb_reconfiguration_experiment.py`; test lokalnego handoff i niejednoznaczności. |
+| INT-02 | MuJoCo używa tego samego kontraktu dla automatycznej diagnozy i wejścia zewnętrznego. | DONE (simulation adapter) | `DiagnosisReconfigurationPipeline` → `mujoco_team_simulator.py` oraz `--diagnosis-evidence-json`; workflow MuJoCo sprawdza integrację. |
 | INT-03 | Rzeczywiste dane fizyczne są podłączone do czasu rzeczywistego kontrolera robota. | NOT STARTED | Replay offline nie jest runtime'em sprzętowym; brak sprzętowego transportu, atestacji i egzekucji. |
 | PER-05 | Semantyczny detektor zagrożeń zwalidowany na anotowanym zbiorze. | NOT STARTED | Czerwony marker pozostaje wyłącznie baseline'em pikselowym. |
 
