@@ -22,6 +22,9 @@ from .safety_gateway import (
 from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
+from .diagnosis_evidence import (
+    apply_diagnosis_evidence, make_diagnosis_evidence, parse_diagnosis_evidence,
+)
 from .team_reconfiguration import DiagnosisAwareRoleAllocator
 from .local_fault_diagnosis import diagnose_local_camera_fault
 
@@ -151,6 +154,7 @@ def run_mujoco_team_episode(
     safety_gateway: SafetyGateway | None = None,
     communication_faults: Iterable[MujocoCommunicationFault] = (),
     reconfiguration_diagnoses: Mapping[int, Mapping[str, object]] | None = None,
+    diagnosis_evidence: Mapping[int, Mapping[str, object]] | None = None,
     automatic_reconfiguration: bool = False,
 ) -> dict:
     """Run MuJoCo with optional automatic online local-fault diagnosis and role reconfiguration."""
@@ -162,8 +166,10 @@ def run_mujoco_team_episode(
     communication_faults = tuple(communication_faults)
     if type(automatic_reconfiguration) is not bool:
         raise TypeError("automatic_reconfiguration must be bool")
-    if automatic_reconfiguration and reconfiguration_diagnoses is not None:
-        raise ValueError("automatic and caller-supplied reconfiguration diagnoses are mutually exclusive")
+    if automatic_reconfiguration and (reconfiguration_diagnoses is not None or diagnosis_evidence is not None):
+        raise ValueError("automatic diagnosis cannot be combined with caller-supplied diagnosis inputs")
+    if reconfiguration_diagnoses is not None and diagnosis_evidence is not None:
+        raise ValueError("legacy reconfiguration_diagnoses and diagnosis_evidence are mutually exclusive")
     if reconfiguration_diagnoses is not None:
         if not isinstance(reconfiguration_diagnoses, Mapping):
             raise TypeError("reconfiguration_diagnoses must map step indices to online diagnosis records")
@@ -182,9 +188,22 @@ def run_mujoco_team_episode(
                 raise ValueError("candidate_faulty_robots must be a tuple of configured robot IDs")
             if len(set(candidates)) != len(candidates):
                 raise ValueError("candidate_faulty_robots must be unique")
+    if diagnosis_evidence is not None:
+        if not isinstance(diagnosis_evidence, Mapping):
+            raise TypeError("diagnosis_evidence must map step indices to versioned evidence records")
+        if safety_gateway is None:
+            raise ValueError("diagnosis-evidence reconfiguration requires an enabled SafetyGateway")
+        for evidence_step, record in diagnosis_evidence.items():
+            if (isinstance(evidence_step, bool) or not isinstance(evidence_step, int)
+                    or evidence_step < 0 or evidence_step >= config.max_steps):
+                raise ValueError("diagnosis evidence step is outside the episode")
+            parsed = parse_diagnosis_evidence(record, config.robot_ids)
+            if parsed.step_index != evidence_step:
+                raise ValueError("diagnosis evidence key must match its step_index")
     reconfiguration_allocator = (
         DiagnosisAwareRoleAllocator(config.robot_ids)
-        if automatic_reconfiguration or reconfiguration_diagnoses is not None else None
+        if automatic_reconfiguration or reconfiguration_diagnoses is not None
+        or diagnosis_evidence is not None else None
     )
     if safety_gateway is not None:
         if not isinstance(safety_gateway, SafetyGateway):
@@ -397,34 +416,65 @@ def run_mujoco_team_episode(
                     tuple(local_diagnosis_history), config.robot_ids,
                     minimum_persistent_steps=2,
                 )
-                diagnosis_input = {
-                    "diagnosis_status": local_diagnosis.diagnosis_status,
-                    "candidate_faulty_robots": local_diagnosis.candidate_faulty_robots,
-                }
+                valid_window = local_diagnosis.window_start >= 0
+                evidence_input = make_diagnosis_evidence(
+                    robot_ids=config.robot_ids,
+                    episode_id="mujoco-episode",
+                    step_index=step,
+                    timestamp_s=sim_time,
+                    diagnosis_status=local_diagnosis.diagnosis_status,
+                    candidate_faulty_robots=local_diagnosis.candidate_faulty_robots,
+                    evidence_source=local_diagnosis.evidence_source,
+                    window_start_step=local_diagnosis.window_start if valid_window else None,
+                    window_end_step=local_diagnosis.window_end if valid_window else None,
+                    observations_in_window=local_diagnosis.steps_observed if valid_window else 0,
+                )
+            elif diagnosis_evidence is not None:
+                evidence_input = diagnosis_evidence.get(step)
+                if evidence_input is None:
+                    evidence_input = make_diagnosis_evidence(
+                        robot_ids=config.robot_ids,
+                        episode_id="mujoco-episode",
+                        step_index=step,
+                        timestamp_s=sim_time,
+                        diagnosis_status="unknown",
+                        candidate_faulty_robots=(),
+                        evidence_source="missing_external_diagnosis_evidence",
+                        window_start_step=None,
+                        window_end_step=None,
+                        observations_in_window=0,
+                    )
             else:
-                diagnosis_input = reconfiguration_diagnoses.get(step, {
+                legacy = reconfiguration_diagnoses.get(step, {
                     "diagnosis_status": "unknown",
                     "candidate_faulty_robots": (),
                 })
-            role_decision = reconfiguration_allocator.update(
-                step_index=step,
-                diagnosis_status=diagnosis_input["diagnosis_status"],
-                candidate_faulty_robots=diagnosis_input["candidate_faulty_robots"],
+                evidence_input = make_diagnosis_evidence(
+                    robot_ids=config.robot_ids,
+                    episode_id="mujoco-episode",
+                    step_index=step,
+                    timestamp_s=sim_time,
+                    diagnosis_status=legacy["diagnosis_status"],
+                    candidate_faulty_robots=legacy["candidate_faulty_robots"],
+                    evidence_source="legacy_caller_supplied_online_diagnosis_not_ground_truth",
+                    window_start_step=None,
+                    window_end_step=None,
+                    observations_in_window=0,
+                )
+            role_decision, parsed_evidence = apply_diagnosis_evidence(
+                reconfiguration_allocator, evidence_input,
                 communication_availability=communication_availability,
                 safety_approved=safety_approved,
             )
             reconfiguration_record = {
                 "status": role_decision.status,
+                "diagnosis_evidence": parsed_evidence.to_record(),
                 "roles": dict(role_decision.roles),
                 "task_owner": role_decision.task_owner,
                 "excluded_robots": list(role_decision.excluded_robots),
                 "reason_codes": list(role_decision.reason_codes),
                 "transition": role_decision.transition,
-                "diagnosis_input_source": (
-                    "online_local_camera_vs_simulated_geometric_range_proxy"
-                    if automatic_reconfiguration
-                    else "caller_supplied_online_diagnosis_not_ground_truth"
-                ),
+                "diagnosis_input_source": parsed_evidence.evidence_source,
                 "local_diagnosis": (
                     {
                         "status": local_diagnosis.diagnosis_status,
