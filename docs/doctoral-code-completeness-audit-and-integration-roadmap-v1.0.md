@@ -303,9 +303,10 @@ Added the first executable image-to-diagnosis path:
 Wprowadzono porządkowanie granic odpowiedzialności bez udawania pełnej
 integracji end-to-end:
 
-- `vla_team/reconfiguration.py` został jawnie opisany jako coarse
-  alarm-pattern response używany przez `TeamMonitoringRunner`, a nie allocator
-  ról. Zachowano dotychczasowe API, aby nie łamać istniejących wywołań.
+- Dodano `vla_team/alarm_response.py` jako jawnie nazwany moduł coarse
+  alarm-pattern response; `TeamMonitoringRunner` importuje go bezpośrednio.
+  `vla_team/reconfiguration.py` pozostaje kompatybilnym shimem zachowującym
+  dotychczasowe API. `team_reconfiguration.py` jest odrębnym allocator'em ról.
 - `vla_team/team_reconfiguration.py` pozostaje kanonicznym allocator'em ról.
   README i `docs/vla-team-architecture-boundaries-v1.0.md` określają, jakie
   dane musi otrzymać i dlaczego team-level alarm nie może sam wskazać
