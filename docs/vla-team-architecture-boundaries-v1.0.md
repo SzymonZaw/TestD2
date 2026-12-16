@@ -17,7 +17,7 @@ This note removes ambiguity between two existing response mechanisms. The reposi
 | Simulation-specific local diagnosis | `vla_team/local_fault_diagnosis.py` | Uses MuJoCo camera detections and an idealized geometric corroboration cue to classify a persistent local miss or ambiguity. | Is not a physical sensor diagnoser or a semantic detector. |
 | Simulation integration | `vla_team/mujoco_team_simulator.py` | Connects the simulation diagnosis/explicit diagnosis input, role allocator and SafetyGateway to the MuJoCo reference-controller target/hold path. | Does not execute SmolVLA proposals. |
 | Numeric proposal filter | `vla_team/safety_gateway.py` | Applies configured numeric bounds, freshness and related fail-closed checks to mapped proposals. | Is not a formally verified collision checker or physical safety guarantee. |
-| RGB capture ingestion | `vla_team/rgb_perception_pipeline.py`, `synchronized_perception.py` | Decodes and validates RGB captures, runs the red-marker baseline, and diagnoses camera misses against supplied independent-cue records. | Does not detect people/semantic hazards and does not feed the MuJoCo allocator automatically. |
+| RGB capture ingestion and offline replay | `vla_team/rgb_perception_pipeline.py`, `synchronized_perception.py`, `diagnosis_evidence.py`, `rgb_reconfiguration_experiment.py` | Decodes RGB captures, runs the red-marker baseline, diagnoses camera misses, emits versioned evidence, and can replay it through the logical role allocator with explicit communication/safety inputs. | Does not detect people/semantic hazards or operate as a live physical controller. |
 
 ## 3. Meaning of the two similarly named response modules
 
@@ -39,7 +39,7 @@ There are currently two distinct executable paths:
    simulated RGB/camera and geometric proxy evidence (or explicit caller-supplied diagnosis) -> local diagnosis/role allocator -> SafetyGateway -> deterministic reference-controller target or hold -> online trace.
    This path exercises role handoff in simulation, but does not execute SmolVLA proposals.
 
-The physical synchronized RGB ingestion path is a third, offline diagnostic input path. It validates capture records and detector outputs, but is not yet connected to either runtime path.
+The physical-format synchronized RGB path now has a controlled offline replay adapter: RGB detector → diagnosis → versioned evidence contract → logical role allocator. Communication and safety inputs must be explicitly supplied per step. This is not a live robot runtime; the physical RGB source is still not connected to a physical controller.
 
 ## 5. Rules for future integration
 
@@ -52,4 +52,4 @@ The physical synchronized RGB ingestion path is a third, offline diagnostic inpu
 
 ## 6. Canonical next integration milestone
 
-Define and test a versioned diagnosis-evidence record shared by physical capture and simulation adapters. Then add an explicit adapter from that record to `DiagnosisAwareRoleAllocator`. Keep source-specific evidence generation separate. Do not connect the red-marker detector to a human-safety claim; first select and calibrate a task-specific semantic detector on annotated data.
+The versioned diagnosis-evidence record and allocator adapter are implemented for the RGB offline replay and MuJoCo paths. The next milestone is validating this contract on annotated, independently collected data and evaluating a task-specific semantic detector. Do not connect the red-marker detector to a human-safety claim.
