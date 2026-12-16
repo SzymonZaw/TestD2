@@ -353,3 +353,31 @@ deklarowane przez dostawcę danych; MuJoCo używa idealizowanego proxy
 geometrycznego. Replay nie jest runtime'em czasu rzeczywistego, nie steruje
 robotem i nie stanowi gwarancji bezpieczeństwa. Semantyczny detektor nadal
 wymaga anotowanych danych i kalibracji.
+
+
+## 14. Anotacje RGB i kalibracja progu detektora — 2026-12-16
+
+Dodano `vla-team-rgb-annotation-0.1` i
+`vla-team-rgb-episode-split-0.1`. Każda klatka ma identyfikator epizodu,
+kroku, robota/kamery, referencję i SHA-256 obrazu, dwa niezależne głosy oraz
+etykietę końcową. Rozbieżności wymagają niezależnego adjudykatora; etykieta
+`uncertain` pozostaje w raporcie jakości, ale nie uczestniczy w binary metrics.
+
+`vla_team/rgb_detector_calibration.py` i
+`scripts/calibrate_rgb_detector.py` walidują schemat, integralność obrazów,
+pełne przypisanie epizodów do rozłącznych splitów oraz brak identycznych
+obrazów pomiędzy splitami. Próg jest wybierany wyłącznie na calibration split
+(max F1, tie-break niższy FPR i wyższy próg; opcjonalny limit FPR). Test jest
+raportowany z zamrożonym progiem. Raport zawiera macierz pomyłek, precision,
+recall, F1, FPR, specificity, accuracy, balanced accuracy i Wilson 95% dla
+recall/FPR.
+
+Raport można przekazać do `run_rgb_perception_pipeline.py` przez
+`--calibration-report`; detector output zapisuje jego `calibration_id`.
+Dokumentacja: `docs/rgb-annotation-and-calibration-protocol-v0.1.md`.
+
+Ograniczenia: nie dodano rzeczywistych klatek ani anotacji. Testy są syntetyczne.
+Wynik jest kalibracją progu wąskiego detektora czerwonego markera, a nie
+kalibracją prawdopodobieństwa ani walidacją detekcji semantycznych. Fizyczne
+pochodzenie w anotacji jest deklaracją producenta danych, nie hardware
+attestation. Brak jeszcze latency, OOD i episode-cluster bootstrap.
