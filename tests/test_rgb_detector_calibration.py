@@ -46,6 +46,8 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
                     "frame_ref": relative.as_posix(),
                     "frame_sha256": digest,
                     "target_name": "red_marker",
+                    "dataset_version": "rgb-marker-dataset-v0.1",
+                    "annotation_guideline_version": "red-marker-guidelines-v0.1",
                     "annotator_labels": {"annotator-a": label, "annotator-b": label},
                     "adjudicated_label": label,
                     "adjudicator_id": None,
