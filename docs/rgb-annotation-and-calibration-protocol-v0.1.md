@@ -32,7 +32,30 @@ original capture manifests and acquisition logs as provenance evidence.
 - Do not include ground-truth labels in online traces or pass annotations to
   the online diagnosis path.
 
-## 3. Annotation schema
+## 3. Prepare an annotation template
+
+For each physical episode, first create a capture JSONL using the existing
+`vla-team-rgb-capture-0.1` schema and place its referenced frames under the
+frame root. Generate an unlabelled template (the command does not assign
+labels):
+
+```bash
+python scripts/create_rgb_annotation_template.py \
+  --input episode-capture.jsonl --frame-root ./rgb-data \
+  --robot-ids robot-a,robot-b \
+  --annotator-ids annotator-01,annotator-02 \
+  --dataset-version physical-rgb-v0.1 \
+  --guideline-version red-marker-guidelines-v0.1 \
+  --max-skew-ms 50 \
+  --output annotations/episode-01.jsonl
+```
+
+The generated `UNANNOTATED` placeholders are intentionally invalid for
+calibration. Annotators must replace each placeholder with positive/negative
+votes and an adjudicated label following the next section. Keep one template
+per episode and concatenate the completed JSONL rows into the dataset.
+
+## 4. Annotation schema
 
 One JSON object per line, schema `vla-team-rgb-annotation-0.1`:
 
