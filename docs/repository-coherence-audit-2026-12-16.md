@@ -24,7 +24,7 @@ To nie jest zwykły prototyp ani stary moduł. `Doktorat.txt` zawiera metrykę r
 
 Jednocześnie `docs/doctoral-charter-fixed-v1.0.md` ustanawia inny temat: **Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**.
 
-**Decyzja wymagana od autora:** potwierdzić, czy `Doktorat.pdf/txt` to nieaktualny, zastąpiony dokument, czy nadal obowiązujący formalny dokument akademicki. Do czasu potwierdzenia nie usuwać ani nie modyfikować tych plików i workflow `extract-dissertation.yml`. Jeżeli są nieaktualne, należy usunąć je z aktywnego repozytorium projektu VLA lub przenieść do prywatnego/odrębnego archiwum, a nie utrzymywać jako równoległy temat w tym repozytorium.
+**Decyzja autora (16 grudnia 2026 r.):** `Doktorat.pdf` i `Doktorat.txt` są przestarzałymi artefaktami wcześniejszego tematu Sentinel/IPI i nie mają reprezentować aktualnej rozprawy VLA. Usunięto je z `main` wraz z workflow `extract-dissertation.yml`. Wcześniejsza wersja pozostaje w historii Git; repozytorium aktywne nie publikuje już starego tytułu ani metryki rozprawy.
 
 ## 3. Inwentaryzacja i decyzje
 
@@ -117,7 +117,7 @@ Samo usunięcie starych linii nie ukończy doktoratu. W aktywnym pakiecie nadal 
 
 Repozytorium ma reprezentować jeden projekt doktorski, a nie historię wszystkich pomysłów, które pojawiały się po drodze. Historia commitów jest archiwum. Gałąź `main` powinna zawierać wyłącznie kod, dane, dokumentację i CI potrzebne do realizacji aktualnej karty doktorskiej.
 
-**Nie wolno usuwać `Doktorat.pdf/txt` ani automatycznego workflow ich ekstrakcji bez decyzji autora o ich statusie formalnym.**
+**Po decyzji autora pliki `Doktorat.pdf/txt` i workflow ekstrakcji zostały usunięte z `main`; historia Git zachowuje ich poprzednią wersję.**
 
 
 ## 8. Wykonanie porządkowania — 2026-12-16
