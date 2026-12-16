@@ -9,6 +9,7 @@ from vla_team.rgb_detector_calibration import (
     ANNOTATION_SCHEMA_VERSION,
     SPLIT_SCHEMA_VERSION,
     calibrate_red_marker_detector,
+    create_annotation_template,
     validate_annotation,
 )
 
@@ -61,6 +62,48 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_creates_unlabelled_hash_verified_template_from_physical_capture(self):
+        capture = {
+            "schema_version": "vla-team-rgb-capture-0.1",
+            "episode_id": "physical-session-1",
+            "step_index": 0,
+            "timestamp_s": 1.0,
+            "robots": {},
+        }
+        for robot in ("robot-1", "robot-2"):
+            relative = Path("template") / robot / "frame.png"
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (8, 8), (0, 0, 0)).save(path)
+            capture["robots"][robot] = {
+                "camera": {
+                    "origin": "physical",
+                    "camera_id": f"camera-{robot}",
+                    "frame_ref": relative.as_posix(),
+                    "timestamp_s": 1.001,
+                },
+                "independent_sensor": {
+                    "origin": "physical",
+                    "sensor_type": "range",
+                    "sensor_id": f"sensor-{robot}",
+                    "sample_ref": f"sample-{robot}",
+                    "timestamp_s": 1.001,
+                    "hazard_detected": True,
+                },
+            }
+        rows = create_annotation_template(
+            [capture], ("robot-1", "robot-2"), self.root,
+            dataset_version="physical-rgb-v0.1",
+            annotation_guideline_version="red-marker-v0.1",
+            annotator_ids=("ann-1", "ann-2"),
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["capture_origin"], "physical")
+        self.assertEqual(len(rows[0]["frame_sha256"]), 64)
+        self.assertEqual(rows[0]["adjudicated_label"], "UNANNOTATED")
+        with self.assertRaisesRegex(ValueError, "independent annotator labels"):
+            validate_annotation(rows[0])
 
     def test_calibrates_on_calibration_episodes_and_reports_held_out_test(self):
         result = calibrate_red_marker_detector(
