@@ -118,3 +118,29 @@ Samo usunięcie starych linii nie ukończy doktoratu. W aktywnym pakiecie nadal 
 Repozytorium ma reprezentować jeden projekt doktorski, a nie historię wszystkich pomysłów, które pojawiały się po drodze. Historia commitów jest archiwum. Gałąź `main` powinna zawierać wyłącznie kod, dane, dokumentację i CI potrzebne do realizacji aktualnej karty doktorskiej.
 
 **Nie wolno usuwać `Doktorat.pdf/txt` ani automatycznego workflow ich ekstrakcji bez decyzji autora o ich statusie formalnym.**
+
+
+## 8. Wykonanie porządkowania — 2026-12-16
+
+Na polecenie autora potwierdzono, że `Doktorat.pdf` i `Doktorat.txt` są przestarzałymi artefaktami wcześniejszego tematu Sentinel/IPI i nie mają reprezentować aktualnej rozprawy VLA. Usunięto oba pliki z `main` oraz workflow `.github/workflows/extract-dissertation.yml`, który automatycznie odtwarzał stary tekst. Historia Git zachowuje wcześniejsze wersje.
+
+Usunięto z aktywnego drzewa:
+- stare moduły browser-agent/Sentinel/IPI oraz powiązane testy;
+- stare środowisko browser-lab, pliki przykładowej konfiguracji sekretów i browser-integration workflow;
+- root-level moduły visual-stigmergy/embodied-visual-stigmergy, ich skrypty i testy;
+- dokumentację protokołów IPI, AgentDojo, browser-agent, visual stigmergy, donor-bank i ich dawnych audytów;
+- dawne notatki alternatywnych kierunków (AgentPSO i kolejne novelty audits niezwiązane z aktualnym zakresem);
+- nieużywany evaluator browser-agent oraz tymczasowy `vla_team.team_behavior_oracle`, który nie był częścią kanonicznego pipeline'u;
+- zduplikowany workflow `python-checks.yml`; pełne testy pozostają w `python-tests.yml`.
+
+Zaktualizowano README tak, aby nie opisywał usuniętych modułów. `project_check.py` uruchamia teraz pełny pozostały zestaw testów zamiast wyłącznie testów o nazwie `test_vla_team*.py`.
+
+### Pozostały zakres prac — nie uznawać repozytorium za w pełni uporządkowane
+
+1. Sprawdzić pozostałe dokumenty problemu badawczego i literatury pod kątem zgodności z kartą; usunięcie starych programów nie potwierdza jeszcze luki naukowej.
+2. Ujednolicić wewnątrz `vla_team/` wielość API diagnozy, monitorowania i rekonfiguracji. W szczególności ustalić kanoniczny kontrakt diagnozy i jedną ścieżkę decyzji końcowej.
+3. Rozstrzygnąć, czy `visual_team_simulator.py` jest nadal potrzebnym backendem walidacyjnym tego samego problemu, czy pozostałością odrębnej linii visual-stigmergy. Nie usuwać go bez sprawdzenia importów i roli w eksperymentach VLA.
+4. Zaktualizować master checklistę i roadmapę po kolejnych zmianach; nie zmieniać statusów DONE/BLOCKED bez nowych dowodów.
+5. Uruchomić CI po zakończeniu usuwania i sprawdzić, czy pełna suite nie ma osieroconych importów ani testów.
+
+**Stan:** główne obce linie kodu i ich aktywne CI zostały usunięte z `main`; spójność wewnętrznej architektury VLA oraz status CI wymagają dalszej weryfikacji.
