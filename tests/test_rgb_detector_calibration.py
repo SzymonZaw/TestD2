@@ -84,6 +84,25 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "train_episode_ids"):
             calibrate_red_marker_detector(self.annotations, split, self.root)
 
+    def test_rejects_excessive_timestamp_skew_within_step(self):
+        annotations = [dict(row) for row in self.annotations]
+        second_robot = dict(annotations[0])
+        second_robot["sample_id"] = "train-episode-robot-2-step-0"
+        second_robot["robot_id"] = "robot-2"
+        second_robot["camera_id"] = "camera-2"
+        second_robot["timestamp_s"] = 0.2
+        annotations.append(second_robot)
+        with self.assertRaisesRegex(ValueError, "timestamp"):
+            calibrate_red_marker_detector(
+                annotations, self.split, self.root, max_timestamp_skew_s=0.05,
+            )
+
+    def test_rejects_non_physical_annotation_origin(self):
+        annotations = [dict(row) for row in self.annotations]
+        annotations[0]["capture_origin"] = "simulation"
+        with self.assertRaisesRegex(ValueError, "physical-origin"):
+            calibrate_red_marker_detector(annotations, self.split, self.root)
+
     def test_rejects_frame_hash_mismatch(self):
         annotations = [dict(row) for row in self.annotations]
         annotations[0]["frame_sha256"] = "0" * 64
