@@ -280,3 +280,8 @@ independent physical sensor logs or two-robot detector outputs in the
 repository. The importer is implemented and testable, but no real-hardware
 diagnosis experiment has been run and no such result is claimed. The previous
 MuJoCo geometric-proxy path remains simulation-only.
+
+
+## 10. Master checklist kompletności kodu doktorskiego
+
+Szczegółowy rejestr wymagań, statusów DONE/PARTIAL/BLOCKED/NOT STARTED, kryteriów akceptacji, dowodów, zależności i definicji ukończenia znajduje się w dokumencie [Master checklist kompletności kodu doktorskiego v1.0](doctoral-code-completeness-master-checklist-v1.0.md). Statusy checklisty są migawką stanu repozytorium na 2026-12-16 i nie należy utożsamiać testów jednostkowych lub symulacji z walidacją fizyczną.
