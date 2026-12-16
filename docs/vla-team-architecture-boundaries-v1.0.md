@@ -12,7 +12,7 @@ This note removes ambiguity between two existing response mechanisms. The reposi
 | Layer | Canonical module | Responsibility | Does not do |
 |---|---|---|---|
 | VLA proposal monitoring | `vla_team/team_runner.py` | Collects synchronized per-robot proposals, scores action/perception anomalies, records evidence and produces a monitored response. | Does not allocate task ownership or execute actions. |
-| Coarse alarm-pattern response | `vla_team/reconfiguration.py` | Maps a boolean alarm pattern to a conservative response request: continue monitored, local verify, team stop, or independent verification. | Does not identify a causal fault or reassign robot roles. |
+| Coarse alarm-pattern response | `vla_team/alarm_response.py` (legacy shim: `reconfiguration.py`) | Maps a boolean alarm pattern to a conservative response request: continue monitored, local verify, team stop, or independent verification. | Does not identify a causal fault or reassign robot roles. |
 | Diagnosis-aware role allocation | `vla_team/team_reconfiguration.py` | Stateful allocator with identified/ambiguous/unknown diagnosis, hysteresis, communication and safety feasibility checks. | Does not infer diagnosis and does not execute actions itself. |
 | Simulation-specific local diagnosis | `vla_team/local_fault_diagnosis.py` | Uses MuJoCo camera detections and an idealized geometric corroboration cue to classify a persistent local miss or ambiguity. | Is not a physical sensor diagnoser or a semantic detector. |
 | Simulation integration | `vla_team/mujoco_team_simulator.py` | Connects the simulation diagnosis/explicit diagnosis input, role allocator and SafetyGateway to the MuJoCo reference-controller target/hold path. | Does not execute SmolVLA proposals. |
@@ -21,7 +21,7 @@ This note removes ambiguity between two existing response mechanisms. The reposi
 
 ## 3. Meaning of the two similarly named response modules
 
-`reconfiguration.py` is retained for API compatibility with `TeamMonitoringRunner`. Despite its historical filename, it is a coarse alarm-response policy, not the role allocator.
+`alarm_response.py` is the canonical module for coarse alarm-pattern responses. `reconfiguration.py` is retained only as a backward-compatible import shim. Despite its historical filename, it is not the role allocator.
 
 `team_reconfiguration.py` is the canonical role allocator. New role/task assignment work must use this module or a future versioned interface built around its explicit `ReconfigurationDecision` contract.
 
