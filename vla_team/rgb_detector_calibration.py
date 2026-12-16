@@ -11,7 +11,9 @@ import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .rgb_perception_pipeline import RedMarkerDetector
+from .rgb_perception_pipeline import (
+    CAPTURE_SCHEMA_VERSION, RedMarkerDetector, _safe_frame_path, _validate_capture_record,
+)
 
 ANNOTATION_SCHEMA_VERSION = "vla-team-rgb-annotation-0.1"
 SPLIT_SCHEMA_VERSION = "vla-team-rgb-episode-split-0.1"
@@ -41,6 +43,88 @@ def _safe_path(root: Path, frame_ref: str) -> Path:
     if not target.is_file():
         raise ValueError(f"annotated frame does not exist: {frame_ref}")
     return target
+
+
+def create_annotation_template(
+    capture_records: Sequence[Mapping[str, Any]],
+    robot_ids: Sequence[str],
+    frame_root: str | Path,
+    *,
+    dataset_version: str,
+    annotation_guideline_version: str,
+    annotator_ids: Sequence[str],
+    max_timestamp_skew_s: float = 0.05,
+) -> list[dict[str, Any]]:
+    """Create deliberately unlabelled, hash-verified rows from physical RGB captures."""
+    if not capture_records:
+        raise ValueError("capture_records must not be empty")
+    if len(robot_ids) < 2 or len(set(robot_ids)) != len(robot_ids):
+        raise ValueError("at least two unique robot IDs are required")
+    if len(annotator_ids) < 2 or len(set(annotator_ids)) != len(annotator_ids):
+        raise ValueError("at least two unique annotator IDs are required")
+    for value, name in ((dataset_version, "dataset_version"),
+                        (annotation_guideline_version, "annotation_guideline_version")):
+        _nonempty(value, name)
+    for annotator_id in annotator_ids:
+        _nonempty(annotator_id, "annotator ID")
+    if (isinstance(max_timestamp_skew_s, bool)
+            or not isinstance(max_timestamp_skew_s, (int, float))
+            or not math.isfinite(float(max_timestamp_skew_s))
+            or max_timestamp_skew_s < 0):
+        raise ValueError("max_timestamp_skew_s must be finite and non-negative")
+    root = Path(frame_root)
+    episode_ids = set()
+    rows = []
+    previous_step = previous_timestamp = None
+    for index, record in enumerate(capture_records):
+        if not isinstance(record, Mapping):
+            raise ValueError(f"capture record {index} must be an object")
+        _validate_capture_record(record, robot_ids)
+        if record["schema_version"] != CAPTURE_SCHEMA_VERSION:
+            raise ValueError(f"capture schema must be {CAPTURE_SCHEMA_VERSION}")
+        episode_ids.add(record["episode_id"])
+        step = record["step_index"]
+        timestamp = float(record["timestamp_s"])
+        if previous_step is not None and step != previous_step + 1:
+            raise ValueError("capture step indices must be consecutive")
+        if previous_timestamp is not None and timestamp <= previous_timestamp:
+            raise ValueError("capture timestamps must increase strictly")
+        previous_step, previous_timestamp = step, timestamp
+        camera_times = []
+        for robot_id in robot_ids:
+            camera = record["robots"][robot_id]["camera"]
+            camera_times.append(float(camera["timestamp_s"]))
+            frame_path = _safe_frame_path(root, camera["frame_ref"])
+            frame_bytes = frame_path.read_bytes()
+            digest = hashlib.sha256(frame_bytes).hexdigest()
+            _load_rgb(frame_path)
+            identity = "|".join((
+                record["episode_id"], str(step), robot_id, camera["camera_id"],
+            ))
+            sample_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+            rows.append({
+                "schema_version": ANNOTATION_SCHEMA_VERSION,
+                "sample_id": sample_id,
+                "episode_id": record["episode_id"],
+                "step_index": step,
+                "timestamp_s": float(camera["timestamp_s"]),
+                "robot_id": robot_id,
+                "camera_id": camera["camera_id"],
+                "capture_origin": "physical",
+                "frame_ref": camera["frame_ref"],
+                "frame_sha256": digest,
+                "target_name": "red_marker",
+                "dataset_version": dataset_version,
+                "annotation_guideline_version": annotation_guideline_version,
+                "annotator_labels": {annotator_id: "UNANNOTATED" for annotator_id in annotator_ids},
+                "adjudicated_label": "UNANNOTATED",
+                "adjudicator_id": None,
+            })
+        if max(camera_times) - min(camera_times) > max_timestamp_skew_s:
+            raise ValueError("camera timestamps exceed max_timestamp_skew_s within a capture step")
+    if len(episode_ids) != 1:
+        raise ValueError("one annotation template may contain exactly one episode")
+    return rows
 
 
 def validate_annotation(record: Mapping[str, Any]) -> None:
