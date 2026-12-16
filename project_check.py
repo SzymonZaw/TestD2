@@ -20,9 +20,11 @@ REQUIRED_MODULES = (
     "streamlit",
     "pandas",
     "plotly",
+    "PIL",
     "openai",
     "google.genai",
     "anthropic",
+    "mujoco",
 )
 
 
@@ -82,7 +84,7 @@ def build_report(
         checks.append({
             "name": f"python_package:{name}",
             "passed": bool(module_state.get(name, False)),
-            "detail": "available" if module_state.get(name, False) else "missing; install requirements-dev.txt",
+            "detail": "available" if module_state.get(name, False) else "missing; install requirements.txt",
         })
     checks.append({
         "name": "playwright_chromium",
