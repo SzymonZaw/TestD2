@@ -57,8 +57,7 @@ Szczegóły i ograniczenia:
 
 W repozytorium istnieją dwa różne mechanizmy odpowiedzi i nie należy ich utożsamiać:
 
-- `vla_team.reconfiguration.response_for_alarm_pattern` (plik
-  `reconfiguration.py`) jest historycznie nazwanym, prostym mapowaniem
+- `vla_team.alarm_response.response_for_alarm_pattern` jest prostym mapowaniem
   wzorca alarmów na reakcję monitorującą. Używa go
   `TeamMonitoringRunner`. Nie diagnozuje przyczyny i nie zmienia właściciela
   zadania.
