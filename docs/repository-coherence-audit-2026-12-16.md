@@ -145,7 +145,7 @@ Zaktualizowano README tak, aby nie opisywał usuniętych modułów. `project_che
 4. Zaktualizować master checklistę i roadmapę po kolejnych zmianach; nie zmieniać statusów DONE/BLOCKED bez nowych dowodów.
 5. Uruchomić CI po zakończeniu usuwania i sprawdzić, czy pełna suite nie ma osieroconych importów ani testów.
 
-**Stan:** główne obce linie kodu i ich aktywne CI zostały usunięte z `main`; spójność wewnętrznej architektury VLA oraz status CI wymagają dalszej weryfikacji.
+**Stan:** główne obce linie kodu i ich aktywne CI zostały usunięte z `main`. Pełna suite na commicie `399942a188ecebc6064cfd5b36ccb25ed116ea76` zakończyła się sukcesem: 309 testów. VLA team research core również zakończył się sukcesem na commicie `c58697beb9a2b3e3f44b5da9666ca8756cd6e175`.
 
 
-Dodatkowa kontrola wykazała, że pełna suite nadal zawierała osierocony test `tests/test_paired_experiment.py`, importujący usunięty `lab_experiment.py`; test został usunięty. Wcześniej omyłkowo usunięty runner i test wizualnego symulatora S1 zostały przywrócone, ponieważ ten moduł jest opisany jako wczesny backend walidacyjny VLA, a nie jako visual-stigmergy. Po przywróceniu ponownie uruchomiono CI; wynik dla najnowszego commita należy potwierdzić przed zamknięciem audytu.
+Dodatkowa kontrola wykazała, że pełna suite nadal zawierała osierocony test `tests/test_paired_experiment.py`, importujący usunięty `lab_experiment.py`; test został usunięty. Wcześniej omyłkowo usunięty runner i test wizualnego symulatora S1 zostały przywrócone, ponieważ ten moduł jest opisany jako wczesny backend walidacyjny VLA, a nie jako visual-stigmergy. Po przywróceniu ponownie uruchomiono CI; pełna suite zakończyła się sukcesem (309 testów, commit `399942a`).
