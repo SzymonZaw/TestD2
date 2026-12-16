@@ -54,6 +54,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | DIA-04 | Ewaluacja identyfikowalności: candidate-set coverage, fałszywa atrybucja, recall lokalnej/wspólnej awarii, unknown/ambiguous rate i OOD recall. | PARTIAL | Są eksperymenty syntetyczne; brak kompletnej walidacji na rzeczywistych śladach VLA. |
 | DIA-05 | Połączenie rzeczywistych śladów RGB, VLA, komunikacji i diagnozy w jednym strumieniu czasowym. | NOT STARTED | Moduły istnieją oddzielnie; brak pełnego pipeline'u end-to-end. |
 | DIA-06 | Pomiar zależności błędów przy dopasowanej kompetencji marginalnej robotów i odrębne raportowanie korelacji naturalnej, wymuszonej i offline-paired. | PARTIAL | Eksperymenty korelacji syntetycznej istnieją; brakuje walidacji empirycznej VLA na sparowanych robotach. |
+| DIA-07 | Porównanie rodzin diagnozy na wspólnych scenariuszach, hipotezach, epizodach i metrykach, z zachowaniem natywnych semantyk wyjścia. | PARTIAL | `docs/diagnosis-model-comparison-protocol-v1.0.md` definiuje macierz modeli, wspólny zestaw S0–S9 i reguły porównania; joint-vs-marginal ma już sparowany eksperyment, ale brakuje wspólnego generatora/evaluatora dla wszystkich rodzin. |
 
 ## 6. VLA, checkpoint i inference
 
@@ -187,6 +188,7 @@ Kod można uznać za kompletny względem deklarowanego zakresu rozprawy dopiero 
 ## 16. Powiązane dokumenty
 
 - [Stała karta doktorska](doctoral-charter-fixed-v1.0.md)
+- [Protokół porównania modeli diagnozy v1.0](diagnosis-model-comparison-protocol-v1.0.md)
 - [Audyt kompletności kodu i roadmapa integracji](doctoral-code-completeness-audit-and-integration-roadmap-v1.0.md)
 - [Protokół zsynchronizowanej percepcji fizycznej v0.1](physical-synchronized-perception-protocol-v0.1.md)
 
