@@ -1,9 +1,13 @@
+import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 from vla_team.synchronized_perception import (
     SCHEMA_VERSION,
     diagnose_synchronized_records,
     parse_synchronized_step,
+    verify_frame_references,
 )
 
 
