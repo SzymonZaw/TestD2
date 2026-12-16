@@ -112,7 +112,13 @@ class DiagnosisAwareRoleAllocator:
             # evidence before recovery.
             for robot in self.robot_ids:
                 self._fault_streaks[robot] = 0
-                if diagnosis_status == "identified" and not candidate_faulty_robots:
+                # Recovery evidence is valid only when the team can exchange
+                # evidence and every robot has an affirmative safety approval.
+                # A clear-looking diagnosis during a veto/link loss must not
+                # accumulate toward re-admission.
+                if (links_up and all(safety_approved.values())
+                        and diagnosis_status == "identified"
+                        and not candidate_faulty_robots):
                     self._clear_streaks[robot] += 1
                 else:
                     self._clear_streaks[robot] = 0
