@@ -18,7 +18,7 @@ SPLIT_SCHEMA_VERSION = "vla-team-rgb-episode-split-0.1"
 _LABELS = {"positive", "negative", "uncertain"}
 _REQUIRED_FIELDS = {
     "schema_version", "sample_id", "episode_id", "step_index", "timestamp_s",
-    "robot_id", "camera_id", "frame_ref", "frame_sha256", "target_name",
+    "robot_id", "camera_id", "capture_origin", "frame_ref", "frame_sha256", "target_name",
     "annotator_labels", "adjudicated_label", "adjudicator_id",
 }
 
@@ -50,6 +50,10 @@ def validate_annotation(record: Mapping[str, Any]) -> None:
     for field in ("sample_id", "episode_id", "robot_id", "camera_id",
                   "frame_ref", "target_name"):
         _nonempty(record[field], field)
+    if record["capture_origin"] != "physical":
+        raise ValueError("only physical-origin RGB annotations are accepted")
+    if record["target_name"] != "red_marker":
+        raise ValueError("this calibration tool only supports target_name='red_marker'")
     step = record["step_index"]
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
         raise ValueError("step_index must be a non-negative integer")
@@ -214,7 +218,7 @@ def calibrate_red_marker_detector(
         or not math.isfinite(float(max_fpr)) or not 0 <= max_fpr <= 1
     ):
         raise ValueError("max_fpr must be None or finite in [0,1]")
-    seen_ids, seen_samples, hashes = set(), set(), {}
+    seen_ids, seen_samples = set(), set()
     episode_ids = set()
     prepared = []
     root = Path(frame_root)
@@ -234,12 +238,6 @@ def calibrate_red_marker_detector(
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != record["frame_sha256"]:
             raise ValueError(f"frame SHA-256 mismatch for sample {record['sample_id']}")
-        prior_episode = hashes.get(digest)
-        if prior_episode is not None and prior_episode != record["episode_id"]:
-            # Repeated pixels across episodes can leak between train/calibration/test.
-            hashes[digest] = prior_episode
-        else:
-            hashes[digest] = record["episode_id"]
         image = _load_rgb(path)
         score = detector.detect(image)
         prepared.append({
