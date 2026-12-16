@@ -137,6 +137,13 @@ def generate_shared_episodes(
             "latent_observations": observations,
             "message_available": availability,
             "observed_trace": observed,
+            "model_parameters": {
+                "correlation": scenario.correlation,
+                "detector_sensitivity": scenario.detector_sensitivity,
+                "detector_false_positive_rate": scenario.detector_false_positive_rate,
+                "nominal_dropout_probability": scenario.nominal_dropout_probability,
+                "faulty_dropout_probability": scenario.faulty_dropout_probability,
+            },
         })
     return tuple(records)
 
@@ -162,7 +169,16 @@ def evaluate_shared_episodes(
     scenario_ids = {record["scenario_id"] for record in records}
     if len(scenario_ids) != 1:
         raise ValueError("evaluate one scenario at a time")
-    config = JointExperimentConfig(episodes=len(records), credible_mass=credible_mass)
+    parameters = records[0].get("model_parameters")
+    if not isinstance(parameters, dict) or any(
+        record.get("model_parameters") != parameters for record in records
+    ):
+        raise ValueError("all records must carry identical model_parameters")
+    config = JointExperimentConfig(
+        episodes=len(records),
+        credible_mass=credible_mass,
+        **parameters,
+    )
     joint_model, marginal_model, _ = _build_models(config)
     hypothesis_ids = tuple(sorted(joint_model.likelihoods))
     truths = [record["truth_hypothesis_id"] for record in records]
