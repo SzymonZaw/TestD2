@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from .diagnosis_evidence import apply_diagnosis_evidence
+from .diagnosis_evidence import DiagnosisReconfigurationPipeline
 from .rgb_perception_pipeline import RedMarkerDetector, run_rgb_perception_pipeline
-from .team_reconfiguration import DiagnosisAwareRoleAllocator
 
 
 def run_rgb_reconfiguration_experiment(
@@ -41,14 +40,14 @@ def run_rgb_reconfiguration_experiment(
     if set(safety_approved_by_step) != expected_steps:
         raise ValueError("safety approvals must be supplied for every and only every diagnosis step")
 
-    allocator = DiagnosisAwareRoleAllocator(
+    decision_pipeline = DiagnosisReconfigurationPipeline(
         robot_ids, confirmation_steps=confirmation_steps, recovery_steps=recovery_steps
     )
     decisions = []
     for evidence in evidence_records:
         step = evidence["step_index"]
-        decision, parsed = apply_diagnosis_evidence(
-            allocator, evidence,
+        decision, parsed = decision_pipeline.process(
+            evidence,
             communication_availability=communication_availability_by_step[step],
             safety_approved=safety_approved_by_step[step],
         )
