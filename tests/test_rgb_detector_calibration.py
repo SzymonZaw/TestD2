@@ -134,9 +134,10 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
         for row in annotations:
             if row["episode_id"] == "calibration-episode":
                 row["annotator_labels"] = {
-                    "annotator-a": "negative", "annotator-b": "negative",
+                    "annotator-a": "positive", "annotator-b": "negative",
                 }
                 row["adjudicated_label"] = "uncertain"
+                row["adjudicator_id"] = "senior-adjudicator"
         with self.assertRaisesRegex(ValueError, "both positive and negative"):
             calibrate_red_marker_detector(annotations, self.split, self.root)
 
