@@ -19,6 +19,7 @@ _LABELS = {"positive", "negative", "uncertain"}
 _REQUIRED_FIELDS = {
     "schema_version", "sample_id", "episode_id", "step_index", "timestamp_s",
     "robot_id", "camera_id", "capture_origin", "frame_ref", "frame_sha256", "target_name",
+    "dataset_version", "annotation_guideline_version",
     "annotator_labels", "adjudicated_label", "adjudicator_id",
 }
 
@@ -48,7 +49,8 @@ def validate_annotation(record: Mapping[str, Any]) -> None:
     if record["schema_version"] != ANNOTATION_SCHEMA_VERSION:
         raise ValueError(f"schema_version must be {ANNOTATION_SCHEMA_VERSION}")
     for field in ("sample_id", "episode_id", "robot_id", "camera_id",
-                  "frame_ref", "target_name"):
+                  "frame_ref", "target_name", "dataset_version",
+                  "annotation_guideline_version"):
         _nonempty(record[field], field)
     if record["capture_origin"] != "physical":
         raise ValueError("only physical-origin RGB annotations are accepted")
@@ -226,6 +228,7 @@ def calibrate_red_marker_detector(
         raise ValueError("max_timestamp_skew_s must be finite and non-negative")
     seen_ids, seen_samples = set(), set()
     episode_ids = set()
+    dataset_versions, guideline_versions = set(), set()
     prepared = []
     root = Path(frame_root)
     detector = RedMarkerDetector(channel_tolerance=channel_tolerance, minimum_fraction=0.0)
@@ -240,6 +243,8 @@ def calibrate_red_marker_detector(
             raise ValueError(f"duplicate episode/step/robot/camera annotation: {sample_key}")
         seen_samples.add(sample_key)
         episode_ids.add(record["episode_id"])
+        dataset_versions.add(record["dataset_version"])
+        guideline_versions.add(record["annotation_guideline_version"])
         path = _safe_path(root, record["frame_ref"])
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != record["frame_sha256"]:
@@ -258,6 +263,8 @@ def calibrate_red_marker_detector(
             "score": score,
             "label": record["adjudicated_label"],
         })
+    if len(dataset_versions) != 1 or len(guideline_versions) != 1:
+        raise ValueError("all annotations must use one dataset_version and annotation_guideline_version")
     timestamps_by_step: dict[tuple[str, int], list[float]] = {}
     for item, annotation in zip(prepared, annotations):
         key = (item["episode_id"], annotation["step_index"])
@@ -324,6 +331,8 @@ def calibrate_red_marker_detector(
             "uncertain_annotations": "excluded_from_threshold_selection_and_binary_metrics_but_counted_in_quality_summary",
         },
         "dataset_summary": {
+            "dataset_version": next(iter(dataset_versions)),
+            "annotation_guideline_version": next(iter(guideline_versions)),
             "annotated_frames": len(prepared),
             "unique_episodes": len(episode_ids),
             "unique_frame_hashes": len({item["frame_sha256"] for item in prepared}),
