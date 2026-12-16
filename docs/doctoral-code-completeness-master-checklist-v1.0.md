@@ -201,7 +201,7 @@ Dodano `vla_team/rgb_perception_pipeline.py`, `scripts/run_rgb_perception_pipeli
 
 | ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
 |---|---|---|---|
-| ARCH-01 | Jednoznacznie odróżnić coarse alarm response od diagnozowalnościowego allocator'a ról. | DONE | `reconfiguration.py` ma jawny opis ograniczeń; `team_reconfiguration.py` pozostaje kanonicznym allocator'em; `docs/vla-team-architecture-boundaries-v1.0.md`. |
+| ARCH-01 | Jednoznacznie odróżnić coarse alarm response od diagnozowalnościowego allocator'a ról. | DONE | `alarm_response.py` jest modułem kanonicznym, `reconfiguration.py` tylko shimem kompatybilności; `team_reconfiguration.py` pozostaje kanonicznym allocator'em; `docs/vla-team-architecture-boundaries-v1.0.md`. |
 | ARCH-02 | Opisać granice integracji runner, RGB ingestion i MuJoCo oraz zakazać nieuzasadnionego mapowania alarmu zespołu na tożsamość uszkodzonego robota. | DONE | README i `docs/vla-team-architecture-boundaries-v1.0.md`. |
 | ARCH-03 | Workflow CI powinny uruchamiać się przy zmianach modułów zależnych i testów integracyjnych. | PARTIAL | Rozszerzono ścieżki VLA/MuJoCo i dedykowane testy; wymaga potwierdzenia zielonych przebiegów po commitach. |
 | ARCH-04 | Konfiguracja zależności deweloperskich powinna być spójna między `pyproject.toml` i `requirements-dev.txt`. | DONE | Opcjonalna grupa `dev` zawiera pytest i Playwright jak plik requirements-dev. |
