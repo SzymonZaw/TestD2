@@ -8,13 +8,15 @@ from pathlib import Path
 from vla_team.synchronized_perception import (
     diagnose_synchronized_records,
     load_synchronized_jsonl,
+    verify_frame_references,
 )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="JSONL synchronized physical sensor records")
-    parser.add_argument("--output", required=True, help="JSON output path for online diagnosis")\n    parser.add_argument("--frame-root", required=True, help="root directory containing the captured RGB frame files")
+    parser.add_argument("--output", required=True, help="JSON output path for online diagnosis")
+    parser.add_argument("--frame-root", required=True, help="root directory containing the captured RGB frame files")
     parser.add_argument("--robot-ids", required=True,
                         help="comma-separated robot IDs; must match every record")
     parser.add_argument("--max-skew-ms", type=float, default=50.0,
@@ -31,11 +33,13 @@ def main() -> int:
         parser.error("--persistence-steps must be positive")
 
     records = load_synchronized_jsonl(args.input)
+    frame_verification = verify_frame_references(records, args.frame_root)
     result = diagnose_synchronized_records(
         records, robot_ids,
         max_timestamp_skew_s=args.max_skew_ms / 1000.0,
         minimum_persistent_steps=args.persistence_steps,
     )
+    result["frame_verification"] = frame_verification
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n",
