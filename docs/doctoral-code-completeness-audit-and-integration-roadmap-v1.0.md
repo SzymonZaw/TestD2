@@ -247,3 +247,36 @@ python scripts/run_mujoco_team_simulator.py --headless --safety-gateway \
 ```
 
 Added unit tests for persistent single-robot localization, shared-camera ambiguity, inadequate independent-cue coverage, inconsistent/transient misses and non-consecutive evidence windows. Added MuJoCo integration tests for automatic local-fault handoff and non-exclusion under a shared camera fault. CI was triggered for commit `6bc73d731cf95b4cba1392d4d7bf7c4124e791c8`; results were still running when this note was written.
+
+
+## Progress update — 2026-12-16: physical synchronized perception ingestion
+
+Added `vla_team/synchronized_perception.py` and
+`scripts/diagnose_synchronized_perception.py` as a separate physical-data
+diagnostic path. It accepts per-robot RGB detector confidence/threshold outputs
+together with timestamped independent physical sensor hazard cues. It validates
+robot coverage, consecutive step indices, increasing timestamps, camera/range
+synchronization (default 50 ms), physical-origin declarations, detector/sensor
+identifiers, and RGB frame SHA-256 digests. Frame paths are constrained beneath
+a caller-supplied root; missing frames, path traversal and hash mismatches are
+rejected. Online records containing ground-truth/fault-label fields are
+rejected. Diagnosis requires persistent camera misses against independent
+physical sensor confirmation; simultaneous misses remain ambiguous.
+
+This path does not use MuJoCo state and does not execute physical robot
+commands. It consumes detector outputs; it does not claim that the current
+handcrafted RGB feature extractor is a semantic hazard detector. A physical
+origin flag is capture-system provenance, not cryptographic hardware
+attestation. The independent physical sensor can itself fail or share a
+common cause, so the diagnosis is not causal proof or a safety guarantee.
+
+Added unit tests for physical-origin enforcement, timestamp skew, frame hashes,
+path traversal, GT leakage rejection, missing robot channels, local-vs-shared
+diagnosis and insufficient independent cues. Protocol and CLI usage are
+documented in `docs/physical-synchronized-perception-protocol-v0.1.md`.
+
+**Evidence boundary:** there are still no paired physical RGB recordings,
+independent physical sensor logs or two-robot detector outputs in the
+repository. The importer is implemented and testable, but no real-hardware
+diagnosis experiment has been run and no such result is claimed. The previous
+MuJoCo geometric-proxy path remains simulation-only.
