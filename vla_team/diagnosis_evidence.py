@@ -136,6 +136,43 @@ def make_diagnosis_evidence(
     return record
 
 
+
+@dataclass
+class DiagnosisReconfigurationPipeline:
+    """Canonical evidence-to-role-decision path shared by replay and simulation.
+
+    Source adapters must provide versioned evidence plus complete communication
+    and safety maps. This class deliberately does not infer diagnosis or execute
+    robot actions; it validates the evidence and delegates stateful hysteresis
+    to the single canonical role allocator.
+    """
+
+    robot_ids: tuple[str, ...]
+    confirmation_steps: int = 2
+    recovery_steps: int = 3
+
+    def __post_init__(self) -> None:
+        self.allocator = DiagnosisAwareRoleAllocator(
+            self.robot_ids,
+            confirmation_steps=self.confirmation_steps,
+            recovery_steps=self.recovery_steps,
+        )
+
+    def process(
+        self,
+        record: Mapping[str, Any],
+        *,
+        communication_availability: Mapping[tuple[str, str], bool],
+        safety_approved: Mapping[str, bool],
+    ) -> tuple[ReconfigurationDecision, DiagnosisEvidence]:
+        return apply_diagnosis_evidence(
+            self.allocator,
+            record,
+            communication_availability=communication_availability,
+            safety_approved=safety_approved,
+        )
+
+
 def apply_diagnosis_evidence(
     allocator: DiagnosisAwareRoleAllocator,
     record: Mapping[str, Any],
