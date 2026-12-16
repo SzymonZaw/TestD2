@@ -23,9 +23,8 @@ from .evidence_diagnosis import EvidenceStep, diagnose_temporal_evidence
 from .closed_loop_supervisor import OnlineEvidenceSupervisor
 from .episode import EpisodeEvent, EpisodeEventKind, EpisodeTrace
 from .diagnosis_evidence import (
-    apply_diagnosis_evidence, make_diagnosis_evidence, parse_diagnosis_evidence,
+    DiagnosisReconfigurationPipeline, make_diagnosis_evidence, parse_diagnosis_evidence,
 )
-from .team_reconfiguration import DiagnosisAwareRoleAllocator
 from .local_fault_diagnosis import diagnose_local_camera_fault
 
 
@@ -209,7 +208,7 @@ def run_mujoco_team_episode(
                for previous, current in zip(ordered_evidence, ordered_evidence[1:])):
             raise ValueError("external diagnosis evidence timestamps must increase strictly")
     reconfiguration_allocator = (
-        DiagnosisAwareRoleAllocator(config.robot_ids)
+        DiagnosisReconfigurationPipeline(config.robot_ids)
         if automatic_reconfiguration or reconfiguration_diagnoses is not None
         or diagnosis_evidence is not None else None
     )
@@ -469,8 +468,8 @@ def run_mujoco_team_episode(
                     window_end_step=None,
                     observations_in_window=0,
                 )
-            role_decision, parsed_evidence = apply_diagnosis_evidence(
-                reconfiguration_allocator, evidence_input,
+            role_decision, parsed_evidence = reconfiguration_allocator.process(
+                evidence_input,
                 communication_availability=communication_availability,
                 safety_approved=safety_approved,
             )
