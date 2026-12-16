@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from .diagnosis_evidence import make_diagnosis_evidence
 from .image_features import RGBImageFeatureExtractor
 from .synchronized_perception import (
     SCHEMA_VERSION,
@@ -234,6 +235,21 @@ def run_rgb_perception_pipeline(
         max_timestamp_skew_s=max_timestamp_skew_s,
         minimum_persistent_steps=minimum_persistent_steps,
     )
+    diagnosis_evidence = []
+    for item in diagnosis["diagnoses"]:
+        valid_window = item["window_start"] >= 0 and item["window_end"] >= item["window_start"]
+        diagnosis_evidence.append(make_diagnosis_evidence(
+            robot_ids=tuple(robot_ids),
+            episode_id=diagnosis["episode_id"],
+            step_index=item["step_index"],
+            timestamp_s=item["timestamp_s"],
+            diagnosis_status=item["diagnosis_status"],
+            candidate_faulty_robots=tuple(item["candidate_faulty_robots"]),
+            evidence_source=item["evidence_source"],
+            window_start_step=item["window_start"] if valid_window else None,
+            window_end_step=item["window_end"] if valid_window else None,
+            observations_in_window=item["steps_observed"] if valid_window else 0,
+        ))
     return {
         "schema_version": "vla-team-rgb-perception-pipeline-0.1",
         "episode_id": diagnosis["episode_id"],
@@ -248,6 +264,8 @@ def run_rgb_perception_pipeline(
         "feature_extractor": extractor.feature_extractor_id,
         "frame_verification": frame_verification,
         "diagnosis": diagnosis,
+        "diagnosis_evidence_schema": "vla-team-diagnosis-evidence-0.1",
+        "diagnosis_evidence": diagnosis_evidence,
         "temporal_features": temporal_rows,
         "limitations": [
             "The bundled detector detects a configured red visual marker only; it is not a semantic object or hazard detector.",
