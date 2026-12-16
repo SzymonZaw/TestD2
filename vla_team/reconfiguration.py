@@ -1,3 +1,10 @@
+"""Coarse alarm-pattern response policy used by TeamMonitoringRunner.
+
+Despite the historical module name, this is not the task/role allocator.
+It maps team-level boolean alarm patterns to conservative monitoring requests.
+It must not infer a robot-specific causal fault or reassign task ownership.
+The canonical diagnosis-aware role allocator lives in team_reconfiguration.py.
+"""
 from dataclasses import dataclass
 from .diagnosis import classify_pattern, NOMINAL, LOCAL, COMMON
 
