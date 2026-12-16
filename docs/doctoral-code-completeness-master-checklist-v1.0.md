@@ -231,6 +231,7 @@ per-step; nie są domyślnie uznawane za dostępne lub zatwierdzone.
 
 | ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
 |---|---|---|---|
+| ANN-00 | Generator nieoznaczonego szablonu anotacji z fizycznych capture JSONL, walidacją obrazu i SHA-256. | DONE (tooling) | `scripts/create_rgb_annotation_template.py`, `create_annotation_template`; nie tworzy etykiet. |
 | ANN-01 | Wersjonowany schemat anotacji klatki z niezależnymi głosami co najmniej dwóch anotatorów i adjudykacją rozbieżności. | DONE (schema/tooling) | `vla_team/rgb_detector_calibration.py`; testy walidacji etykiet i adjudykacji. |
 | ANN-02 | Walidacja plików RGB, SHA-256, duplikatów próbek i powtórzeń obrazu pomiędzy splitami. | DONE (software validation) | Walidator kalibracji; test hash mismatch i split leakage. |
 | ANN-03 | Podział train/calibration/test na poziomie całego epizodu bez przecieku. | DONE (split validator) | `vla-team-rgb-episode-split-0.1`; testy walidacji rozłączności i pełnego pokrycia. |
