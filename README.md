@@ -53,6 +53,27 @@ fizycznego. Klasyfikacja wzorca alarmów nie jest diagnozą przyczynową.
 Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Granice architektury: monitoring a rekonfiguracja ról
+
+W repozytorium istnieją dwa różne mechanizmy odpowiedzi i nie należy ich utożsamiać:
+
+- `vla_team.reconfiguration.response_for_alarm_pattern` (plik
+  `reconfiguration.py`) jest historycznie nazwanym, prostym mapowaniem
+  wzorca alarmów na reakcję monitorującą. Używa go
+  `TeamMonitoringRunner`. Nie diagnozuje przyczyny i nie zmienia właściciela
+  zadania.
+- `vla_team.team_reconfiguration.DiagnosisAwareRoleAllocator` jest
+  kanonicznym allocator'em ról. Wymaga jawnej diagnozy robot-specific,
+  uwzględnia histerezę, łączność i decyzje SafetyGateway. Jest zintegrowany
+  ze ścieżką MuJoCo.
+
+To rozdzielenie jest celowe: wzorzec alarmów całego zespołu nie może być
+automatycznie zamieniony na tożsamość uszkodzonego robota. Runner pozostaje
+proposal-only; MuJoCo używa kontrolera referencyjnego, a nie wykonuje akcji
+SmolVLA. Fizyczny ingest RGB jest odrębną ścieżką i nie zasila jeszcze
+allocator'a. Szczegółowy kontrakt i reguły przyszłej integracji:
+[Granice architektury v1.0](docs/vla-team-architecture-boundaries-v1.0.md).
+
 ### Safety gateway — fail-closed filtering propozycji
 
 Moduł `vla_team.safety_gateway.SafetyGateway` ocenia propozycję VLA
