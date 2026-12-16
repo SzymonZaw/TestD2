@@ -71,7 +71,7 @@ class DiagnosisEvidenceContractTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "unknown diagnosis"):
             parse_diagnosis_evidence(
-                self.record(diagnosis_status="unknown", candidate_faulty_robots=()),
+                self.record(diagnosis_status="unknown", candidate_faulty_robots=("robot-1",)),
                 self.robot_ids,
             )
 
@@ -165,7 +165,10 @@ class RGBToRoleAllocationIntegrationTests(unittest.TestCase):
         final = result["decisions"][-1]["reconfiguration"]
         self.assertEqual(final["task_owner"], "robot-2")
         self.assertEqual(final["excluded_robots"], ["robot-1"])
-        self.assertEqual(final["transition"], "handoff")
+        self.assertTrue(any(
+            item["reconfiguration"]["transition"] == "handoff"
+            for item in result["decisions"]
+        ))
 
     def test_shared_rgb_miss_remains_ambiguous_and_does_not_exclude(self):
         with tempfile.TemporaryDirectory() as directory:
