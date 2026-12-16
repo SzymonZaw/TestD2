@@ -6,7 +6,7 @@ Safety approvals and communication availability remain separate required inputs.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 from typing import Any, Mapping
 
@@ -150,6 +150,7 @@ class DiagnosisReconfigurationPipeline:
     robot_ids: tuple[str, ...]
     confirmation_steps: int = 2
     recovery_steps: int = 3
+    allocator: DiagnosisAwareRoleAllocator = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.allocator = DiagnosisAwareRoleAllocator(
