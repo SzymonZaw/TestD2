@@ -62,7 +62,7 @@ def evaluate_team_behavior(
         if step.get("step_index") != index or isinstance(step.get("step_index"), bool):
             raise ValueError("step_index values must be consecutive and start at zero")
         status = step.get("diagnosis_status")
-        if status not in _ALLOWED_DIAGNOSES:
+        if not isinstance(status, str) or status not in _ALLOWED_DIAGNOSES:
             raise ValueError("unsupported diagnosis_status")
         candidates = _robot_set(
             step.get("candidate_faulty_robots"), roster, "candidate_faulty_robots"
@@ -96,12 +96,15 @@ def evaluate_team_behavior(
         roles = decision.get("roles")
         owner = decision.get("task_owner")
         excluded = _robot_set(decision.get("excluded_robots"), roster, "excluded_robots")
-        if decision_status not in {"nominal", "reconfigured", "team_hold"}:
+        if not isinstance(decision_status, str) or decision_status not in {
+            "nominal", "reconfigured", "team_hold"
+        }:
             raise ValueError("unsupported decision status")
         if not isinstance(roles, Mapping) or set(roles) != set(roster):
             raise ValueError("decision.roles must define every robot")
-        if any(role not in {"task_owner", "standby", "excluded_fault_candidate", "team_hold"}
-               for role in roles.values()):
+        if any(not isinstance(role, str) or role not in {
+            "task_owner", "standby", "excluded_fault_candidate", "team_hold"
+        } for role in roles.values()):
             raise ValueError("decision contains an unsupported role")
 
         violations: list[str] = []
@@ -118,7 +121,7 @@ def evaluate_team_behavior(
                 violations.append("invalid_or_excluded_task_owner")
             if sum(role == "task_owner" for role in roles.values()) != 1:
                 violations.append("task_owner_role_count_not_one")
-            if roles.get(owner) != "task_owner" if owner in roster else True:
+            if owner not in roster or roles.get(owner) != "task_owner":
                 violations.append("task_owner_role_mismatch")
         for robot in roster:
             if robot in excluded and roles[robot] != "excluded_fault_candidate":
