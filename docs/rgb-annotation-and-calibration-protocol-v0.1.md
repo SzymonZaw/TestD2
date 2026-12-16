@@ -49,6 +49,8 @@ One JSON object per line, schema `vla-team-rgb-annotation-0.1`:
   "frame_ref": "session-01/robot-a/top/000042.png",
   "frame_sha256": "<64-character-lowercase-sha256>",
   "target_name": "red_marker",
+  "dataset_version": "rgb-marker-dataset-v0.1",
+  "annotation_guideline_version": "red-marker-guidelines-v0.1",
   "annotator_labels": {
     "annotator-01": "positive",
     "annotator-02": "positive"
@@ -89,7 +91,9 @@ All episodes must be assigned exactly once. Example:
 }
 ```
 
-The split unit is the complete `episode_id`, never individual frames.
+Every annotation must use the same `dataset_version` and
+`annotation_guideline_version`; both are preserved in the report. The split
+unit is the complete `episode_id`, never individual frames.
 The validator rejects overlap, missing/unknown episodes, duplicate samples,
 hash mismatches, and identical image content appearing in different splits.
 Each calibration and test split must contain both positive and negative
