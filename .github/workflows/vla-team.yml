@@ -15,7 +15,10 @@ on:
     branches: [main]
     paths:
       - "vla_team/**"
-      - "tests/test_vla_team*.py"
+      - "tests/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - "requirements-dev.txt"
       - "pyproject.toml"
       - ".github/workflows/vla-team.yml"
 
