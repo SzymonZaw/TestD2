@@ -84,7 +84,7 @@ To odrębny, rozbudowany prototyp z własnym modelem świata, eksperymentami, te
 ### Potwierdzone problemy wymagające usunięcia lub naprawy
 
 1. `Dockerfile.lab` kopiuje i instaluje `requirements-llm.txt`, którego nie ma w drzewie repozytorium. Build tej starej ścieżki jest uszkodzony. Ponieważ dotyczy Sentinel/browser lab, rekomendacja: usunąć Dockerfile i compose razem z tym programem, nie reaktywować go.
-2. `.github/workflows/browser-integration.yml` uruchamia wyłącznie dawny test browser-agent/Sentinel. Nie powinien być częścią CI projektu VLA.
+2. `.github/workflows/browser-integration.yml` uruchamia wyłącznie dawny test browser-agent/Sentinel. Po usunięciu Playwright z `requirements.txt` workflow faktycznie zakończył się błędem na kroku instalacji Chromium (run [49889937365](https://github.com/SzymonZaw/TestD2/actions/runs/49889937365)). Nie powinien być częścią CI projektu VLA.
 3. `python-tests.yml` i `python-checks.yml` wykonują niemal identyczny pełny zestaw komend. Po oczyszczeniu drzewa należy zostawić jeden workflow pełnego testowania, zachowując osobne workflow dla ciężkiej symulacji MuJoCo i szybkiego rdzenia VLA.
 4. `extract-dissertation.yml` automatycznie publikuje tekst z `Doktorat.pdf`; wymaga decyzji z sekcji 2, ponieważ obecny PDF opisuje wcześniejszy temat IPI.
 5. `requirements.txt` nie instaluje stosu LeRobot/SmolVLA/PyTorch. To nie jest błąd samego core (który ma pozostać lekki), ale dokumentacja musi wyraźnie rozdzielać wspólne środowisko projektu od osobnego, kontrolowanego przygotowania checkpointu. Nie dodawać bezrefleksyjnie PyTorch do wspólnych zależności ani nie zmieniać wersji domyślnego stosu Colab.
