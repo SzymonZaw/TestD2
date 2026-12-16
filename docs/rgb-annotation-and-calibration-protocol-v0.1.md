@@ -101,7 +101,7 @@ examples, be blinded to detector scores and robot fault hypotheses, and label
 the RGB frame rather than the independent sensor outcome. Record annotation
 guidelines and annotator training/version alongside the dataset release.
 
-## 4. Episode-disjoint split manifest
+## 5. Episode-disjoint split manifest
 
 All episodes must be assigned exactly once. Example:
 
@@ -130,7 +130,7 @@ hold out robot IDs, camera IDs, locations, sessions or lighting regimes at the
 appropriate group level. Episode-disjoint splitting alone does not establish
 those forms of generalization.
 
-## 5. Calibrate and evaluate
+## 6. Calibrate and evaluate
 
 Install Pillow using the repository requirements, then run:
 
@@ -165,7 +165,7 @@ The intervals quantify binomial sampling uncertainty only; they do not correct
 for episode clustering. For inferential claims, use episode-level bootstrap or
 a suitable hierarchical analysis in addition to this report.
 
-## 6. Apply the frozen threshold to RGB diagnosis
+## 7. Apply the frozen threshold to RGB diagnosis
 
 Pass the calibration report to the existing online-format RGB pipeline:
 
@@ -183,7 +183,7 @@ pixel-fraction threshold and channel tolerance. It records `calibration_id`
 in detector metadata. Do not also pass a conflicting threshold/tolerance
 override. Preserve the calibration report with every downstream experiment.
 
-## 7. Quality gates before scientific use
+## 8. Quality gates before scientific use
 
 - At least two independent annotators per frame and adjudication of every
   disagreement.
@@ -200,7 +200,7 @@ override. Preserve the calibration report with every downstream experiment.
 - Record software commit, detector ID, channel tolerance, calibration ID,
   dataset version, split manifest and annotation guideline version.
 
-## 8. Current state and limitations
+## 9. Current state and limitations
 
 The repository now contains the schema validator, calibration/evaluation code,
 CLI and synthetic unit tests. **It does not contain a physical annotated
