@@ -725,7 +725,7 @@ Testy: `python -m unittest discover -s tests -p "test_visual_team_simulator.py" 
 Dla eksperymentów z dynamiką i kontaktami można doinstalować opcjonalny silnik:
 
 ```bash
-pip install -r requirements-simulation.txt
+pip install -r requirements.txt
 python scripts/run_mujoco_team_simulator.py --fault shared --steps 120
 ```
 
