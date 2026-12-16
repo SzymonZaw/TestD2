@@ -259,9 +259,13 @@ def diagnose_paired_rgb(scores: Sequence[Mapping[str, Any]], robot_ids: tuple[st
     """Diagnose persistent relative RGB temporal anomalies; not semantic task failure."""
     if isinstance(persistence_steps, bool) or not isinstance(persistence_steps, int) or persistence_steps < 1:
         raise ValueError("persistence_steps must be a positive integer")
-    history: deque[dict[str, bool] | None] = deque(maxlen=persistence_steps)
+    histories: dict[str, deque[dict[str, bool] | None]] = {}
     output = []
     for row in scores:
+        episode_id = str(row["episode_id"])
+        history = histories.setdefault(
+            episode_id, deque(maxlen=persistence_steps)
+        )
         alarms = {}
         for robot in robot_ids:
             score = row["robot_scores"][robot]["score"]
