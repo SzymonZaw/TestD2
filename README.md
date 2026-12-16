@@ -66,8 +66,8 @@ Dokumentacja i format danych:
 ```bash
 python scripts/calibrate_rgb_detector.py \
   --annotations annotations.jsonl --split episode-split.json \
-  --frame-root ./rgb-data --channel-tolerance 45 --max-fpr 0.05 \
-  --output reports/red-marker-calibration.json
+  --frame-root ./rgb-data --channel-tolerance 45 --max-skew-ms 50 \
+  --max-fpr 0.05 --output reports/red-marker-calibration.json
 ```
 
 Zamrożony raport można przekazać do `scripts/run_rgb_perception_pipeline.py`
