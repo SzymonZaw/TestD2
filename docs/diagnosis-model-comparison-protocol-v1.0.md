@@ -121,13 +121,13 @@ The existing DiagnosisEvidence contract is the downstream diagnosis-to-role boun
 |---|---|---|
 | Joint vs marginal paired synthetic comparison | DONE (software experiment) | joint_experiment.py, tests/test_vla_team_joint_experiment.py; experimenter-specified distributions |
 | Deterministic temporal identifiability scenarios | DONE (design experiment) | multichannel_temporal_experiment.py and its protocol; six hand-authored traces, not a statistical benchmark |
-| Cross-family shared scenario manifest | PARTIAL | This protocol defines the suite; canonical generator and paired result store still required |
-| Common evaluator across all applicable models | NOT STARTED | Need adapters preserving each model's native output and common candidate-set semantics |
+| Shared scenario generator S0-S9 | PARTIAL (v0.1) | `vla_team/shared_diagnosis_benchmark.py`; S0-S6 and S8 are executable; S7 open-set and S9 temporal scenarios are explicitly skipped pending compatible models |
+| Paired joint/marginal evaluator on shared episodes | DONE (synthetic software benchmark) | `evaluate_shared_episodes` evaluates both methods on identical observed traces and reports set-valued and posterior metrics; this is not yet a cross-family evaluator |
 | Paired confidence intervals and prior sensitivity across models | PARTIAL | Existing experiments include selected intervals/sensitivity; no common cross-family evaluator |
 | Empirical likelihood estimation/calibration | BLOCKED | No paired physical multi-robot dataset or validated VLA traces |
 | End-to-end diagnosis → safe reconfiguration comparison | NOT STARTED | REC-06 remains open; need frozen downstream policies and same episode seeds |
 
-## 8. Interpretation boundary
+## 8. Reproduction of the shared benchmark\n\nRun from the repository root:\n\n```bash\npython scripts/run_shared_diagnosis_benchmark.py --episodes 1000 --seed 17 --output reports/shared-diagnosis-benchmark.json\n```\n\nThe report contains S0-S6 and S8, with S7 and S9 listed as `NOT_IMPLEMENTED`. Each generated episode stores online `observed_trace` separately from `truth_hypothesis_id`; the diagnosis functions receive only the observed trace. The evaluator rebuilds both probabilistic models with the same scenario likelihood parameters used by the generator. Scenarios are conditional stress tests with a fixed latent error vector, not prior-predictive estimates.\n\n## 9. Interpretation boundary
 
 This protocol and existing comparisons are synthetic/software-level research evidence. They do not establish that the models are calibrated to real VLA teams, that the independent channel is physically independent, or that a diagnosis is a verified causal explanation. The MuJoCo proximity cue is idealized geometry; the RGB detector is a red-marker baseline; physical paired data and VLA inference traces remain absent.
 
