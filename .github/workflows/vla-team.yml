@@ -8,7 +8,6 @@ on:
       - "tests/**"
       - "scripts/**"
       - "requirements.txt"
-      - "requirements-dev.txt"
       - "pyproject.toml"
       - ".github/workflows/vla-team.yml"
   pull_request:
@@ -18,7 +17,6 @@ on:
       - "tests/**"
       - "scripts/**"
       - "requirements.txt"
-      - "requirements-dev.txt"
       - "pyproject.toml"
       - ".github/workflows/vla-team.yml"
 
