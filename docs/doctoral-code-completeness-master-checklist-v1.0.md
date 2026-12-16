@@ -195,3 +195,18 @@ Ostatnia aktualizacja: 2026-12-16. Statusy są migawką stanu repozytorium, a ni
 ### Aktualizacja postępu P1 — 2026-12-16
 
 Dodano `vla_team/rgb_perception_pipeline.py`, `scripts/run_rgb_perception_pipeline.py`, `tests/test_rgb_perception_pipeline.py` i `docs/rgb-perception-pipeline-v0.1.md`. Pipeline czyta rzeczywiste pliki RGB, dekoduje je przez Pillow, oblicza score czerwonego markera, ekstrakt RGB oraz temporalną różnicę cech, a następnie przekazuje detekcje i zsynchronizowane cue niezależnego sensora do istniejącej diagnozy. Testy używają generowanych obrazów i syntetycznych cue; nie są walidacją fizyczną. Detektor jest wąskim baseline'em kolorystycznym, nie rozpoznaje semantycznie hazardów. Temporalne różnice są logowane, ale nie są jeszcze fuzjowane z diagnozą przyczynową. Kalibracja progu i test na rzeczywistych nagraniach pozostają otwarte.
+
+
+## 12. Architektura i spójność integracji (przegląd 2026-12-16)
+
+| ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
+|---|---|---|---|
+| ARCH-01 | Jednoznacznie odróżnić coarse alarm response od diagnozowalnościowego allocator'a ról. | DONE | `reconfiguration.py` ma jawny opis ograniczeń; `team_reconfiguration.py` pozostaje kanonicznym allocator'em; `docs/vla-team-architecture-boundaries-v1.0.md`. |
+| ARCH-02 | Opisać granice integracji runner, RGB ingestion i MuJoCo oraz zakazać nieuzasadnionego mapowania alarmu zespołu na tożsamość uszkodzonego robota. | DONE | README i `docs/vla-team-architecture-boundaries-v1.0.md`. |
+| ARCH-03 | Workflow CI powinny uruchamiać się przy zmianach modułów zależnych i testów integracyjnych. | PARTIAL | Rozszerzono ścieżki VLA/MuJoCo i dedykowane testy; wymaga potwierdzenia zielonych przebiegów po commitach. |
+| ARCH-04 | Konfiguracja zależności deweloperskich powinna być spójna między `pyproject.toml` i `requirements-dev.txt`. | DONE | Opcjonalna grupa `dev` zawiera pytest i Playwright jak plik requirements-dev. |
+
+Zmiany ARCH-01/02 porządkują nazewnictwo i kontrakty, nie łączą jeszcze
+fizycznego RGB ingest, TeamMonitoringRunner i MuJoCo w jeden runtime.
+DIA-05 pozostaje NOT STARTED, a semantyczny detektor człowieka/awarii
+pozostaje poza zakresem obecnego czerwonego baseline'u.
