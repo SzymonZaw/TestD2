@@ -296,3 +296,32 @@ Added the first executable image-to-diagnosis path:
 - `docs/rgb-perception-pipeline-v0.1.md`: input contract, run instructions and evidence boundaries.
 
 **Scope limit:** this is a working RGB pixel-processing baseline, not a semantic object/hazard detector. The red-marker fraction is a heuristic score, not a probability; its threshold still needs task-specific calibration. Temporal RGB feature deltas are recorded but are not yet fused into causal diagnosis. Test fixtures use generated images and synthetic independent-sensor cues. No physical capture, semantic recognition, VLA inference, actuation or physical safety claim is established. The corresponding checklist items PER-03 and PER-04 are therefore PARTIAL, not DONE.
+
+
+## 12. Spójność architektury i CI — 2026-12-16
+
+Wprowadzono porządkowanie granic odpowiedzialności bez udawania pełnej
+integracji end-to-end:
+
+- `vla_team/reconfiguration.py` został jawnie opisany jako coarse
+  alarm-pattern response używany przez `TeamMonitoringRunner`, a nie allocator
+  ról. Zachowano dotychczasowe API, aby nie łamać istniejących wywołań.
+- `vla_team/team_reconfiguration.py` pozostaje kanonicznym allocator'em ról.
+  README i `docs/vla-team-architecture-boundaries-v1.0.md` określają, jakie
+  dane musi otrzymać i dlaczego team-level alarm nie może sam wskazać
+  konkretnego uszkodzonego robota.
+- Wyraźnie rozdzielono trzy obecne ścieżki: proposal-only monitoring runner,
+  MuJoCo z lokalną diagnozą/allocator'em i kontrolerem referencyjnym oraz
+  fizyczny RGB ingestion, który nie jest jeszcze podłączony do runtime.
+- Workflow VLA uruchamia się także po zmianach w skryptach, testach i
+  zależnościach. Workflow MuJoCo uwzględnia moduły allocator'a, lokalnej
+  diagnozy, SafetyGateway, trace i skrypty; wykonuje też osobne testy
+  allocator'a i lokalnej diagnozy.
+- `pyproject.toml` ma teraz opcjonalne zależności `dev` zgodne z
+  `requirements-dev.txt`.
+
+To jest poprawa spójności dokumentacji, granic modułów i automatycznej
+walidacji. Nie jest to integracja RGB → lokalna diagnoza → allocator w jednym
+runtime, nie dodaje semantycznego detektora człowieka i nie zmienia statusów
+walidacji fizycznej/VLA. Po zmianach wymagane jest potwierdzenie CI na nowych
+commitach.
