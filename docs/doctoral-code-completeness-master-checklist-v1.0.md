@@ -54,7 +54,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | DIA-04 | Ewaluacja identyfikowalności: candidate-set coverage, fałszywa atrybucja, recall lokalnej/wspólnej awarii, unknown/ambiguous rate i OOD recall. | PARTIAL | Są eksperymenty syntetyczne; brak kompletnej walidacji na rzeczywistych śladach VLA. |
 | DIA-05 | Połączenie rzeczywistych śladów RGB, VLA, komunikacji i diagnozy w jednym strumieniu czasowym. | NOT STARTED | Moduły istnieją oddzielnie; brak pełnego pipeline'u end-to-end. |
 | DIA-06 | Pomiar zależności błędów przy dopasowanej kompetencji marginalnej robotów i odrębne raportowanie korelacji naturalnej, wymuszonej i offline-paired. | PARTIAL | Eksperymenty korelacji syntetycznej istnieją; brakuje walidacji empirycznej VLA na sparowanych robotach. |
-| DIA-07 | Porównanie rodzin diagnozy na wspólnych scenariuszach, hipotezach, epizodach i metrykach, z zachowaniem natywnych semantyk wyjścia. | PARTIAL | `docs/diagnosis-model-comparison-protocol-v1.0.md` definiuje macierz modeli, wspólny zestaw S0–S9 i reguły porównania; joint-vs-marginal ma już sparowany eksperyment, ale brakuje wspólnego generatora/evaluatora dla wszystkich rodzin. |
+| DIA-07 | Porównanie rodzin diagnozy na wspólnych scenariuszach, hipotezach, epizodach i metrykach, z zachowaniem natywnych semantyk wyjścia. | PARTIAL | `vla_team/shared_diagnosis_benchmark.py`, `scripts/run_shared_diagnosis_benchmark.py`, `tests/test_shared_diagnosis_benchmark.py`; generator i sparowany evaluator działają dla joint/marginal na S0–S6 i S8. S7 (open-set) i S9 (temporal) są jawnie pominięte; adaptery pozostałych rodzin diagnozy nadal brak. Protokół: `docs/diagnosis-model-comparison-protocol-v1.0.md`. |
 
 ## 6. VLA, checkpoint i inference
 
