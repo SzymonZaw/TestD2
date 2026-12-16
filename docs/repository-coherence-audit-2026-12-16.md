@@ -96,8 +96,8 @@ To odrębny, rozbudowany prototyp z własnym modelem świata, eksperymentami, te
 Samo usunięcie starych linii nie ukończy doktoratu. W aktywnym pakiecie nadal istnieją etapy i prototypy, które trzeba uporządkować:
 
 1. **Kilka poziomów symulacji:** syntetyczny `team_simulator`, wizualny `visual_team_simulator` i MuJoCo `mujoco_team_simulator`. Powinny być opisane jako hierarchia walidacji tego samego modelu, z jednym wspólnym kontraktem epizodu i jasną rolą każdego backendu, a nie trzy równoległe produkty.
-2. **Kilka ścieżek diagnozy:** `diagnosability`, `probabilistic_diagnosis`, `joint_diagnosis`, `simulation_diagnosis`, `evidence_diagnosis`, `multichannel_diagnosis`, `local_fault_diagnosis`. To nie powinny być niezależne, równorzędne API. Potrzebna jest mapa: wspólny model hipotez → adaptery wejścia → jeden kanoniczny wynik diagnozy → jeden allocator.
-3. **Kilka ścieżek rekonfiguracji:** `alarm_response`, `closed_loop_supervisor`, `team_reconfiguration`, `DiagnosisAwareRoleAllocator`, `team_runner`, integracja MuJoCo. Trzeba ustalić jedną odpowiedzialność dla monitorowania, diagnozy, safety gate i przydziału ról. Proste mapowanie alarmów nie może konkurować z diagnozowalnościowym allocatorem jako równorzędna polityka końcowa.
+2. **Kilka modeli diagnozy:** `diagnosability`, `probabilistic_diagnosis`, `joint_diagnosis`, `simulation_diagnosis`, `evidence_diagnosis`, `multichannel_diagnosis`, `local_fault_diagnosis` pozostają wyspecjalizowanymi modelami/adapterami. Ich wspólnym wyjściem do rekonfiguracji jest teraz wersjonowany kontrakt `DiagnosisEvidence`; nie są jednak jeszcze jednym zunifikowanym algorytmem diagnozy ani wspólnym modelem hipotez.
+3. **Rozdzielone odpowiedzialności decyzji:** `TeamMonitoringRunner` pozostaje ścieżką proposal-only i coarse alarm response; `OnlineEvidenceSupervisor` to odrębny abstrakcyjny supervisor progresu; `DiagnosisReconfigurationPipeline` jest wspólnym wejściem dowodów do jedynego `DiagnosisAwareRoleAllocator`. Nie są to równorzędne alokatory. Pełne połączenie z wykonaniem VLA nadal nie istnieje.
 4. **Niepełny łańcuch VLA:** SmolVLA adapter, capture i proposal bridge nie oznaczają jeszcze zweryfikowanego multi-robot inference ani closed-loop VLA. Karta i checklist słusznie oznaczają te braki jako BLOCKED/NOT STARTED. Nie należy dodawać kolejnych adapterów przed domknięciem jednego rzeczywistego, reprodukowalnego inference path.
 5. **Safety:** `SafetyGateway` jest numeryczną bramką fail-closed, nie formalnym shieldem ani collision checkerem. Ma pozostać jednym punktem kontroli, ale jego kontrakt i ograniczenia muszą być wspólne dla wszystkich backendów.
 6. **RGB:** czerwony marker jest baseline'em pikselowym. Kalibracja tego markera nie jest kalibracją detektora semantycznego VLA. Temporalne cechy są obecnie obliczane, ale nie stanowią jeszcze zwalidowanej przyczynowej diagnozy semantycznej.
@@ -110,7 +110,7 @@ Samo usunięcie starych linii nie ukończy doktoratu. W aktywnym pakiecie nadal 
 3. Usunąć nieużywane root-level moduły agentów webowych i dokument `legacy-agent-modules...`; nie zostawiać ich jako osobnego „archiwum projektu” w aktywnym repozytorium.
 4. Zostawić jeden workflow pełnej suite; zachować workflow VLA core, MuJoCo i tylko te eksperymenty VLA, które nadal są potrzebne.
 5. Ujednolicić dokumentację: jeden README, jedna architektura docelowa, jeden master checklist i jeden roadmap. Starsze notatki implementacyjne oznaczyć jako superseded albo usunąć, jeśli nie wnoszą dowodów.
-6. Uporządkować aktywne API diagnozy i rekonfiguracji, bez dodawania kolejnych równoległych modułów.
+6. Zweryfikować wspólny kontrakt diagnozy na niezależnych danych i ograniczyć rozbieżności pomiędzy modelami diagnozy; nie dodawać kolejnych równoległych modułów.
 7. Dopiero potem rozwijać rzeczywiste inference VLA, synchronizację wielu agentów i closed-loop evaluation.
 
 ## 7. Zasada końcowa
@@ -149,3 +149,14 @@ Zaktualizowano README tak, aby nie opisywał usuniętych modułów. `project_che
 
 
 Dodatkowa kontrola wykazała, że pełna suite nadal zawierała osierocony test `tests/test_paired_experiment.py`, importujący usunięty `lab_experiment.py`; test został usunięty. Wcześniej omyłkowo usunięty runner i test wizualnego symulatora S1 zostały przywrócone, ponieważ ten moduł jest opisany jako wczesny backend walidacyjny VLA, a nie jako visual-stigmergy. Po przywróceniu ponownie uruchomiono CI; pełna suite zakończyła się sukcesem (309 testów, commit `399942a`).
+
+
+## 9. Refaktoryzacja wspólnej ścieżki decyzji — 2026-12-16
+
+Wprowadzono `DiagnosisReconfigurationPipeline` w `vla_team/diagnosis_evidence.py` jako wspólne wejście dla dowodów źródłowych do rekonfiguracji. RGB offline replay i MuJoCo korzystają teraz z tego samego obiektu; pojedynczym stanowym allocatorem pozostaje `DiagnosisAwareRoleAllocator` z `team_reconfiguration.py`. Funkcja `apply_diagnosis_evidence` pozostaje niskopoziomowym adapterem kompatybilności.
+
+Naprawiono błąd histerezy powrotu: licznik clear/recovery nie rośnie przy niepełnej komunikacji lub veto safety. Test regresyjny sprawdza, że po takich przerwach robot musi ponownie uzyskać pełną wymaganą liczbę kolejnych czystych diagnoz przy kompletnych łączach i zgodzie safety wszystkich robotów.
+
+Zaktualizowano dokument granic architektury, kontrakt diagnozy i master checklistę. Nie zmieniono statusów dotyczących fizycznych danych, semantycznego detektora, formalnego safety ani VLA closed-loop — te ograniczenia pozostają.
+
+**Granica refaktoryzacji:** nie scalono `diagnosability.py`, `probabilistic_diagnosis.py`, `joint_diagnosis.py`, `multichannel_diagnosis.py` i `local_fault_diagnosis.py` w jeden algorytm, ponieważ rozwiązują różne zadania/źródła dowodów. Ich ujednolicenie naukowe wymaga wspólnego modelu hipotez i porównania na tych samych danych, a nie mechanicznego połączenia API. `TeamMonitoringRunner` nie przekazuje coarse alarm index do allocatora, bo nie jest to wystarczająca identyfikacja konkretnego uszkodzonego robota.
