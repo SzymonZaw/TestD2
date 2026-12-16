@@ -92,7 +92,7 @@ class DiagnosisAwareRoleAllocatorTests(unittest.TestCase):
         self.assertEqual(allocator._clear_streaks["robot-1"], 1)
         recovered = self.update(allocator, 4, status="identified", candidates=())
         self.assertEqual(recovered.excluded_robots, ())
-        self.assertEqual(recovered.task_owner, "robot-1")
+        self.assertEqual(recovered.task_owner, "robot-2")  # retain current owner after recovery
 
     def test_rejects_nonconsecutive_steps(self):
         allocator = DiagnosisAwareRoleAllocator(("robot-1", "robot-2"))
