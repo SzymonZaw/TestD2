@@ -91,7 +91,7 @@ def build_report(
         "checks": checks,
         "next_steps": [
             "python -m compileall -q vla_team",
-            'python -m unittest discover -s tests -p "test_vla_team*.py" -v',
+            'python -m unittest discover -s tests -v',
             "python -m vla_team.cli --episodes 1000 --robots 3 --marginal-error 0.2 --correlation 0.6 --seed 7",
             "streamlit run app.py",
         ],
