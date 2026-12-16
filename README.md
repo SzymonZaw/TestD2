@@ -63,6 +63,20 @@ Protokół wymaga dwóch niezależnych anotatorów i adjudykacji rozbieżności.
 Dokumentacja i format danych:
 [RGB annotation and calibration protocol v0.1](docs/rgb-annotation-and-calibration-protocol-v0.1.md).
 
+Najpierw można wygenerować nieoznaczony szablon z fizycznego capture JSONL:
+
+```bash
+python scripts/create_rgb_annotation_template.py \
+  --input episode-capture.jsonl --frame-root ./rgb-data \
+  --robot-ids robot-a,robot-b --annotator-ids annotator-01,annotator-02 \
+  --dataset-version physical-rgb-v0.1 \
+  --guideline-version red-marker-guidelines-v0.1 \
+  --output annotations/episode-01.jsonl
+```
+
+Następnie anotatorzy uzupełniają etykiety, a kalibrację wykonuje się po
+zebraniu co najmniej trzech rozłącznych grup epizodów:
+
 ```bash
 python scripts/calibrate_rgb_detector.py \
   --annotations annotations.jsonl --split episode-split.json \
