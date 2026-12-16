@@ -209,6 +209,7 @@ def calibrate_red_marker_detector(
     *,
     channel_tolerance: int = 45,
     max_fpr: float | None = None,
+    max_timestamp_skew_s: float = 0.05,
 ) -> dict[str, Any]:
     """Calibrate only on calibration episodes and report a frozen test evaluation."""
     if not annotations:
@@ -218,6 +219,11 @@ def calibrate_red_marker_detector(
         or not math.isfinite(float(max_fpr)) or not 0 <= max_fpr <= 1
     ):
         raise ValueError("max_fpr must be None or finite in [0,1]")
+    if (isinstance(max_timestamp_skew_s, bool)
+            or not isinstance(max_timestamp_skew_s, (int, float))
+            or not math.isfinite(float(max_timestamp_skew_s))
+            or max_timestamp_skew_s < 0):
+        raise ValueError("max_timestamp_skew_s must be finite and non-negative")
     seen_ids, seen_samples = set(), set()
     episode_ids = set()
     prepared = []
@@ -245,10 +251,22 @@ def calibrate_red_marker_detector(
             "episode_id": record["episode_id"],
             "robot_id": record["robot_id"],
             "camera_id": record["camera_id"],
+            "timestamp_s": float(record["timestamp_s"]),
+            "image_width": image.width,
+            "image_height": image.height,
             "frame_sha256": digest,
             "score": score,
             "label": record["adjudicated_label"],
         })
+    timestamps_by_step: dict[tuple[str, int], list[float]] = {}
+    for item, annotation in zip(prepared, annotations):
+        key = (item["episode_id"], annotation["step_index"])
+        timestamps_by_step.setdefault(key, []).append(item["timestamp_s"])
+    observed_skews = [
+        max(values) - min(values) for values in timestamps_by_step.values()
+    ]
+    if any(skew > max_timestamp_skew_s for skew in observed_skews):
+        raise ValueError("annotated RGB timestamps exceed max_timestamp_skew_s within an episode step")
     splits = validate_split_manifest(split_manifest, episode_ids)
     split_by_episode = {
         episode_id: split for split, episode_list in splits.items()
@@ -299,6 +317,7 @@ def calibrate_red_marker_detector(
         },
         "calibration_protocol": {
             "split_schema_version": SPLIT_SCHEMA_VERSION,
+            "max_timestamp_skew_s": max_timestamp_skew_s,
             "unit_of_split": "episode_id",
             "threshold_objective": "maximum_f1_then_minimum_false_positive_rate_then_higher_threshold",
             "max_fpr_constraint": max_fpr,
@@ -321,6 +340,34 @@ def calibrate_red_marker_detector(
                     for label in ("positive", "negative", "uncertain")
                 } for split in splits
             },
+            "label_counts_by_robot": {
+                robot: {label: sum(item["robot_id"] == robot and item["label"] == label
+                                   for item in prepared)
+                        for label in ("positive", "negative", "uncertain")}
+                for robot in sorted({item["robot_id"] for item in prepared})
+            },
+            "label_counts_by_camera": {
+                camera: {label: sum(item["camera_id"] == camera and item["label"] == label
+                                    for item in prepared)
+                         for label in ("positive", "negative", "uncertain")}
+                for camera in sorted({item["camera_id"] for item in prepared})
+            },
+            "label_counts_by_episode": {
+                episode: {label: sum(item["episode_id"] == episode and item["label"] == label
+                                     for item in prepared)
+                          for label in ("positive", "negative", "uncertain")}
+                for episode in sorted(episode_ids)
+            },
+            "image_dimensions": {
+                f"{width}x{height}": sum(
+                    item["image_width"] == width and item["image_height"] == height
+                    for item in prepared
+                )
+                for width, height in sorted({
+                    (item["image_width"], item["image_height"]) for item in prepared
+                })
+            },
+            "max_observed_step_skew_s": max(observed_skews, default=0.0),
         },
         "selected_threshold": threshold,
         "calibration_metrics": calibration_metrics,
