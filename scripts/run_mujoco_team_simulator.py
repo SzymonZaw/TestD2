@@ -32,7 +32,9 @@ def main():
     parser.add_argument("--communication-start", type=int, default=2)
     parser.add_argument("--communication-end", type=int, default=8)
     parser.add_argument("--reconfiguration-diagnoses-json", default=None,
-                        help="JSON object keyed by step; each value has diagnosis_status and candidate_faulty_robots")
+                        help="legacy JSON object keyed by step; each value has diagnosis_status and candidate_faulty_robots")
+    parser.add_argument("--diagnosis-evidence-json", default=None,
+                        help="versioned vla-team-diagnosis-evidence-0.1 records keyed by step")
     parser.add_argument("--automatic-reconfiguration", action="store_true",
                         help="diagnose persistent local camera misses online from per-robot geometric proximity cues")
     args = parser.parse_args()
@@ -61,8 +63,22 @@ def main():
         gateway = SafetyGateway(limits)
     if args.automatic_reconfiguration and not args.safety_gateway:
         parser.error("--automatic-reconfiguration requires --safety-gateway")
-    if args.automatic_reconfiguration and args.reconfiguration_diagnoses_json:
-        parser.error("automatic and JSON-supplied diagnoses cannot be combined")
+    supplied_inputs = [args.reconfiguration_diagnoses_json, args.diagnosis_evidence_json]
+    if args.automatic_reconfiguration and any(supplied_inputs):
+        parser.error("automatic and JSON-supplied diagnosis inputs cannot be combined")
+    if args.reconfiguration_diagnoses_json and args.diagnosis_evidence_json:
+        parser.error("legacy diagnoses and versioned diagnosis evidence are mutually exclusive")
+    diagnosis_evidence = None
+    if args.diagnosis_evidence_json:
+        if not args.safety_gateway:
+            parser.error("--diagnosis-evidence-json requires --safety-gateway")
+        try:
+            raw_evidence = json.loads(Path(args.diagnosis_evidence_json).read_text(encoding="utf-8"))
+            if not isinstance(raw_evidence, dict):
+                raise ValueError("top-level JSON value must be an object keyed by step")
+            diagnosis_evidence = {int(step): record for step, record in raw_evidence.items()}
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            parser.error(f"invalid diagnosis evidence JSON: {exc}")
     reconfiguration_diagnoses = None
     if args.reconfiguration_diagnoses_json:
         if not args.safety_gateway:
@@ -98,6 +114,7 @@ def main():
         config, faults, render=not args.headless, safety_gateway=gateway,
         communication_faults=communication_faults,
         reconfiguration_diagnoses=reconfiguration_diagnoses,
+        diagnosis_evidence=diagnosis_evidence,
         automatic_reconfiguration=args.automatic_reconfiguration,
     )
     write_mujoco_episode(result, args.output)
@@ -106,7 +123,7 @@ def main():
     if args.safety_gateway:
         statuses = [d["status"] for step in result["online"]["steps"] for d in step["safety_decisions"]]
         print(f"safety_gateway_decisions={len(statuses)} approved={statuses.count('approve')} held={statuses.count('hold')} rejected={statuses.count('reject')}")
-    if reconfiguration_diagnoses is not None or args.automatic_reconfiguration:
+    if reconfiguration_diagnoses is not None or diagnosis_evidence is not None or args.automatic_reconfiguration:
         handoffs = sum(step["reconfiguration"]["transition"] == "handoff" for step in result["online"]["steps"])
         holds = sum(step["reconfiguration"]["status"] == "team_hold" for step in result["online"]["steps"])
         print(f"reconfiguration_steps={args.steps} handoffs={handoffs} team_hold_steps={holds}")
