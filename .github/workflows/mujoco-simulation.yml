@@ -70,6 +70,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_team_reconfiguration.py" -v
       - name: Run local fault diagnosis tests
         run: python -m unittest discover -s tests -p "test_local_fault_diagnosis.py" -v
+      - name: Run diagnosis evidence and RGB-to-allocator integration tests
+        run: python -m unittest discover -s tests -p "test_diagnosis_evidence_integration.py" -v
       - name: Run small headless episode
         run: python scripts/run_mujoco_team_simulator.py --headless --fault shared --steps 12 --output /tmp/mujoco-smoke
       - name: Run safety-gateway headless episode
