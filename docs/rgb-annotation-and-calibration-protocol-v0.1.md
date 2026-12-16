@@ -112,7 +112,7 @@ python scripts/calibrate_rgb_detector.py \
   --annotations annotations.jsonl \
   --split episode-split.json \
   --frame-root ./rgb-data \
-  --channel-tolerance 45 \
+  --channel-tolerance 45 --max-skew-ms 50 \
   --max-fpr 0.05 \
   --output reports/red-marker-calibration.json
 ```
@@ -130,7 +130,10 @@ constraint.
 
 The report includes confusion matrices, precision, recall, F1, false-positive
 rate, specificity, accuracy, balanced accuracy, Wilson 95% intervals for
-recall/FPR, per-robot test metrics, split counts and a SHA-256 calibration ID.
+recall/FPR, per-robot test metrics, label counts by episode/robot/camera,
+image dimensions, observed timestamp skew, split counts and a SHA-256
+calibration ID. The default 50 ms timestamp-skew gate can be changed explicitly
+with `--max-skew-ms`.
 The intervals quantify binomial sampling uncertainty only; they do not correct
 for episode clustering. For inferential claims, use episode-level bootstrap or
 a suitable hierarchical analysis in addition to this report.
