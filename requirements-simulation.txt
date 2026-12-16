@@ -1,2 +1,0 @@
-# Optional physical simulation backend; install after requirements.txt
-mujoco>=3.2,<4
