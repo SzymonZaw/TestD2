@@ -58,10 +58,14 @@ def create_annotation_template(
     """Create deliberately unlabelled, hash-verified rows from physical RGB captures."""
     if not capture_records:
         raise ValueError("capture_records must not be empty")
-    if len(robot_ids) < 2 or len(set(robot_ids)) != len(robot_ids):
-        raise ValueError("at least two unique robot IDs are required")
-    if len(annotator_ids) < 2 or len(set(annotator_ids)) != len(annotator_ids):
-        raise ValueError("at least two unique annotator IDs are required")
+    if (len(robot_ids) < 2 or any(not isinstance(value, str) or not value.strip()
+                                      for value in robot_ids)
+            or len(set(robot_ids)) != len(robot_ids)):
+        raise ValueError("at least two unique non-empty robot IDs are required")
+    if (len(annotator_ids) < 2 or any(not isinstance(value, str) or not value.strip()
+                                      for value in annotator_ids)
+            or len(set(annotator_ids)) != len(annotator_ids)):
+        raise ValueError("at least two unique non-empty annotator IDs are required")
     for value, name in ((dataset_version, "dataset_version"),
                         (annotation_guideline_version, "annotation_guideline_version")):
         _nonempty(value, name)
