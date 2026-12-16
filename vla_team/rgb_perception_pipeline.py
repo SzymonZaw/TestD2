@@ -36,6 +36,7 @@ class RedMarkerDetector:
     channel_tolerance: int = 45
     minimum_fraction: float = 0.01
     detector_id: str = "rgb_red_marker_fraction_v0.1"
+    calibration_id: str | None = None
 
     def __post_init__(self) -> None:
         if (len(self.target_rgb) != 3 or any(
@@ -54,6 +55,10 @@ class RedMarkerDetector:
             raise ValueError("minimum_fraction must be finite and in [0,1]")
         if not isinstance(self.detector_id, str) or not self.detector_id.strip():
             raise ValueError("detector_id must be non-empty")
+        if self.calibration_id is not None and (
+            not isinstance(self.calibration_id, str) or not self.calibration_id.strip()
+        ):
+            raise ValueError("calibration_id must be None or a non-empty string")
 
     def detect(self, image) -> float:
         rgb = image.convert("RGB")
@@ -255,6 +260,7 @@ def run_rgb_perception_pipeline(
         "episode_id": diagnosis["episode_id"],
         "detector": {
             "detector_id": detector.detector_id,
+            "calibration_id": detector.calibration_id,
             "type": "deterministic_rgb_color_region_baseline",
             "target_rgb": list(detector.target_rgb),
             "channel_tolerance": detector.channel_tolerance,
