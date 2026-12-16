@@ -40,8 +40,8 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 |---|---|---|---|
 | PER-01 | Ekstrakcja cech RGB i cech temporalnych z jawnie określonym wejściem/wyjściem. | DONE | `vla_team/image_features.py`, `feature_temporal.py`; cechy niskopoziomowe, nie semantyczne. |
 | PER-02 | Monitor anomalii akcji i monitor temporalny z testami regresji. | DONE | `vla_team/action_anomaly.py`, `detectors.py`, `feature_temporal.py`. |
-| PER-03 | Uruchamianie detektora na rzeczywistych klatkach RGB, a nie tylko odczyt wcześniej zapisanej wartości confidence. | NOT STARTED | Ingestor fizyczny przyjmuje wynik detektora; sam nie wykonuje detekcji na obrazie. |
-| PER-04 | Jeden end-to-end interfejs RGB → preprocessing → detektor → cechy temporalne → wynik z identyfikatorem modelu i kalibracji. | NOT STARTED | Brak zintegrowanego pipeline'u i testu replay na klatkach. |
+| PER-03 | Uruchamianie detektora na rzeczywistych klatkach RGB, a nie tylko odczyt wcześniej zapisanej wartości confidence. | PARTIAL | `vla_team/rgb_perception_pipeline.py` dekoduje RGB i wykonuje rzeczywisty detektor czerwonego markera; to wąski baseline kolorystyczny, nie detektor semantyczny. |
+| PER-04 | Jeden end-to-end interfejs RGB → preprocessing → detektor → cechy temporalne → wynik z identyfikatorem modelu i kalibracji. | PARTIAL | `scripts/run_rgb_perception_pipeline.py` łączy dekodowanie klatek, detektor, cechy RGB/temporalne i diagnozę; próg detektora jest konfigurowany, ale wymaga kalibracji na danych zadaniowych. |
 | PER-05 | Ocena detektora: precision/recall, FPR przy ustalonym progu, opóźnienie, stabilność temporalna, OOD i przedziały ufności. | NOT STARTED | Potrzebne dane anotowane i zamrożony protokół testowy. |
 
 ## 5. Korelacja błędów i diagnoza
@@ -190,3 +190,8 @@ Kod można uznać za kompletny względem deklarowanego zakresu rozprawy dopiero 
 
 ---
 Ostatnia aktualizacja: 2026-12-16. Statusy są migawką stanu repozytorium, a nie deklaracją ukończenia rozprawy.
+
+
+### Aktualizacja postępu P1 — 2026-12-16
+
+Dodano `vla_team/rgb_perception_pipeline.py`, `scripts/run_rgb_perception_pipeline.py`, `tests/test_rgb_perception_pipeline.py` i `docs/rgb-perception-pipeline-v0.1.md`. Pipeline czyta rzeczywiste pliki RGB, dekoduje je przez Pillow, oblicza score czerwonego markera, ekstrakt RGB oraz temporalną różnicę cech, a następnie przekazuje detekcje i zsynchronizowane cue niezależnego sensora do istniejącej diagnozy. Testy używają generowanych obrazów i syntetycznych cue; nie są walidacją fizyczną. Detektor jest wąskim baseline'em kolorystycznym, nie rozpoznaje semantycznie hazardów. Temporalne różnice są logowane, ale nie są jeszcze fuzjowane z diagnozą przyczynową. Kalibracja progu i test na rzeczywistych nagraniach pozostają otwarte.
