@@ -66,6 +66,34 @@ class DiagnosisAwareRoleAllocatorTests(unittest.TestCase):
         recovered = self.update(allocator, 3, "identified", ())
         self.assertEqual(recovered.excluded_robots, ())
 
+    def test_recovery_streak_does_not_accumulate_during_link_loss_or_safety_veto(self):
+        allocator = DiagnosisAwareRoleAllocator(
+            ("robot-1", "robot-2"), confirmation_steps=1, recovery_steps=2
+        )
+        self.update(allocator, 0)
+        self.assertEqual(allocator._excluded, {"robot-1"})
+
+        down = {("robot-1", "robot-2"): False, ("robot-2", "robot-1"): True}
+        held = self.update(
+            allocator, 1, status="identified", candidates=(), links=down
+        )
+        self.assertEqual(held.status, "team_hold")
+        self.assertEqual(allocator._clear_streaks["robot-1"], 0)
+
+        veto = {"robot-1": True, "robot-2": False}
+        held = self.update(
+            allocator, 2, status="identified", candidates=(), safe=veto
+        )
+        self.assertEqual(held.status, "team_hold")
+        self.assertEqual(allocator._clear_streaks["robot-1"], 0)
+
+        first_clear = self.update(allocator, 3, status="identified", candidates=())
+        self.assertEqual(first_clear.excluded_robots, ("robot-1",))
+        self.assertEqual(allocator._clear_streaks["robot-1"], 1)
+        recovered = self.update(allocator, 4, status="identified", candidates=())
+        self.assertEqual(recovered.excluded_robots, ())
+        self.assertEqual(recovered.task_owner, "robot-1")
+
     def test_rejects_nonconsecutive_steps(self):
         allocator = DiagnosisAwareRoleAllocator(("robot-1", "robot-2"))
         with self.assertRaises(ValueError):
