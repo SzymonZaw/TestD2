@@ -73,6 +73,10 @@ class RGBDetectorCalibrationTests(unittest.TestCase):
         self.assertEqual(result["held_out_test_metrics"]["false_positive_rate"], 0.0)
         self.assertEqual(result["calibration_protocol"]["unit_of_split"], "episode_id")
         self.assertEqual(result["training_split"]["samples_for_future_model_development"], 2)
+        self.assertTrue(result["calibration_id"].startswith("sha256:"))
+        self.assertEqual(result["dataset_summary"]["dataset_version"], "rgb-marker-dataset-v0.1")
+        self.assertEqual(result["dataset_summary"]["annotation_guideline_version"], "red-marker-guidelines-v0.1")
+        self.assertEqual(result["dataset_summary"]["label_counts_by_robot"]["robot-1"]["positive"], 3)
 
     def test_rejects_episode_leakage_between_splits(self):
         split = dict(self.split)
