@@ -67,7 +67,7 @@ def parse_diagnosis_evidence(
             or not math.isfinite(float(timestamp)) or timestamp < 0):
         raise ValueError("timestamp_s must be finite and non-negative")
     status = record["diagnosis_status"]
-    if status not in _ALLOWED_STATUS:
+    if not isinstance(status, str) or status not in _ALLOWED_STATUS:
         raise ValueError("diagnosis_status must be identified, ambiguous or unknown")
     candidates = record["candidate_faulty_robots"]
     if not isinstance(candidates, list) or any(
