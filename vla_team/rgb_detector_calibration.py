@@ -303,6 +303,8 @@ def calibrate_red_marker_detector(
         "channel_tolerance": channel_tolerance,
         "selected_threshold": threshold,
         "calibration_episode_ids": list(splits["calibration"]),
+        "dataset_version": next(iter(dataset_versions)),
+        "annotation_guideline_version": next(iter(guideline_versions)),
         "calibration_frame_sha256": sorted(
             item["frame_sha256"] for item in prepared
             if split_by_episode[item["episode_id"]] == "calibration"
