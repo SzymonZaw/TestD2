@@ -357,8 +357,10 @@ wymaga anotowanych danych i kalibracji.
 
 ## 14. Anotacje RGB i kalibracja progu detektora — 2026-12-16
 
-Dodano `vla-team-rgb-annotation-0.1` i
-`vla-team-rgb-episode-split-0.1`. Każda klatka ma identyfikator epizodu,
+Dodano generator nieoznaczonego szablonu
+`scripts/create_rgb_annotation_template.py`, schemat `vla-team-rgb-annotation-0.1`
+i split `vla-team-rgb-episode-split-0.1`. Generator weryfikuje obrazy i
+SHA-256, ale nie przypisuje etykiet. Każda klatka ma identyfikator epizodu,
 kroku, robota/kamery, referencję i SHA-256 obrazu, dwa niezależne głosy oraz
 etykietę końcową. Rozbieżności wymagają niezależnego adjudykatora; etykieta
 `uncertain` pozostaje w raporcie jakości, ale nie uczestniczy w binary metrics.
