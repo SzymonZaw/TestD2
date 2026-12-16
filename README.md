@@ -732,7 +732,3 @@ Real SmolVLA proposal-only experiment in MuJoCo: see [`docs/vla-team-mujoco-s1-v
 Jeśli Colab nie przydziela GPU, przygotuj i sprawdź dane oraz kontrakt wejść na CPU — bez treningu i bez Google Drive:
 [Notebook CPU-only](notebooks/prepare_smolvla_cpu_no_drive.ipynb).
 Notebook sprawdza przypiętą rewizję datasetu, kanoniczne statystyki, 6D stan/akcję, konfigurację bazowego SmolVLA i mapper dwóch kamer. Nie ładuje wag ani nie wykonuje inferencji. Protokół i ograniczenia: [SmolVLA CPU preparation v0.1](docs/smolvla-cpu-preparation-v0.1.md).
-
-Pliki root-level `agent_runtime.py` i `behavior_oracle.py` należą do wcześniejszych eksperymentów agentów przeglądarkowych; `api_usage.py` jest ogólną infrastrukturą rozliczania zewnętrznych API. Nie są częścią aktywnego runtime'u doktoratu. Zostały zachowane dla reprodukowalności. Dla aktualnego kierunku dodano offline'owy evaluator `vla_team.team_behavior_oracle`, który sprawdza kontrakt decyzji zespołu i może używać ground truth wyłącznie na etapie oceny. Nie jest to formalny dowód bezpieczeństwa. Szczegóły: [granica modułów historycznych i doktoratu VLA](docs/legacy-agent-modules-and-vla-boundary-v1.0.md).
-
-Nowe integracje licznika API powinny używać `ApiUsageLedger.reserve_request_with_date()` i przekazywać datę rezerwacji do `record_tokens(..., usage_date=...)`, aby rozliczenie żądania przekraczającego północ UTC pozostało przypisane do właściwego dnia. Stary interfejs `reserve_request()` pozostaje dla kompatybilności.
