@@ -193,6 +193,7 @@ def run_mujoco_team_episode(
             raise TypeError("diagnosis_evidence must map step indices to versioned evidence records")
         if safety_gateway is None:
             raise ValueError("diagnosis-evidence reconfiguration requires an enabled SafetyGateway")
+        parsed_evidence_records = []
         for evidence_step, record in diagnosis_evidence.items():
             if (isinstance(evidence_step, bool) or not isinstance(evidence_step, int)
                     or evidence_step < 0 or evidence_step >= config.max_steps):
@@ -200,6 +201,13 @@ def run_mujoco_team_episode(
             parsed = parse_diagnosis_evidence(record, config.robot_ids)
             if parsed.step_index != evidence_step:
                 raise ValueError("diagnosis evidence key must match its step_index")
+            parsed_evidence_records.append(parsed)
+        ordered_evidence = sorted(parsed_evidence_records, key=lambda item: item.step_index)
+        if len({item.episode_id for item in ordered_evidence}) > 1:
+            raise ValueError("external diagnosis evidence must belong to one episode")
+        if any(current.timestamp_s <= previous.timestamp_s
+               for previous, current in zip(ordered_evidence, ordered_evidence[1:])):
+            raise ValueError("external diagnosis evidence timestamps must increase strictly")
     reconfiguration_allocator = (
         DiagnosisAwareRoleAllocator(config.robot_ids)
         if automatic_reconfiguration or reconfiguration_diagnoses is not None
