@@ -376,7 +376,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 
 ## Granice repozytorium i starsze projekty
 
-Repozytorium historycznie gromadziło kilka odrębnych programów badawczych. Moduły Sentinel/IPI/browser-agent oraz wizualnej stigmergii pozostają w repozytorium jako wcześniejsze, odrębne prace i materiały archiwalne. **Nie są częścią aktywnej implementacji doktoratu VLA i nie mogą być przedstawiane jako jego wyniki.** Nie usuwamy ich automatycznie, aby zachować historię i odtwarzalność.
+Repozytorium zawiera pozostałości wcześniejszych linii badawczych (Sentinel/IPI/browser-agent oraz wizualna stigmergia), które są sprzeczne z zakresem aktualnej karty i nie należą do tego projektu doktorskiego. Nie są aktywnymi podprojektami ani wynikami doktoratu. Ich kod, testy, dokumentacja, zależności i workflow wymagają usunięcia z gałęzi `main`; historia Git zachowuje wcześniejsze wersje. Audyt i dokładna lista decyzji: [audyt spójności repozytorium](docs/repository-coherence-audit-2026-12-16.md). Pliki `Doktorat.pdf/txt` wymagają osobnej decyzji, ponieważ zawierają wcześniejszy formalny tytuł rozprawy.
 
 Lokalny projekt SAFE/VLA-Tug również pozostaje odrębny; nie jest implementowany w tym repozytorium. Jego wyniki można wykorzystywać jako punkt odniesienia tylko z jawnym opisem adaptacji i ograniczeń.
 
