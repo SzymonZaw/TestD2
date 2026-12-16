@@ -53,6 +53,30 @@ fizycznego. Klasyfikacja wzorca alarmów nie jest diagnozą przyczynową.
 Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Eksperyment integracyjny RGB → diagnoza → rekonfiguracja
+
+Dodano wspólny kontrakt `vla-team-diagnosis-evidence-0.1` oraz adapter do
+`DiagnosisAwareRoleAllocator`. Pipeline RGB emituje rekordy kontraktu, a
+kontrolowany replay offline przekazuje je do allocator'a. MuJoCo używa tego
+samego kontraktu dla diagnozy automatycznej i może przyjmować zewnętrzne
+rekordy przez `--diagnosis-evidence-json`.
+
+Uruchomienie eksperymentu RGB wymaga jawnego pliku ograniczeń z łącznością i
+zatwierdzeniami bezpieczeństwa dla każdego kroku:
+
+```bash
+python scripts/run_rgb_reconfiguration_experiment.py \
+  --input captures.jsonl --frame-root ./capture-data \
+  --constraints constraints.json --robot-ids robot-1,robot-2 \
+  --output results/rgb-reconfiguration.json
+```
+
+Kontrakt, schemat pliku ograniczeń i ograniczenia eksperymentu:
+[Diagnosis evidence contract v0.1](docs/diagnosis-evidence-contract-v0.1.md).
+To jest offline replay i logiczna zmiana właściciela zadania — bez sterowania
+fizycznym robotem. Detektor nadal wykrywa czerwony marker, nie semantyczne
+zagrożenie.
+
 ### Granice architektury: monitoring a rekonfiguracja ról
 
 W repozytorium istnieją dwa różne mechanizmy odpowiedzi i nie należy ich utożsamiać:
