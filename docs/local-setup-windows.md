@@ -47,7 +47,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ## 3. Zainstaluj zależności developerskie i Chromium
 
 ```powershell
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
