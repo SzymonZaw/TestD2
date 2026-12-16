@@ -1,9 +1,9 @@
-"""No-cost first-run diagnostic for the Sentinel research project.
+"""No-cost environment diagnostic for the VLA team doctoral research project.
 
 Run: python project_check.py
 
-This script checks local prerequisites only. It never creates a provider client,
-reads API keys, sends network requests, or runs experiments.
+This checks the shared research UI, test, RGB, and MuJoCo environment only.
+It does not load a VLA checkpoint, call a provider API, or run an experiment.
 """
 from __future__ import annotations
 
@@ -16,14 +16,10 @@ from typing import Any
 
 REQUIRED_MODULES = (
     "pytest",
-    "playwright",
     "streamlit",
     "pandas",
     "plotly",
     "PIL",
-    "openai",
-    "google.genai",
-    "anthropic",
     "mujoco",
 )
 
@@ -50,47 +46,32 @@ def _module_available(name: str) -> bool:
         return False
 
 
-def _chromium_executable() -> str | None:
-    try:
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as playwright:
-            executable = Path(playwright.chromium.executable_path)
-            return str(executable) if executable.is_file() else None
-    except Exception:
-        return None
-
-
 def build_report(
     *,
     python_version: tuple[int, int] | None = None,
     modules: dict[str, bool] | None = None,
-    chromium_path: str | None = None,
     git_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a testable report from already detected local prerequisites."""
-    version = python_version or (sys.version_info.major, sys.version_info.minor)
-    module_state = modules or {
-        name: _module_available(name)
-        for name in REQUIRED_MODULES
+    version = python_version if python_version is not None else (
+        sys.version_info.major, sys.version_info.minor
+    )
+    module_state = modules if modules is not None else {
+        name: _module_available(name) for name in REQUIRED_MODULES
     }
-    checks = [
-        {
-            "name": "python_version",
-            "passed": version >= (3, 11),
-            "detail": f"{version[0]}.{version[1]} (minimum 3.11; recommended 3.11–3.13)",
-        }
-    ]
+    checks = [{
+        "name": "python_version",
+        "passed": version >= (3, 11),
+        "detail": f"{version[0]}.{version[1]} (minimum 3.11; recommended 3.11–3.13)",
+    }]
     for name in REQUIRED_MODULES:
         checks.append({
             "name": f"python_package:{name}",
             "passed": bool(module_state.get(name, False)),
-            "detail": "available" if module_state.get(name, False) else "missing; install requirements.txt",
+            "detail": "available" if module_state.get(name, False)
+                      else "missing; install requirements.txt",
         })
-    checks.append({
-        "name": "playwright_chromium",
-        "passed": bool(chromium_path),
-        "detail": chromium_path or "missing; run python -m playwright install chromium",
-    })
+
     git = git_info if git_info is not None else _git_info()
     checks.append({
         "name": "git_repository",
@@ -102,23 +83,27 @@ def build_report(
         ),
     })
     return {
-        "project_check_passed": all(item["passed"] for item in checks if item["name"] != "git_repository"),
+        "project_check_passed": all(
+            item["passed"] for item in checks if item["name"] != "git_repository"
+        ),
         "provider_api_calls": 0,
+        "vla_checkpoint_loaded": False,
         "checks": checks,
         "next_steps": [
-            "python -m pytest -q -rs",
-            "python readiness_check.py",
-            "python lab_cli.py --help",
+            "python -m compileall -q vla_team",
+            'python -m unittest discover -s tests -p "test_vla_team*.py" -v',
+            "python -m vla_team.cli --episodes 1000 --robots 3 --marginal-error 0.2 --correlation 0.6 --seed 7",
+            "streamlit run app.py",
         ],
         "note": (
-            "This is a local prerequisite check only. It does not validate provider credentials, "
-            "model availability, experiment outcomes, or benchmark validity."
+            "This checks local prerequisites only. It does not validate VLA checkpoint "
+            "compatibility, provider credentials, empirical results, or physical safety."
         ),
     }
 
 
 def main() -> int:
-    report = build_report(chromium_path=_chromium_executable())
+    report = build_report()
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["project_check_passed"] else 1
 
