@@ -210,3 +210,18 @@ Zmiany ARCH-01/02 porządkują nazewnictwo i kontrakty, nie łączą jeszcze
 fizycznego RGB ingest, TeamMonitoringRunner i MuJoCo w jeden runtime.
 DIA-05 pozostaje NOT STARTED, a semantyczny detektor człowieka/awarii
 pozostaje poza zakresem obecnego czerwonego baseline'u.
+
+
+## 13. Wspólny kontrakt diagnozy i replay RGB → allocator (2026-12-16)
+
+| ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
+|---|---|---|---|
+| DIA-05 | Wersjonowany kontrakt diagnozy z walidacją statusu, robot IDs, kroku, czasu, źródła i okna obserwacji; wspólny adapter do allocator'a. | DONE (software contract) | `vla_team/diagnosis_evidence.py`; testy walidacji i adaptera. |
+| INT-01 | RGB pipeline emituje kontrakt diagnozy, a kontrolowany eksperyment przekazuje go do allocator'a. | DONE (offline replay) | `vla_team/rgb_reconfiguration_experiment.py`; `scripts/run_rgb_reconfiguration_experiment.py`; test lokalnego handoff i niejednoznaczności. |
+| INT-02 | MuJoCo używa tego samego kontraktu dla automatycznej diagnozy i wejścia zewnętrznego. | DONE (simulation adapter) | `mujoco_team_simulator.py` oraz `--diagnosis-evidence-json`; workflow MuJoCo sprawdza integrację. |
+| INT-03 | Rzeczywiste dane fizyczne są podłączone do czasu rzeczywistego kontrolera robota. | NOT STARTED | Replay offline nie jest runtime'em sprzętowym; brak sprzętowego transportu, atestacji i egzekucji. |
+| PER-05 | Semantyczny detektor zagrożeń zwalidowany na anotowanym zbiorze. | NOT STARTED | Czerwony marker pozostaje wyłącznie baseline'em pikselowym. |
+
+Wynik replay ma status `logical_role_allocation_only_no_robot_actions_executed`.
+Łączność i zatwierdzenia bezpieczeństwa są wymaganymi, jawnymi wejściami
+per-step; nie są domyślnie uznawane za dostępne lub zatwierdzone.
