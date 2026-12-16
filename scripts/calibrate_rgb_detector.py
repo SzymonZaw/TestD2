@@ -26,11 +26,15 @@ def main() -> int:
     parser.add_argument("--channel-tolerance", type=int, default=45)
     parser.add_argument("--max-fpr", type=float, default=None,
                         help="optional maximum false-positive rate on calibration episodes")
+    parser.add_argument("--max-skew-ms", type=float, default=50.0,
+                        help="maximum timestamp skew among annotated frames at the same episode step")
     args = parser.parse_args()
     if not 0 <= args.channel_tolerance <= 255:
         parser.error("--channel-tolerance must be in [0,255]")
     if args.max_fpr is not None and not 0 <= args.max_fpr <= 1:
         parser.error("--max-fpr must be in [0,1]")
+    if args.max_skew_ms < 0:
+        parser.error("--max-skew-ms must be non-negative")
     try:
         report = calibrate_red_marker_detector(
             load_jsonl(args.annotations),
@@ -38,6 +42,7 @@ def main() -> int:
             args.frame_root,
             channel_tolerance=args.channel_tolerance,
             max_fpr=args.max_fpr,
+            max_timestamp_skew_s=args.max_skew_ms / 1000.0,
         )
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
         parser.error(str(exc))
