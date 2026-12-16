@@ -108,6 +108,7 @@ def parse_diagnosis_evidence(
 
 def make_diagnosis_evidence(
     *,
+    robot_ids: tuple[str, ...],
     episode_id: str,
     step_index: int,
     timestamp_s: float,
@@ -131,7 +132,7 @@ def make_diagnosis_evidence(
         "window_end_step": window_end_step,
         "observations_in_window": observations_in_window,
     }
-    parse_diagnosis_evidence(record, tuple(dict.fromkeys(candidate_faulty_robots)) or ("__no_candidate__",))
+    parse_diagnosis_evidence(record, robot_ids)
     return record
 
 
