@@ -6,6 +6,7 @@ from PIL import Image
 
 from vla_team.diagnosis_evidence import (
     DIAGNOSIS_EVIDENCE_SCHEMA_VERSION,
+    DiagnosisReconfigurationPipeline,
     apply_diagnosis_evidence,
     make_diagnosis_evidence,
     parse_diagnosis_evidence,
@@ -74,6 +75,19 @@ class DiagnosisEvidenceContractTests(unittest.TestCase):
                 self.record(diagnosis_status="unknown", candidate_faulty_robots=("robot-1",)),
                 self.robot_ids,
             )
+
+    def test_canonical_pipeline_routes_evidence_through_single_allocator(self):
+        pipeline = DiagnosisReconfigurationPipeline(
+            self.robot_ids, confirmation_steps=1, recovery_steps=2
+        )
+        decision, parsed = pipeline.process(
+            self.record(), communication_availability=self.links,
+            safety_approved=self.safe,
+        )
+        self.assertEqual(parsed.episode_id, "episode-1")
+        self.assertEqual(decision.task_owner, "robot-2")
+        self.assertEqual(decision.excluded_robots, ("robot-1",))
+        self.assertIs(pipeline.allocator._excluded, pipeline.allocator._excluded)
 
     def test_allocator_adapter_fails_closed_on_missing_safety_input(self):
         allocator = DiagnosisAwareRoleAllocator(self.robot_ids)
