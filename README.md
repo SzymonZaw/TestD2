@@ -371,7 +371,7 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 
 ## Zakres repozytorium
 
-Gałąź `main` zawiera wyłącznie aktywny projekt doktorski opisany w `docs/doctoral-charter-fixed-v1.0.md`. Wcześniejsze linie Sentinel/IPI/browser-agent oraz visual stigmergy są wycofywane z aktywnego drzewa; ich historia pozostaje dostępna w Git. Bieżący stan porządkowania i decyzje dotyczące pozostałych plików opisuje [audyt spójności repozytorium](docs/repository-coherence-audit-2026-12-16.md).
+Gałąź `main` zawiera wyłącznie aktywny projekt doktorski opisany w `docs/doctoral-charter-fixed-v1.0.md`. Wcześniejsze linie Sentinel/IPI/browser-agent oraz visual stigmergy zostały usunięte z aktywnego drzewa; ich historia pozostaje dostępna w Git. Bieżący stan porządkowania i decyzje dotyczące pozostałych plików opisuje [audyt spójności repozytorium](docs/repository-coherence-audit-2026-12-16.md).
 
 Lokalny projekt SAFE/VLA-Tug pozostaje odrębny; nie jest implementowany w tym repozytorium. Jego wyniki można wykorzystywać jako punkt odniesienia tylko z jawnym opisem adaptacji i ograniczeń.
 
