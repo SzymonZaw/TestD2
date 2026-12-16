@@ -215,6 +215,36 @@ def diagnose_synchronized_records(
     }
 
 
+def verify_frame_references(
+    records: Sequence[Mapping[str, Any]], frame_root: str | Path
+) -> dict[str, int]:
+    """Verify every referenced RGB frame exists beneath frame_root and matches SHA-256."""
+    root = Path(frame_root).resolve()
+    verified = 0
+    for record_index, record in enumerate(records):
+        robots = record.get("robots") if isinstance(record, Mapping) else None
+        if not isinstance(robots, Mapping):
+            raise ValueError(f"record {record_index}: robots must be an object")
+        for robot_id, item in robots.items():
+            try:
+                camera = item["camera"]
+                relative = Path(camera["frame_ref"])
+                if relative.is_absolute():
+                    raise ValueError("absolute frame paths are not permitted")
+                target = (root / relative).resolve()
+                if target != root and root not in target.parents:
+                    raise ValueError("frame_ref escapes frame_root")
+                if not target.is_file():
+                    raise ValueError(f"frame file does not exist: {relative}")
+                digest = hashlib.sha256(target.read_bytes()).hexdigest()
+                if digest.lower() != str(camera["frame_sha256"]).lower():
+                    raise ValueError(f"frame SHA-256 mismatch for {robot_id}: {relative}")
+                verified += 1
+            except (KeyError, TypeError) as exc:
+                raise ValueError(f"record {record_index}, robot {robot_id}: invalid frame reference") from exc
+    return {"frames_verified": verified, "records_verified": len(records)}
+
+
 def load_synchronized_jsonl(path: str | Path) -> list[dict[str, Any]]:
     """Load strict JSONL physical measurements with useful line-number errors."""
     records = []
