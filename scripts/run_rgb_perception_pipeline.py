@@ -36,9 +36,11 @@ def main() -> int:
     parser.add_argument("--frame-root", required=True, help="root directory containing RGB frame files")
     parser.add_argument("--output", required=True, help="JSON pipeline result")
     parser.add_argument("--robot-ids", required=True, help="comma-separated robot IDs")
-    parser.add_argument("--red-fraction-threshold", type=float, default=0.01,
-                        help="fixed minimum fraction of red-marker pixels for a positive detection")
-    parser.add_argument("--red-channel-tolerance", type=int, default=45)
+    parser.add_argument("--red-fraction-threshold", type=float, default=None,
+                        help="override the fixed pixel-fraction threshold (not allowed with a calibration report)")
+    parser.add_argument("--red-channel-tolerance", type=int, default=None)
+    parser.add_argument("--calibration-report", default=None,
+                        help="use the frozen threshold and detector settings from calibrate_rgb_detector.py")
     parser.add_argument("--max-skew-ms", type=float, default=50.0)
     parser.add_argument("--persistence-steps", type=int, default=3)
     args = parser.parse_args()
@@ -47,9 +49,38 @@ def main() -> int:
         parser.error("--robot-ids must contain at least two unique IDs")
     if args.max_skew_ms < 0 or args.persistence_steps < 1:
         parser.error("--max-skew-ms must be non-negative and --persistence-steps positive")
+    calibration_id = None
+    if args.calibration_report:
+        try:
+            calibration = json.loads(Path(args.calibration_report).read_text(encoding="utf-8"))
+            if not isinstance(calibration, dict) or calibration.get("schema_version") != "vla-team-rgb-detector-calibration-0.1":
+                raise ValueError("unsupported calibration report schema")
+            detector_config = calibration["detector"]
+            threshold = calibration["selected_threshold"]
+            tolerance = detector_config["channel_tolerance"]
+            calibration_id = calibration["calibration_id"]
+            if detector_config.get("detector_id") != "rgb_red_marker_fraction_v0.1":
+                raise ValueError("calibration report is for a different detector")
+            if (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+                    or not 0 <= threshold <= 1):
+                raise ValueError("calibration report threshold must be in [0,1]")
+            if isinstance(tolerance, bool) or not isinstance(tolerance, int) or not 0 <= tolerance <= 255:
+                raise ValueError("calibration report channel_tolerance must be in [0,255]")
+            if not isinstance(calibration_id, str) or not calibration_id.startswith("sha256:"):
+                raise ValueError("calibration report has no valid calibration_id")
+            if args.red_fraction_threshold is not None and args.red_fraction_threshold != threshold:
+                raise ValueError("do not override the threshold when --calibration-report is supplied")
+            if args.red_channel_tolerance is not None and args.red_channel_tolerance != tolerance:
+                raise ValueError("--red-channel-tolerance conflicts with calibration report")
+        except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            parser.error(f"invalid calibration report: {exc}")
+    else:
+        threshold = 0.01 if args.red_fraction_threshold is None else args.red_fraction_threshold
+        tolerance = 45 if args.red_channel_tolerance is None else args.red_channel_tolerance
     detector = RedMarkerDetector(
-        channel_tolerance=args.red_channel_tolerance,
-        minimum_fraction=args.red_fraction_threshold,
+        channel_tolerance=tolerance,
+        minimum_fraction=threshold,
+        calibration_id=calibration_id,
     )
     result = run_rgb_perception_pipeline(
         load_jsonl(args.input), robot_ids, args.frame_root,
