@@ -97,6 +97,39 @@ class SynchronizedPhysicalPerceptionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly the configured"):
             parse_synchronized_step(record, self.robot_ids)
 
+    def test_frame_references_are_verified_against_sha256(self):
+        record = self.record(0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for robot in self.robot_ids:
+                relative = Path(record["robots"][robot]["camera"]["frame_ref"])
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                payload = ("rgb-frame-" + robot).encode()
+                target.write_bytes(payload)
+                record["robots"][robot]["camera"]["frame_sha256"] = hashlib.sha256(payload).hexdigest()
+            result = verify_frame_references([record], root)
+            self.assertEqual(result["frames_verified"], 2)
+
+    def test_frame_hash_mismatch_is_rejected(self):
+        record = self.record(0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for robot in self.robot_ids:
+                relative = Path(record["robots"][robot]["camera"]["frame_ref"])
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"not-the-recorded-frame")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                verify_frame_references([record], root)
+
+    def test_frame_path_traversal_is_rejected(self):
+        record = self.record(0)
+        record["robots"]["robot-1"]["camera"]["frame_ref"] = "../outside.png"
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "escapes frame_root"):
+                verify_frame_references([record], directory)
+
     def test_nonconsecutive_steps_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "strictly consecutive"):
             diagnose_synchronized_records(
