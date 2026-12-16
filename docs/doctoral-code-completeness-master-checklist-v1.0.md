@@ -31,8 +31,8 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | DATA-02 | Pipeline datasetu RGB temporalnego z przypiętą rewizją, jawnie nazwanymi kamerami i kontrolą metadanych. | PARTIAL | `vla_team/perception_dataset.py`, `scripts/build_temporal_perception_dataset.py`; wynik datasetu należy potwierdzać artefaktem z konkretnego uruchomienia. |
 | DATA-03 | Protokół zsynchronizowanego wejścia dla co najmniej dwóch robotów: timestampy, identyfikatory, referencje RGB, SHA-256, niezależne pomiary fizyczne, kontrola skew i odrzucanie GT. | DONE | `vla_team/synchronized_perception.py`, `scripts/diagnose_synchronized_perception.py`, `tests/test_synchronized_perception.py`, `docs/physical-synchronized-perception-protocol-v0.1.md`; DONE dotyczy walidatora/ingestora, nie danych fizycznych. |
 | DATA-04 | Rzeczywiste, sparowane i zsynchronizowane nagrania z minimum dwóch fizycznych robotów, wraz z niezależnym kanałem pomiarowym i niezależną anotacją offline. | BLOCKED | Repozytorium nie zawiera obecnie takich nagrań ani potwierdzonych etykiet. |
-| DATA-05 | Udokumentowana kalibracja progów detektora na zbiorze kalibracyjnym oddzielonym od testu. | NOT STARTED | Nie wolno stroić progów na etykietach testowych. |
-| DATA-06 | Weryfikacja jakości danych: brakujące klatki, duplikaty, synchronizacja, rozkłady klas, zgodność robotów/kamer, błędy anotacji i raport wykluczeń. | PARTIAL | Część walidacji schematu/hash/timestamp jest zaimplementowana; brak kompletnego raportu jakości rzeczywistych danych. |
+| DATA-05 | Udokumentowana kalibracja progów detektora na zbiorze kalibracyjnym oddzielonym od testu. | PARTIAL (tooling) | `vla_team/rgb_detector_calibration.py`, `scripts/calibrate_rgb_detector.py`, `docs/rgb-annotation-and-calibration-protocol-v0.1.md`; brak fizycznego datasetu i wyników empirycznych. |
+| DATA-06 | Weryfikacja jakości danych: brakujące klatki, duplikaty, synchronizacja, rozkłady klas, zgodność robotów/kamer, błędy anotacji i raport wykluczeń. | PARTIAL | Walidator anotacji sprawdza schemat, głosy anotatorów, hash, duplikaty i przeciek splitów; brak raportu rzeczywistego datasetu i pełnej kontroli synchronizacji całej sesji. |
 
 ## 4. Percepcja RGB i detekcja
 
@@ -42,7 +42,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | PER-02 | Monitor anomalii akcji i monitor temporalny z testami regresji. | DONE | `vla_team/action_anomaly.py`, `detectors.py`, `feature_temporal.py`. |
 | PER-03 | Uruchamianie detektora na rzeczywistych klatkach RGB, a nie tylko odczyt wcześniej zapisanej wartości confidence. | PARTIAL | `vla_team/rgb_perception_pipeline.py` dekoduje RGB i wykonuje rzeczywisty detektor czerwonego markera; to wąski baseline kolorystyczny, nie detektor semantyczny. |
 | PER-04 | Jeden end-to-end interfejs RGB → preprocessing → detektor → cechy temporalne → wynik z identyfikatorem modelu i kalibracji. | PARTIAL | `scripts/run_rgb_perception_pipeline.py` łączy dekodowanie klatek, detektor, cechy RGB/temporalne i diagnozę; próg detektora jest konfigurowany, ale wymaga kalibracji na danych zadaniowych. |
-| PER-05 | Ocena detektora: precision/recall, FPR przy ustalonym progu, opóźnienie, stabilność temporalna, OOD i przedziały ufności. | NOT STARTED | Potrzebne dane anotowane i zamrożony protokół testowy. |
+| PER-05 | Ocena detektora: precision/recall, FPR przy ustalonym progu, opóźnienie, stabilność temporalna, OOD i przedziały ufności. | PARTIAL (evaluation tooling) | Raport obejmuje precision/recall/F1/FPR/specificity/accuracy, balanced accuracy i Wilson 95% dla recall/FPR; brak fizycznych wyników, latency, OOD i episode-cluster bootstrap. |
 
 ## 5. Korelacja błędów i diagnoza
 
@@ -225,3 +225,20 @@ pozostaje poza zakresem obecnego czerwonego baseline'u.
 Wynik replay ma status `logical_role_allocation_only_no_robot_actions_executed`.
 Łączność i zatwierdzenia bezpieczeństwa są wymaganymi, jawnymi wejściami
 per-step; nie są domyślnie uznawane za dostępne lub zatwierdzone.
+
+
+## 14. Anotacje RGB i kalibracja detektora — 2026-12-16
+
+| ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
+|---|---|---|---|
+| ANN-01 | Wersjonowany schemat anotacji klatki z niezależnymi głosami co najmniej dwóch anotatorów i adjudykacją rozbieżności. | DONE (schema/tooling) | `vla_team/rgb_detector_calibration.py`; testy walidacji etykiet i adjudykacji. |
+| ANN-02 | Walidacja plików RGB, SHA-256, duplikatów próbek i powtórzeń obrazu pomiędzy splitami. | DONE (software validation) | Walidator kalibracji; test hash mismatch i split leakage. |
+| ANN-03 | Podział train/calibration/test na poziomie całego epizodu bez przecieku. | DONE (split validator) | `vla-team-rgb-episode-split-0.1`; testy walidacji rozłączności i pełnego pokrycia. |
+| CAL-01 | Wybór progu na calibration split i raport testu z progiem zamrożonym. | DONE (software method) | `calibrate_red_marker_detector`; CLI i test syntetyczny. |
+| CAL-02 | Przekazanie raportu kalibracji do RGB pipeline wraz z calibration ID. | DONE (software integration) | `--calibration-report` w `scripts/run_rgb_perception_pipeline.py`; test metadanych. |
+| CAL-03 | Empiryczna kalibracja na fizycznych, podwójnie anotowanych danych. | BLOCKED | Brak fizycznych klatek, anotacji i raportu wynikowego w repozytorium. |
+| CAL-04 | Ocena OOD, latencji i niepewności uwzględniającej klastrowanie epizodów. | NOT STARTED | Wilson 95% jest raportowany dla binomialnych recall/FPR; nie zastępuje bootstrapu klastrowego ani testów OOD. |
+
+Narzędzia nie tworzą ani nie anotują danych automatycznie. Status DONE dotyczy
+wyłącznie walidatora i metody programowej; nie oznacza empirycznej walidacji
+detektora.
