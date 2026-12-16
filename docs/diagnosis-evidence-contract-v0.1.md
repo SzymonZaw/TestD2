@@ -4,11 +4,12 @@ Schema identifier: `vla-team-diagnosis-evidence-0.1`.
 
 ## Purpose
 
-This is the shared boundary between source-specific diagnosis and
-`DiagnosisAwareRoleAllocator`. The RGB ingestion pipeline and the MuJoCo
-simulation adapter emit or consume the same record. The adapter validates the
-record before forwarding only the status and candidate robot IDs to the
-allocator.
+This is the shared boundary between source-specific diagnosis and role
+reconfiguration. Both the RGB offline replay and MuJoCo use
+`DiagnosisReconfigurationPipeline` from `vla_team.diagnosis_evidence.py` as
+the canonical evidence-to-decision entry point. It validates the record and
+forwards only the status and candidate robot IDs to the sole stateful
+`DiagnosisAwareRoleAllocator`.
 
 The contract carries provenance and a diagnosis window. It does not certify
 that a source is physical, independent, calibrated, correct, or safe.
@@ -85,7 +86,9 @@ A missing approval or communication link is not assumed to be safe/available.
 The allocator retains its fail-closed behavior: ambiguous/unknown evidence
 does not create an exclusion; a unique fault must persist for the configured
 confirmation window; communication loss or any missing safety approval causes
-team hold.
+team hold. Recovery streaks advance only on a clear identified diagnosis when
+all directed communication links are available and every robot has safety
+approval. Link loss or safety veto resets the recovery streak.
 
 ## Output and limitations
 
@@ -98,3 +101,8 @@ The bundled detector remains a red-marker pixel baseline, not a semantic
 hazard detector. The experiment is offline replay, not live physical robot
 integration. It does not execute VLA actions and does not provide a formal
 safety guarantee.
+
+
+## Canonical implementation entry point
+
+New source adapters should call `DiagnosisReconfigurationPipeline.process(...)` with a versioned evidence record, the complete directed communication map, and an explicit safety approval for every configured robot. Do not instantiate a second role allocator in a source adapter. The lower-level `apply_diagnosis_evidence(...)` function remains available as a compatibility adapter for existing callers and tests.
