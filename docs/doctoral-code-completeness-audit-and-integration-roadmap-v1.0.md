@@ -383,3 +383,14 @@ Wynik jest kalibracją progu wąskiego detektora czerwonego markera, a nie
 kalibracją prawdopodobieństwa ani walidacją detekcji semantycznych. Fizyczne
 pochodzenie w anotacji jest deklaracją producenta danych, nie hardware
 attestation. Brak jeszcze latency, OOD i episode-cluster bootstrap.
+
+
+## 15. Diagnosis model comparison — shared evidence and benchmark protocol (2026-12-16)
+
+Added [Diagnosis model comparison protocol v1.0](diagnosis-model-comparison-protocol-v1.0.md). The audit distinguishes deterministic finite-trace diagnosis, marginal probabilistic diagnosis, joint observation/communication diagnosis, multichannel set-valued diagnosis, temporal corroboration, simulator diagnosis and the MuJoCo local-fault detector by their actual input contracts and assumptions.
+
+The existing joint-vs-marginal experiment is already a paired comparison: both methods use the same finite robot error-vector hypotheses and priors, and each sampled episode is sent to both models as the same partial observation. Regression tests cover the informative-dropout case and the equal-dropout control. This supports a narrow conclusion about whether message availability is informative under the experimenter's specified likelihood tables; it does not validate those tables empirically.
+
+The protocol defines ten shared scenario classes (nominal, each local fault, common cause, multiple local faults, informative and non-informative dropout, out-of-model, partial-channel and temporal-separation), a paired episode/ground-truth split, common set-valued metrics, probabilistic-only proper scoring rules, and constraints against comparing incompatible outputs.
+
+**Status remains PARTIAL.** No new cross-family quantitative result is claimed: a shared generator, adapters and evaluator are still needed to run every applicable model on the same frozen episode set. The deterministic six-scenario temporal experiment remains a design/identifiability test. The likelihoods and priors in the Monte Carlo experiments remain experimenter-specified. Physical paired robot data and validated VLA inference traces remain absent. Checklist item DIA-07 records this boundary.
