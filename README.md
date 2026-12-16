@@ -53,6 +53,28 @@ fizycznego. Klasyfikacja wzorca alarmów nie jest diagnozą przyczynową.
 Szczegóły i ograniczenia:
 [Team monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
+### Anotacje RGB i kalibracja progu detektora
+
+Dodano walidator anotacji klatek, wymuszony podział całych epizodów na
+train/calibration/test, kontrolę SHA-256 i narzędzie do wyboru progu wyłącznie
+na splitcie kalibracyjnym. Test jest oceniany jeden raz z zamrożonym progiem.
+Protokół wymaga dwóch niezależnych anotatorów i adjudykacji rozbieżności.
+
+Dokumentacja i format danych:
+[RGB annotation and calibration protocol v0.1](docs/rgb-annotation-and-calibration-protocol-v0.1.md).
+
+```bash
+python scripts/calibrate_rgb_detector.py \
+  --annotations annotations.jsonl --split episode-split.json \
+  --frame-root ./rgb-data --channel-tolerance 45 --max-fpr 0.05 \
+  --output reports/red-marker-calibration.json
+```
+
+Zamrożony raport można przekazać do `scripts/run_rgb_perception_pipeline.py`
+przez `--calibration-report`; pipeline zapisze `calibration_id`. Repozytorium
+zawiera kod i testy syntetyczne, ale nie zawiera jeszcze fizycznych anotacji ani
+empirycznie skalibrowanego progu.
+
 ### Eksperyment integracyjny RGB → diagnoza → rekonfiguracja
 
 Dodano wspólny kontrakt `vla-team-diagnosis-evidence-0.1` oraz adapter do
