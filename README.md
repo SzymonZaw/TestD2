@@ -170,7 +170,6 @@ Dokumentacja: [Temporal perception feature baseline v0.1](docs/vla-team-temporal
 
 ### Detektor anomalii propozycji akcji VLA
 
-
 Porównanie kilku detektorów na identycznych etykietach i tych samych epizodach
 umożliwia `vla_team.team_detector_eval.compare_matched_team_detectors`.
 Wymaga wspólnego kalibracyjnego FPR i raportuje osiągnięte marginalne TPR/FPR
@@ -200,7 +199,6 @@ v0.1](docs/vla-team-detector-baseline-v0.1.md).
 
 Dokument implementacji: [VLA team code alignment v0.1](docs/vla-team-code-alignment-v0.1.md).
 
-
 ### Empiryczna korelacja błędów między robotami
 
 Moduł `vla_team.empirical_episode` definiuje ścisły schemat epizodu i anotacji
@@ -225,7 +223,6 @@ Wynik jest analizą zależności statystycznej, nie dowodem wspólnej przyczyny.
 Marginalne kompetencje są raportowane, ale nie wyrównywane; to wymaga
 odpowiedniego projektu eksperymentu. Offline paired traces nie zastępują
 walidacji zespołu closed-loop.
-
 
 ### Sparowane ślady inference SmolVLA i niezależna anotacja
 
@@ -256,8 +253,6 @@ python scripts/create_empirical_annotation_templates.py \
   --input results/paired-smolvla-traces.jsonl \
   --output data/annotation-templates.jsonl
 ```
-
-
 
 Notebook Colab do przeprowadzenia capture (wymaga drugiego, rzeczywistego nagrania; **bez Google Drive**): Checkpointy są pobierane z Hugging Face Hub (`lerobot/smolvla_base` domyślnie); wcześniejszy checkpoint fine-tuningu należy wcześniej opublikować w Hub, jeśli ma być użyty.
 Wyniki są automatycznie commitowane bezpośrednio do GitHub `main`
@@ -374,11 +369,11 @@ Obowiązujący plan wykonawczy z etapami, zależnościami, kryteriami odbioru i 
 - [Etap 0 — analiza wrażliwości diagnozy łącznej](docs/vla-team-phase0-sensitivity-v0.1.md)
 - [Etap 0 — powtórzenia wieloseedowe i sparowane porównanie](docs/vla-team-phase0-repeated-seeds-v0.1.md)
 
-## Granice repozytorium i starsze projekty
+## Zakres repozytorium
 
-Repozytorium zawiera pozostałości wcześniejszych linii badawczych (Sentinel/IPI/browser-agent oraz wizualna stigmergia), które są sprzeczne z zakresem aktualnej karty i nie należą do tego projektu doktorskiego. Nie są aktywnymi podprojektami ani wynikami doktoratu. Ich kod, testy, dokumentacja, zależności i workflow wymagają usunięcia z gałęzi `main`; historia Git zachowuje wcześniejsze wersje. Audyt i dokładna lista decyzji: [audyt spójności repozytorium](docs/repository-coherence-audit-2026-12-16.md). Pliki `Doktorat.pdf/txt` wymagają osobnej decyzji, ponieważ zawierają wcześniejszy formalny tytuł rozprawy.
+Gałąź `main` zawiera wyłącznie aktywny projekt doktorski opisany w `docs/doctoral-charter-fixed-v1.0.md`. Wcześniejsze linie Sentinel/IPI/browser-agent oraz visual stigmergy są wycofywane z aktywnego drzewa; ich historia pozostaje dostępna w Git. Bieżący stan porządkowania i decyzje dotyczące pozostałych plików opisuje [audyt spójności repozytorium](docs/repository-coherence-audit-2026-12-16.md).
 
-Lokalny projekt SAFE/VLA-Tug również pozostaje odrębny; nie jest implementowany w tym repozytorium. Jego wyniki można wykorzystywać jako punkt odniesienia tylko z jawnym opisem adaptacji i ograniczeń.
+Lokalny projekt SAFE/VLA-Tug pozostaje odrębny; nie jest implementowany w tym repozytorium. Jego wyniki można wykorzystywać jako punkt odniesienia tylko z jawnym opisem adaptacji i ograniczeń.
 
 ## Zasady eksperymentalne
 
@@ -398,7 +393,6 @@ python scripts/build_temporal_perception_dataset.py --seed 2026 --output-dir res
 
 Protocol, split rules, perturbation definitions and interpretation limits: [RGB temporal-perception dataset pilot v0.1](docs/vla-team-rgb-temporal-perception-dataset-pilot-v0.1.md). This is a software pipeline awaiting its first real dataset run, not validated semantic perception detection.
 
-
 ### Deterministyczny symulator zespołu wielorobotowego v0.1
 
 Moduł `vla_team.team_simulator` udostępnia deterministyczny, dyskretny symulator dwóch lub większej liczby agentów z niezależnym stanem postępu, obserwacjami, decyzjami i pamięcią komunikatów peer-to-peer. Obsługuje kontrolowane lokalne i wspólne błędy percepcji oraz opóźnianie, gubienie, duplikowanie i zmianę kolejności dostarczania wiadomości.
@@ -406,7 +400,6 @@ Moduł `vla_team.team_simulator` udostępnia deterministyczny, dyskretny symulat
 Dane dostępne online dla agentów są eksportowane osobno od etykiet ground truth przeznaczonych wyłącznie do ewaluacji. Przykład, ograniczenia i API: [Deterministic multi-robot team simulator v0.1](docs/vla-team-team-simulator-v0.1.md).
 
 To pierwszy deterministyczny harness zespołu, a nie fizyczny symulator, rzeczywiste środowisko VLA ani dowód bezpieczeństwa. Integracja adapterów VLA, dynamiczna diagnoza, safety supervisor, rekonfiguracja ról i closed-loop world dynamics pozostają kolejnymi etapami.
-
 
 ### Eksperyment percepcji dwukanałowej z szumem — v0.1
 
@@ -457,7 +450,6 @@ Kod: [simulation_diagnosis.py](vla_team/simulation_diagnosis.py). Protokół i i
 
 To wynik testu identyfikowalności w abstrakcyjnym modelu, nie walidacja diagnozy przyczynowej na rzeczywistych robotach.
 
-
 ### Closed-loop supervisor z dwiema kanałami percepcji — v0.1
 
 Nowy moduł `vla_team.closed_loop_supervisor` podłącza zaszumione obserwacje
@@ -478,7 +470,6 @@ Wyniki online (decyzje, role, postęp) i ground truth (rzeczywiste zagrożenia,
 próby niebezpiecznego postępu) są eksportowane osobno. Metryki raportują
 niebezpieczne próby, odsetek zatrzymanych kroków, rollback i ukończenie zadania.
 Protokół i ograniczenia: [Closed-loop supervisor v0.1](docs/vla-team-closed-loop-supervisor-v0.1.md).
-
 
 ### Sparowany eksperyment wieloseedowy nadzorcy — v0.1
 
@@ -509,7 +500,6 @@ syntetyczny model dyskretny z ilustracyjnymi parametrami percepcji; nie jest
 dowodem bezpieczeństwa fizycznych robotów. Protokół:
 [Paired supervisor ablation v0.1](docs/vla-team-paired-supervisor-ablation-v0.1.md).
 
-
 ### Colab: paired supervisor ablation pilot
 
 A CPU-only Google Colab notebook runs the five-policy paired experiment with 100 seeds and 5,000 bootstrap resamples, then the 16-cell sensitivity grid with 50 seeds per cell. It displays the policy summaries, exposure-adjusted safety metric and rollback audit, and uploads both JSON reports to GitHub:
@@ -518,7 +508,6 @@ A CPU-only Google Colab notebook runs the five-policy paired experiment with 100
 - [Notebook source](notebooks/paired_supervisor_ablation_pilot.ipynb)
 
 The experiment is synthetic and abstract: it does not run VLA inference, connect to robots, execute actions, or establish physical safety. Record the repository commit printed by the notebook alongside any reported result.
-
 
 ### Eksperyment nadzorcy świadomego niepewności — v0.1
 
@@ -546,7 +535,6 @@ To nadal syntetyczny eksperyment abstrakcyjny. `bounded_wait_recovery`
 oznacza wymóg trzech kolejnych jawnych obserwacji all-clear, a nie timeout
 sprzętowy ani automatyczną naprawę czujnika.
 
-
 ### Skorelowana awaria obu kanałów percepcji — v0.1
 
 Nowy eksperyment `scripts/run_correlated_channel_experiment.py` bada przypadek,
@@ -567,7 +555,6 @@ Protokół i ograniczenia: [Correlated cross-channel false-clear experiment v0.1
 To syntetyczny test granicy diagnozowalności, a nie skalibrowany model fizycznej
 awarii ani dowód bezpieczeństwa robotów.
 
-
 ### Integracja temporalnego monitorowania RGB z TeamMonitoringRunner
 
 TeamMonitoringRunner może opcjonalnie przyjmować dla każdego robota
@@ -583,7 +570,6 @@ ani dowód wykrycia zagrożenia.
 
 Szczegóły: [Synchronized multi-robot monitoring runner v0.1](docs/vla-team-team-runner-v0.1.md).
 
-
 ### Diagnoza zbiorowa w TeamMonitoringRunner
 
 Opcjonalny parametr `diagnosis_model` przyjmuje `HypothesisModel` o horyzoncie
@@ -593,7 +579,6 @@ kandydatów i identyfikator hipotezy tylko wtedy, gdy jest ona jednoznaczna.
 Model jest dostarczany przez eksperymentatora; unikalność oznacza identyfikowalność
 wyłącznie względem tego modelu. Wyniki temporalnego RGB pozostają osobnym kanałem
 i nie są automatycznie łączone z alarmami akcji.
-
 
 ### Wielokanałowa diagnoza zespołu (v0.1)
 
@@ -611,7 +596,6 @@ jednokrokowa i definiowana przez eksperymentatora; nie uczy prawdopodobieństw,
 nie estymuje częstości wspólnej przyczyny i nie dowodzi rzeczywistej przyczynowości.
 Niezależny sygnał musi pochodzić z osobnego źródła pomiarowego, a nie z etykiet
 ground truth symulatora.
-
 
 ### Temporalna diagnoza wielokanałowa (v0.2)
 
@@ -635,7 +619,6 @@ python scripts/run_multichannel_temporal_experiment.py --output results/multicha
 To deterministyczny eksperyment skończonego modelu, a nie empiryczna estymacja
 częstości awarii, model sieci pakietowej ani walidacja na fizycznych robotach.
 Protokół: [Temporal multi-channel diagnosability v0.2](docs/vla-team-multichannel-temporal-diagnosability-v0.2.md).
-
 
 ### Sekwencyjny ślad rzeczywistego inference SmolVLA
 
@@ -698,8 +681,6 @@ Notebook [paired_smolvla_empirical_capture.ipynb](notebooks/paired_smolvla_empir
 
 Statusy te są celowo konserwatywne. Sam fakt istnienia prototypu lub udanego uruchomienia syntetycznego eksperymentu nie oznacza walidacji naukowej metody ani bezpieczeństwa fizycznego.
 
-
-
 ### S1 — wizualny symulator wielorobotowy (prototyp)
 
 Pierwszy wizualny etap S1 jest dostępny bez sprzętu, konta zewnętrznego ani
@@ -718,7 +699,6 @@ naturalnej korelacji awarii ani fizycznego bezpieczeństwa.
 
 Dokumentacja i ograniczenia: [S1 visual simulator v0.1](docs/vla-team-visual-simulator-s1-v0.1.md).
 Testy: `python -m unittest discover -s tests -p "test_visual_team_simulator.py" -v`.
-
 
 ### S1.2 — opcjonalny backend fizyczny MuJoCo
 
@@ -747,14 +727,11 @@ Opcjonalny CI: [MuJoCo simulation workflow](.github/workflows/mujoco-simulation.
 
 Real SmolVLA proposal-only experiment in MuJoCo: see [`docs/vla-team-mujoco-s1-v0.1.md`](docs/vla-team-mujoco-s1-v0.1.md) and run `scripts/run_mujoco_smolvla_proposals.py` with two compatible checkpoints. The script enforces exact simulator state-shape and canonical normalization checks; it does not execute VLA actions.
 
-
 ### SmolVLA — przygotowanie bez GPU (CPU-only)
 
 Jeśli Colab nie przydziela GPU, przygotuj i sprawdź dane oraz kontrakt wejść na CPU — bez treningu i bez Google Drive:
 [Notebook CPU-only](notebooks/prepare_smolvla_cpu_no_drive.ipynb).
 Notebook sprawdza przypiętą rewizję datasetu, kanoniczne statystyki, 6D stan/akcję, konfigurację bazowego SmolVLA i mapper dwóch kamer. Nie ładuje wag ani nie wykonuje inferencji. Protokół i ograniczenia: [SmolVLA CPU preparation v0.1](docs/smolvla-cpu-preparation-v0.1.md).
-
-### Moduły historyczne agentów i niezależna ocena zespołu
 
 Pliki root-level `agent_runtime.py` i `behavior_oracle.py` należą do wcześniejszych eksperymentów agentów przeglądarkowych; `api_usage.py` jest ogólną infrastrukturą rozliczania zewnętrznych API. Nie są częścią aktywnego runtime'u doktoratu. Zostały zachowane dla reprodukowalności. Dla aktualnego kierunku dodano offline'owy evaluator `vla_team.team_behavior_oracle`, który sprawdza kontrakt decyzji zespołu i może używać ground truth wyłącznie na etapie oceny. Nie jest to formalny dowód bezpieczeństwa. Szczegóły: [granica modułów historycznych i doktoratu VLA](docs/legacy-agent-modules-and-vla-boundary-v1.0.md).
 
