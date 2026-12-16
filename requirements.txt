@@ -1,7 +1,12 @@
+# Unified environment for the complete TestD2 repository.
+# Includes app, research, LLM integrations, development/tests, browser tests and MuJoCo.
 streamlit>=1.36,<2.0
 pandas>=2.0,<4.0
 plotly>=5.20,<7.0
-google-genai>=1.0,<2
-anthropic>=0.40,<1
-openai>=1.30,<3
 Pillow>=10,<13
+openai>=1.30,<3
+anthropic>=0.40,<1
+google-genai>=1.0,<2
+pytest>=8,<10
+playwright>=1.45,<2
+mujoco>=3.2,<4
