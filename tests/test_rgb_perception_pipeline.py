@@ -99,6 +99,17 @@ class RGBPerceptionPipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "physical-origin"):
                 run_rgb_perception_pipeline([record], self.robot_ids, root)
 
+    def test_detector_calibration_provenance_is_in_pipeline_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            record = self._record(root, 0)
+            calibration_id = "sha256:" + "a" * 64
+            result = run_rgb_perception_pipeline(
+                [record], self.robot_ids, root,
+                detector=RedMarkerDetector(calibration_id=calibration_id),
+            )
+        self.assertEqual(result["detector"]["calibration_id"], calibration_id)
+
     def test_invalid_marker_threshold_is_rejected(self):
         with self.assertRaises(ValueError):
             RedMarkerDetector(minimum_fraction=1.5)
