@@ -1,20 +1,20 @@
-# Skorelowane błędy percepcji VLA w zespołach robotów — kandydat na problem doktorski
+# Skorelowane błędy percepcji VLA w zespołach robotów — operacjonalizacja tematu doktorskiego
 
 > **NADRZĘDNY DOKUMENT:** [Karta doktorska — stały temat, cel i zadania v1.0](doctoral-charter-fixed-v1.0.md). Temat, cel główny i zadania Z1–Z8 są stałą ramą rozprawy. Ten dokument rozwija jeden z etapów badawczych; nie może zmieniać ani zastępować karty. Wyniki mogą falsyfikować hipotezy i metody, nie zmieniają automatycznie tematu.
 
 **Uzupełniający przegląd prior art:** [Porównanie najbliższych publikacji v0.1](literature-comparison-correlated-vla-failures-v0.1.md).
 
 
-**Status:** aktywny kandydat badawczy do pogłębionej weryfikacji; nie potwierdzona luka i nie prerejestracja.  
+**Status:** dokument roboczy rozwijający i operacjonalizujący stały temat doktoratu; nie potwierdza samodzielnie luki literaturowej i nie jest prerejestracją.  
 **Data:** 12 grudnia 2026 r.  
 **Zakres:** zdecentralizowane zespoły robotów wykorzystujących modele Vision-Language-Action (VLA).  
 **Granica zakresu:** dokument rozwija aktualny temat VLA z karty doktorskiej. Nie obejmuje dawnych linii Sentinel/IPI ani odrębnego projektu VLA-Tug; nie ustanawia równoległego tematu rozprawy.
 
 > **Uwaga o hierarchii dokumentów (aktualizacja zgodności):** jedynym obowiązującym tytułem, celem i zestawem zadań pozostaje karta doktorska v1.0. Wszystkie poniższe hipotezy i etapy są podrzędnym planem operacyjnym. W szczególności bezpieczna rekonfiguracja nie jest opcjonalnym dodatkiem: należy do stałego celu i Z6–Z8, choć jej implementacja następuje po analizie baseline'ów i diagnozowalności. Klasyfikacja wzorców alarmów w aktualnym pakiecie kodu nie jest jeszcze formalną diagnozą przyczyny.
 
-## 1. Decyzja kierunkowa
+## 1. Uzasadnienie kierunku i granice wkładu
 
-Nie porzucamy problemu skorelowanych błędów VLA tylko dlatego, że istnieją prace o detekcji awarii pojedynczych modeli, diagnostyce zespołów robotów, redundancji sensorów lub rekonfiguracji. Te obszary są bliskie i muszą wejść do audytu, ale samo ich istnienie nie odpowiada jeszcze na węższe pytanie:
+Temat skorelowanych błędów percepcji VLA pozostaje częścią stałej ramy rozprawy. Istnienie prac o detekcji awarii pojedynczych modeli, diagnostyce zespołów robotów, redundancji sensorów lub rekonfiguracji wymaga precyzyjnego określenia wkładu, a nie zmiany tematu. Te obszary są bliskie i muszą wejść do audytu, ale samo ich istnienie nie odpowiada jeszcze na węższe pytanie:
 
 > Czy detektory awarii trenowane i oceniane na poziomie pojedynczego VLA zachowują zdolność wykrywania błędów, gdy błędy semantyczne wielu robotów stają się zależne, a jeśli nie — czy informacja o rozbieżnościach i zależnościach między robotami pozwala wykryć niebezpieczny stan lepiej niż indywidualne alarmy, OR alarmów i głosowanie?
 
