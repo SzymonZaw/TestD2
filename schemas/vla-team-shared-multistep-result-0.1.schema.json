@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SzymonZaw/TestD2/blob/main/schemas/vla-team-shared-multistep-result-0.1.schema.json",
+  "title": "VLA Team Shared Multi-step Result 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manifest", "episodes", "summary", "limitations"],
+  "properties": {
+    "schema_version": {"const": "vla-team-shared-multistep-result-0.1"},
+    "manifest": {
+      "type": "object",
+      "required": ["schema_version", "experiment_id", "protocol", "seeds", "steps_per_episode", "robots", "hazard_steps", "goal_progress", "temporal_window", "confirmation_steps", "recovery_steps", "bootstrap_samples", "noise_parameters", "communication_assumption", "safety_assumption", "ground_truth_access", "policies"],
+      "properties": {
+        "schema_version": {"const": "vla-team-research-manifest-0.2"},
+        "experiment_id": {"type": "string", "minLength": 1},
+        "protocol": {"type": "string"},
+        "seeds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+        "steps_per_episode": {"type": "integer", "minimum": 1},
+        "robots": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string"}},
+        "hazard_steps": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+        "goal_progress": {"type": "integer", "minimum": 1},
+        "temporal_window": {"type": "integer", "minimum": 1},
+        "confirmation_steps": {"type": "integer", "minimum": 1},
+        "recovery_steps": {"type": "integer", "minimum": 1},
+        "bootstrap_samples": {"type": "integer", "minimum": 100},
+        "noise_parameters": {"type": "object"},
+        "communication_assumption": {"type": "string"},
+        "safety_assumption": {"type": "string"},
+        "ground_truth_access": {"const": "offline_evaluator_only"},
+        "policies": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "episodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["episode_id", "seed", "episode_observation_sha256", "online_observations", "diagnosis_and_reconfiguration", "supervisor_policies", "role_reconfiguration_metrics", "offline_ground_truth"],
+        "properties": {
+          "episode_id": {"type": "string"},
+          "seed": {"type": "integer"},
+          "episode_observation_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "online_observations": {"type": "array", "minItems": 1},
+          "diagnosis_and_reconfiguration": {"type": "array", "minItems": 1},
+          "supervisor_policies": {"type": "object"},
+          "role_reconfiguration_metrics": {"type": "object"},
+          "offline_ground_truth": {"type": "object"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
