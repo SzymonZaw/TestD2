@@ -19,7 +19,7 @@ class SharedEpisodePipelineTests(unittest.TestCase):
             build_manifest(experiment_id="test", scenario_ids=["S1", "S1"],
                            episodes=2, seed=7)
 
-    def test_all_stages_share_exact_episode_ids(self):
+    def test_all_stages_share_exact_episode_ids_and_observation_hash(self):
         report = run_shared_episode_pipeline(episodes=6, seed=9)
         self.assertEqual(report["schema_version"], "vla-team-shared-episode-result-0.1")
         for scenario in report["completed_scenarios"]:
@@ -28,9 +28,23 @@ class SharedEpisodePipelineTests(unittest.TestCase):
             self.assertEqual(len(set(ids)), 6)
             self.assertEqual([row["episode_id"] for row in scenario["episodes"]], ids)
             for row in scenario["episodes"]:
-                self.assertEqual(row["episode_id"], row["diagnosis"]["canonical_evidence"]["episode_id"])\n                stages = [row["diagnosis"]["joint"], row["diagnosis"]["marginal"],\n                          row["supervisory_gate"], row["reconfiguration"]]\n                self.assertTrue(all(stage["episode_id"] == row["episode_id"] for stage in stages))\n                self.assertEqual(len({stage["observation_sha256"] for stage in stages}), 1)
+                self.assertEqual(
+                    row["episode_id"],
+                    row["diagnosis"]["canonical_evidence"]["episode_id"],
+                )
+                stages = [
+                    row["diagnosis"]["joint"],
+                    row["diagnosis"]["marginal"],
+                    row["supervisory_gate"],
+                    row["reconfiguration"],
+                ]
+                self.assertTrue(all(stage["episode_id"] == row["episode_id"] for stage in stages))
+                self.assertEqual(len({stage["observation_sha256"] for stage in stages}), 1)
                 self.assertIn(row["supervisory_gate"]["status"], {"HOLD", "CONTINUE"})
-                self.assertIn(row["reconfiguration"]["status"], {"nominal", "reconfigured", "team_hold"})
+                self.assertIn(
+                    row["reconfiguration"]["status"],
+                    {"nominal", "reconfigured", "team_hold"},
+                )
 
     def test_ground_truth_is_separate_from_online_observation(self):
         report = run_shared_episode_pipeline(episodes=3, seed=11)
