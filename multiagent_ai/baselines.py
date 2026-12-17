@@ -271,3 +271,36 @@ def pinpoint_batch_diagnose(
                          "Several components have equal maximum request-failure association.")
     return Diagnosis("IDENTIFIED", winners, evidence,
                      "One component has the strongest request-failure association.")
+
+
+def gde_select_discriminating_measurement(
+    hypotheses: tuple[FaultHypothesis, ...] | list[FaultHypothesis],
+    candidate_causes: tuple[str, ...] | list[str],
+    observed_channels: tuple[str, ...] | list[str] = (),
+) -> str | None:
+    """Choose an unobserved channel that best partitions surviving hypotheses.
+
+    This is the measurement-selection step of a finite-model GDE-inspired
+    workflow. It maximizes the number of distinct predicted-value partitions;
+    ties are resolved lexicographically for reproducibility. It is not the
+    full de Kleer-Williams incremental conflict-directed engine.
+    """
+    candidates = [item for item in hypotheses
+                  if item.cause_id in set(candidate_causes)]
+    if len(candidates) < 2:
+        return None
+    observed = set(observed_channels)
+    channels = sorted(set.intersection(*[
+        set(item.expected) for item in candidates
+    ]) - observed) if candidates else []
+    if not channels:
+        return None
+    ranked = []
+    for channel in channels:
+        partitions: dict[str, int] = {}
+        for hypothesis in candidates:
+            value = hypothesis.expected[channel]
+            partitions[value] = partitions.get(value, 0) + 1
+        ranked.append((len(partitions), -max(partitions.values()), channel))
+    best = max(ranked)
+    return best[2]
