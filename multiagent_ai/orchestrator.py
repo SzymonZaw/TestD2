@@ -37,7 +37,8 @@ class MultiAgentWorkflow:
             raise ValueError("Agents must cover researcher, analyst, verifier, critic and coordinator exactly once.")
         if len({agent.agent_id for agent in agents}) != len(agents):
             raise ValueError("Agent IDs must be unique.")
-        self.agents = agents
+        role_order = {role: index for index, role in enumerate(ROLE_PROMPTS)}
+        self.agents = sorted(agents, key=lambda agent: role_order[agent.role.lower()])
         self.trace = trace
         self.safety = SafetySupervisor()
         self.provenance = ProvenanceGraph()
