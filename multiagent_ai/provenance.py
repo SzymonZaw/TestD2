@@ -1,12 +1,48 @@
 """Append-only provenance graph with parent-reference validation."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .contracts import ProvenanceNode
 
 
+@dataclass(frozen=True)
+class ProvenanceRelation:
+    from_id: str
+    to_id: str
+    relation: str
+
+
 class ProvenanceGraph:
+    RELATION_TYPES = {
+        "derived_from", "observed_by", "communicated_to",
+        "verified_against", "supersedes", "shares_origin",
+    }
+
     def __init__(self) -> None:
         self._nodes: dict[str, ProvenanceNode] = {}
+        self._relations: list[ProvenanceRelation] = []
+
+    @property
+    def relations(self) -> tuple[ProvenanceRelation, ...]:
+        return tuple(self._relations)
+
+    def add_relation(self, relation: ProvenanceRelation) -> None:
+        if relation.from_id not in self._nodes or relation.to_id not in self._nodes:
+            raise ValueError("Both provenance relation endpoints must exist.")
+        if relation.relation not in self.RELATION_TYPES:
+            raise ValueError("Unsupported provenance relation type.")
+        if relation.from_id == relation.to_id:
+            raise ValueError("A provenance relation cannot be self-referential.")
+        if relation in self._relations:
+            raise ValueError("Duplicate provenance relation.")
+        self._relations.append(relation)
+
+    def relations_to_dict(self) -> list[dict]:
+        return [
+            {"from_id": item.from_id, "to_id": item.to_id, "relation": item.relation}
+            for item in self._relations
+        ]
 
     @property
     def nodes(self) -> tuple[ProvenanceNode, ...]:
