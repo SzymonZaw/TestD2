@@ -47,6 +47,8 @@ class MultiAgentWorkflow:
         if not task.strip() or not sources:
             raise ValueError("A non-empty task and at least one source are required.")
         run_id = str(uuid.uuid4())
+        # Each run gets an isolated graph; a workflow instance may be reused.
+        self.provenance = ProvenanceGraph()
         source_nodes = []
         for source_id, content in sources.items():
             digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
