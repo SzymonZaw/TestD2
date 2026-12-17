@@ -130,6 +130,19 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "scenario_factors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "local_primary_per_robot_miss",
+              "common_primary_channel_miss",
+              "cross_channel_common_cause",
+              "directed_communication_dropout",
+              "per_robot_safety_veto"
+            ]
+          }
         }
       },
       "additionalProperties": true
@@ -207,7 +220,27 @@
             "required": [
               "communication_availability_by_step",
               "safety_approved_by_step"
-            ]
+            ],
+            "properties": {
+              "communication_availability_by_step": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "safety_approved_by_step": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
           }
         },
         "additionalProperties": false
