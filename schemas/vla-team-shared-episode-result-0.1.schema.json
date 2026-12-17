@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/vla-team-shared-episode-result-0.1.schema.json",
+  "title": "VLA Team Shared Episode Result 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manifest", "completed_scenarios", "limitations"],
+  "properties": {
+    "schema_version": {"const": "vla-team-shared-episode-result-0.1"},
+    "manifest": {
+      "type": "object",
+      "required": ["schema_version", "experiment_id", "protocol", "scenario_ids", "episodes_per_scenario", "seed", "credible_mass", "robot_ids", "stages", "ground_truth_access", "episode_identity_rule"],
+      "properties": {
+        "schema_version": {"const": "vla-team-research-manifest-0.1"},
+        "experiment_id": {"type": "string", "minLength": 1},
+        "protocol": {"type": "string"},
+        "scenario_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "episodes_per_scenario": {"type": "integer", "minimum": 1},
+        "seed": {"type": "integer"},
+        "credible_mass": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "robot_ids": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string"}},
+        "stages": {"type": "array", "items": {"type": "string"}},
+        "ground_truth_access": {"const": "offline_evaluator_only"},
+        "episode_identity_rule": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "completed_scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scenario", "episode_ids", "episode_count", "episodes"],
+        "properties": {
+          "scenario": {"type": "object"},
+          "episode_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "episode_count": {"type": "integer", "minimum": 1},
+          "episodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["episode_id", "scenario_id", "online_observation", "diagnosis", "supervisory_gate", "reconfiguration", "offline_ground_truth"],
+              "properties": {
+                "episode_id": {"type": "string"},
+                "scenario_id": {"type": "string"},
+                "online_observation": {"type": "array"},
+                "diagnosis": {"type": "object"},
+                "supervisory_gate": {"type": "object"},
+                "reconfiguration": {"type": "object"},
+                "offline_ground_truth": {"type": "object"}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
