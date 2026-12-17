@@ -22,6 +22,8 @@ class SafetySupervisor:
             if action in {"independent_refetch", "hold"}:
                 return PolicyDecision(action, True, "Ambiguous cause; only independent verification or hold.")
             return PolicyDecision("hold", False, "Ambiguous cause; proposed action is not permitted.")
+        if len(diagnosis.candidate_causes) != 1:
+            return PolicyDecision("hold", False, "IDENTIFIED requires exactly one candidate cause; fail-closed.")
         available = set(diagnosis.evidence_ids)
         if not available:
             return PolicyDecision("hold", False, "Identified diagnosis has no evidence references; fail-closed.")
