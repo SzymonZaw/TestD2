@@ -7,6 +7,8 @@ the multi-step closed-loop task-progress simulator.
 from __future__ import annotations
 
 from dataclasses import asdict
+import hashlib
+import json
 from typing import Any
 
 from .diagnosis_evidence import DiagnosisReconfigurationPipeline, make_diagnosis_evidence
@@ -95,6 +97,9 @@ def run_shared_episode_pipeline(*, episodes: int = 100, seed: int = 17,
         episode_rows = []
         for record in records:
             observed = tuple(tuple(row) for row in record["observed_trace"])
+            observation_sha256 = hashlib.sha256(
+                json.dumps(observed, separators=(",", ":"), allow_nan=False).encode("utf-8")
+            ).hexdigest()
             joint = diagnose_joint(observed, joint_model, credible_mass)
             marginal = diagnose_probabilistic(observed, marginal_model, credible_mass)
             status, candidates = _canonical_status(joint, robot_ids)
@@ -129,9 +134,9 @@ def run_shared_episode_pipeline(*, episodes: int = 100, seed: int = 17,
                 "scenario_id": record["scenario_id"],
                 "online_observation": [list(row) for row in observed],
                 "diagnosis": {
-                    "joint": {"status": joint.status.value,
+                    "joint": {"episode_id": record["episode_id"], "observation_sha256": observation_sha256, "status": joint.status.value,
                               "candidate_hypothesis_ids": list(joint.candidate_hypothesis_ids)},
-                    "marginal": {"status": marginal.status.value,
+                    "marginal": {"episode_id": record["episode_id"], "observation_sha256": observation_sha256, "status": marginal.status.value,
                                  "candidate_hypothesis_ids": list(marginal.candidate_hypothesis_ids)},
                     "canonical_evidence": evidence,
                 },
