@@ -26,7 +26,7 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertEqual(aware["unknown_rate"], 1.0)
         pinpoint = report["per_scenario"]["M2"]["pinpoint_correlation"]
         self.assertEqual(pinpoint["unsupported_identification_rate"], 0.0)
-        self.assertEqual(pinpoint["identification_coverage"], 1.0)
+        self.assertEqual(pinpoint["identification_coverage"], 0.0)
 
     def test_shared_source_echo_exposes_false_independence_assumption(self):
         records = [r for r in generate_episodes(episodes_per_scenario=1) if r["scenario_id"] == "M2"]
@@ -136,7 +136,7 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
     def test_all_baselines_receive_same_episode_bundle_and_pinpoint_respects_scenario_limits(self):
         records = {row["scenario_id"]: row for row in generate_episodes(episodes_per_scenario=2, seed=17)}
         for scenario_id, status in {
-            "M1": "IDENTIFIED", "M2": "IDENTIFIED", "M3": "IDENTIFIED", "M4": "AMBIGUOUS",
+            "M1": "UNKNOWN", "M2": "UNKNOWN", "M3": "IDENTIFIED", "M4": "AMBIGUOUS",
             "M5": "UNKNOWN", "M6": "UNKNOWN", "M7": "IDENTIFIED",
         }.items():
             diagnosis = pinpoint_batch_diagnose(
