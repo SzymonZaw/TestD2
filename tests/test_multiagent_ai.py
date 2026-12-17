@@ -7,7 +7,7 @@ from unittest.mock import patch
 from multiagent_ai.contracts import Diagnosis, ProvenanceNode
 from multiagent_ai.orchestrator import AgentSpec, MultiAgentWorkflow
 from multiagent_ai.provenance import ProvenanceGraph
-from multiagent_ai.providers import ProviderError, build_provider
+from multiagent_ai.providers import ProviderError, ResponsesAPIProvider, build_provider
 from multiagent_ai.safety import SafetySupervisor, majority_vote
 from multiagent_ai.trace import HashChainedJSONLTrace
 
@@ -29,6 +29,23 @@ class ProviderTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(ProviderError):
                 build_provider("gpt")
+
+    def test_openai_responses_adapter_normalizes_response(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-secret"}):
+            provider = build_provider("gpt", model="test-model")
+            with patch("multiagent_ai.providers._post_json", return_value={
+                "id": "req-1", "model": "test-model",
+                "output": [{"type": "message", "content": [
+                    {"type": "output_text", "text": "OK"}
+                ]}],
+                "usage": {"input_tokens": 3, "output_tokens": 1},
+            }) as post:
+                result = provider.generate("system", "user")
+        self.assertIsInstance(provider, ResponsesAPIProvider)
+        self.assertEqual(result["text"], "OK")
+        self.assertEqual(result["usage"]["input_tokens"], 3)
+        self.assertNotIn("test-secret", json.dumps(result))
+        self.assertTrue(post.call_args.args[0].endswith("/responses"))
 
     def test_provider_factory_builds_all_five_without_network(self):
         cases = [
