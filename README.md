@@ -732,3 +732,25 @@ Real SmolVLA proposal-only experiment in MuJoCo: see [`docs/vla-team-mujoco-s1-v
 Jeśli Colab nie przydziela GPU, przygotuj i sprawdź dane oraz kontrakt wejść na CPU — bez treningu i bez Google Drive:
 [Notebook CPU-only](notebooks/prepare_smolvla_cpu_no_drive.ipynb).
 Notebook sprawdza przypiętą rewizję datasetu, kanoniczne statystyki, 6D stan/akcję, konfigurację bazowego SmolVLA i mapper dwóch kamer. Nie ładuje wag ani nie wykonuje inferencji. Protokół i ograniczenia: [SmolVLA CPU preparation v0.1](docs/smolvla-cpu-preparation-v0.1.md).
+
+
+## Ujednolicony interfejs skryptów badawczych
+
+Skrypty z katalogu `scripts/` mają teraz wspólny dispatcher. Listę komend
+wyświetlisz przez:
+
+```bash
+python -m vla_team.research_cli list
+```
+
+Przykładowe uruchomienie:
+
+```bash
+python -m vla_team.research_cli shared-diagnosis-benchmark --episodes 1000 --seed 17 --output results/shared-diagnosis-benchmark.json
+```
+
+Argumenty po nazwie komendy są przekazywane do dotychczasowego skryptu.
+Dotychczasowe ścieżki `python scripts/...` pozostają kompatybilne.
+Dispatcher ujednolica punkt wejścia, nie scala niezgodnych formatów danych ani
+nie oznacza osobnych torów badawczych jako jednego zwalidowanego pipeline'u.
+Pełna mapa grup, granic i komend: [scripts/README.md](scripts/README.md).
