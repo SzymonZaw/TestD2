@@ -11,6 +11,7 @@ Z katalogu głównego repozytorium:
 ```bash
 python -m vla_team.research_cli list
 python -m vla_team.research_cli shared-diagnosis-benchmark --episodes 1000 --seed 17 --output results/shared-diagnosis-benchmark.json
+python -m vla_team.research_cli multiagent-ai-provenance-benchmark --episodes-per-scenario 100 --seed 17
 python -m vla_team.research_cli shared-episode-pipeline --episodes 100 --seed 17 --output results/shared-episode-pipeline-v0.1.json
 python -m vla_team.research_cli shared-multistep-pipeline --seeds 100 101 102 --steps 40 --robots 3 --hazard-period 5 --goal-progress 12 --output results/shared-multistep-pipeline-v0.1.json
 python -m vla_team.research_cli paired-supervisor --seed-start 100 --seed-count 100 --steps 100 --robots 3 --output results/paired-supervisor.json
