@@ -27,6 +27,7 @@ def main() -> int:
     parser.add_argument("--bootstrap-samples", type=int, default=1000)
     parser.add_argument("--cross-channel-common-miss-probability", type=float, default=0.0)
     parser.add_argument("--local-primary-miss-probability", type=float, default=0.0)
+    parser.add_argument("--primary-common-miss-probability", type=float, default=0.10)
     parser.add_argument("--communication-dropout-probability", type=float, default=0.0)
     parser.add_argument("--safety-veto-probability", type=float, default=0.0)
     parser.add_argument("--experiment-id", default="shared-multistep-v0.2")
@@ -44,6 +45,7 @@ def main() -> int:
         bootstrap_samples=args.bootstrap_samples,
         cross_channel_common_miss_probability=args.cross_channel_common_miss_probability,
         local_primary_miss_probability=args.local_primary_miss_probability,
+        noise_parameters={"primary_common_miss_probability": args.primary_common_miss_probability},
         communication_dropout_probability=args.communication_dropout_probability,
         safety_veto_probability=args.safety_veto_probability,
         experiment_id=args.experiment_id,
