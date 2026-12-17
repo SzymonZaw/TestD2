@@ -17,6 +17,8 @@ class Observation:
     value: str
     evidence_id: str
     origin_id: str
+    origin_verified: bool = True
+    lineage_complete: bool = True
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,10 @@ def diagnose(
     evidence_ids = tuple(dict.fromkeys(item.evidence_id for item in observations))
     if any(not item.evidence_id or not item.origin_id or not item.channel for item in observations):
         return Diagnosis("UNKNOWN", (), evidence_ids, "Observation provenance is incomplete.")
+    if any(not item.origin_verified for item in observations):
+        return Diagnosis("UNKNOWN", (), evidence_ids, "Origin metadata is unverified; independent-source claims are not trusted.")
+    if any(not item.lineage_complete for item in observations):
+        return Diagnosis("UNKNOWN", (), evidence_ids, "Lineage is incomplete; diagnosis is held conservatively.")
 
     matching: list[str] = []
     for hypothesis in hypotheses:
