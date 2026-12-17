@@ -30,7 +30,7 @@ class SharedEpisodePipelineTests(unittest.TestCase):
             for row in scenario["episodes"]:
                 self.assertEqual(row["episode_id"], row["diagnosis"]["canonical_evidence"]["episode_id"])
                 self.assertIn(row["supervisory_gate"]["status"], {"HOLD", "CONTINUE"})
-                self.assertIn(row["reconfiguration"]["status"], {"active", "team_hold"})
+                self.assertIn(row["reconfiguration"]["status"], {"nominal", "reconfigured", "team_hold"})
 
     def test_ground_truth_is_separate_from_online_observation(self):
         report = run_shared_episode_pipeline(episodes=3, seed=11)
