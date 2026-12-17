@@ -747,6 +747,7 @@ Przykładowe uruchomienie:
 
 ```bash
 python -m vla_team.research_cli shared-diagnosis-benchmark --episodes 1000 --seed 17 --output results/shared-diagnosis-benchmark.json
+python -m vla_team.research_cli shared-episode-pipeline --episodes 100 --seed 17 --output results/shared-episode-pipeline-v0.1.json
 ```
 
 Argumenty po nazwie komendy są przekazywane do dotychczasowego skryptu.
