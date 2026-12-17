@@ -587,7 +587,7 @@ def run_shared_multistep_pipeline(
         )
 
     return {
-        "schema_version": "vla-team-shared-multistep-result-0.1",
+        "schema_version": "vla-team-shared-multistep-result-0.2",
         "manifest": {
             "schema_version": "vla-team-research-manifest-0.2",
             "experiment_id": experiment_id,
@@ -614,6 +614,15 @@ def run_shared_multistep_pipeline(
             },
             "communication_dropout_probability_per_directed_link_per_step": communication_dropout_probability,
             "safety_veto_probability_per_robot_per_step": safety_veto_probability,
+            "scenario_factors": [
+                name for name, active in (
+                    ("local_primary_per_robot_miss", local_primary_miss_probability > 0),
+                    ("common_primary_channel_miss", sensor_config.primary_common_miss_probability > 0),
+                    ("cross_channel_common_cause", cross_channel_common_miss_probability > 0),
+                    ("directed_communication_dropout", communication_dropout_probability > 0),
+                    ("per_robot_safety_veto", safety_veto_probability > 0),
+                ) if active
+            ],
             "communication_assumption": "independent_bernoulli_dropout_per_directed_link_per_step",
             "safety_assumption": "independent_bernoulli_veto_per_robot_per_step",
             "ground_truth_access": "offline_evaluator_only",
