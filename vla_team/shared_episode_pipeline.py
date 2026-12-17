@@ -586,6 +586,34 @@ def run_shared_multistep_pipeline(
             seed=6301 + mode_index,
         )
 
+    # Paired episode-level deltas preserve the shared randomization and
+    # evidence stream; independent confidence intervals would discard this
+    # experimental pairing.
+    paired_metrics = (
+        "final_progress", "advance_steps", "hold_steps", "unsafe_attempt_count",
+    )
+    role_execution_paired_delta = {
+        metric: _summarize_numeric(
+            [
+                row["role_execution_comparison"]["dynamic"]["metrics"][metric]
+                - row["role_execution_comparison"]["static_baseline"]["metrics"][metric]
+                for row in episode_rows
+            ],
+            samples=bootstrap_samples,
+            seed=7101 + metric_index,
+        )
+        for metric_index, metric in enumerate(paired_metrics)
+    }
+    role_execution_paired_delta["task_success_rate"] = _summarize_numeric(
+        [
+            float(row["role_execution_comparison"]["dynamic"]["metrics"]["task_success"])
+            - float(row["role_execution_comparison"]["static_baseline"]["metrics"]["task_success"])
+            for row in episode_rows
+        ],
+        samples=bootstrap_samples,
+        seed=7201,
+    )
+
     return {
         "schema_version": "vla-team-shared-multistep-result-0.2",
         "manifest": {
@@ -633,6 +661,7 @@ def run_shared_multistep_pipeline(
             "supervisor_policies": policy_summary,
             "role_reconfiguration": role_summary,
             "role_execution_comparison": role_execution_summary,
+            "role_execution_paired_delta_dynamic_minus_static": role_execution_paired_delta,
             "static_role_baseline": {
                 "owner_changes": 0,
                 "team_hold_steps": 0,
