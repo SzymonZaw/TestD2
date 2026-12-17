@@ -282,51 +282,81 @@ def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
 
 def _bootstrap_paired(rows: list[dict[str, Any]], *, replicates: int = 2000,
                       seed: int = 2718) -> dict[str, Any]:
-    """Scenario-stratified paired episode bootstrap for ablation differences."""
+    """Scenario-stratified paired bootstrap for all methods and contrasts."""
+    methods = ("majority", "no_provenance", "provenance_aware", "model_based",
+               "trace_first_failure", "reiter_mbd", "pinpoint_correlation")
+    metrics = ("false_attribution_rate_per_episode", "identification_coverage",
+               "detection_f1", "unsafe_continuations_after_safety_gate")
     rng = random.Random(seed)
     groups: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         groups.setdefault(row["scenario_id"], []).append(row)
 
-    def stats(sample: list[dict[str, Any]]) -> tuple[float, float]:
-        naive_false = aware_false = naive_covered = aware_covered = 0
-        for row in sample:
-            truth = row["truth_cause"]
-            n = row["no_provenance"]["diagnosis"]
-            a = row["provenance_aware"]["diagnosis"]
-            naive_false += int(n.status == "IDENTIFIED" and n.candidate_causes != (truth,))
-            aware_false += int(a.status == "IDENTIFIED" and a.candidate_causes != (truth,))
-            naive_covered += int(n.status == "IDENTIFIED")
-            aware_covered += int(a.status == "IDENTIFIED")
-        size = len(sample)
-        return ((naive_false - aware_false) / size,
-                (naive_covered - aware_covered) / size)
-
-    point = stats(rows)
-    draws = [[], []]
+    point = {method: _metrics(rows, method) for method in methods}
+    draws = {method: {metric: [] for metric in metrics} for method in methods}
+    paired_draws = {
+        method: {metric: [] for metric in metrics}
+        for method in methods if method != "provenance_aware"
+    }
     for _ in range(replicates):
         sample = []
         for group in groups.values():
             sample.extend(rng.choices(group, k=len(group)))
-        values = stats(sample)
-        draws[0].append(values[0])
-        draws[1].append(values[1])
+        sampled = {method: _metrics(sample, method) for method in methods}
+        for method in methods:
+            for metric in metrics:
+                value = sampled[method][metric]
+                if metric == "unsafe_continuations_after_safety_gate":
+                    value = value / sampled[method]["episodes"]
+                draws[method][metric].append(value)
+                if method != "provenance_aware":
+                    reference = sampled["provenance_aware"][metric]
+                    if metric == "unsafe_continuations_after_safety_gate":
+                        reference /= sampled["provenance_aware"]["episodes"]
+                    paired_draws[method][metric].append(value - reference)
 
     def ci(values: list[float]) -> list[float]:
-        values = sorted(values)
-        return [values[int(0.025 * (len(values) - 1))],
-                values[int(0.975 * (len(values) - 1))]]
+        ordered = sorted(values)
+        return [ordered[int(0.025 * (len(ordered) - 1))],
+                ordered[int(0.975 * (len(ordered) - 1))]]
 
+    per_method = {}
+    for method in methods:
+        per_method[method] = {}
+        for metric in metrics:
+            estimate = point[method][metric]
+            if metric == "unsafe_continuations_after_safety_gate":
+                estimate /= point[method]["episodes"]
+            per_method[method][metric] = {
+                "estimate": estimate,
+                "ci_95_percentile": ci(draws[method][metric]),
+            }
+
+    contrasts = {}
+    for method in methods:
+        if method == "provenance_aware":
+            continue
+        contrasts[method] = {}
+        for metric in metrics:
+            estimate = per_method[method][metric]["estimate"] - per_method["provenance_aware"][metric]["estimate"]
+            contrasts[method][metric] = {
+                "estimate": estimate,
+                "ci_95_percentile": ci(paired_draws[method][metric]),
+                "direction": "method_minus_provenance_aware",
+            }
+
+    legacy = contrasts["no_provenance"]
     return {
         "method": "scenario-stratified paired episode bootstrap",
         "replicates": replicates, "seed": seed,
+        "per_method_intervals": per_method,
+        "paired_differences_vs_provenance_aware": contrasts,
         "differences": {
-            "false_attribution_rate_no_provenance_minus_provenance_aware": {
-                "estimate": point[0], "ci_95_percentile": ci(draws[0])},
-            "identification_coverage_no_provenance_minus_provenance_aware": {
-                "estimate": point[1], "ci_95_percentile": ci(draws[1])},
+            "false_attribution_rate_no_provenance_minus_provenance_aware": legacy["false_attribution_rate_per_episode"],
+            "identification_coverage_no_provenance_minus_provenance_aware": legacy["identification_coverage"],
         },
-        "unit_of_resampling": "episode within scenario; paired method outcomes stay together",
+        "unit_of_resampling": "episode within scenario; all method outcomes for a sampled episode remain paired",
+        "interpretation": "Intervals quantify uncertainty under this synthetic scenario generator only.",
     }
 
 
