@@ -132,3 +132,18 @@ Paired unsupported-identification differences against provenance-aware diagnosis
 5. **The safety gate did not eliminate unsafe continuations.** Under 10% noise, provenance-aware and no-provenance each allowed 8 unsafe continuations out of 700; model-based, Reiter, first-failure and Pinpoint each allowed 13. Paired unsafe-continuation differences versus provenance-aware were 0 for no-provenance, and +0.007 [0.001, 0.013] for the other four diagnosis baselines. A mistaken IDENTIFIED/no-fault diagnosis can still pass the current gate. These results do not establish a safety guarantee.
 
 The report artifact is attached to the [paired benchmark workflow run](https://github.com/SzymonZaw/TestD2/actions/runs/50150467261). It contains the complete JSON reports for both conditions, including all method-level intervals and paired differences. The numbers above are synthetic benchmark results only; they do not measure live LLMs, real RAG workflows or external fault distributions.
+
+
+## GDE-inspired measurement selection and strengthened safety gate
+
+The code now includes `gde_select_discriminating_measurement`: given the surviving finite-model hypotheses, it selects an unobserved channel that maximally partitions their predicted outcomes. Ties are deterministic. This is a bounded active-measurement heuristic inspired by GDE's measurement-selection idea; it is **not** a full de Kleer–Williams GDE implementation. In particular, it does not yet maintain an incremental dependency-directed conflict network or model arbitrary component equations.
+
+The safety gate now denies every `continue` action unless all of the following hold:
+- the diagnosis is uniquely `IDENTIFIED` with candidate `no_fault`;
+- the caller explicitly marks nominal-state verification as completed;
+- at least two distinct verification origin IDs are supplied;
+- at least two verification evidence IDs are supplied, and they are disjoint from the diagnostic evidence IDs.
+
+The current benchmark does not synthesize a trusted independent verification channel, so its continuation action is denied by default. This is intentional: it avoids treating the benchmark's own potentially noisy observations as an independent safety check. The new gate is a fail-closed software policy, **not** a formal safety proof or a guarantee against forged caller-supplied verification metadata. A production system must bind these fields to an authenticated verifier/attestation boundary.
+
+New unit tests cover measurement selection and positive/negative gate cases. Re-run the paired benchmark to quantify the changed unsafe-continuation metric; previous v0.2 results are historical and must not be presented as results under this revised gate.
