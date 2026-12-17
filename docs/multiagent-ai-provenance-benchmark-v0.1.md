@@ -30,6 +30,10 @@ Ground truth is stored separately from observations and hypothesis signatures pa
 
 The two diagnosis conditions differ only in origin grouping, keeping the finite hypothesis set and matching algorithm fixed.
 
+## Provenance-integrity stress tests
+
+The generator accepts `provenance_attack` values `none`, `spoofed_origin`, and `missing_lineage`. The latter two mark origin metadata as unverified or lineage as incomplete. Diagnosis must return `UNKNOWN`, and the safety gate must not continue. These are fail-closed contract tests, **not** a cryptographic spoofing detector: the flags are meaningful only when supplied by a trusted ingestion or attestation boundary. An attacker able to forge the trust flags remains outside this prototype's threat model.
+
 ## Metrics
 
 - Detection precision, recall and F1.
@@ -45,6 +49,7 @@ No network access, model provider, API key, robot or simulator is required.
 
     python -m unittest tests.test_multiagent_ai_benchmark -v
     python scripts/run_multiagent_provenance_benchmark.py --episodes-per-scenario 100 --seed 17 --observation-noise 0.0
+    python scripts/run_multiagent_provenance_benchmark.py --episodes-per-scenario 100 --seed 17 --provenance-attack spoofed_origin
 
 The report defaults to reports/multiagent-ai-provenance-benchmark.json. Observation noise is a probability in [0, 1].
 
@@ -55,7 +60,7 @@ The report defaults to reports/multiagent-ai-provenance-benchmark.json. Observat
 - M1 and M3 test whether conservative origin grouping still permits identification with independent sources.
 - This is a finite, hand-authored synthetic benchmark. It does not establish performance on natural-language tasks, real RAG systems or live LLM providers.
 - The no-provenance baseline is a controlled ablation, not a claim that all existing diagnosis algorithms ignore provenance.
-- No confidence intervals, hyperparameter tuning, learned calibration or external baseline reproduction is included in v0.1.
+- A 2,000-replicate, scenario-stratified paired episode bootstrap reports percentile 95% intervals for differences in false-attribution rate and identification coverage between the two diagnosis ablations. These intervals quantify only this synthetic generator; they do not establish external validity.
 - Future versions should add document-level train/test splits, calibrated stochastic source faults, independently implemented MBD/trace-attribution baselines, bootstrap confidence intervals and a natural-language task corpus.
 
 ## Scientific status
