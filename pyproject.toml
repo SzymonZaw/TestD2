@@ -19,4 +19,4 @@ vla-team-empirical-correlation = "vla_team.empirical_correlation_cli:main"
 vla-team-paired-smolvla-capture = "vla_team.paired_smolvla_capture:main"
 
 [tool.setuptools.packages.find]
-include = ["vla_team*"]
+include = ["vla_team*", "multiagent_ai*"]
