@@ -275,6 +275,59 @@ class MujocoTeamSimulatorTests(unittest.TestCase):
         self.assertTrue(all(not item["candidate_faulty_robots"] or len(item["candidate_faulty_robots"]) > 1 for item in diagnosed))
         self.assertTrue(all(not step["reconfiguration"]["excluded_robots"] for step in result["online"]["steps"]))
 
+    def test_local_range_dropout_makes_local_camera_diagnosis_unknown_and_holds_team(self):
+        config = MujocoConfig(
+            max_steps=30, diagnosis_window=3,
+            start_positions=((-0.55, -0.32), (-0.55, 0.32)),
+        )
+        faults = (
+            MujocoFault("local_camera_dropout", 2, 25, "robot-1", "camera-local"),
+            MujocoFault("local_range_dropout", 2, 25, "robot-1", "range-local"),
+        )
+        result = run_mujoco_team_episode(
+            config, faults, render=False,
+            safety_gateway=self._gateway_for_team(config),
+            automatic_reconfiguration=True,
+        )
+        affected = result["online"]["steps"][5]
+        self.assertIsNone(affected["independent_hazard_cue"])
+        self.assertEqual(affected["diagnosis"]["status"], "unknown")
+        self.assertEqual(affected["reconfiguration"]["local_diagnosis"]["status"], "unknown")
+        self.assertEqual(affected["reconfiguration"]["excluded_robots"], [])
+        self.assertEqual(affected["reconfiguration"]["task_owner"], "robot-1")
+        self.assertEqual(affected["supervisor_state"], "stopped")
+        self.assertTrue(all(
+            item["execution_status"] != "executed_after_gateway"
+            or item["target"]["target_x"] == result["ground_truth"]["steps"][5]["positions_before"][item["robot_id"]][0]
+            for item in affected["executions"]
+        ))
+
+    def test_shared_camera_and_range_dropout_remain_unknown_and_fail_closed(self):
+        config = MujocoConfig(
+            max_steps=12, diagnosis_window=3,
+            start_positions=((-0.55, -0.32), (-0.55, 0.32)),
+        )
+        faults = (
+            MujocoFault("shared_camera_dropout", 2, 9, cause_id="common-camera"),
+            MujocoFault("shared_range_dropout", 2, 9, cause_id="common-range"),
+        )
+        result = run_mujoco_team_episode(
+            config, faults, render=False,
+            safety_gateway=self._gateway_for_team(config),
+            automatic_reconfiguration=True,
+        )
+        affected = result["online"]["steps"][5]
+        self.assertIsNone(affected["independent_hazard_cue"])
+        self.assertEqual(affected["supervisor_state"], "stopped")
+        self.assertEqual(affected["reconfiguration"]["local_diagnosis"]["status"], "unknown")
+        self.assertEqual(affected["reconfiguration"]["excluded_robots"], [])
+        self.assertTrue(all(not item["camera_hazard_detected"] for item in affected["observations"]))
+        self.assertTrue(all(
+            item["independent_range_hazard_cue"] is None
+            and not item["independent_range_sensor_available"]
+            for item in affected["observations"]
+        ))
+
     def test_rejects_invalid_fault_horizon(self):
         with self.assertRaises(ValueError):
             run_mujoco_team_episode(
