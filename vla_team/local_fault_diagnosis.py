@@ -63,9 +63,17 @@ def diagnose_local_camera_fault(
             raise ValueError("camera and range evidence must be mappings")
         if set(cameras) != set(robot_ids) or set(ranges) != set(robot_ids):
             raise ValueError("camera and range evidence must cover every robot")
-        if any(type(cameras[r]) is not bool or type(ranges[r]) is not bool for r in robot_ids):
-            raise ValueError("camera and range evidence values must be bool")
-        positive = [r for r in robot_ids if ranges[r]]
+        if any(type(cameras[r]) is not bool for r in robot_ids):
+            raise ValueError("camera evidence values must be bool")
+        if any(ranges[r] is not None and type(ranges[r]) is not bool for r in robot_ids):
+            raise ValueError("range evidence values must be bool or None")
+        if any(ranges[r] is None for r in robot_ids):
+            return LocalFaultDiagnosis(
+                "unknown", (), selected[0]["step_index"], selected[-1]["step_index"],
+                len(selected),
+                "At least one independent range sensor is unavailable; local versus shared camera failure cannot be safely distinguished.",
+            )
+        positive = [r for r in robot_ids if ranges[r] is True]
         if len(positive) < 2:
             return LocalFaultDiagnosis(
                 "unknown", (), selected[0]["step_index"], selected[-1]["step_index"],
