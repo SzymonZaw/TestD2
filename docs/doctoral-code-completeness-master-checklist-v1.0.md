@@ -271,3 +271,22 @@ dostępna, a approvals safety jako pozytywne. Decyzje rekonfiguracji są obecnie
 rejestrowane równolegle i nie zmieniają komend postępu. Static-role baseline
 jest tylko porównaniem liczby zmian ról/hold/exclusions, nie porównaniem task
 success. Wniosek o skuteczności wykonawczej rekonfiguracji pozostaje otwarty.
+
+## 11. Plan niskokosztowej realizacji i poziomy walidacji
+
+Szczegółowy plan wykonawczy znajduje się w
+`docs/doctoral-low-cost-execution-plan-v1.0.md`. Przyjęto etapowanie:
+(A) główny benchmark 3–10 agentów w symulacji, (B) offline VLA na
+wspólnych/paired danych, (C) jeden fizyczny demonstrator do walidacji
+przechwytywania, komunikacji i bezpiecznego nadzoru, (D) opcjonalnie dwa
+fizyczne roboty. Poziomy te nie są zamienne i nie wolno formułować wniosków
+o fizycznym zespole na podstawie poziomu A–C.
+
+| ID | Wymaganie i kryterium akceptacji | Status | Dowód / brak |
+|---|---|---|---|
+| HW-01 | Główny plan eksperymentalny nie wymaga zakupu trzech robotów; rozdziela symulację, offline VLA i fizyczną walidację. | DONE (plan) | `docs/doctoral-low-cost-execution-plan-v1.0.md`; plan nie jest jeszcze wykonanym eksperymentem. |
+| HW-02 | Wybrany jeden fizyczny demonstrator z potwierdzonym interfejsem, kamerą/czujnikami, zasilaniem i procedurą awaryjną. | NOT STARTED | Nie wybrano ani nie zweryfikowano konkretnego modelu. |
+| HW-03 | Dwa fizyczne roboty do zsynchronizowanego eksperymentu zespołowego. | OPTIONAL / BLOCKED | Możliwe pożyczenie lub dostęp laboratoryjny; nie jest wymagane do rozpoczęcia etapów A–C, ale potrzebne do bezpośrednich twierdzeń o fizycznym zespole. |
+| HW-04 | Zatwierdzenie przez promotora, że proporcja symulacja/offline/fizyczna walidacja jest zgodna z wymaganiami rozprawy. | BLOCKED | Wymaga konsultacji akademickiej. |
+
+Statusy HW-01 dotyczą dokumentacji planu, a nie walidacji technicznej. Istniejące statusy PHYS-01/02 dotyczące rzeczywistych danych z minimum dwóch robotów pozostają BLOCKED do czasu pozyskania takich danych. Nie obniżono wymagań dowodowych; zmieniono kolejność i priorytet wydatków.
