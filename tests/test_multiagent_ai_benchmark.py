@@ -5,7 +5,7 @@ from multiagent_ai.benchmark import (evaluate_episodes, generate_episodes, run_b
 from multiagent_ai.baselines import (model_based_diagnose, trace_first_failure_diagnose,
                                      reiter_minimal_hitting_set_diagnose,
                                      pinpoint_request_correlation_diagnose,
-                                     pinpoint_batch_diagnose)
+                                     pinpoint_batch_diagnose, gde_select_discriminating_measurement)
 from multiagent_ai.diagnosis import FaultHypothesis, Observation
 
 
@@ -221,6 +221,21 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         result = reiter_minimal_hitting_set_diagnose(
             [["unmodeled"]], ["known_component"])
         self.assertEqual(result.status, "UNKNOWN")
+
+    def test_gde_measurement_selection_maximizes_hypothesis_partition(self):
+        hypotheses = [
+            FaultHypothesis("cause_a", {"x": "bad", "y": "left", "z": "same"}),
+            FaultHypothesis("cause_b", {"x": "bad", "y": "right", "z": "same"}),
+            FaultHypothesis("cause_c", {"x": "bad", "y": "right", "z": "same"}),
+        ]
+        self.assertEqual(
+            gde_select_discriminating_measurement(
+                hypotheses, ["cause_a", "cause_b", "cause_c"], observed_channels=["x"]),
+            "y",
+        )
+        self.assertIsNone(gde_select_discriminating_measurement(
+            hypotheses, ["cause_a"], observed_channels=["x"]))
+
 
     def test_pinpoint_inspired_localizer_uses_request_success_failure_correlation(self):
         requests = [
