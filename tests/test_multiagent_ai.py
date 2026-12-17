@@ -156,6 +156,60 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(len(second["provenance"]), 6)
             self.assertTrue(HashChainedJSONLTrace.verify(path))
 
+class ProvenanceAwareDiagnosisTests(unittest.TestCase):
+    def setUp(self):
+        from multiagent_ai.diagnosis import FaultHypothesis
+        self.FaultHypothesis = FaultHypothesis
+
+    def test_observationally_equivalent_causes_remain_ambiguous(self):
+        from multiagent_ai.diagnosis import Observation, diagnose
+        observations = [
+            Observation("retrieval", "poisoned", "e1", "source-A"),
+            Observation("claim", "false", "e2", "source-B"),
+        ]
+        hypotheses = [
+            self.FaultHypothesis("shared_upstream_source", {"retrieval": "poisoned", "claim": "false"}),
+            self.FaultHypothesis("agent_transform_error", {"retrieval": "poisoned", "claim": "false"}),
+        ]
+        result = diagnose(observations, hypotheses)
+        self.assertEqual(result.status, "AMBIGUOUS")
+        self.assertEqual(set(result.candidate_causes), {"shared_upstream_source", "agent_transform_error"})
+
+    def test_same_origin_repeated_by_multiple_agents_is_not_independent(self):
+        from multiagent_ai.diagnosis import Observation, diagnose
+        observations = [
+            Observation("agent_a", "bad", "e1", "same-document"),
+            Observation("agent_b", "bad", "e2", "same-document"),
+        ]
+        hypotheses = [self.FaultHypothesis("bad_source", {"agent_a": "bad", "agent_b": "bad"})]
+        result = diagnose(observations, hypotheses, min_independent_origins=2)
+        self.assertEqual(result.status, "UNKNOWN")
+        self.assertEqual(result.candidate_causes, ("bad_source",))
+
+    def test_unique_hypothesis_with_independent_origins_is_identified(self):
+        from multiagent_ai.diagnosis import Observation, diagnose
+        observations = [
+            Observation("source_check", "failed", "e1", "origin-A"),
+            Observation("independent_check", "failed", "e2", "origin-B"),
+        ]
+        hypotheses = [
+            self.FaultHypothesis("source_fault", {"source_check": "failed", "independent_check": "failed"}),
+            self.FaultHypothesis("agent_fault", {"source_check": "passed", "independent_check": "failed"}),
+        ]
+        result = diagnose(observations, hypotheses, min_independent_origins=2)
+        self.assertEqual(result.status, "IDENTIFIED")
+        self.assertEqual(result.candidate_causes, ("source_fault",))
+
+    def test_missing_observation_does_not_count_as_negative_evidence(self):
+        from multiagent_ai.diagnosis import Observation, diagnose
+        observations = [Observation("channel_a", "bad", "e1", "origin-A")]
+        hypotheses = [
+            self.FaultHypothesis("cause_a", {"channel_a": "bad", "channel_b": "bad"}),
+            self.FaultHypothesis("cause_b", {"channel_a": "bad", "channel_b": "good"}),
+        ]
+        result = diagnose(observations, hypotheses, min_independent_origins=1)
+        self.assertEqual(result.status, "AMBIGUOUS")
+
 
 if __name__ == "__main__":
     unittest.main()
