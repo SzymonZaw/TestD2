@@ -1,6 +1,6 @@
 # Architektura techniczna programowego zespołu agentów LLM — v0.1
 
-**Status:** pierwsza implementacja infrastruktury i kontraktów; adaptery nie były jeszcze sprawdzane na żywych kontach API, a metoda diagnozy naukowej nie jest zaimplementowana.
+**Status:** implementacja infrastruktury oraz deterministyczny baseline diagnozy skończonych sygnatur; adaptery nie były jeszcze sprawdzane na żywych kontach API, a metoda diagnozy naukowej nie jest zwalidowana.
 
 ## 1. Moduły
 
@@ -96,3 +96,5 @@ Implementację należy utrzymywać w zgodzie z dokumentacją dostawców:
 - Anthropic: https://docs.anthropic.com/en/api/messages
 - xAI: https://docs.x.ai/developers/rest-api-reference
 - DeepSeek: https://api-docs.deepseek.com/api/create-chat-completion/
+
+\n## 8. Baseline diagnozy provenance-aware v0.1\n\nModuł `multiagent_ai/diagnosis.py` udostępnia `Observation`, `FaultHypothesis` i `diagnose()`. Diagnoza jest deterministycznym dopasowaniem obserwowanych kanałów do skończonego, jawnie skonfigurowanego zbioru sygnatur.\n\n- `IDENTIFIED`: dokładnie jedna sygnatura pasuje i spełniono minimalną liczbę różnych `origin_id`.\n- `AMBIGUOUS`: co najmniej dwie sygnatury są zgodne; zachowywany jest cały zbiór kandydatów.\n- `UNKNOWN`: brak obserwacji/modelu, niekompletna proweniencja, brak pasującej hipotezy albo za mało różnych źródeł.\n\nBrak obserwacji nie jest traktowany jako wynik negatywny. Dwa wywołania różnych agentów nad tym samym dokumentem muszą otrzymać ten sam `origin_id` i liczą się jako jedno źródło. Identyfikacja jest względna wobec skonfigurowanego modelu, nie oznacza globalnej identyfikowalności ani dowodu przyczynowości.\n\nObecny `SafetySupervisor` pozostaje osobną bramką: UNKNOWN prowadzi do HOLD, a AMBIGUOUS dopuszcza wyłącznie niezależne ponowne pobranie lub HOLD. Baseline nie jest jeszcze podłączony do orchestratora — jego dotychczasowe `_conservative_diagnosis` nadal zwraca UNKNOWN.\n\nPełna definicja, ograniczenia i plan walidacji: [Provenance-aware diagnosis prototype v0.1](provenance-aware-diagnosis-prototype-v0.1.md).\n
