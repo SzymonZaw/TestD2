@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -17,7 +18,7 @@ ROLE_PROMPTS = {
     "analyst": "Analyze the task using only supplied material and prior agent outputs. Separate facts, inferences, and unknowns.",
     "verifier": "Verify each material claim against original source material. Flag unsupported claims and shared-source dependence.",
     "critic": "Look for contradictions, missing evidence, alternative explanations, and correlated error paths.",
-    "coordinator": "Summarize the evidence and propose exactly one action: continue, independent_refetch, isolate_source, handoff, or hold. Do not override policy.",
+    "coordinator": "Summarize the evidence. End with exactly one line formatted ACTION: <continue|independent_refetch|isolate_source|handoff|hold>. Do not override policy.",
 }
 
 
@@ -130,8 +131,12 @@ class MultiAgentWorkflow:
 
     @staticmethod
     def _extract_action(text: str) -> str:
-        lowered = text.lower()
-        for action in ("independent_refetch", "isolate_source", "handoff", "continue", "hold"):
-            if action in lowered:
-                return action
+        pattern = re.compile(
+            r"^\\s*ACTION:\\s*(continue|independent_refetch|isolate_source|handoff|hold)\\s*[.!]?\\s*$",
+            re.IGNORECASE,
+        )
+        for line in text.splitlines():
+            match = pattern.fullmatch(line)
+            if match:
+                return match.group(1).lower()
         return "hold"
