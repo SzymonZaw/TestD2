@@ -2,6 +2,9 @@
 
 > **ZMIANA KIERUNKU — PROPOZYCJA ROBOCZA (17.12.2026):** rozważane jest całkowite odejście od robotów, ich symulacji i modeli VLA na rzecz programowych systemów wieloagentowych AI. Proponowana karta: [nowa koncepcja doktoratu v0.1](docs/doctoral-charter-proposed-multi-agent-ai-v0.1.md). Jest to propozycja do weryfikacji z promotorem, a nie zatwierdzona zmiana formalna. Dotychczasowa karta i implementacja robotyczna pozostają zachowane jako dokumentacja poprzedniego kierunku; nie należy traktować ich jako dowodów realizacji nowej koncepcji.
 
+Wstępny audyt literatury wskazuje, że ogólna diagnoza błędów MAS, korelacja błędów LLM, fault injection komunikacji i analiza śladów mają już bliskie prace. Dlatego potencjalny zakres zawężono do diagnozowalności uwzględniającej pochodzenie informacji oraz bezpiecznej rekonfiguracji przy obserwacyjnie nierozróżnialnych przyczynach. To kandydat do dalszej weryfikacji, nie potwierdzona luka. Szczegóły: [wstępny audyt literatury i zawężenie problemu v0.1](docs/doctoral-literature-audit-and-narrowing-v0.1.md).
+
+
 ## Aktywny temat doktoratu
 
 **Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**
