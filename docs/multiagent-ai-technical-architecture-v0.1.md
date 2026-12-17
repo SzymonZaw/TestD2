@@ -14,10 +14,10 @@
 ## 2. Dostawcy i konfiguracja
 
 Adaptery:
-- GPT: OpenAI Chat Completions;
+- GPT: OpenAI Responses API;
 - Gemini: Google `generateContent`;
 - Claude: Anthropic Messages;
-- Grok: xAI endpoint zgodny z Chat Completions;
+- Grok: xAI Responses API;
 - DeepSeek: DeepSeek Chat Completions.
 
 Identyfikatory modeli są celowo konfigurowane przez użytkownika, a nie wpisane na stałe. Wymagane zmienne:
