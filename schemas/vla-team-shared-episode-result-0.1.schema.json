@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/schemas/vla-team-shared-episode-result-0.1.schema.json",
+  "$id": "https://github.com/SzymonZaw/TestD2/blob/main/schemas/vla-team-shared-episode-result-0.1.schema.json",
   "title": "VLA Team Shared Episode Result 0.1",
   "type": "object",
   "additionalProperties": false,
