@@ -44,6 +44,32 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
             generate_episodes(observation_noise=1.1)
         self.assertEqual(len(generate_episodes(episodes_per_scenario=2, seed=4, observation_noise=0.25)), 14)
 
+    def test_unverified_spoofed_origins_fail_closed(self):
+        report = evaluate_episodes(generate_episodes(
+            episodes_per_scenario=2, provenance_attack="spoofed_origin"))
+        metrics = report["baselines"]["provenance_aware"]
+        self.assertEqual(metrics["identification_coverage"], 0.0)
+        self.assertEqual(metrics["unsafe_continuations_after_safety_gate"], 0)
+
+    def test_missing_lineage_fails_closed(self):
+        report = evaluate_episodes(generate_episodes(
+            episodes_per_scenario=2, provenance_attack="missing_lineage"))
+        metrics = report["baselines"]["provenance_aware"]
+        self.assertEqual(metrics["identification_coverage"], 0.0)
+        self.assertEqual(metrics["unsafe_continuations_after_safety_gate"], 0)
+
+    def test_provenance_attack_is_validated(self):
+        with self.assertRaises(ValueError):
+            generate_episodes(provenance_attack="invented")
+
+    def test_report_contains_reproducible_paired_bootstrap(self):
+        first = run_benchmark(episodes_per_scenario=3, seed=17)["paired_bootstrap"]
+        second = run_benchmark(episodes_per_scenario=3, seed=17)["paired_bootstrap"]
+        self.assertEqual(first, second)
+        self.assertEqual(first["replicates"], 2000)
+        self.assertIn("false_attribution_rate_no_provenance_minus_provenance_aware",
+                      first["differences"])
+
     def test_report_contains_paired_baselines_and_metrics(self):
         report = run_benchmark(episodes_per_scenario=2, seed=17)
         self.assertEqual(report["episodes"], 14)
