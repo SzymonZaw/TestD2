@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--fault", choices=("none", "local", "shared"), default="none")
     parser.add_argument("--fault-start", type=int, default=2)
     parser.add_argument("--fault-end", type=int, default=8)
+    parser.add_argument("--range-fault", choices=("none", "local", "shared"), default="none",
+                        help="drop out the independent geometric range channel locally or for the whole team; missing readings are fail-closed")
     parser.add_argument("--headless", action="store_true",
                         help="skip RGB rendering; uses a geometric camera proxy, not image evidence")
     parser.add_argument("--safety-gateway", action="store_true",
@@ -48,6 +50,14 @@ def main():
             faults = (MujocoFault("local_camera_dropout", args.fault_start, fault_end, "robot-1"),)
         else:
             faults = (MujocoFault("shared_camera_dropout", args.fault_start, fault_end),)
+    if args.range_fault != "none":
+        if args.fault_start >= args.steps:
+            parser.error("--fault-start must be smaller than --steps")
+        range_fault_end = min(args.fault_end, args.steps - 1)
+        if args.range_fault == "local":
+            faults += (MujocoFault("local_range_dropout", args.fault_start, range_fault_end, "robot-1"),)
+        else:
+            faults += (MujocoFault("shared_range_dropout", args.fault_start, range_fault_end),)
     gateway = None
     if args.safety_gateway:
         limits = {
