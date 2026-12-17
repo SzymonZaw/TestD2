@@ -23,6 +23,8 @@ class SafetySupervisor:
                 return PolicyDecision(action, True, "Ambiguous cause; only independent verification or hold.")
             return PolicyDecision("hold", False, "Ambiguous cause; proposed action is not permitted.")
         available = set(diagnosis.evidence_ids)
+        if not available:
+            return PolicyDecision("hold", False, "Identified diagnosis has no evidence references; fail-closed.")
         missing = set(required_evidence_ids) - available
         if missing:
             return PolicyDecision("hold", False, "Required evidence missing; fail-closed.")
