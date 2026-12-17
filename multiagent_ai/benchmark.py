@@ -115,8 +115,8 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                     "channel": channel, "value": value,
                     "evidence_id": f'{scenario["id"]}-{index:05d}-{channel}',
                     "origin_id": origin_id,
-                    "origin_verified": provenance_attack != "spoofed_origin",
-                    "lineage_complete": provenance_attack != "missing_lineage",
+                    "origin_verified": provenance_attack == "none",
+                    "lineage_complete": provenance_attack == "none",
                 })
             records.append({
                 "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
@@ -246,7 +246,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         majority_fault = bool(observations) and bad_count > len(observations) / 2
         # Ablation: falsely assume each agent channel is an independent origin.
         naive_obs = [
-            Observation(item.channel, item.value, item.evidence_id, f"agent:{item.channel}")
+            Observation(item.channel, item.value, item.evidence_id, f"agent:{item.channel}", True, True)
             for item in observations
         ]
         naive = diagnose(naive_obs, hypotheses)
