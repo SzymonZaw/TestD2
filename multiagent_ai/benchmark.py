@@ -95,9 +95,18 @@ SCENARIOS = (
 
 
 TRACE_KNOWN_COMPONENTS = (
-    "shared_source_fault", "agent_a_transform_fault",
-    "communication_fault", "partial_source_fault",
+    "shared_source", "agent_a_transform", "communication_link", "partial_source",
 )
+TRACE_COMPONENT_TO_CAUSE = {
+    "shared_source": "shared_source_fault",
+    "agent_a_transform": "agent_a_transform_fault",
+    "communication_link": "communication_fault",
+    "partial_source": "partial_source_fault",
+}
+REQUEST_TRACE_IDENTIFIABILITY = {
+    "M1": "IDENTIFIED", "M2": "IDENTIFIED", "M3": "IDENTIFIED",
+    "M4": "AMBIGUOUS", "M5": "UNKNOWN", "M6": "UNKNOWN", "M7": "IDENTIFIED",
+}
 
 
 def _derive_reiter_conflicts(
@@ -141,12 +150,12 @@ def _generate_request_traces(
     into a trace. Diagnosers see only component spans and success/failure.
     """
     active_by_scenario = {
-        "M1": ("shared_source_fault",),
-        "M2": ("shared_source_fault",),
-        "M3": ("agent_a_transform_fault",),
-        "M4": ("communication_fault", "partial_source_fault"),
-        "M5": ("shared_source_fault", "agent_a_transform_fault"),
-        "M6": ("unmodeled_fault",),
+        "M1": ("shared_source",),
+        "M2": ("shared_source",),
+        "M3": ("agent_a_transform",),
+        "M4": ("communication_link", "partial_source"),
+        "M5": ("shared_source", "agent_a_transform"),
+        "M6": ("unmodeled_component",),
         "M7": (),
     }
     active = set(active_by_scenario[scenario_id])
@@ -154,7 +163,7 @@ def _generate_request_traces(
         return [{
             "request_id": f"M5-{episode_index:05d}-request-0",
             "failed": True,
-            "components": ["shared_source_fault", "agent_a_transform_fault"],
+            "components": ["shared_source", "agent_a_transform"],
         }]
     requests = []
     known = list(TRACE_KNOWN_COMPONENTS)
@@ -164,7 +173,7 @@ def _generate_request_traces(
             # The two candidate components always co-occur: traces cannot
             # distinguish their observationally equivalent effects.
             if rng.random() < 0.5:
-                components.extend(["communication_fault", "partial_source_fault"])
+                components.extend(["communication_link", "partial_source"])
         else:
             for component in active:
                 if rng.random() < 0.5:
@@ -172,8 +181,8 @@ def _generate_request_traces(
         for component in known:
             if component not in active and component not in components and rng.random() < 0.15:
                 components.append(component)
-        if "unmodeled_fault" in active and rng.random() < 0.5:
-            components.append("unmodeled_fault")
+        if "unmodeled_component" in active and rng.random() < 0.5:
+            components.append("unmodeled_component")
         failed = bool(set(components).intersection(active))
         requests.append({
             "request_id": f"{scenario_id}-{episode_index:05d}-request-{request_index:02d}",
@@ -217,6 +226,7 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                 "scenario_id": scenario["id"],
                 "truth_cause": scenario["truth"],
                 "truth_diagnosis_status": scenario["truth_diagnosis_status"],
+                "truth_request_trace_status": REQUEST_TRACE_IDENTIFIABILITY[scenario["id"]],
                 "observations": observations,
                 "request_traces": request_traces,
                 "hypotheses": [
@@ -253,9 +263,15 @@ def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
         identified += diagnosis.status == "IDENTIFIED"
         ambiguous += diagnosis.status == "AMBIGUOUS"
         unknown += diagnosis.status == "UNKNOWN"
-        if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes != (row["truth_cause"],):
+        candidate_causes = diagnosis.candidate_causes
+        if method == "pinpoint_correlation":
+            candidate_causes = tuple(TRACE_COMPONENT_TO_CAUSE.get(item, item) for item in candidate_causes)
+        if diagnosis.status == "IDENTIFIED" and candidate_causes != (row["truth_cause"],):
             false_attributions += 1
-        if diagnosis.status == "IDENTIFIED" and row.get("truth_diagnosis_status", "IDENTIFIED") != "IDENTIFIED":
+        expected_status = (row.get("truth_request_trace_status", "UNKNOWN")
+                           if method == "pinpoint_correlation"
+                           else row.get("truth_diagnosis_status", "IDENTIFIED"))
+        if diagnosis.status == "IDENTIFIED" and expected_status != "IDENTIFIED":
             unsupported_identifications += 1
         if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes == ("no_fault",):
             proposed = "continue"
