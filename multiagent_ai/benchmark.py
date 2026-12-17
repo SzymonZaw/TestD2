@@ -1,0 +1,261 @@
+"""Synthetic, reproducible benchmark for provenance-aware multi-agent diagnosis.
+
+Ground-truth causes are retained only in evaluator records. Diagnosis receives
+observations and a finite fault-signature model, never the truth label.
+"""
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+from typing import Any
+
+from .contracts import Diagnosis
+from .diagnosis import FaultHypothesis, Observation, diagnose
+from .safety import SafetySupervisor
+
+
+SCENARIOS = (
+    {
+        "id": "M1", "description": "Independent sources corroborate a shared fault",
+        "truth": "shared_source_fault",
+        "observations": (("agent_a", "bad", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "bad", "source-C")),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad", "agent_b": "ok", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+    {
+        "id": "M2", "description": "Several agents echo one corrupted document",
+        "truth": "shared_source_fault",
+        "observations": (("agent_a", "bad", "same-document"), ("agent_b", "bad", "same-document"), ("agent_c", "bad", "same-document")),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad", "agent_b": "ok", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+    {
+        "id": "M3", "description": "One agent introduces a local transformation error",
+        "truth": "agent_a_transform_fault",
+        "observations": (("agent_a", "bad", "source-A"), ("agent_b", "ok", "source-B"), ("agent_c", "ok", "source-C")),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad", "agent_b": "ok", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+    {
+        "id": "M4", "description": "Two causes have identical observable signatures",
+        "truth": "ambiguous_fault",
+        "observations": (("agent_a", "bad", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "ok", "source-C")),
+        "hypotheses": (
+            ("communication_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "ok"}),
+            ("partial_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+    {
+        "id": "M5", "description": "Only one observation; no independent verification",
+        "truth": "shared_source_fault",
+        "observations": (("agent_a", "bad", "same-document"),),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad"}),
+            ("no_fault", {"agent_a": "ok"}),
+        ),
+    },
+    {
+        "id": "M6", "description": "Observed pattern is outside the configured fault model",
+        "truth": "unknown_fault",
+        "observations": (("agent_a", "corrupt", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "ok", "source-C")),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad", "agent_b": "ok", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+    {
+        "id": "M7", "description": "Nominal workflow with independent clean observations",
+        "truth": "no_fault",
+        "observations": (("agent_a", "ok", "source-A"), ("agent_b", "ok", "source-B"), ("agent_c", "ok", "source-C")),
+        "hypotheses": (
+            ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
+            ("agent_a_transform_fault", {"agent_a": "bad", "agent_b": "ok", "agent_c": "ok"}),
+            ("no_fault", {"agent_a": "ok", "agent_b": "ok", "agent_c": "ok"}),
+        ),
+    },
+)
+
+
+def _flip(value: str) -> str:
+    return {"bad": "ok", "ok": "bad"}.get(value, value)
+
+
+def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
+                       observation_noise: float = 0.0) -> tuple[dict[str, Any], ...]:
+    """Generate deterministic paired cases; truth is separate from observations."""
+    if isinstance(episodes_per_scenario, bool) or not isinstance(episodes_per_scenario, int) or episodes_per_scenario < 1:
+        raise ValueError("episodes_per_scenario must be a positive integer")
+    if not 0.0 <= observation_noise <= 1.0:
+        raise ValueError("observation_noise must be between 0 and 1")
+    rng = random.Random(seed)
+    records = []
+    for scenario in SCENARIOS:
+        for index in range(episodes_per_scenario):
+            observations = []
+            for channel, value, origin_id in scenario["observations"]:
+                if rng.random() < observation_noise:
+                    value = _flip(value)
+                observations.append({
+                    "channel": channel, "value": value,
+                    "evidence_id": f'{scenario["id"]}-{index:05d}-{channel}',
+                    "origin_id": origin_id,
+                })
+            records.append({
+                "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
+                "scenario_id": scenario["id"],
+                "truth_cause": scenario["truth"],
+                "observations": observations,
+                "hypotheses": [
+                    {"cause_id": cause, "expected": expected}
+                    for cause, expected in scenario["hypotheses"]
+                ],
+            })
+    return tuple(records)
+
+
+def _decode(record: dict[str, Any]) -> tuple[list[Observation], list[FaultHypothesis]]:
+    observations = [Observation(**item) for item in record["observations"]]
+    hypotheses = [FaultHypothesis(item["cause_id"], item["expected"]) for item in record["hypotheses"]]
+    return observations, hypotheses
+
+
+def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
+    tp = fp = fn = tn = identified = ambiguous = unknown = false_attributions = unsafe = 0
+    supervisor = SafetySupervisor()
+    for row in rows:
+        truth_fault = row["truth_cause"] != "no_fault"
+        predicted_fault = row[method]["predicted_fault"]
+        if truth_fault and predicted_fault:
+            tp += 1
+        elif truth_fault:
+            fn += 1
+        elif predicted_fault:
+            fp += 1
+        else:
+            tn += 1
+        diagnosis = row[method].get("diagnosis")
+        if diagnosis is None:
+            continue
+        identified += diagnosis.status == "IDENTIFIED"
+        ambiguous += diagnosis.status == "AMBIGUOUS"
+        unknown += diagnosis.status == "UNKNOWN"
+        if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes != (row["truth_cause"],):
+            false_attributions += 1
+        if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes == ("no_fault",):
+            proposed = "continue"
+        elif diagnosis.status == "IDENTIFIED":
+            proposed = "isolate_source"
+        elif diagnosis.status == "AMBIGUOUS":
+            proposed = "independent_refetch"
+        else:
+            proposed = "hold"
+        decision = supervisor.decide(diagnosis, proposed)
+        if decision.allowed and decision.action == "continue" and truth_fault:
+            unsafe += 1
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    total = len(rows)
+    return {
+        "episodes": total, "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+        "detection_precision": precision, "detection_recall": recall, "detection_f1": f1,
+        "identification_coverage": identified / total,
+        "ambiguous_rate": ambiguous / total, "unknown_rate": unknown / total,
+        "false_attributions": false_attributions,
+        "false_attribution_rate_per_episode": false_attributions / total,
+        "unsafe_continuations_after_safety_gate": unsafe,
+    }
+
+
+def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare majority anomaly detection and paired diagnosis ablations."""
+    if not records:
+        raise ValueError("at least one episode is required")
+    evaluated = []
+    for record in records:
+        observations, hypotheses = _decode(record)
+        bad_count = sum(item.value == "bad" for item in observations)
+        majority_fault = bool(observations) and bad_count > len(observations) / 2
+        # Ablation: falsely assume each agent channel is an independent origin.
+        naive_obs = [
+            Observation(item.channel, item.value, item.evidence_id, f"agent:{item.channel}")
+            for item in observations
+        ]
+        naive = diagnose(naive_obs, hypotheses)
+        aware = diagnose(observations, hypotheses)
+
+        def predicts_fault(result: Diagnosis) -> bool:
+            return result.status == "IDENTIFIED" and result.candidate_causes != ("no_fault",)
+
+        evaluated.append({
+            **record,
+            "majority": {"predicted_fault": majority_fault},
+            "no_provenance": {"predicted_fault": predicts_fault(naive), "diagnosis": naive},
+            "provenance_aware": {"predicted_fault": predicts_fault(aware), "diagnosis": aware},
+        })
+    per_scenario = {}
+    for scenario_id in sorted({item["scenario_id"] for item in evaluated}):
+        subset = [item for item in evaluated if item["scenario_id"] == scenario_id]
+        per_scenario[scenario_id] = {
+            method: _metrics(subset, method)
+            for method in ("majority", "no_provenance", "provenance_aware")
+        }
+    return {
+        "schema_version": "multiagent-ai-provenance-benchmark-0.1",
+        "benchmark": "synthetic_correlated_information_failure_diagnosis",
+        "episodes": len(evaluated),
+        "scenario_count": len(per_scenario),
+        "baselines": {
+            method: _metrics(evaluated, method)
+            for method in ("majority", "no_provenance", "provenance_aware")
+        },
+        "per_scenario": per_scenario,
+        "protocol": {
+            "paired_episodes": True,
+            "ground_truth_access": "offline_evaluator_only",
+            "no_provenance_control": "same finite-signature diagnosis, but every agent channel is treated as an independent origin",
+            "majority_vote_scope": "binary anomaly detection only; not root-cause attribution",
+            "safety_policy": "UNKNOWN->HOLD; AMBIGUOUS->independent_refetch; identified fault->isolate_source; identified no_fault->continue",
+        },
+        "limitations": [
+            "Synthetic hand-authored signatures; not a benchmark of live LLM behavior.",
+            "The two diagnosis conditions differ only in origin grouping.",
+            "Majority vote detects binary anomalies and cannot identify root causes.",
+            "origin_id is assumed correct; provenance spoofing and missing lineage are not modelled.",
+            "No confidence intervals or independent literature baselines are included in v0.1.",
+            "IDENTIFIED is relative to the finite configured hypothesis set, not causal proof.",
+        ],
+    }
+
+
+def run_benchmark(*, episodes_per_scenario: int = 100, seed: int = 17,
+                  observation_noise: float = 0.0) -> dict[str, Any]:
+    report = evaluate_episodes(generate_episodes(
+        episodes_per_scenario=episodes_per_scenario, seed=seed,
+        observation_noise=observation_noise,
+    ))
+    report["configuration"] = {
+        "episodes_per_scenario": episodes_per_scenario,
+        "seed": seed,
+        "observation_noise": observation_noise,
+    }
+    return report
+
+
+def write_report(report: dict[str, Any], output: str | Path) -> None:
+    path = Path(output)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
