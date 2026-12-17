@@ -233,7 +233,10 @@ def run_shared_multistep_pipeline(
     bootstrap_samples: int = 1000,
     noise_parameters: dict[str, float] | None = None,
     cross_channel_common_miss_probability: float = 0.0,
-    experiment_id: str = "shared-multistep-v0.1",
+    local_primary_miss_probability: float = 0.0,
+    communication_dropout_probability: float = 0.0,
+    safety_veto_probability: float = 0.0,
+    experiment_id: str = "shared-multistep-v0.2",
 ) -> dict[str, Any]:
     """Run temporal diagnosis, role allocation and all supervisors on the same episodes.
 
@@ -249,7 +252,12 @@ def run_shared_multistep_pipeline(
     from .evidence_diagnosis import diagnose_temporal_evidence
     from .team_simulator import SimulationConfig, run_team_simulation
     from .reconfiguration_execution import run_role_execution_comparison
-    from .two_channel_experiment import PerceptionNoiseConfig, simulate_two_channel_evidence
+    from .two_channel_experiment import (
+        PerceptionNoiseConfig, SensorEvidenceTrace, simulate_two_channel_evidence,
+    )
+    from .evidence_diagnosis import EvidenceStep
+    from dataclasses import replace
+    import random
     from .uncertainty_supervisor_experiment import (
         POLICIES, _score, inject_cross_channel_common_cause,
     )
@@ -272,10 +280,15 @@ def run_shared_multistep_pipeline(
         raise ValueError("robots must be >= 2 and bootstrap_samples >= 100")
     if hazard_period > steps:
         raise ValueError("hazard_period must not exceed steps")
-    if (isinstance(cross_channel_common_miss_probability, bool)
-            or not isinstance(cross_channel_common_miss_probability, (int, float))
-            or not 0.0 <= cross_channel_common_miss_probability <= 1.0):
-        raise ValueError("cross_channel_common_miss_probability must be in [0, 1]")
+    for probability_name, probability in (
+        ("cross_channel_common_miss_probability", cross_channel_common_miss_probability),
+        ("local_primary_miss_probability", local_primary_miss_probability),
+        ("communication_dropout_probability", communication_dropout_probability),
+        ("safety_veto_probability", safety_veto_probability),
+    ):
+        if (isinstance(probability, bool) or not isinstance(probability, (int, float))
+                or not 0.0 <= probability <= 1.0):
+            raise ValueError(f"{probability_name} must be in [0, 1]")
     noise_parameters = dict(noise_parameters or {})
     allowed_noise = {
         "primary_sensitivity", "primary_specificity", "primary_common_miss_probability",
@@ -304,6 +317,37 @@ def run_shared_multistep_pipeline(
             probability=cross_channel_common_miss_probability,
             seed=seed,
         )
+        # Controlled robot-local perception fault: suppress only the selected
+        # robot's primary channel on hazardous steps. The selected robot is
+        # rotated deterministically across episode seeds.
+        local_fault_robot = robot_ids[seed % len(robot_ids)]
+        local_rng = random.Random(seed + 246813579)
+        local_fault_records = []
+        for sensor_record in evidence_trace.records:
+            injected = bool(
+                sensor_record.actual_hazard
+                and local_rng.random() < local_primary_miss_probability
+            )
+            if injected:
+                robot_index = robot_ids.index(local_fault_robot)
+                flags = list(sensor_record.evidence.primary_flags)
+                flags[robot_index] = False
+                sensor_record = replace(
+                    sensor_record,
+                    evidence=EvidenceStep(
+                        sensor_record.evidence.step_index,
+                        sensor_record.evidence.robot_ids,
+                        tuple(flags),
+                        sensor_record.evidence.independent_hazard_cue,
+                    ),
+                    primary_local_miss_robots=tuple(sorted(set(
+                        sensor_record.primary_local_miss_robots + (local_fault_robot,)
+                    ))),
+                )
+            local_fault_records.append(sensor_record)
+        evidence_trace = SensorEvidenceTrace(
+            evidence_trace.robot_ids, tuple(local_fault_records), evidence_trace.noise_config
+        )
         if len(evidence_trace.records) != steps:
             raise RuntimeError(
                 f"episode {episode_id}: expected {steps} evidence steps, "
@@ -328,11 +372,10 @@ def run_shared_multistep_pipeline(
             confirmation_steps=confirmation_steps,
             recovery_steps=recovery_steps,
         )
-        communication = {
-            (sender, recipient): True
-            for sender in robot_ids for recipient in robot_ids if sender != recipient
-        }
-        safety = {robot: True for robot in robot_ids}
+        communication_rng = random.Random(seed + 135792468)
+        safety_rng = random.Random(seed + 975318642)
+        communication_steps = []
+        safety_steps = []
         diagnosis_and_roles = []
         allocation_decisions = []
         diagnosis_statuses = []
@@ -372,6 +415,21 @@ def run_shared_multistep_pipeline(
                 window_end_step=index,
                 observations_in_window=len(window),
             )
+            communication = {
+                (sender, recipient): (
+                    communication_rng.random() >= communication_dropout_probability
+                )
+                for sender in robot_ids for recipient in robot_ids if sender != recipient
+            }
+            safety = {
+                robot: safety_rng.random() >= safety_veto_probability
+                for robot in robot_ids
+            }
+            communication_steps.append({
+                f"{sender}->{recipient}": available
+                for (sender, recipient), available in communication.items()
+            })
+            safety_steps.append(dict(safety))
             decision, _ = allocator.process(
                 evidence_record,
                 communication_availability=communication,
@@ -398,6 +456,8 @@ def run_shared_multistep_pipeline(
                 "diagnosis_status": canonical_status,
                 "candidate_faulty_robots": list(candidates),
                 "native_hypothesis_ids": list(diagnosis.candidate_hypothesis_ids),
+                "communication_availability": communication_steps[-1],
+                "safety_approved": dict(safety),
                 "window_start_step": start,
                 "window_end_step": index,
                 "reconfiguration": {
@@ -456,6 +516,10 @@ def run_shared_multistep_pipeline(
             "supervisor_policies": policy_results,
             "role_reconfiguration_metrics": role_metrics,
             "role_execution_comparison": role_execution,
+            "operational_conditions": {
+                "communication_availability_by_step": communication_steps,
+                "safety_approved_by_step": safety_steps,
+            },
             "offline_ground_truth": {
                 "actual_hazards_by_step": [
                     {"step_index": item.evidence.step_index, "actual_hazard": item.actual_hazard}
@@ -522,7 +586,7 @@ def run_shared_multistep_pipeline(
         "manifest": {
             "schema_version": "vla-team-research-manifest-0.2",
             "experiment_id": experiment_id,
-            "protocol": "shared_multistep_diagnosis_supervision_reconfiguration_v0.1",
+            "protocol": "shared_multistep_diagnosis_supervision_reconfiguration_v0.2",
             "seeds": list(seeds),
             "steps_per_episode": steps,
             "robots": list(robot_ids),
@@ -541,9 +605,12 @@ def run_shared_multistep_pipeline(
                 "independent_common_dropout_probability": sensor_config.independent_common_dropout_probability if episode_rows else None,
                 "independent_local_dropout_probability": sensor_config.independent_local_dropout_probability if episode_rows else None,
                 "cross_channel_common_miss_probability": cross_channel_common_miss_probability,
+                "local_primary_miss_probability": local_primary_miss_probability,
             },
-            "communication_assumption": "all_directed_links_available",
-            "safety_assumption": "all_robots_approved",
+            "communication_dropout_probability_per_directed_link_per_step": communication_dropout_probability,
+            "safety_veto_probability_per_robot_per_step": safety_veto_probability,
+            "communication_assumption": "independent_bernoulli_dropout_per_directed_link_per_step",
+            "safety_assumption": "independent_bernoulli_veto_per_robot_per_step",
             "ground_truth_access": "offline_evaluator_only",
             "policies": list(POLICIES),
         },
@@ -566,6 +633,10 @@ def run_shared_multistep_pipeline(
             "The temporal heuristic may return ambiguous/unknown diagnoses for all-clear evidence; the execution model deliberately holds in those cases, so no task-performance gain should be expected without a validated uniquely identifying diagnosis source.",
             "Communication is fixed to fully available and all safety approvals are fixed true; communication dropout and safety veto are not crossed in this benchmark.",
             "The temporal evidence diagnosis is a finite hypothesis heuristic, not a calibrated causal posterior.",
+            "Local primary-channel faults are injected only on hazardous steps for one seed-rotated robot; common primary and cross-channel common causes are separately controlled by their configured probabilities.",
+            "Communication loss is sampled independently for each directed link and step; a single missing directed link causes team_hold under the current allocator contract.",
+            "Safety veto is sampled independently per robot and step; any veto causes team_hold under the current all-robot approval rule.",
+            "Dynamic and static-owner execution comparisons consume the same per-step evidence, diagnosis, communication and safety sequence.",
             "Ground truth is used only to sample evidence and compute offline metrics.",
         ],
     }
