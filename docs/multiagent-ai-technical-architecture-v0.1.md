@@ -111,3 +111,19 @@ Brak obserwacji nie jest traktowany jako wynik negatywny. Dwa wywołania różny
 Obecny `SafetySupervisor` pozostaje osobną bramką: UNKNOWN prowadzi do HOLD, a AMBIGUOUS dopuszcza wyłącznie niezależne ponowne pobranie lub HOLD. Baseline nie jest jeszcze podłączony do orchestratora — jego dotychczasowe `_conservative_diagnosis` nadal zwraca UNKNOWN.
 
 Pełna definicja, ograniczenia i plan walidacji: [Provenance-aware diagnosis prototype v0.1](provenance-aware-diagnosis-prototype-v0.1.md).
+
+
+## 9. Syntetyczny benchmark diagnozy provenance-aware
+
+Benchmark eksperymentalny znajduje się w `multiagent_ai/benchmark.py`, a testy w `tests/test_multiagent_ai_benchmark.py`. Obejmuje siedem scenariuszy: niezależne potwierdzenie, powielanie jednego źródła przez wiele agentów, lokalny błąd transformacji, obserwacyjnie równoważne przyczyny, brak niezależnego weryfikatora, wzorzec spoza modelu i przypadek nominalny.
+
+Porównywane są: majority vote (wyłącznie detekcja binarna), ten sam algorytm diagnozy przy błędnym założeniu niezależności każdego agenta oraz diagnoza grupująca obserwacje po `origin_id`. Raportuje precision/recall/F1 detekcji, pokrycie identyfikacji, odsetek AMBIGUOUS/UNKNOWN, błędne atrybucje i niebezpieczne kontynuacje po bramce SafetySupervisor.
+
+Uruchomienie bez API i bez sieci:
+
+```bash
+python -m unittest tests.test_multiagent_ai_benchmark -v
+python scripts/run_multiagent_provenance_benchmark.py --episodes-per-scenario 100 --seed 17
+```
+
+Wynik domyślnie trafia do `reports/multiagent-ai-provenance-benchmark.json`. To syntetyczny benchmark z ręcznie zdefiniowanymi sygnaturami, nie walidacja na rzeczywistych LLM/RAG ani dowód oryginalności naukowej. Pełne założenia i ograniczenia: [benchmark v0.1](multiagent-ai-provenance-benchmark-v0.1.md).
