@@ -87,3 +87,48 @@ The benchmark tests a narrow engineering claim about origin grouping under contr
 - *Graph-based root cause analysis for service-oriented and microservice architectures* (2020), Journal of Systems and Software 159, 110432. DOI: [10.1016/j.jss.2019.110432](https://doi.org/10.1016/j.jss.2019.110432). Graph-based comparison of architecture-state representations is another relevant trace/RCA family.
 
 These anchors establish what the implemented baselines borrow from the literature and, equally importantly, what they do not implement. No claim is made that the benchmark reproduces Pinpoint, GDE, Magpie or Groot.
+
+
+## Executed paired benchmark results (17 December 2026)
+
+The GitHub Actions run at commit `3d34d1020aaec306338c821cd3da23d6b63c3dcf` completed both conditions successfully:
+
+- Clean: 700 episodes (100 per scenario), observation noise 0.0.
+- Noise stress: 700 episodes (100 per scenario), observation noise 0.1.
+- Each report: 2,000 scenario-stratified paired episode bootstrap replicates, seven methods, and six paired contrasts against provenance-aware diagnosis.
+
+The clean condition is a deterministic control. Within each scenario the diagnostic outputs are constant, so its episode-bootstrap percentile intervals are degenerate. The noisy condition is more informative for uncertainty intervals.
+
+### 10% observation-noise condition
+
+Values are point estimates with 95% percentile bootstrap intervals.
+
+| Method | Unsupported identification | Exact false attribution | Identification coverage | Detection F1 | Unsafe continuation |
+|---|---:|---:|---:|---:|---:|
+| Majority | 0.000 [0, 0] | 0.000 [0, 0] | 0.000 [0, 0] | 0.793 [0.778, 0.808] | 0.000 [0, 0] |
+| No-provenance | 0.093 [0.079, 0.106] | 0.019 [0.010, 0.029] | 0.444 [0.421, 0.466] | 0.530 [0.502, 0.555] | 0.011 [0.004, 0.020] |
+| Provenance-aware | 0.000 [0, 0] | 0.017 [0.009, 0.027] | 0.351 [0.334, 0.369] | 0.404 [0.379, 0.427] | 0.011 [0.004, 0.020] |
+| Legacy model-based | 0.100 [0.086, 0.114] | 0.026 [0.016, 0.039] | 0.451 [0.427, 0.474] | 0.530 [0.502, 0.555] | 0.019 [0.010, 0.030] |
+| Reiter-style MBD | 0.100 [0.086, 0.114] | 0.026 [0.016, 0.039] | 0.451 [0.427, 0.474] | 0.530 [0.502, 0.555] | 0.019 [0.010, 0.030] |
+| Trace first-failure | 0.024 [0.014, 0.036] | 0.040 [0.027, 0.056] | 0.189 [0.171, 0.207] | 0.078 [0.051, 0.105] | 0.019 [0.010, 0.030] |
+| Pinpoint-inspired | 0.047 [0.033, 0.063] | 0.063 [0.046, 0.081] | 0.299 [0.280, 0.319] | 0.313 [0.284, 0.343] | 0.019 [0.010, 0.030] |
+
+Paired unsupported-identification differences against provenance-aware diagnosis were:
+
+| Comparator | Difference | 95% CI |
+|---|---:|---:|
+| No-provenance | +0.093 | [0.079, 0.106] |
+| Legacy model-based | +0.100 | [0.086, 0.114] |
+| Reiter-style MBD | +0.100 | [0.086, 0.114] |
+| Trace first-failure | +0.024 | [0.014, 0.036] |
+| Pinpoint-inspired | +0.047 | [0.033, 0.063] |
+
+### Interpretation
+
+1. **The provenance-aware method was the most conservative on unsupported identification:** its rate was zero in both clean and 10%-noise conditions. This came with lower identification coverage and lower detection F1 than the no-provenance and finite-model comparators. The result is a trade-off, not evidence of overall superiority.
+2. **The no-provenance condition over-identified causes:** under 10% observation noise, 9.3% of all episodes were identified even though the channel-observation evidence supported only AMBIGUOUS/UNKNOWN. Its exact false-attribution rate was lower (1.9%), demonstrating why epistemic support and matching the hidden injected cause must be measured separately.
+3. **The legacy finite-signature and Reiter-style results are identical in this benchmark.** The Reiter comparator derives a single conflict candidate set from the same finite hypothesis model, so this experiment does not yet provide an independent, full GDE/MBD implementation.
+4. **Pinpoint is a constrained projection baseline, not a Pinpoint replication.** It uses only three request-span projections of the same observations and a fixed topology; the 10%-noise condition shows higher exact false attribution (6.3%) and unsupported identification (4.7%).
+5. **The safety gate did not eliminate unsafe continuations.** Under 10% noise, provenance-aware and no-provenance each allowed 8 unsafe continuations out of 700; model-based, Reiter, first-failure and Pinpoint each allowed 13. A mistaken IDENTIFIED/no-fault diagnosis can still pass the current gate. These results do not establish a safety guarantee.
+
+The report artifact is attached to the [paired benchmark workflow run](https://github.com/SzymonZaw/TestD2/actions/runs/50150467261). It contains the complete JSON reports for both conditions, including all method-level intervals and paired differences. The numbers above are synthetic benchmark results only; they do not measure live LLMs, real RAG workflows or external fault distributions.
