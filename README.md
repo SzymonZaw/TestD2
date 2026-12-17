@@ -1,4 +1,6 @@
-# TestD2 — repozytorium badawcze doktoratu VLA
+# TestD2 — repozytorium badawcze doktoratu
+
+> **ZMIANA KIERUNKU — PROPOZYCJA ROBOCZA (17.12.2026):** rozważane jest całkowite odejście od robotów, ich symulacji i modeli VLA na rzecz programowych systemów wieloagentowych AI. Proponowana karta: [nowa koncepcja doktoratu v0.1](docs/doctoral-charter-proposed-multi-agent-ai-v0.1.md). Jest to propozycja do weryfikacji z promotorem, a nie zatwierdzona zmiana formalna. Dotychczasowa karta i implementacja robotyczna pozostają zachowane jako dokumentacja poprzedniego kierunku; nie należy traktować ich jako dowodów realizacji nowej koncepcji.
 
 ## Aktywny temat doktoratu
 
