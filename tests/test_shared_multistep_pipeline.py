@@ -97,6 +97,17 @@ class SharedMultistepPipelineTests(unittest.TestCase):
         self.assertEqual(offline["injected_local_primary_fault_steps"], [])
         self.assertIn("cross_channel_common_cause", report["manifest"]["scenario_factors"])
 
+
+    def test_common_primary_channel_miss_is_configurable_and_offline_labelled(self):
+        report = run_shared_multistep_pipeline(
+            seeds=(9,), steps=4, robots=2, hazard_period=2,
+            goal_progress=1, bootstrap_samples=100,
+            noise_parameters={"primary_common_miss_probability": 1.0},
+        )
+        offline = report["episodes"][0]["offline_ground_truth"]
+        self.assertEqual(offline["primary_common_miss_steps"], [1, 3])
+        self.assertIn("common_primary_channel_miss", report["manifest"]["scenario_factors"])
+
     def test_invalid_operational_probabilities_are_rejected(self):
         with self.assertRaises(ValueError):
             run_shared_multistep_pipeline(
