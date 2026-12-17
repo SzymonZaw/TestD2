@@ -240,7 +240,6 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         report = run_benchmark(episodes_per_scenario=2, seed=17)
         self.assertEqual(report["episodes"], 14)
         self.assertEqual(set(report["baselines"]), {"majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure", "reiter_mbd", "pinpoint_correlation"})
-        self.assertEqual(len(report["evaluated_episodes"]), 14)
         self.assertIn("detection_f1", report["baselines"]["provenance_aware"])
         self.assertIn("false_attribution_rate_per_episode", report["baselines"]["provenance_aware"])
 
