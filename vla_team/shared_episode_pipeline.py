@@ -248,6 +248,7 @@ def run_shared_multistep_pipeline(
     from .diagnosis_evidence import DiagnosisReconfigurationPipeline, make_diagnosis_evidence
     from .evidence_diagnosis import diagnose_temporal_evidence
     from .team_simulator import SimulationConfig, run_team_simulation
+    from .reconfiguration_execution import run_role_execution_comparison
     from .two_channel_experiment import PerceptionNoiseConfig, simulate_two_channel_evidence
     from .uncertainty_supervisor_experiment import (
         POLICIES, _score, inject_cross_channel_common_cause,
@@ -333,6 +334,9 @@ def run_shared_multistep_pipeline(
         }
         safety = {robot: True for robot in robot_ids}
         diagnosis_and_roles = []
+        allocation_decisions = []
+        diagnosis_statuses = []
+        candidate_faulty_by_step = []
         previous_owner = robot_ids[0]
         owner_changes = 0
         team_hold_steps = 0
@@ -373,6 +377,9 @@ def run_shared_multistep_pipeline(
                 communication_availability=communication,
                 safety_approved=safety,
             )
+            allocation_decisions.append(decision)
+            diagnosis_statuses.append(canonical_status)
+            candidate_faulty_by_step.append(candidates)
             owner_changes += int(
                 decision.task_owner is not None and decision.task_owner != previous_owner
             )
@@ -402,6 +409,15 @@ def run_shared_multistep_pipeline(
                     "transition": decision.transition,
                 },
             })
+
+        role_execution = run_role_execution_comparison(
+            evidence_records=evidence_trace.records,
+            diagnosis_statuses=tuple(diagnosis_statuses),
+            candidate_faulty_robots=tuple(candidate_faulty_by_step),
+            allocation_decisions=tuple(allocation_decisions),
+            goal_progress=goal_progress,
+            static_owner=robot_ids[0],
+        )
 
         policy_results = {}
         for policy_name, policy_config in POLICIES.items():
@@ -439,6 +455,7 @@ def run_shared_multistep_pipeline(
             "diagnosis_and_reconfiguration": diagnosis_and_roles,
             "supervisor_policies": policy_results,
             "role_reconfiguration_metrics": role_metrics,
+            "role_execution_comparison": role_execution,
             "offline_ground_truth": {
                 "actual_hazards_by_step": [
                     {"step_index": item.evidence.step_index, "actual_hazard": item.actual_hazard}
@@ -479,6 +496,26 @@ def run_shared_multistep_pipeline(
         )
         for index, metric in enumerate(role_metric_names)
     }
+    execution_metric_names = (
+        "final_progress", "advance_steps", "hold_steps", "unsafe_attempt_count",
+    )
+    role_execution_summary = {}
+    for mode_index, mode in enumerate(("dynamic", "static_baseline")):
+        role_execution_summary[mode] = {
+            metric: _summarize_numeric(
+                [row["role_execution_comparison"][mode]["metrics"][metric]
+                 for row in episode_rows],
+                samples=bootstrap_samples,
+                seed=6101 + mode_index * 101 + metric_index,
+            )
+            for metric_index, metric in enumerate(execution_metric_names)
+        }
+        role_execution_summary[mode]["task_success_rate"] = _summarize_numeric(
+            [float(row["role_execution_comparison"][mode]["metrics"]["task_success"])
+             for row in episode_rows],
+            samples=bootstrap_samples,
+            seed=6301 + mode_index,
+        )
 
     return {
         "schema_version": "vla-team-shared-multistep-result-0.1",
@@ -514,17 +551,19 @@ def run_shared_multistep_pipeline(
         "summary": {
             "supervisor_policies": policy_summary,
             "role_reconfiguration": role_summary,
+            "role_execution_comparison": role_execution_summary,
             "static_role_baseline": {
                 "owner_changes": 0,
                 "team_hold_steps": 0,
                 "excluded_robot_steps": 0,
-                "interpretation": "Descriptive no-reconfiguration baseline; no task-performance effect is inferred because role decisions are not wired into the abstract progress simulator's action execution.",
+                "interpretation": "Fixed-owner execution baseline is evaluated on the same evidence, diagnosis and safety gate as dynamic allocation; it never hands off to another robot.",
             },
         },
         "limitations": [
             "Synthetic abstract task-progress simulation; not physical robot or VLA closed-loop execution.",
             "All supervisor policies and the temporal diagnosis/allocator consume the same generated online evidence trace per episode.",
-            "Role allocation is evaluated as a decision overlay and does not change the progress simulator's actions in this version.",
+            "Role allocation now drives commands and shared task progress in a separate abstract single-owner execution model; it is not yet wired into the original per-robot progress simulator or MuJoCo rigid-body dynamics.",
+            "The temporal heuristic may return ambiguous/unknown diagnoses for all-clear evidence; the execution model deliberately holds in those cases, so no task-performance gain should be expected without a validated uniquely identifying diagnosis source.",
             "Communication is fixed to fully available and all safety approvals are fixed true; communication dropout and safety veto are not crossed in this benchmark.",
             "The temporal evidence diagnosis is a finite hypothesis heuristic, not a calibrated causal posterior.",
             "Ground truth is used only to sample evidence and compute offline metrics.",
