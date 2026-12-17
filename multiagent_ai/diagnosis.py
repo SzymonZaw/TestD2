@@ -44,7 +44,7 @@ def diagnose(
 
     evidence_ids = tuple(dict.fromkeys(item.evidence_id for item in observations))
     if any(not item.evidence_id or not item.origin_id or not item.channel for item in observations):
-        return Diagnosis("UNKNOWN", evidence_ids, rationale="Observation provenance is incomplete.")
+        return Diagnosis("UNKNOWN", (), evidence_ids, "Observation provenance is incomplete.")
 
     matching: list[str] = []
     for hypothesis in hypotheses:
