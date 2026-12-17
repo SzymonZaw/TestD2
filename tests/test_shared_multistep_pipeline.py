@@ -36,6 +36,13 @@ class SharedMultistepPipelineTests(unittest.TestCase):
             ))
             self.assertEqual(len(episode["offline_ground_truth"]["actual_hazards_by_step"]), 10)
             self.assertNotIn("actual_hazard", episode["online_observations"][0])
+            paired = report["summary"]["role_execution_paired_delta_dynamic_minus_static"]
+            self.assertIn("final_progress", paired)
+            expected_delta = (
+                episode["role_execution_comparison"]["dynamic"]["metrics"]["final_progress"]
+                - episode["role_execution_comparison"]["static_baseline"]["metrics"]["final_progress"]
+            )
+            self.assertEqual(paired["final_progress"]["mean"], expected_delta / len(report["episodes"]))
 
     def test_role_allocator_and_static_baseline_are_reported_separately(self):
         report = run_shared_multistep_pipeline(
