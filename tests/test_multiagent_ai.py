@@ -88,6 +88,11 @@ class SafetyTests(unittest.TestCase):
         self.assertTrue(self.safety.decide(diagnosis, "independent_refetch").allowed)
         self.assertFalse(self.safety.decide(diagnosis, "continue").allowed)
 
+    def test_identified_without_any_evidence_forces_hold(self):
+        decision = self.safety.decide(Diagnosis("IDENTIFIED", ("bad_source",)), "continue")
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.action, "hold")
+
     def test_identified_requires_evidence(self):
         diagnosis = Diagnosis("IDENTIFIED", ("bad_source",), ("source-1",))
         decision = self.safety.decide(diagnosis, "continue", ("source-2",))
@@ -104,6 +109,14 @@ class OrchestratorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
                 MultiAgentWorkflow([], HashChainedJSONLTrace(os.path.join(folder, "trace.jsonl")))
+
+    def test_workflow_sorts_roles_so_coordinator_runs_last(self):
+        roles = ["coordinator", "critic", "verifier", "analyst", "researcher"]
+        agents = [AgentSpec(f"a{i}", role, FakeProvider(role)) for i, role in enumerate(roles)]
+        with tempfile.TemporaryDirectory() as folder:
+            workflow = MultiAgentWorkflow(agents, HashChainedJSONLTrace(os.path.join(folder, "trace.jsonl")))
+            self.assertEqual([agent.role for agent in workflow.agents],
+                             ["researcher", "analyst", "verifier", "critic", "coordinator"])
 
     def test_workflow_records_provenance_and_fails_closed(self):
         roles = ["researcher", "analyst", "verifier", "critic", "coordinator"]
