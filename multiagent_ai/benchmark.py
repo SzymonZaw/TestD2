@@ -94,18 +94,20 @@ SCENARIOS = (
 
 
 
-TRACE_KNOWN_COMPONENTS = (
-    "shared_source", "agent_a_transform", "communication_link", "partial_source",
-)
+TRACE_KNOWN_COMPONENTS = ("agent_a_transform", "communication_link", "partial_source")
 TRACE_COMPONENT_TO_CAUSE = {
-    "shared_source": "shared_source_fault",
     "agent_a_transform": "agent_a_transform_fault",
     "communication_link": "communication_fault",
     "partial_source": "partial_source_fault",
 }
 REQUEST_TRACE_IDENTIFIABILITY = {
-    "M1": "IDENTIFIED", "M2": "IDENTIFIED", "M3": "IDENTIFIED",
+    "M1": "UNKNOWN", "M2": "UNKNOWN", "M3": "IDENTIFIED",
     "M4": "AMBIGUOUS", "M5": "UNKNOWN", "M6": "UNKNOWN", "M7": "IDENTIFIED",
+}
+REQUEST_PATHS = {
+    "agent_a": ("agent_a_transform", "communication_link", "partial_source"),
+    "agent_b": ("communication_link", "partial_source"),
+    "agent_c": (),
 }
 
 
@@ -142,54 +144,26 @@ def _derive_reiter_conflicts(
 
 
 def _generate_request_traces(
-    scenario_id: str, rng: random.Random, *, episode_index: int,
+    observations: list[dict[str, Any]], *, episode_id: str,
 ) -> list[dict[str, Any]]:
-    """Generate observed request spans from hidden fault injection.
+    """Project the same channel observations into request-span traces.
 
-    The injected cause affects request outcomes, but its label is never copied
-    into a trace. Diagnosers see only component spans and success/failure.
+    Request outcomes are copied from the observed channel values. Component
+    spans come only from the fixed, scenario-independent workflow topology.
+    No hidden fault label or additional synthetic observation is introduced.
     """
-    active_by_scenario = {
-        "M1": ("shared_source",),
-        "M2": ("shared_source",),
-        "M3": ("agent_a_transform",),
-        "M4": ("communication_link", "partial_source"),
-        "M5": ("shared_source", "agent_a_transform"),
-        "M6": ("unmodeled_component",),
-        "M7": (),
-    }
-    active = set(active_by_scenario[scenario_id])
-    if scenario_id == "M5":
-        return [{
-            "request_id": f"M5-{episode_index:05d}-request-0",
-            "failed": True,
-            "components": ["shared_source", "agent_a_transform"],
-        }]
     requests = []
-    known = list(TRACE_KNOWN_COMPONENTS)
-    for request_index in range(32):
-        components = []
-        if scenario_id == "M4":
-            # The two candidate components always co-occur: traces cannot
-            # distinguish their observationally equivalent effects.
-            if rng.random() < 0.5:
-                components.extend(["communication_link", "partial_source"])
-        else:
-            for component in active:
-                if rng.random() < 0.5:
-                    components.append(component)
-        for component in known:
-            if component not in active and component not in components and rng.random() < 0.15:
-                components.append(component)
-        if "unmodeled_component" in active and rng.random() < 0.5:
-            components.append("unmodeled_component")
-        failed = bool(set(components).intersection(active))
+    for item in observations:
+        outcome = str(item["value"])
+        channel = str(item["channel"])
         requests.append({
-            "request_id": f"{scenario_id}-{episode_index:05d}-request-{request_index:02d}",
-            "failed": failed,
-            "components": sorted(set(components)),
+            "request_id": str(item["evidence_id"]),
+            "failed": outcome != "ok",
+            "outcome": outcome,
+            "components": list(REQUEST_PATHS.get(channel, ())),
         })
     return requests
+
 
 def _flip(value: str):
     return {"bad": "ok", "ok": "bad"}.get(value, value)
@@ -220,9 +194,10 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                     "origin_verified": provenance_attack != "spoofed_origin",
                     "lineage_complete": provenance_attack != "missing_lineage",
                 })
-            request_traces = _generate_request_traces(scenario["id"], rng, episode_index=index)
+            episode_id = f'{scenario["id"]}-{seed}-{index:05d}'
+            request_traces = _generate_request_traces(observations, episode_id=episode_id)
             records.append({
-                "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
+                "episode_id": episode_id,
                 "scenario_id": scenario["id"],
                 "truth_cause": scenario["truth"],
                 "truth_diagnosis_status": scenario["truth_diagnosis_status"],
