@@ -9,7 +9,7 @@ class SharedMultistepPipelineTests(unittest.TestCase):
             seeds=(3, 5), steps=10, robots=3, hazard_period=3,
             goal_progress=4, temporal_window=3, bootstrap_samples=100,
         )
-        self.assertEqual(report["schema_version"], "vla-team-shared-multistep-result-0.1")
+        self.assertEqual(report["schema_version"], "vla-team-shared-multistep-result-0.2")
         self.assertEqual(len(report["episodes"]), 2)
         for episode in report["episodes"]:
             self.assertEqual(len(episode["online_observations"]), 10)
@@ -51,6 +51,54 @@ class SharedMultistepPipelineTests(unittest.TestCase):
             "all_directed_links_available",
             report["manifest"]["communication_assumption"],
         )
+
+
+    def test_controlled_local_faults_and_operational_vetoes_are_recorded(self):
+        report = run_shared_multistep_pipeline(
+            seeds=(2,), steps=6, robots=3, hazard_period=2,
+            goal_progress=2, bootstrap_samples=100,
+            local_primary_miss_probability=1.0,
+            communication_dropout_probability=1.0,
+            safety_veto_probability=1.0,
+        )
+        episode = report["episodes"][0]
+        offline = episode["offline_ground_truth"]
+        self.assertEqual(offline["injected_local_primary_fault_steps"], [1, 3, 5])
+        self.assertEqual(len(episode["operational_conditions"]["communication_availability_by_step"]), 6)
+        self.assertEqual(len(episode["operational_conditions"]["safety_approved_by_step"]), 6)
+        self.assertTrue(all(
+            not available
+            for step in episode["operational_conditions"]["communication_availability_by_step"]
+            for available in step.values()
+        ))
+        self.assertTrue(all(
+            not approved
+            for step in episode["operational_conditions"]["safety_approved_by_step"]
+            for approved in step.values()
+        ))
+        self.assertEqual(episode["role_execution_comparison"]["dynamic"]["metrics"]["advance_steps"], 0)
+        self.assertEqual(episode["role_execution_comparison"]["static_baseline"]["metrics"]["advance_steps"], 0)
+
+    def test_cross_channel_common_cause_is_separate_from_local_fault(self):
+        report = run_shared_multistep_pipeline(
+            seeds=(4,), steps=4, robots=2, hazard_period=2,
+            goal_progress=1, bootstrap_samples=100,
+            cross_channel_common_miss_probability=1.0,
+        )
+        offline = report["episodes"][0]["offline_ground_truth"]
+        self.assertEqual(offline["cross_channel_common_miss_steps"], [1, 3])
+        self.assertEqual(offline["injected_local_primary_fault_steps"], [])
+        self.assertIn("cross_channel_common_cause", report["manifest"]["scenario_factors"])
+
+    def test_invalid_operational_probabilities_are_rejected(self):
+        with self.assertRaises(ValueError):
+            run_shared_multistep_pipeline(
+                seeds=(1,), steps=4, communication_dropout_probability=1.1
+            )
+        with self.assertRaises(ValueError):
+            run_shared_multistep_pipeline(
+                seeds=(1,), steps=4, safety_veto_probability=-0.1
+            )
 
     def test_invalid_episode_parameters_are_rejected(self):
         with self.assertRaises(ValueError):
