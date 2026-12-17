@@ -122,6 +122,10 @@ class SafetyTests(unittest.TestCase):
 
 
 class OrchestratorTests(unittest.TestCase):
+    def test_action_parser_requires_explicit_action_line(self):
+        self.assertEqual(MultiAgentWorkflow._extract_action("Do not continue; hold."), "hold")
+        self.assertEqual(MultiAgentWorkflow._extract_action("Reasoning\\nACTION: independent_refetch"), "independent_refetch")
+
     def test_workflow_requires_five_roles(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
