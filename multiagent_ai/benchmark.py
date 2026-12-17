@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import Diagnosis
+from .baselines import model_based_diagnose, trace_first_failure_diagnose
 from .diagnosis import FaultHypothesis, Observation, diagnose
 from .safety import SafetySupervisor
 
@@ -115,8 +116,8 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                     "channel": channel, "value": value,
                     "evidence_id": f'{scenario["id"]}-{index:05d}-{channel}',
                     "origin_id": origin_id,
-                    "origin_verified": provenance_attack == "none",
-                    "lineage_complete": provenance_attack == "none",
+                    "origin_verified": provenance_attack != "spoofed_origin",
+                    "lineage_complete": provenance_attack != "missing_lineage",
                 })
             records.append({
                 "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
@@ -251,6 +252,8 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         ]
         naive = diagnose(naive_obs, hypotheses)
         aware = diagnose(observations, hypotheses)
+        model_based = model_based_diagnose(observations, hypotheses)
+        trace_based = trace_first_failure_diagnose(observations, hypotheses)
 
         def predicts_fault(result: Diagnosis) -> bool:
             return result.status == "IDENTIFIED" and result.candidate_causes != ("no_fault",)
@@ -260,13 +263,15 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "majority": {"predicted_fault": majority_fault},
             "no_provenance": {"predicted_fault": predicts_fault(naive), "diagnosis": naive},
             "provenance_aware": {"predicted_fault": predicts_fault(aware), "diagnosis": aware},
+            "model_based": {"predicted_fault": predicts_fault(model_based), "diagnosis": model_based},
+            "trace_first_failure": {"predicted_fault": predicts_fault(trace_based), "diagnosis": trace_based},
         })
     per_scenario = {}
     for scenario_id in sorted({item["scenario_id"] for item in evaluated}):
         subset = [item for item in evaluated if item["scenario_id"] == scenario_id]
         per_scenario[scenario_id] = {
             method: _metrics(subset, method)
-            for method in ("majority", "no_provenance", "provenance_aware")
+            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure")
         }
     return {
         "schema_version": "multiagent-ai-provenance-benchmark-0.1",
@@ -275,7 +280,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         "scenario_count": len(per_scenario),
         "baselines": {
             method: _metrics(evaluated, method)
-            for method in ("majority", "no_provenance", "provenance_aware")
+            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure")
         },
         "per_scenario": per_scenario,
         "paired_bootstrap": _bootstrap_paired(evaluated),
@@ -284,11 +289,13 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "ground_truth_access": "offline_evaluator_only",
             "no_provenance_control": "same finite-signature diagnosis, but every agent channel is treated as an independent origin",
             "majority_vote_scope": "binary anomaly detection only; not root-cause attribution",
+            "model_based_scope": "consistency-based minimum-cardinality diagnosis over the finite hypothesis model; provenance ignored",
+            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",
             "safety_policy": "UNKNOWN->HOLD; AMBIGUOUS->independent_refetch; identified fault->isolate_source; identified no_fault->continue",
         },
         "limitations": [
             "Synthetic hand-authored signatures; not a benchmark of live LLM behavior.",
-            "The two diagnosis conditions differ only in origin grouping.",
+            "The no-provenance and provenance-aware conditions differ only in origin grouping. The model-based baseline independently enumerates consistent minimum-cardinality diagnoses. The trace baseline uses only the first non-nominal event.",
             "Majority vote detects binary anomalies and cannot identify root causes.",
             "Integrity flags are trusted inputs; cryptographic origin attestation and forged trust flags are not modelled.",
             "Bootstrap intervals quantify only this synthetic episode generator; no independent literature baselines are included.",
