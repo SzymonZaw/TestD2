@@ -135,6 +135,37 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.action, "hold")
 
+    def test_no_fault_continuation_requires_independent_nominal_verification(self):
+        diagnosis = Diagnosis("IDENTIFIED", ("no_fault",), ("diag-1",))
+        self.assertFalse(self.safety.decide(diagnosis, "continue").allowed)
+        self.assertFalse(self.safety.decide(
+            diagnosis, "continue", nominal_state_verified=True,
+            verification_evidence_ids=("v1", "v2"),
+            verification_origin_ids=("origin-1",),
+        ).allowed)
+        self.assertFalse(self.safety.decide(
+            diagnosis, "continue", nominal_state_verified=True,
+            verification_evidence_ids=("diag-1", "v2"),
+            verification_origin_ids=("origin-1", "origin-2"),
+        ).allowed)
+        allowed = self.safety.decide(
+            diagnosis, "continue", nominal_state_verified=True,
+            verification_evidence_ids=("v1", "v2"),
+            verification_origin_ids=("origin-1", "origin-2"),
+        )
+        self.assertTrue(allowed.allowed)
+        self.assertEqual(allowed.action, "continue")
+
+    def test_independent_verification_cannot_override_fault_diagnosis(self):
+        diagnosis = Diagnosis("IDENTIFIED", ("fault_a",), ("diag-1",))
+        decision = self.safety.decide(
+            diagnosis, "continue", nominal_state_verified=True,
+            verification_evidence_ids=("v1", "v2"),
+            verification_origin_ids=("origin-1", "origin-2"),
+        )
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.action, "hold")
+
     def test_majority_vote_tie_returns_none(self):
         self.assertIsNone(majority_vote(["A", "B"]))
         self.assertEqual(majority_vote(["A", "A", "B"]), "A")
