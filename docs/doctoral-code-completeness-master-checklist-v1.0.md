@@ -81,6 +81,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | REC-06 | Wykazanie przewagi nad baseline'ami: bez diagnozy, diagnoza bez rekonfiguracji, rekonfiguracja bez korelacji, proste OR/voting/hold. | NOT STARTED | Wymaga wspólnego benchmarku i zamrożonych konfiguracji. |
 | REC-07 | Decyzja allocator'a wpływa na abstrakcyjne komendy i postęp zadania; sparowane porównanie dynamicznego właściciela ze stałym właścicielem na identycznych dowodach. | DONE (abstract execution model) | `vla_team/reconfiguration_execution.py`, `tests/test_reconfiguration_execution.py`, integracja w `vla_team/shared_episode_pipeline.py::run_shared_multistep_pipeline`. Nie jest to jeszcze integracja z per-robotową dynamiką ani fizyką MuJoCo. |
 | REC-08 | Kontrolowane lokalne i wspólne błędy percepcji, dropout skierowanych łączy, veto safety; wspólne ślady dla dynamicznego i statycznego właściciela. | DONE (simulation protocol v0.2; CI pending) | `vla_team/shared_episode_pipeline.py`, CLI `scripts/run_shared_multistep_pipeline.py`, schema `schemas/vla-team-shared-multistep-result-0.2.schema.json`, testy w `tests/test_shared_multistep_pipeline.py`. |
+| REC-09 | MuJoCo: lokalny/wspólny dropout niezależnego kanału odległościowego jest reprezentowany jako brak pomiaru; diagnoza zwraca unknown, a supervisor fail-closed zatrzymuje ruch. | DONE (implementation; CI pending) | `vla_team/mujoco_team_simulator.py`, `vla_team/local_fault_diagnosis.py`, `tests/test_mujoco_team_simulator.py`, `tests/test_local_fault_diagnosis.py`. Kanał range to nadal proxy geometryczne, nie fizyczny sensor. |
 
 ## 8. Safety i wykonanie akcji
 
@@ -305,3 +306,6 @@ Pipeline obsługuje lokalny primary miss, wspólny primary miss, cross-channel c
 Pipeline wylicza również epizodową, sparowaną różnicę dynamiczny minus statyczny (postęp, advance/hold, unsafe attempts i task success) z bootstrapem po parach.
 
 Przykładowe ustawienia CLI i zalecany eksperyment czynnikowy opisano w `docs/doctoral-low-cost-execution-plan-v1.0.md`. Prawdopodobieństwa demonstracyjne nie są kalibracją empiryczną; należy raportować zrealizowane liczby zdarzeń i niepewność.
+## 14. Odporność MuJoCo na brak niezależnego pomiaru range
+
+MuJoCo obsługuje `local_range_dropout` i `shared_range_dropout`. Brak pomiaru jest jawnie kodowany jako `None`; agregat zespołowy staje się niedostępny, supervisor zatrzymuje zespół, a lokalna diagnoza nie identyfikuje awarii kamery, jeżeli choć jeden niezależny pomiar w oknie jest niedostępny. Testy obejmują awarię lokalną kamery i range tego samego robota oraz skorelowaną awarię obu kanałów w całym zespole. Nie jest to model kalibrowanego fizycznego czujnika.
