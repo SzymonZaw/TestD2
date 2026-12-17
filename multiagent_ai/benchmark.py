@@ -94,8 +94,9 @@ SCENARIOS = (
 
 
 
-TRACE_KNOWN_COMPONENTS = ("agent_a_transform", "communication_link", "partial_source")
+TRACE_KNOWN_COMPONENTS = ("shared_source", "agent_a_transform", "communication_link", "partial_source")
 TRACE_COMPONENT_TO_CAUSE = {
+    "shared_source": "shared_source_fault",
     "agent_a_transform": "agent_a_transform_fault",
     "communication_link": "communication_fault",
     "partial_source": "partial_source_fault",
@@ -105,9 +106,9 @@ REQUEST_TRACE_IDENTIFIABILITY = {
     "M4": "AMBIGUOUS", "M5": "UNKNOWN", "M6": "UNKNOWN", "M7": "IDENTIFIED",
 }
 REQUEST_PATHS = {
-    "agent_a": ("agent_a_transform", "communication_link", "partial_source"),
-    "agent_b": ("communication_link", "partial_source"),
-    "agent_c": (),
+    "agent_a": ("shared_source", "agent_a_transform", "communication_link", "partial_source"),
+    "agent_b": ("shared_source", "communication_link", "partial_source"),
+    "agent_c": ("shared_source",),
 }
 
 
