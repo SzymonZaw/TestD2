@@ -10,6 +10,12 @@ Obowiązującym źródłem zakresu pracy jest [stała karta doktorska v1.0](docs
 
 Oryginalność luki pozostaje przedmiotem weryfikacji. Nie deklarujemy jej jako potwierdzonej.
 
+## Plan realizacji przy ograniczonym budżecie
+
+Przyjęto etapowy model walidacji: główny benchmark wieloagentowy w symulacji, VLA na wspólnych/paired danych offline oraz jeden fizyczny robot jako minimalny demonstrator przechwytywania danych i bezpiecznego nadzoru. Drugi fizyczny robot jest rozszerzeniem opcjonalnym, nie warunkiem rozpoczęcia prac. Symulacja i offline pairing nie są przedstawiane jako fizyczny eksperyment wielorobotowy.
+
+Szczegóły, etapy, bramki zakupowe, mapowanie Z1–Z8 i ograniczenia wnioskowania: [Niskokosztowy plan realizacji doktoratu v1.0](docs/doctoral-low-cost-execution-plan-v1.0.md).
+
 ## Aktywna ścieżka kodu
 
 Nowy pakiet `vla_team/` jest jedyną aktywną ścieżką implementacyjną tego doktoratu w repozytorium.
