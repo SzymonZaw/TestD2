@@ -29,6 +29,16 @@ def main() -> None:
     write_report(report, args.output)
     print(f"wrote {args.output}")
     print(f"episodes={report['episodes']} scenarios={report['scenario_count']}")
+    for method, intervals in report["paired_bootstrap"]["per_method_intervals"].items():
+        print(f"{method} 95% CIs:")
+        for metric, result in intervals.items():
+            low, high = result["ci_95_percentile"]
+            print(f"  {metric}: {result['estimate']:.3f} [{low:.3f}, {high:.3f}]")
+    print("Paired differences vs provenance_aware (method - provenance_aware):")
+    for method, intervals in report["paired_bootstrap"]["paired_differences_vs_provenance_aware"].items():
+        unsupported = intervals["unsupported_identification_rate"]
+        low, high = unsupported["ci_95_percentile"]
+        print(f"  {method} unsupported-identification difference: {unsupported['estimate']:.3f} [{low:.3f}, {high:.3f}]")
     for method, metrics in report["baselines"].items():
         print(
             f"{method}: F1={metrics['detection_f1']:.3f}, "
