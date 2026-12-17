@@ -1,6 +1,8 @@
 import unittest
 
 from multiagent_ai.benchmark import evaluate_episodes, generate_episodes, run_benchmark
+from multiagent_ai.baselines import model_based_diagnose, trace_first_failure_diagnose
+from multiagent_ai.diagnosis import FaultHypothesis, Observation
 
 
 class ProvenanceBenchmarkTests(unittest.TestCase):
@@ -70,10 +72,56 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertIn("false_attribution_rate_no_provenance_minus_provenance_aware",
                       first["differences"])
 
+    def test_model_based_baseline_enumerates_minimal_consistent_diagnoses(self):
+        observations = [
+            Observation("a", "bad", "e1", "src-a"),
+            Observation("b", "ok", "e2", "src-b"),
+        ]
+        hypotheses = [
+            FaultHypothesis("shared_fault", {"a": "bad", "b": "bad"}),
+            FaultHypothesis("local_fault", {"a": "bad", "b": "ok"}),
+            FaultHypothesis("no_fault", {"a": "ok", "b": "ok"}),
+        ]
+        result = model_based_diagnose(observations, hypotheses)
+        self.assertEqual(result.status, "IDENTIFIED")
+        self.assertEqual(result.candidate_causes, ("local_fault",))
+
+    def test_model_based_baseline_preserves_equivalent_minimal_diagnoses(self):
+        observations = [Observation("a", "bad", "e1", "src-a")]
+        hypotheses = [
+            FaultHypothesis("fault_a", {"a": "bad"}),
+            FaultHypothesis("fault_b", {"a": "bad"}),
+            FaultHypothesis("no_fault", {"a": "ok"}),
+        ]
+        result = model_based_diagnose(observations, hypotheses)
+        self.assertEqual(result.status, "AMBIGUOUS")
+        self.assertEqual(set(result.candidate_causes), {"fault_a", "fault_b"})
+
+    def test_trace_baseline_uses_first_failure_only(self):
+        observations = [
+            Observation("a", "bad", "e1", "src-a"),
+            Observation("b", "ok", "e2", "src-b"),
+        ]
+        hypotheses = [
+            FaultHypothesis("shared_fault", {"a": "bad", "b": "bad"}),
+            FaultHypothesis("local_fault", {"a": "bad", "b": "ok"}),
+        ]
+        result = trace_first_failure_diagnose(observations, hypotheses)
+        self.assertEqual(result.status, "AMBIGUOUS")
+        self.assertEqual(set(result.candidate_causes), {"shared_fault", "local_fault"})
+
+    def test_report_contains_independent_diagnosis_baselines(self):
+        report = run_benchmark(episodes_per_scenario=2, seed=4)
+        methods = report["baselines"]
+        self.assertIn("model_based", methods)
+        self.assertIn("trace_first_failure", methods)
+        self.assertEqual(methods["model_based"]["identification_coverage"], 1.0 / 7.0)
+        self.assertGreater(methods["trace_first_failure"]["ambiguous_rate"], 0.0)
+
     def test_report_contains_paired_baselines_and_metrics(self):
         report = run_benchmark(episodes_per_scenario=2, seed=17)
         self.assertEqual(report["episodes"], 14)
-        self.assertEqual(set(report["baselines"]), {"majority", "no_provenance", "provenance_aware"})
+        self.assertEqual(set(report["baselines"]), {"majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure"})
         self.assertIn("detection_f1", report["baselines"]["provenance_aware"])
         self.assertIn("false_attribution_rate_per_episode", report["baselines"]["provenance_aware"])
 
