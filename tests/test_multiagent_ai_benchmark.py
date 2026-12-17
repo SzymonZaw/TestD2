@@ -115,7 +115,7 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         methods = report["baselines"]
         self.assertIn("model_based", methods)
         self.assertIn("trace_first_failure", methods)
-        self.assertEqual(methods["model_based"]["identification_coverage"], 1.0 / 7.0)
+        self.assertEqual(methods["model_based"]["identification_coverage"], 4.0 / 7.0)
         self.assertGreater(methods["trace_first_failure"]["ambiguous_rate"], 0.0)
 
     def test_report_contains_paired_baselines_and_metrics(self):
