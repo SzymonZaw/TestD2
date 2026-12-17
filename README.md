@@ -787,3 +787,6 @@ fizycznym robotem. Obecna heurystyka temporalna często zwraca ambiguous/unknown
 więc benchmark może wykazać bezpieczne zatrzymanie zamiast korzyści z handoffu.
 
 Pełna mapa grup, granic i komend: [scripts/README.md](scripts/README.md).
+
+
+The safety policy now requires separately verified nominal-state evidence before any workflow continuation. See [benchmark v0.2 safety and GDE notes](docs/multiagent-ai-provenance-benchmark-v0.2.md).
