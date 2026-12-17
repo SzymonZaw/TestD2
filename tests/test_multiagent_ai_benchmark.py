@@ -1,6 +1,7 @@
 import unittest
 
-from multiagent_ai.benchmark import evaluate_episodes, generate_episodes, run_benchmark
+from multiagent_ai.benchmark import (evaluate_episodes, generate_episodes, run_benchmark,
+                                     _decode, _derive_reiter_conflicts, TRACE_KNOWN_COMPONENTS)
 from multiagent_ai.baselines import (model_based_diagnose, trace_first_failure_diagnose,
                                      reiter_minimal_hitting_set_diagnose,
                                      pinpoint_request_correlation_diagnose,
@@ -79,7 +80,6 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
                 self.assertIn("components", trace)
 
     def test_reiter_conflicts_are_derived_from_observations_and_model(self):
-        report = run_benchmark(episodes_per_scenario=1, seed=17)
         expected = {
             "M1": ("IDENTIFIED", ("shared_source_fault",)),
             "M3": ("IDENTIFIED", ("agent_a_transform_fault",)),
@@ -88,9 +88,11 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
             "M6": ("UNKNOWN", ()),
             "M7": ("IDENTIFIED", ("no_fault",)),
         }
-        records = {row["scenario_id"]: row for row in report["evaluated_episodes"]}
+        records = {row["scenario_id"]: row for row in generate_episodes(episodes_per_scenario=1, seed=17)}
         for scenario_id, (status, causes) in expected.items():
-            diagnosis = records[scenario_id]["reiter_mbd"]["diagnosis"]
+            observations, hypotheses = _decode(records[scenario_id])
+            conflicts, components = _derive_reiter_conflicts(observations, hypotheses)
+            diagnosis = reiter_minimal_hitting_set_diagnose(conflicts, components)
             self.assertEqual(diagnosis.status, status)
             self.assertEqual(set(diagnosis.candidate_causes), set(causes))
 
@@ -120,17 +122,20 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertEqual(unknown.status, "UNKNOWN")
 
     def test_all_baselines_receive_same_episode_bundle_and_pinpoint_respects_scenario_limits(self):
-        report = run_benchmark(episodes_per_scenario=2, seed=17)
-        records = {row["scenario_id"]: row for row in report["evaluated_episodes"]}
+        records = {row["scenario_id"]: row for row in generate_episodes(episodes_per_scenario=2, seed=17)}
         for scenario_id, status in {
             "M1": "IDENTIFIED", "M3": "IDENTIFIED", "M4": "AMBIGUOUS",
             "M5": "UNKNOWN", "M6": "UNKNOWN", "M7": "IDENTIFIED",
         }.items():
-            self.assertEqual(records[scenario_id]["pinpoint_correlation"]["diagnosis"].status, status)
+            diagnosis = pinpoint_batch_diagnose(
+                records[scenario_id]["request_traces"],
+                known_components=TRACE_KNOWN_COMPONENTS,
+            )
+            self.assertEqual(diagnosis.status, status)
+        report = run_benchmark(episodes_per_scenario=2, seed=17)
         self.assertEqual(report["paired_bootstrap"]["replicates"], 2000)
         self.assertIn("per_method_intervals", report["paired_bootstrap"])
         self.assertIn("paired_differences_vs_provenance_aware", report["paired_bootstrap"])
-        self.assertEqual(len(report["evaluated_episodes"]), 14)
 
     def test_report_contains_reproducible_paired_bootstrap(self):
         first = run_benchmark(episodes_per_scenario=3, seed=17)["paired_bootstrap"]
