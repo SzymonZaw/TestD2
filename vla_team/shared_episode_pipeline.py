@@ -322,13 +322,16 @@ def run_shared_multistep_pipeline(
         # rotated deterministically across episode seeds.
         local_fault_robot = robot_ids[seed % len(robot_ids)]
         local_rng = random.Random(seed + 246813579)
+        injected_local_fault_steps = []
         local_fault_records = []
         for sensor_record in evidence_trace.records:
             injected = bool(
                 sensor_record.actual_hazard
+                and not sensor_record.cross_channel_common_miss_sampled
                 and local_rng.random() < local_primary_miss_probability
             )
             if injected:
+                injected_local_fault_steps.append(sensor_record.evidence.step_index)
                 robot_index = robot_ids.index(local_fault_robot)
                 flags = list(sensor_record.evidence.primary_flags)
                 flags[robot_index] = False
@@ -529,6 +532,8 @@ def run_shared_multistep_pipeline(
                     item.evidence.step_index for item in evidence_trace.records
                     if item.cross_channel_common_miss_sampled
                 ],
+                "injected_local_primary_fault_robot": local_fault_robot,
+                "injected_local_primary_fault_steps": injected_local_fault_steps,
                 "simulator_task_success": simulation.task_success,
             },
         })
