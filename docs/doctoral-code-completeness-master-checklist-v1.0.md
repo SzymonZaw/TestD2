@@ -79,6 +79,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | REC-04 | Przydział uwzględnia kompetencje, dostępność, zasięg, osiągalność, ograniczenia geometryczne, konflikt zasobów i koszt przełączenia. | NOT STARTED | Obecny allocator jest logiczny; nie rozwiązuje pełnego problemu wykonalności zadania. |
 | REC-05 | Obsługa rollback, recovery, utraty łączności, konfliktów zadań i degradacji z audytowalnymi powodami. | PARTIAL | Histereza/recovery i fail-closed hold istnieją; pełne rollback i wielozadaniowe konflikty nie są domknięte. |
 | REC-06 | Wykazanie przewagi nad baseline'ami: bez diagnozy, diagnoza bez rekonfiguracji, rekonfiguracja bez korelacji, proste OR/voting/hold. | NOT STARTED | Wymaga wspólnego benchmarku i zamrożonych konfiguracji. |
+| REC-07 | Decyzja allocator'a wpływa na abstrakcyjne komendy i postęp zadania; sparowane porównanie dynamicznego właściciela ze stałym właścicielem na identycznych dowodach. | DONE (abstract execution model) | `vla_team/reconfiguration_execution.py`, `tests/test_reconfiguration_execution.py`, integracja w `vla_team/shared_episode_pipeline.py::run_shared_multistep_pipeline`. Nie jest to jeszcze integracja z per-robotową dynamiką ani fizyką MuJoCo. |
 
 ## 8. Safety i wykonanie akcji
 
@@ -290,3 +291,9 @@ o fizycznym zespole na podstawie poziomu A–C.
 | HW-04 | Zatwierdzenie przez promotora, że proporcja symulacja/offline/fizyczna walidacja jest zgodna z wymaganiami rozprawy. | BLOCKED | Wymaga konsultacji akademickiej. |
 
 Statusy HW-01 dotyczą dokumentacji planu, a nie walidacji technicznej. Istniejące statusy PHYS-01/02 dotyczące rzeczywistych danych z minimum dwóch robotów pozostają BLOCKED do czasu pozyskania takich danych. Nie obniżono wymagań dowodowych; zmieniono kolejność i priorytet wydatków.
+
+## 12. Wykonanie decyzji rekonfiguracji w benchmarku abstrakcyjnym
+
+Nowy moduł `vla_team/reconfiguration_execution.py` mapuje decyzje allocator'a na komendy jednego właściciela zadania (`advance`/ `hold`) i aktualizuje wspólny postęp zadania. Benchmark porównuje dynamiczny przydział z właścicielem statycznym na tych samych obserwacjach, diagnozach i warunku bezpieczeństwa. Testy pokrywają handoff po identyfikacji uszkodzonego właściciela, fail-closed dla diagnozy ambiguous/unknown oraz HOLD przy dodatnim/brakującym sygnale bezpieczeństwa.
+
+**Ograniczenie:** to osobny model abstrakcyjnego wykonania zadania, a nie integracja z per-robotowym stanem `team_simulator.py`, dynamiką MuJoCo ani sprzętem. Obecna heurystyka temporalna często nie identyfikuje jednoznacznie lokalnej awarii; wówczas model celowo zatrzymuje zadanie. Wyniki nie mogą być przedstawiane jako dowód przewagi fizycznej rekonfiguracji.
