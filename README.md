@@ -763,6 +763,13 @@ Dispatcher ujednolica punkt wejścia, nie scala niezgodnych formatów danych ani
 nie oznacza osobnych torów badawczych jako jednego zwalidowanego pipeline'u.
 Wspólny pipeline wielokrokowy porównuje teraz wykonanie z dynamicznym
 właścicielem zadania i stałym właścicielem na identycznych obserwacjach.
+W wersji v0.2 pipeline pozwala dodatkowo kontrolować lokalne błędy
+kanału podstawowego, wspólne błędy kanału, wspólną przyczynę cross-channel,
+utratę każdego skierowanego łącza komunikacyjnego i veto safety każdego
+robota. Warunki operacyjne są losowane deterministycznie per seed i krok,
+zapisane oddzielnie od obserwacji sensorycznych; etykiety awarii pozostają
+offline-only. Raport i schema: `schemas/vla-team-shared-multistep-result-0.2.schema.json`.
+
 Moduł `vla_team/reconfiguration_execution.py` przekłada decyzję allocator'a
 na komendy `advance/hold` i mierzy postęp abstrakcyjnego zadania. Niejednoznaczna
 lub nieznana diagnoza, niejasny kanał safety albo veto powodują HOLD. To osobny
