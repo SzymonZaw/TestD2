@@ -99,3 +99,118 @@ def trace_first_failure_diagnose(
         "IDENTIFIED", candidates, (first.evidence_id,),
         "A unique configured cause matches the first non-nominal event.",
     )
+
+
+
+def reiter_minimal_hitting_set_diagnose(
+    conflict_sets: tuple[tuple[str, ...], ...] | list[list[str]],
+    components: tuple[str, ...] | list[str],
+    *,
+    evidence_ids: tuple[str, ...] = (),
+) -> Diagnosis:
+    """Reiter-style diagnosis as minimal hitting sets of model-derived conflicts.
+
+    A conflict set states that at least one listed component cannot be healthy.
+    Diagnoses are minimal sets intersecting every conflict. Conflict sets must
+    be produced by a system model, not copied from the hidden truth labels.
+    """
+    known = set(components)
+    if not known:
+        return Diagnosis("UNKNOWN", rationale="No modeled components.")
+    if not conflict_sets:
+        return Diagnosis("IDENTIFIED", ("no_fault",), evidence_ids,
+                         "The system model produced no conflict.")
+    conflicts = [frozenset(item) for item in conflict_sets]
+    if any(not item for item in conflicts):
+        return Diagnosis("UNKNOWN", rationale="An empty conflict set is invalid.")
+    if any(not item.issubset(known) for item in conflicts):
+        return Diagnosis("UNKNOWN", rationale="A conflict references an unmodeled component.")
+
+    candidates: set[frozenset[str]] = {frozenset()}
+    for conflict in conflicts:
+        expanded: set[frozenset[str]] = set()
+        for candidate in candidates:
+            if candidate.intersection(conflict):
+                expanded.add(candidate)
+            else:
+                expanded.update(candidate | {component} for component in conflict)
+        minimal: set[frozenset[str]] = set()
+        for candidate in sorted(expanded, key=lambda value: (len(value), sorted(value))):
+            if not any(existing.issubset(candidate) for existing in minimal):
+                minimal.add(candidate)
+        candidates = minimal
+
+    labels = tuple(sorted("+".join(sorted(item)) for item in candidates))
+    if len(labels) != 1:
+        return Diagnosis("AMBIGUOUS", labels, evidence_ids,
+                         "Several minimal hitting-set diagnoses satisfy all conflict sets.")
+    return Diagnosis("IDENTIFIED", labels, evidence_ids,
+                     "One minimal hitting-set diagnosis satisfies all model-derived conflict sets.")
+
+
+def pinpoint_request_correlation_diagnose(
+    requests: list[dict[str, object]] | tuple[dict[str, object], ...],
+    *,
+    known_components: tuple[str, ...] | list[str],
+) -> dict[str, Diagnosis]:
+    """Pinpoint-inspired request/component correlation localizer.
+
+    It ranks components by the difference between request failure rates when
+    the component is present and absent. This is a transparent association
+    baseline inspired by Pinpoint's request tagging and failure/success
+    correlation, not a reproduction of its original data-mining engine.
+    """
+    if not requests:
+        return {}
+    failed_total = sum(bool(item.get("failed")) for item in requests)
+    success_total = len(requests) - failed_total
+    if not failed_total or not success_total:
+        return {
+            str(item.get("request_id", index)): Diagnosis(
+                "UNKNOWN", rationale="Both failed and successful request traces are required."
+            )
+            for index, item in enumerate(requests)
+        }
+
+    all_components = set()
+    for item in requests:
+        raw = item.get("components", ())
+        if isinstance(raw, (list, tuple, set)):
+            all_components.update(str(value) for value in raw)
+    scores: dict[str, float] = {}
+    for component in all_components:
+        present = [item for item in requests if component in item.get("components", ())]
+        absent = [item for item in requests if component not in item.get("components", ())]
+        if not present or not absent:
+            continue
+        present_rate = sum(bool(item.get("failed")) for item in present) / len(present)
+        absent_rate = sum(bool(item.get("failed")) for item in absent) / len(absent)
+        scores[component] = present_rate - absent_rate
+
+    results: dict[str, Diagnosis] = {}
+    known = set(known_components)
+    for index, item in enumerate(requests):
+        request_id = str(item.get("request_id", index))
+        if not bool(item.get("failed")):
+            results[request_id] = Diagnosis("IDENTIFIED", ("no_fault",), (),
+                                            "The request trace is classified as successful.")
+            continue
+        local = [str(value) for value in item.get("components", ())]
+        local_scores = {key: scores.get(key, 0.0) for key in local}
+        if not local_scores:
+            results[request_id] = Diagnosis("UNKNOWN", rationale="No component spans in failed request.")
+            continue
+        best = max(local_scores.values())
+        if best <= 0.0:
+            results[request_id] = Diagnosis("UNKNOWN", rationale="No component is positively associated with request failure.")
+            continue
+        winners = tuple(sorted(key for key, value in local_scores.items() if value == best))
+        if any(key not in known for key in winners):
+            results[request_id] = Diagnosis("UNKNOWN", rationale="Top-ranked component is outside the configured system model.")
+        elif len(winners) > 1:
+            results[request_id] = Diagnosis("AMBIGUOUS", winners, (),
+                                            "Several request components have equal maximum failure association.")
+        else:
+            results[request_id] = Diagnosis("IDENTIFIED", winners, (),
+                                            "One request component has the highest failure association.")
+    return results
