@@ -66,6 +66,10 @@ class TraceTests(unittest.TestCase):
             trace.append({"event_type": "start", "text": "safe"})
             trace.append({"event_type": "finish", "count": 2})
             self.assertTrue(HashChainedJSONLTrace.verify(path))
+            second = workflow.run("Repeat task", {"doc-A": "source text"})
+            self.assertNotEqual(result["run_id"], second["run_id"])
+            self.assertEqual(len(second["provenance"]), 6)
+            self.assertTrue(HashChainedJSONLTrace.verify(path))
             rows = open(path, encoding="utf-8").readlines()
             record = json.loads(rows[0])
             record["event"]["text"] = "tampered"
