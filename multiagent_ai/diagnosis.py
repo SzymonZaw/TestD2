@@ -17,8 +17,8 @@ class Observation:
     value: str
     evidence_id: str
     origin_id: str
-    origin_verified: bool = True
-    lineage_complete: bool = True
+    origin_verified: bool = False
+    lineage_complete: bool = False
 
 
 @dataclass(frozen=True)
