@@ -94,12 +94,15 @@ def _flip(value: str) -> str:
 
 
 def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
-                       observation_noise: float = 0.0) -> tuple[dict[str, Any], ...]:
+                       observation_noise: float = 0.0,
+                       provenance_attack: str = "none") -> tuple[dict[str, Any], ...]:
     """Generate deterministic paired cases; truth is separate from observations."""
     if isinstance(episodes_per_scenario, bool) or not isinstance(episodes_per_scenario, int) or episodes_per_scenario < 1:
         raise ValueError("episodes_per_scenario must be a positive integer")
     if not 0.0 <= observation_noise <= 1.0:
         raise ValueError("observation_noise must be between 0 and 1")
+    if provenance_attack not in {"none", "spoofed_origin", "missing_lineage"}:
+        raise ValueError("unsupported provenance_attack")
     rng = random.Random(seed)
     records = []
     for scenario in SCENARIOS:
@@ -112,6 +115,8 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                     "channel": channel, "value": value,
                     "evidence_id": f'{scenario["id"]}-{index:05d}-{channel}',
                     "origin_id": origin_id,
+                    "origin_verified": provenance_attack != "spoofed_origin",
+                    "lineage_complete": provenance_attack != "missing_lineage",
                 })
             records.append({
                 "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
@@ -180,6 +185,56 @@ def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
     }
 
 
+def _bootstrap_paired(rows: list[dict[str, Any]], *, replicates: int = 2000,
+                      seed: int = 2718) -> dict[str, Any]:
+    """Scenario-stratified paired episode bootstrap for ablation differences."""
+    rng = random.Random(seed)
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(row["scenario_id"], []).append(row)
+
+    def stats(sample: list[dict[str, Any]]) -> tuple[float, float]:
+        naive_false = aware_false = naive_covered = aware_covered = 0
+        for row in sample:
+            truth = row["truth_cause"]
+            n = row["no_provenance"]["diagnosis"]
+            a = row["provenance_aware"]["diagnosis"]
+            naive_false += int(n.status == "IDENTIFIED" and n.candidate_causes != (truth,))
+            aware_false += int(a.status == "IDENTIFIED" and a.candidate_causes != (truth,))
+            naive_covered += int(n.status == "IDENTIFIED")
+            aware_covered += int(a.status == "IDENTIFIED")
+        size = len(sample)
+        return ((naive_false - aware_false) / size,
+                (naive_covered - aware_covered) / size)
+
+    point = stats(rows)
+    draws = [[], []]
+    for _ in range(replicates):
+        sample = []
+        for group in groups.values():
+            sample.extend(rng.choices(group, k=len(group)))
+        values = stats(sample)
+        draws[0].append(values[0])
+        draws[1].append(values[1])
+
+    def ci(values: list[float]) -> list[float]:
+        values = sorted(values)
+        return [values[int(0.025 * (len(values) - 1))],
+                values[int(0.975 * (len(values) - 1))]]
+
+    return {
+        "method": "scenario-stratified paired episode bootstrap",
+        "replicates": replicates, "seed": seed,
+        "differences": {
+            "false_attribution_rate_no_provenance_minus_provenance_aware": {
+                "estimate": point[0], "ci_95_percentile": ci(draws[0])},
+            "identification_coverage_no_provenance_minus_provenance_aware": {
+                "estimate": point[1], "ci_95_percentile": ci(draws[1])},
+        },
+        "unit_of_resampling": "episode within scenario; paired method outcomes stay together",
+    }
+
+
 def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> dict[str, Any]:
     """Compare majority anomaly detection and paired diagnosis ablations."""
     if not records:
@@ -223,6 +278,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             for method in ("majority", "no_provenance", "provenance_aware")
         },
         "per_scenario": per_scenario,
+        "paired_bootstrap": _bootstrap_paired(evaluated),
         "protocol": {
             "paired_episodes": True,
             "ground_truth_access": "offline_evaluator_only",
@@ -234,23 +290,25 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "Synthetic hand-authored signatures; not a benchmark of live LLM behavior.",
             "The two diagnosis conditions differ only in origin grouping.",
             "Majority vote detects binary anomalies and cannot identify root causes.",
-            "origin_id is assumed correct; provenance spoofing and missing lineage are not modelled.",
-            "No confidence intervals or independent literature baselines are included in v0.1.",
+            "Integrity flags are trusted inputs; cryptographic origin attestation and forged trust flags are not modelled.",
+            "Bootstrap intervals quantify only this synthetic episode generator; no independent literature baselines are included.",
             "IDENTIFIED is relative to the finite configured hypothesis set, not causal proof.",
         ],
     }
 
 
 def run_benchmark(*, episodes_per_scenario: int = 100, seed: int = 17,
-                  observation_noise: float = 0.0) -> dict[str, Any]:
+                  observation_noise: float = 0.0,
+                  provenance_attack: str = "none") -> dict[str, Any]:
     report = evaluate_episodes(generate_episodes(
         episodes_per_scenario=episodes_per_scenario, seed=seed,
-        observation_noise=observation_noise,
+        observation_noise=observation_noise, provenance_attack=provenance_attack,
     ))
     report["configuration"] = {
         "episodes_per_scenario": episodes_per_scenario,
         "seed": seed,
         "observation_noise": observation_noise,
+        "provenance_attack": provenance_attack,
     }
     return report
 
