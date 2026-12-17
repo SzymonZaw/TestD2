@@ -761,4 +761,13 @@ Argumenty po nazwie komendy są przekazywane do dotychczasowego skryptu.
 Dotychczasowe ścieżki `python scripts/...` pozostają kompatybilne.
 Dispatcher ujednolica punkt wejścia, nie scala niezgodnych formatów danych ani
 nie oznacza osobnych torów badawczych jako jednego zwalidowanego pipeline'u.
+Wspólny pipeline wielokrokowy porównuje teraz wykonanie z dynamicznym
+właścicielem zadania i stałym właścicielem na identycznych obserwacjach.
+Moduł `vla_team/reconfiguration_execution.py` przekłada decyzję allocator'a
+na komendy `advance/hold` i mierzy postęp abstrakcyjnego zadania. Niejednoznaczna
+lub nieznana diagnoza, niejasny kanał safety albo veto powodują HOLD. To osobny
+model wykonania abstrakcyjnego zadania, nie sterowanie dynamiką MuJoCo ani
+fizycznym robotem. Obecna heurystyka temporalna często zwraca ambiguous/unknown,
+więc benchmark może wykazać bezpieczne zatrzymanie zamiast korzyści z handoffu.
+
 Pełna mapa grup, granic i komend: [scripts/README.md](scripts/README.md).
