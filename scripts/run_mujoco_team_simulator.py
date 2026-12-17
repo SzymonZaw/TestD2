@@ -135,8 +135,19 @@ def main():
         print(f"safety_gateway_decisions={len(statuses)} approved={statuses.count('approve')} held={statuses.count('hold')} rejected={statuses.count('reject')}")
     if reconfiguration_diagnoses is not None or diagnosis_evidence is not None or args.automatic_reconfiguration:
         handoffs = sum(step["reconfiguration"]["transition"] == "handoff" for step in result["online"]["steps"])
-        holds = sum(step["reconfiguration"]["status"] == "team_hold" for step in result["online"]["steps"])
-        print(f"reconfiguration_steps={args.steps} handoffs={handoffs} team_hold_steps={holds}")
+        allocator_holds = sum(
+            step["reconfiguration"]["status"] == "team_hold"
+            for step in result["online"]["steps"]
+        )
+        supervisor_stops = sum(
+            step["supervisor_state"] == "stopped"
+            for step in result["online"]["steps"]
+        )
+        print(
+            f"reconfiguration_steps={args.steps} handoffs={handoffs} "
+            f"allocator_team_hold_steps={allocator_holds} "
+            f"supervisor_stopped_steps={supervisor_stops}"
+        )
         if args.automatic_reconfiguration:
             localized = sum(
                 step["reconfiguration"]["local_diagnosis"]["status"] == "identified"
