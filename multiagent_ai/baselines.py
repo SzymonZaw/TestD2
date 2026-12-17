@@ -214,3 +214,58 @@ def pinpoint_request_correlation_diagnose(
             results[request_id] = Diagnosis("IDENTIFIED", winners, (),
                                             "One request component has the highest failure association.")
     return results
+
+
+
+def pinpoint_batch_diagnose(
+    requests: list[dict[str, object]] | tuple[dict[str, object], ...],
+    *,
+    known_components: tuple[str, ...] | list[str],
+) -> Diagnosis:
+    """Return one request-batch diagnosis from observed spans and outcomes.
+
+    Components are ranked by the difference in failure rates between requests
+    that include and exclude each component. The routine never receives a
+    fault label; it uses only request IDs, observed outcomes and span sets.
+    """
+    if not requests:
+        return Diagnosis("UNKNOWN", rationale="No request traces.")
+    failed = [item for item in requests if bool(item.get("failed"))]
+    successful = [item for item in requests if not bool(item.get("failed"))]
+    evidence = tuple(str(item.get("request_id", index))
+                     for index, item in enumerate(requests))
+    if not failed:
+        return Diagnosis("IDENTIFIED", ("no_fault",), evidence,
+                         "All supplied request traces completed successfully.")
+    if not successful:
+        return Diagnosis("UNKNOWN", rationale="Both failed and successful control requests are required.")
+
+    all_components: set[str] = set()
+    for item in requests:
+        raw = item.get("components", ())
+        if isinstance(raw, (list, tuple, set)):
+            all_components.update(str(value) for value in raw)
+    scores: dict[str, float] = {}
+    for component in all_components:
+        present = [item for item in requests if component in item.get("components", ())]
+        absent = [item for item in requests if component not in item.get("components", ())]
+        if not present or not absent:
+            continue
+        rate_present = sum(bool(item.get("failed")) for item in present) / len(present)
+        rate_absent = sum(bool(item.get("failed")) for item in absent) / len(absent)
+        scores[component] = rate_present - rate_absent
+
+    if not scores:
+        return Diagnosis("UNKNOWN", rationale="No component has both present and absent request controls.")
+    best = max(scores.values())
+    if best <= 0.0:
+        return Diagnosis("UNKNOWN", rationale="No component is positively associated with request failure.")
+    winners = tuple(sorted(component for component, score in scores.items() if score == best))
+    known = set(known_components)
+    if any(component not in known for component in winners):
+        return Diagnosis("UNKNOWN", rationale="The strongest request-failure association is outside the configured model.")
+    if len(winners) > 1:
+        return Diagnosis("AMBIGUOUS", winners, evidence,
+                         "Several components have equal maximum request-failure association.")
+    return Diagnosis("IDENTIFIED", winners, evidence,
+                     "One component has the strongest request-failure association.")
