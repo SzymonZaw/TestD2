@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from multiagent_ai.contracts import Diagnosis, ProvenanceNode
 from multiagent_ai.orchestrator import AgentSpec, MultiAgentWorkflow
-from multiagent_ai.provenance import ProvenanceGraph
+from multiagent_ai.provenance import ProvenanceGraph, ProvenanceRelation
 from multiagent_ai.providers import ProviderError, ResponsesAPIProvider, build_provider
 from multiagent_ai.safety import SafetySupervisor, majority_vote
 from multiagent_ai.trace import HashChainedJSONLTrace
@@ -74,6 +74,19 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.add(ProvenanceNode("s1", "source", "duplicate"))
 
+    def test_typed_provenance_relations_validate_endpoints_and_types(self):
+        graph = ProvenanceGraph()
+        graph.add(ProvenanceNode("src", "source", "document"))
+        graph.add(ProvenanceNode("claim", "claim", "claim"))
+        graph.add_relation(ProvenanceRelation("claim", "src", "verified_against"))
+        self.assertEqual(graph.relations_to_dict(), [
+            {"from_id": "claim", "to_id": "src", "relation": "verified_against"}
+        ])
+        with self.assertRaises(ValueError):
+            graph.add_relation(ProvenanceRelation("missing", "src", "derived_from"))
+        with self.assertRaises(ValueError):
+            graph.add_relation(ProvenanceRelation("claim", "src", "made_up"))
+
 
 class TraceTests(unittest.TestCase):
     def test_hash_chain_verifies_and_detects_tampering(self):
@@ -113,6 +126,12 @@ class SafetyTests(unittest.TestCase):
     def test_identified_requires_evidence(self):
         diagnosis = Diagnosis("IDENTIFIED", ("bad_source",), ("source-1",))
         decision = self.safety.decide(diagnosis, "continue", ("source-2",))
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.action, "hold")
+
+    def test_identified_with_multiple_candidates_forces_hold(self):
+        diagnosis = Diagnosis("IDENTIFIED", ("cause_a", "cause_b"), ("source-1",))
+        decision = self.safety.decide(diagnosis, "continue")
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.action, "hold")
 
