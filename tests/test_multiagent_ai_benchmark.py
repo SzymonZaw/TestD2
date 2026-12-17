@@ -86,9 +86,12 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertEqual(first, second)
         for record in first:
             self.assertTrue(record["request_traces"])
-            for trace in record["request_traces"]:
+            self.assertEqual(len(record["request_traces"]), len(record["observations"]))
+            for observation, trace in zip(record["observations"], record["request_traces"]):
                 self.assertNotIn("truth_cause", trace)
-                self.assertIn("failed", trace)
+                self.assertEqual(trace["request_id"], observation["evidence_id"])
+                self.assertEqual(trace["outcome"], observation["value"])
+                self.assertEqual(trace["failed"], observation["value"] != "ok")
                 self.assertIn("components", trace)
 
     def test_reiter_conflicts_are_derived_from_observations_and_model(self):
