@@ -1,7 +1,7 @@
 import unittest
 
 from multiagent_ai.benchmark import evaluate_episodes, generate_episodes, run_benchmark
-from multiagent_ai.baselines import model_based_diagnose, trace_first_failure_diagnose
+from multiagent_ai.baselines import (model_based_diagnose, trace_first_failure_diagnose,\n                                     reiter_minimal_hitting_set_diagnose,\n                                     pinpoint_request_correlation_diagnose)
 from multiagent_ai.diagnosis import FaultHypothesis, Observation
 
 
@@ -110,18 +110,61 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertEqual(result.status, "AMBIGUOUS")
         self.assertEqual(set(result.candidate_causes), {"shared_fault", "local_fault"})
 
+    def test_reiter_baseline_computes_minimal_hitting_sets(self):
+        unique = reiter_minimal_hitting_set_diagnose(
+            [["component_a"], ["component_a", "component_b"]],
+            ["component_a", "component_b"],
+            evidence_ids=("e1", "e2"),
+        )
+        self.assertEqual(unique.status, "IDENTIFIED")
+        self.assertEqual(unique.candidate_causes, ("component_a",))
+
+        ambiguous = reiter_minimal_hitting_set_diagnose(
+            [["component_a", "component_b"]],
+            ["component_a", "component_b"],
+        )
+        self.assertEqual(ambiguous.status, "AMBIGUOUS")
+        self.assertEqual(set(ambiguous.candidate_causes), {"component_a", "component_b"})
+
+    def test_reiter_baseline_rejects_unmodeled_conflicts(self):
+        result = reiter_minimal_hitting_set_diagnose(
+            [["unmodeled"]], ["known_component"])
+        self.assertEqual(result.status, "UNKNOWN")
+
+    def test_pinpoint_inspired_localizer_uses_request_success_failure_correlation(self):
+        requests = [
+            {"request_id": "f1", "failed": True, "components": ["faulty", "common"]},
+            {"request_id": "f2", "failed": True, "components": ["faulty", "common"]},
+            {"request_id": "s1", "failed": False, "components": ["common"]},
+            {"request_id": "s2", "failed": False, "components": ["common"]},
+        ]
+        results = pinpoint_request_correlation_diagnose(
+            requests, known_components=["faulty", "common"])
+        self.assertEqual(results["f1"].status, "IDENTIFIED")
+        self.assertEqual(results["f1"].candidate_causes, ("faulty",))
+        self.assertEqual(results["s1"].candidate_causes, ("no_fault",))
+
+    def test_pinpoint_localizer_fails_closed_without_success_control_traces(self):
+        results = pinpoint_request_correlation_diagnose(
+            [{"request_id": "f1", "failed": True, "components": ["faulty"]}],
+            known_components=["faulty"])
+        self.assertEqual(results["f1"].status, "UNKNOWN")
+
     def test_report_contains_independent_diagnosis_baselines(self):
         report = run_benchmark(episodes_per_scenario=2, seed=4)
         methods = report["baselines"]
         self.assertIn("model_based", methods)
         self.assertIn("trace_first_failure", methods)
+        self.assertIn("reiter_mbd", methods)
+        self.assertIn("pinpoint_correlation", methods)
         self.assertEqual(methods["model_based"]["identification_coverage"], 4.0 / 7.0)
+        self.assertEqual(methods["reiter_mbd"]["identification_coverage"], 4.0 / 7.0)
         self.assertGreater(methods["trace_first_failure"]["ambiguous_rate"], 0.0)
 
     def test_report_contains_paired_baselines_and_metrics(self):
         report = run_benchmark(episodes_per_scenario=2, seed=17)
         self.assertEqual(report["episodes"], 14)
-        self.assertEqual(set(report["baselines"]), {"majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure"})
+        self.assertEqual(set(report["baselines"]), {"majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure", "reiter_mbd", "pinpoint_correlation"})
         self.assertIn("detection_f1", report["baselines"]["provenance_aware"])
         self.assertIn("false_attribution_rate_per_episode", report["baselines"]["provenance_aware"])
 
