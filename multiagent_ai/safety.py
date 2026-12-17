@@ -8,7 +8,10 @@ class SafetySupervisor:
     ALLOWED_ACTIONS = {"continue", "independent_refetch", "isolate_source", "handoff", "hold"}
 
     def decide(self, diagnosis: Diagnosis, proposed_action: str,
-               required_evidence_ids: tuple[str, ...] = ()) -> PolicyDecision:
+               required_evidence_ids: tuple[str, ...] = (),
+               *, nominal_state_verified: bool = False,
+               verification_evidence_ids: tuple[str, ...] = (),
+               verification_origin_ids: tuple[str, ...] = ()) -> PolicyDecision:
         action = proposed_action.strip().lower()
         if action not in self.ALLOWED_ACTIONS:
             return PolicyDecision("hold", False, "Unknown action; fail-closed.")
@@ -30,6 +33,18 @@ class SafetySupervisor:
         missing = set(required_evidence_ids) - available
         if missing:
             return PolicyDecision("hold", False, "Required evidence missing; fail-closed.")
+        if action == "continue":
+            verification_ids = set(verification_evidence_ids)
+            diagnosis_ids = set(diagnosis.evidence_ids)
+            origins = set(verification_origin_ids)
+            if diagnosis.candidate_causes != ("no_fault",):
+                return PolicyDecision("hold", False, "Continuation requires an identified nominal state.")
+            if not nominal_state_verified:
+                return PolicyDecision("hold", False, "Nominal state lacks independent verification.")
+            if len(origins) < 2:
+                return PolicyDecision("hold", False, "Nominal verification requires at least two independent origins.")
+            if len(verification_ids) < 2 or verification_ids.intersection(diagnosis_ids):
+                return PolicyDecision("hold", False, "Verification evidence must be distinct from diagnostic evidence.")
         if action in {"continue", "isolate_source", "handoff", "independent_refetch"}:
             return PolicyDecision(action, True, "Identified diagnosis and required evidence available.")
         return PolicyDecision("hold", False, "Action not permitted.")
