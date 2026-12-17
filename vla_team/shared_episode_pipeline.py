@@ -16,8 +16,7 @@ from .joint_diagnosis import diagnose_joint
 from .probabilistic_diagnosis import diagnose_probabilistic
 from .joint_experiment import JointExperimentConfig, _build_models
 from .shared_diagnosis_benchmark import (
-    _as_common_result, _sample_weighted, scenario_catalog,
-    generate_shared_episodes, evaluate_shared_episodes,
+    scenario_catalog, generate_shared_episodes,
 )
 
 
@@ -141,10 +140,14 @@ def run_shared_episode_pipeline(*, episodes: int = 100, seed: int = 17,
                     "canonical_evidence": evidence,
                 },
                 "supervisory_gate": {
+                    "episode_id": record["episode_id"],
+                    "observation_sha256": observation_sha256,
                     "status": supervisor_status,
                     "reason": "diagnosis_not_uniquely_identified" if supervisor_status == "HOLD" else "identified_and_allocator_feasible",
                 },
                 "reconfiguration": {
+                    "episode_id": record["episode_id"],
+                    "observation_sha256": observation_sha256,
                     "status": decision.status,
                     "roles": dict(decision.roles),
                     "task_owner": decision.task_owner,
