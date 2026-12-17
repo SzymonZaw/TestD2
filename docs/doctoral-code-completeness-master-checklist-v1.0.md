@@ -302,5 +302,6 @@ Nowy moduł `vla_team/reconfiguration_execution.py` mapuje decyzje allocator'a n
 ## 13. Kontrolowane czynniki eksperymentalne v0.2
 
 Pipeline obsługuje lokalny primary miss, wspólny primary miss, cross-channel common cause, niezależny dropout skierowanych łączy komunikacyjnych oraz veto safety per robot. Prawdopodobieństwa są jawne i walidowane w zakresie [0,1]. Warunki operacyjne są losowane deterministycznie na podstawie seeda i zapisywane per krok; offline etykiety lokalnych i wspólnych przyczyn nie są przekazywane diagnozie. Dynamiczny i statyczny właściciel są oceniani na tym samym śladzie dowodów, łączności i safety. Przy niedostępności dowolnego skierowanego łącza lub veto dowolnego robota obecna polityka przechodzi w `team_hold`.
+Pipeline wylicza również epizodową, sparowaną różnicę dynamiczny minus statyczny (postęp, advance/hold, unsafe attempts i task success) z bootstrapem po parach.
 
 Przykładowe ustawienia CLI i zalecany eksperyment czynnikowy opisano w `docs/doctoral-low-cost-execution-plan-v1.0.md`. Prawdopodobieństwa demonstracyjne nie są kalibracją empiryczną; należy raportować zrealizowane liczby zdarzeń i niepewność.
