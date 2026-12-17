@@ -28,7 +28,7 @@ class SharedEpisodePipelineTests(unittest.TestCase):
             self.assertEqual(len(set(ids)), 6)
             self.assertEqual([row["episode_id"] for row in scenario["episodes"]], ids)
             for row in scenario["episodes"]:
-                self.assertEqual(row["episode_id"], row["diagnosis"]["canonical_evidence"]["episode_id"])
+                self.assertEqual(row["episode_id"], row["diagnosis"]["canonical_evidence"]["episode_id"])\n                stages = [row["diagnosis"]["joint"], row["diagnosis"]["marginal"],\n                          row["supervisory_gate"], row["reconfiguration"]]\n                self.assertTrue(all(stage["episode_id"] == row["episode_id"] for stage in stages))\n                self.assertEqual(len({stage["observation_sha256"] for stage in stages}), 1)
                 self.assertIn(row["supervisory_gate"]["status"], {"HOLD", "CONTINUE"})
                 self.assertIn(row["reconfiguration"]["status"], {"nominal", "reconfigured", "team_hold"})
 
