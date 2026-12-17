@@ -74,3 +74,5 @@ jobs:
         run: python scripts/run_mujoco_team_simulator.py --headless --safety-gateway --fault local --steps 12 --output /tmp/mujoco-safety-gateway-smoke
       - name: Run synchronized communication-fault episode
         run: python scripts/run_mujoco_team_simulator.py --headless --communication-dropout both --steps 12 --output /tmp/mujoco-communication-smoke
+      - name: Run correlated camera and range sensor dropout episode
+        run: python scripts/run_mujoco_team_simulator.py --headless --safety-gateway --automatic-reconfiguration --fault local --range-fault local --fault-start 2 --fault-end 10 --steps 16 --output /tmp/mujoco-correlated-sensor-dropout-smoke
