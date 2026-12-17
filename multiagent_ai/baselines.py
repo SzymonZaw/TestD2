@@ -234,6 +234,8 @@ def pinpoint_batch_diagnose(
     successful = [item for item in requests if not bool(item.get("failed"))]
     evidence = tuple(str(item.get("request_id", index))
                      for index, item in enumerate(requests))
+    if any("outcome" in item and item.get("outcome") not in {"ok", "bad"} for item in requests):
+        return Diagnosis("UNKNOWN", rationale="The request trace contains an outcome outside the configured nominal/anomalous alphabet.")
     if not failed:
         return Diagnosis("IDENTIFIED", ("no_fault",), evidence,
                          "All supplied request traces completed successfully.")
