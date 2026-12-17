@@ -183,8 +183,8 @@ class ProvenanceAwareDiagnosisTests(unittest.TestCase):
     def test_observationally_equivalent_causes_remain_ambiguous(self):
         from multiagent_ai.diagnosis import Observation, diagnose
         observations = [
-            Observation("retrieval", "poisoned", "e1", "source-A"),
-            Observation("claim", "false", "e2", "source-B"),
+            Observation("retrieval", "poisoned", "e1", "source-A", True, True),
+            Observation("claim", "false", "e2", "source-B", True, True),
         ]
         hypotheses = [
             self.FaultHypothesis("shared_upstream_source", {"retrieval": "poisoned", "claim": "false"}),
@@ -197,8 +197,8 @@ class ProvenanceAwareDiagnosisTests(unittest.TestCase):
     def test_same_origin_repeated_by_multiple_agents_is_not_independent(self):
         from multiagent_ai.diagnosis import Observation, diagnose
         observations = [
-            Observation("agent_a", "bad", "e1", "same-document"),
-            Observation("agent_b", "bad", "e2", "same-document"),
+            Observation("agent_a", "bad", "e1", "same-document", True, True),
+            Observation("agent_b", "bad", "e2", "same-document", True, True),
         ]
         hypotheses = [self.FaultHypothesis("bad_source", {"agent_a": "bad", "agent_b": "bad"})]
         result = diagnose(observations, hypotheses, min_independent_origins=2)
@@ -208,8 +208,8 @@ class ProvenanceAwareDiagnosisTests(unittest.TestCase):
     def test_unique_hypothesis_with_independent_origins_is_identified(self):
         from multiagent_ai.diagnosis import Observation, diagnose
         observations = [
-            Observation("source_check", "failed", "e1", "origin-A"),
-            Observation("independent_check", "failed", "e2", "origin-B"),
+            Observation("source_check", "failed", "e1", "origin-A", True, True),
+            Observation("independent_check", "failed", "e2", "origin-B", True, True),
         ]
         hypotheses = [
             self.FaultHypothesis("source_fault", {"source_check": "failed", "independent_check": "failed"}),
@@ -219,9 +219,18 @@ class ProvenanceAwareDiagnosisTests(unittest.TestCase):
         self.assertEqual(result.status, "IDENTIFIED")
         self.assertEqual(result.candidate_causes, ("source_fault",))
 
+    def test_unverified_origin_defaults_to_unknown(self):
+        from multiagent_ai.diagnosis import Observation, diagnose
+        result = diagnose(
+            [Observation("a", "bad", "e1", "origin-A"),
+             Observation("b", "bad", "e2", "origin-B")],
+            [self.FaultHypothesis("fault", {"a": "bad", "b": "bad"})],
+        )
+        self.assertEqual(result.status, "UNKNOWN")
+
     def test_missing_observation_does_not_count_as_negative_evidence(self):
         from multiagent_ai.diagnosis import Observation, diagnose
-        observations = [Observation("channel_a", "bad", "e1", "origin-A")]
+        observations = [Observation("channel_a", "bad", "e1", "origin-A", True, True)]
         hypotheses = [
             self.FaultHypothesis("cause_a", {"channel_a": "bad", "channel_b": "bad"}),
             self.FaultHypothesis("cause_b", {"channel_a": "bad", "channel_b": "good"}),
