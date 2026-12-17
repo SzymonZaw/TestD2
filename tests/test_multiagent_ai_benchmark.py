@@ -16,6 +16,15 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertIn("truth_cause", first[0])
         self.assertNotIn("truth_cause", first[0]["observations"][0])
 
+    def test_same_source_echo_is_unsupported_identification_not_exact_cause_error(self):
+        report = run_benchmark(episodes_per_scenario=2, seed=17)
+        naive = report["per_scenario"]["M2"]["no_provenance"]
+        aware = report["per_scenario"]["M2"]["provenance_aware"]
+        self.assertEqual(naive["false_attribution_rate_per_episode"], 0.0)
+        self.assertEqual(naive["unsupported_identification_rate"], 1.0)
+        self.assertEqual(aware["unsupported_identification_rate"], 0.0)
+        self.assertEqual(aware["unknown_rate"], 1.0)
+
     def test_shared_source_echo_exposes_false_independence_assumption(self):
         records = [r for r in generate_episodes(episodes_per_scenario=1) if r["scenario_id"] == "M2"]
         metrics = evaluate_episodes(records)["baselines"]
@@ -145,6 +154,7 @@ class ProvenanceBenchmarkTests(unittest.TestCase):
         self.assertIn("false_attribution_rate_no_provenance_minus_provenance_aware",
                       first["differences"])
         self.assertIn("pinpoint_correlation", first["per_method_intervals"])
+        self.assertIn("unsupported_identification_rate", first["per_method_intervals"]["provenance_aware"])
         self.assertIn("reiter_mbd", first["paired_differences_vs_provenance_aware"])
 
     def test_model_based_baseline_enumerates_minimal_consistent_diagnoses(self):
