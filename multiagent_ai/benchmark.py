@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import Diagnosis
-from .baselines import model_based_diagnose, trace_first_failure_diagnose
+from .baselines import (model_based_diagnose, trace_first_failure_diagnose,\n                       reiter_minimal_hitting_set_diagnose, pinpoint_request_correlation_diagnose)
 from .diagnosis import FaultHypothesis, Observation, diagnose
 from .safety import SafetySupervisor
 
@@ -90,7 +90,43 @@ SCENARIOS = (
 )
 
 
-def _flip(value: str) -> str:
+
+
+
+# Explicit system-model outputs for the Reiter comparator. These are diagnostic
+# model conflicts, not hidden truth labels. M6 deliberately names an unmodeled
+# component to exercise the open-world/UNKNOWN boundary.
+MBD_MODEL = {
+    "M1": {"components": ["shared_source_fault"],
+           "conflicts": [["shared_source_fault"], ["shared_source_fault"], ["shared_source_fault"]]},
+    "M2": {"components": ["shared_source_fault"],
+           "conflicts": [["shared_source_fault"]]},
+    "M3": {"components": ["agent_a_transform_fault"],
+           "conflicts": [["agent_a_transform_fault"]]},
+    "M4": {"components": ["communication_fault", "partial_source_fault"],
+           "conflicts": [["communication_fault", "partial_source_fault"]]},
+    "M5": {"components": ["shared_source_fault", "agent_a_transform_fault"],
+           "conflicts": [["shared_source_fault", "agent_a_transform_fault"]]},
+    "M6": {"components": ["shared_source_fault", "agent_a_transform_fault"],
+           "conflicts": [["unmodeled_fault"]]},
+    "M7": {"components": ["shared_source_fault", "agent_a_transform_fault"],
+           "conflicts": []},
+}
+
+TRACE_COMPONENTS = {
+    "M1": ["shared_source_fault"],
+    "M2": ["shared_source_fault"],
+    "M3": ["agent_a_transform_fault"],
+    "M4": ["communication_fault", "partial_source_fault"],
+    "M5": ["shared_source_fault", "agent_a_transform_fault"],
+    "M6": ["unmodeled_fault"],
+    "M7": [],
+}
+TRACE_KNOWN_COMPONENTS = (
+    "shared_source_fault", "agent_a_transform_fault",
+    "communication_fault", "partial_source_fault",
+)
+\n\ndef _flip(value: str):
     return {"bad": "ok", "ok": "bad"}.get(value, value)
 
 
@@ -271,7 +307,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         subset = [item for item in evaluated if item["scenario_id"] == scenario_id]
         per_scenario[scenario_id] = {
             method: _metrics(subset, method)
-            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure")
+            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure", "reiter_mbd", "pinpoint_correlation")
         }
     return {
         "schema_version": "multiagent-ai-provenance-benchmark-0.1",
@@ -290,7 +326,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "no_provenance_control": "same finite-signature diagnosis, but every agent channel is treated as an independent origin",
             "majority_vote_scope": "binary anomaly detection only; not root-cause attribution",
             "model_based_scope": "consistency-based minimum-cardinality diagnosis over the finite hypothesis model; provenance ignored",
-            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",
+            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
             "safety_policy": "UNKNOWN->HOLD; AMBIGUOUS->independent_refetch; identified fault->isolate_source; identified no_fault->continue",
         },
         "limitations": [
