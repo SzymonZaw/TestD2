@@ -54,7 +54,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | DIA-04 | Ewaluacja identyfikowalności: candidate-set coverage, fałszywa atrybucja, recall lokalnej/wspólnej awarii, unknown/ambiguous rate i OOD recall. | PARTIAL | Są eksperymenty syntetyczne; brak kompletnej walidacji na rzeczywistych śladach VLA. |
 | DIA-05 | Połączenie rzeczywistych śladów RGB, VLA, komunikacji i diagnozy w jednym strumieniu czasowym. | NOT STARTED | Moduły istnieją oddzielnie; brak pełnego pipeline'u end-to-end. |
 | DIA-06 | Pomiar zależności błędów przy dopasowanej kompetencji marginalnej robotów i odrębne raportowanie korelacji naturalnej, wymuszonej i offline-paired. | PARTIAL | Eksperymenty korelacji syntetycznej istnieją; brakuje walidacji empirycznej VLA na sparowanych robotach. |
-| DIA-07 | Porównanie rodzin diagnozy na wspólnych scenariuszach, hipotezach, epizodach i metrykach, z zachowaniem natywnych semantyk wyjścia. | PARTIAL | `vla_team/shared_diagnosis_benchmark.py`, `scripts/run_shared_diagnosis_benchmark.py`, `tests/test_shared_diagnosis_benchmark.py`; generator i sparowany evaluator działają dla joint/marginal na S0–S6 i S8. S7 (open-set) i S9 (temporal) są jawnie pominięte; adaptery pozostałych rodzin diagnozy nadal brak. Protokół: `docs/diagnosis-model-comparison-protocol-v1.0.md`. Wspólny epizod dla joint/marginal, jednokrokowej bramki nadzorczej i alokatora ról: `vla_team/shared_episode_pipeline.py`, manifest `vla-team-research-manifest-0.1`, wynik `vla-team-shared-episode-result-0.1`, testy `tests/test_shared_episode_pipeline.py`. To nadal benchmark syntetyczny; nie integruje jeszcze wielokrokowego symulatora progresu z tym samym strumieniem surowych epizodów. |
+| DIA-07 | Porównanie rodzin diagnozy na wspólnych scenariuszach, hipotezach, epizodach i metrykach, z zachowaniem natywnych semantyk wyjścia. | PARTIAL | `vla_team/shared_diagnosis_benchmark.py`, `scripts/run_shared_diagnosis_benchmark.py`, `tests/test_shared_diagnosis_benchmark.py`; generator i sparowany evaluator działają dla joint/marginal na S0–S6 i S8. S7 (open-set) i S9 (temporal) są jawnie pominięte; adaptery pozostałych rodzin diagnozy nadal brak. Protokół: `docs/diagnosis-model-comparison-protocol-v1.0.md`. Wspólny epizod dla joint/marginal, jednokrokowej bramki nadzorczej i alokatora ról: `vla_team/shared_episode_pipeline.py`, manifest `vla-team-research-manifest-0.1`, wynik `vla-team-shared-episode-result-0.1`, testy `tests/test_shared_episode_pipeline.py`. Wielokrokowa integracja syntetyczna została dodana: `vla_team/shared_episode_pipeline.py::run_shared_multistep_pipeline`, `scripts/run_shared_multistep_pipeline.py`, `tests/test_shared_multistep_pipeline.py`, wynik `vla-team-shared-multistep-result-0.1`. Wszystkie polityki supervisora oraz temporalna diagnoza/alokator otrzymują ten sam `SensorEvidenceTrace` na seed. Alokator jest jednak równoległym overlayem analitycznym, nie zmienia komend symulatora; komunikacja i safety są stałe. DIA-07 pozostaje PARTIAL. |
 
 ## 6. VLA, checkpoint i inference
 
@@ -254,3 +254,20 @@ detektora.
 `vla_team/shared_episode_pipeline.py` tworzy manifest eksperymentu, generuje deterministyczne epizody S0–S6 i S8 oraz zachowuje jeden identyfikator epizodu przez diagnozę joint/marginal, jednokrokową bramkę fail-closed i kanoniczny alokator ról. Etykieta prawdy jest wyodrębniona jako offline-only. Uruchomienie: `python -m vla_team.research_cli shared-episode-pipeline --episodes 100 --seed 17 --output results/shared-episode-pipeline-v0.1.json`.
 
 Zakres jest celowo ograniczony: komunikacja i approvals safety są w tej wersji ustawione jako dostępne/zaakceptowane; supervisor to jednokrokowa bramka, a nie wielokrokowy eksperyment progresu; alokacja jest logiczna, nie wykonuje ruchów. Wcześniejsze wyniki `paired-supervisor` nie są sparowane z tymi epizodami i nie mogą być zestawiane jako takie. Dalsza integracja wymaga adaptera wejścia/odtwarzania dla `SensorEvidenceTrace` oraz wspólnego harmonogramu zdarzeń i ground truth.
+
+
+## 16. Wielokrokowy wspólny strumień diagnozy, supervisora i rekonfiguracji
+
+Dodano `run_shared_multistep_pipeline` do `vla_team/shared_episode_pipeline.py`
+oraz komendę `shared-multistep-pipeline`. Na każdy seed powstaje jeden
+`SimulationTrace` i jeden zaszumiony `SensorEvidenceTrace`. Wszystkie pięć
+polityk supervisora wykonuje wielokrokową symulację na tym samym obiekcie
+dowodowym; diagnoza temporalna i kanoniczny alokator przetwarzają te same
+obserwacje krok po kroku. Raport zapisuje episode ID, SHA-256 całego strumienia
+i SHA-256 każdej obserwacji, wyniki polityk oraz oddzielne ground truth.
+
+Zakres: synthetic abstract progress simulation; komunikacja jest założona jako
+dostępna, a approvals safety jako pozytywne. Decyzje rekonfiguracji są obecnie
+rejestrowane równolegle i nie zmieniają komend postępu. Static-role baseline
+jest tylko porównaniem liczby zmian ról/hold/exclusions, nie porównaniem task
+success. Wniosek o skuteczności wykonawczej rekonfiguracji pozostaje otwarty.
