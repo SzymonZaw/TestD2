@@ -528,6 +528,10 @@ def run_shared_multistep_pipeline(
                     {"step_index": item.evidence.step_index, "actual_hazard": item.actual_hazard}
                     for item in evidence_trace.records
                 ],
+                "primary_common_miss_steps": [
+                    item.evidence.step_index for item in evidence_trace.records
+                    if item.primary_common_miss_sampled
+                ],
                 "cross_channel_common_miss_steps": [
                     item.evidence.step_index for item in evidence_trace.records
                     if item.cross_channel_common_miss_sampled
