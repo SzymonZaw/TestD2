@@ -34,6 +34,7 @@ def main() -> None:
             f"{method}: F1={metrics['detection_f1']:.3f}, "
             f"identified={metrics['identification_coverage']:.3f}, "
             f"false_attributions={metrics['false_attributions']}, "
+            f"unsupported_identifications={metrics['unsupported_identifications']}, "
             f"unsafe_continuations={metrics['unsafe_continuations_after_safety_gate']}"
         )
 
