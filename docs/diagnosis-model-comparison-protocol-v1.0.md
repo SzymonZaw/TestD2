@@ -134,3 +134,10 @@ This protocol and existing comparisons are synthetic/software-level research evi
 ## 9. Reproduction
 
 The verified API is run_joint_experiment(JointExperimentConfig), exercised by tests/test_vla_team_joint_experiment.py. There is no verified standalone run_joint_experiment.py CLI entrypoint; do not assume one exists.
+
+
+## 9. Shared-episode decision pipeline v0.1
+
+The repository now includes `vla_team/shared_episode_pipeline.py` and `scripts/run_shared_episode_pipeline.py`. A versioned experiment manifest controls scenario IDs, episode count, seed, credible mass, and robot roster. Each generated episode retains one stable ID while the same partial observation is sent to joint and marginal diagnosis; the joint diagnosis is then converted to the canonical diagnosis-evidence contract and passed to a one-step fail-closed supervisory gate and `DiagnosisReconfigurationPipeline`. Ground truth is stored separately for offline scoring.
+
+This is a first shared-episode integration, not yet a shared multi-step task benchmark. The supervisory gate is a single-step decision, communication links and safety approvals are fixed to available/approved in v0.1, and the previous paired-supervisor task-progress experiment still generates its own evidence traces. Therefore no paired effect estimate between the old supervisor policies and this pipeline is claimed. S7 open-set and S9 temporal scenarios remain unimplemented.
