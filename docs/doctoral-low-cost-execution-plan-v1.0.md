@@ -77,6 +77,8 @@ Najpierw potwierdzić, że istniejący kod i protokół potrafią wykorzystać k
 
 ### Etap 1 — główny eksperyment symulacyjny
 - Użyć istniejącego MuJoCo jako punktu startowego, ale oddzielić model fizyczny, czujniki, błędy i diagnozę.
+- Benchmark shared multi-step v0.2 ma kontrolowane czynniki: lokalny primary miss, wspólny primary miss, cross-channel common cause, niezależny dropout każdego skierowanego łącza oraz veto safety każdego robota. Każdy czynnik ma prawdopodobieństwo w [0,1], seed deterministyczny, a ślady komunikacji i safety są raportowane per krok. Etykiety wstrzykniętych awarii są oddzielone jako offline ground truth.
+- Wykonać eksperymenty czynnikowe/ablacyjne: każdy czynnik osobno, następnie wybrane kombinacje; utrzymać identyczne seedy i strumienie dowodów dla dynamicznego i statycznego właściciela.
 - Porównanie statycznego przydziału z dynamicznym allocator'em jest już wykonywane w osobnym modelu abstrakcyjnego zadania: `vla_team/reconfiguration_execution.py` mapuje decyzje na komendy `advance/hold` i porównuje postęp na identycznym strumieniu dowodów. Nie jest to jeszcze integracja z per-robotową dynamiką `team_simulator.py` ani MuJoCo; ten krok pozostaje kolejnym zadaniem.
 - Wprowadzać lokalne, wspólne, częściowe i out-of-model błędy; kontrolować kompetencję marginalną.
 - Zmienność komunikacji i decyzji safety musi być eksperymentalna, a nie zawsze ustawiona na pełną dostępność/zgodę.
@@ -144,3 +146,18 @@ Plan jest wykonalny, jeżeli:
 - Czy i kiedy uzasadniona będzie manipulacja obiektami.
 
 **Reguła:** nie kupować sprzętu, zanim nie przejdzie przeglądu kompatybilności i nie zostanie wskazany konkretny eksperyment, którego nie można wiarygodnie wykonać na aktualnym wyposażeniu.
+
+### Przykładowy przebieg kontrolowany v0.2
+
+```bash
+python -m vla_team.research_cli shared-multistep-pipeline \
+  --seeds 100 101 102 103 104 105 106 107 108 109 \
+  --steps 40 --robots 3 --hazard-period 5 --goal-progress 12 \
+  --local-primary-miss-probability 0.25 \
+  --cross-channel-common-miss-probability 0.10 \
+  --communication-dropout-probability 0.02 \
+  --safety-veto-probability 0.01 \
+  --output results/shared-multistep-pipeline-v0.2.json
+```
+
+Wartości powyżej są konfiguracją demonstracyjną, nie empirycznymi estymatami awaryjności. Dla publikacji należy wykonać paired multi-seed runs, raportować liczbę faktycznie wylosowanych zdarzeń i przedziały niepewności. Jeden utracony skierowany link lub veto dowolnego robota powoduje `team_hold` w obecnej konserwatywnej polityce allocator'a.
