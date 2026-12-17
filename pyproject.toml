@@ -17,6 +17,7 @@ vla-team-sensitivity = "vla_team.sensitivity_cli:main"
 vla-team-smolvla-smoke = "vla_team.smolvla_smoke:main"
 vla-team-empirical-correlation = "vla_team.empirical_correlation_cli:main"
 vla-team-paired-smolvla-capture = "vla_team.paired_smolvla_capture:main"
+multiagent-ai-provenance-benchmark = "multiagent_ai.benchmark_cli:main"
 
 [tool.setuptools.packages.find]
 include = ["vla_team*", "multiagent_ai*"]
