@@ -48,7 +48,7 @@ class SharedMultistepPipelineTests(unittest.TestCase):
             report["summary"]["static_role_baseline"]["owner_changes"], 0
         )
         self.assertIn(
-            "all_directed_links_available",
+            "independent_bernoulli_dropout_per_directed_link_per_step",
             report["manifest"]["communication_assumption"],
         )
 
