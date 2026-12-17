@@ -105,6 +105,46 @@ class OpenAICompatibleProvider(_BaseProvider):
         }
 
 
+class ResponsesAPIProvider(_BaseProvider):
+    """Adapter for OpenAI/xAI Responses API text requests."""
+
+    def generate(self, system_prompt: str, user_prompt: str,
+                 temperature: float = 0.0, max_tokens: int = 1200) -> dict[str, Any]:
+        data = _post_json(
+            f"{self.base_url}/responses",
+            {"Authorization": f"Bearer {self._key()}"},
+            {
+                "model": self.model,
+                "instructions": system_prompt,
+                "input": user_prompt,
+                "temperature": temperature,
+                "max_output_tokens": max_tokens,
+                "store": False,
+            },
+        )
+        try:
+            text = data.get("output_text")
+            if not text:
+                text = "".join(
+                    part.get("text", "")
+                    for item in data["output"] if item.get("type") == "message"
+                    for part in item.get("content", []) if part.get("type") == "output_text"
+                )
+            if not text:
+                raise TypeError
+        except (KeyError, TypeError):
+            raise ProviderError("Unrecognized Responses API response schema.") from None
+        usage = data.get("usage", {})
+        return {
+            "provider": self.provider_name, "model": data.get("model", self.model),
+            "text": text, "request_id": data.get("id"),
+            "usage": {
+                "input_tokens": usage.get("input_tokens", 0),
+                "output_tokens": usage.get("output_tokens", 0),
+            },
+        }
+
+
 class AnthropicProvider(_BaseProvider):
     provider_name = "anthropic"
 
@@ -200,6 +240,10 @@ def build_provider(provider: str, model: str | None = None) -> Provider:
         return AnthropicProvider(config)
     if family == "google":
         return GeminiProvider(config)
+    if family in {"openai", "xai"}:
+        adapter = ResponsesAPIProvider(config)
+        adapter.provider_name = family
+        return adapter
     adapter = OpenAICompatibleProvider(config)
     adapter.provider_name = family
     return adapter
