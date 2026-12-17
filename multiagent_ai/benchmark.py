@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import Diagnosis
-from .baselines import (model_based_diagnose, trace_first_failure_diagnose,\n                       reiter_minimal_hitting_set_diagnose, pinpoint_request_correlation_diagnose)
+from .baselines import (model_based_diagnose, trace_first_failure_diagnose,
+                       reiter_minimal_hitting_set_diagnose, pinpoint_request_correlation_diagnose)
 from .diagnosis import FaultHypothesis, Observation, diagnose
 from .safety import SafetySupervisor
 
@@ -126,7 +127,9 @@ TRACE_KNOWN_COMPONENTS = (
     "shared_source_fault", "agent_a_transform_fault",
     "communication_fault", "partial_source_fault",
 )
-\n\ndef _flip(value: str):
+
+
+def _flip(value: str):
     return {"bad": "ok", "ok": "bad"}.get(value, value)
 
 
@@ -160,6 +163,9 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                 "scenario_id": scenario["id"],
                 "truth_cause": scenario["truth"],
                 "observations": observations,
+                "model_components": list(MBD_MODEL[scenario["id"]]["components"]),
+                "model_conflicts": [list(group) for group in MBD_MODEL[scenario["id"]]["conflicts"]],
+                "trace_components": list(TRACE_COMPONENTS[scenario["id"]]),
                 "hypotheses": [
                     {"cause_id": cause, "expected": expected}
                     for cause, expected in scenario["hypotheses"]
@@ -276,6 +282,17 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
     """Compare majority anomaly detection and paired diagnosis ablations."""
     if not records:
         raise ValueError("at least one episode is required")
+    request_traces = []
+    for record in records:
+        observed_failed = any(item["value"] != "ok" for item in record["observations"])
+        request_traces.append({
+            "request_id": record["episode_id"],
+            "failed": observed_failed,
+            "components": list(record.get("trace_components", ())),
+        })
+    trace_results = pinpoint_request_correlation_diagnose(
+        request_traces, known_components=TRACE_KNOWN_COMPONENTS
+    )
     evaluated = []
     for record in records:
         observations, hypotheses = _decode(record)
@@ -290,6 +307,11 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         aware = diagnose(observations, hypotheses)
         model_based = model_based_diagnose(observations, hypotheses)
         trace_based = trace_first_failure_diagnose(observations, hypotheses)
+        reiter_based = reiter_minimal_hitting_set_diagnose(
+            record.get("model_conflicts", []), record.get("model_components", []),
+            evidence_ids=tuple(item.evidence_id for item in observations),
+        )
+        pinpoint_based = trace_results[record["episode_id"]]
 
         def predicts_fault(result: Diagnosis) -> bool:
             return result.status == "IDENTIFIED" and result.candidate_causes != ("no_fault",)
@@ -301,6 +323,8 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "provenance_aware": {"predicted_fault": predicts_fault(aware), "diagnosis": aware},
             "model_based": {"predicted_fault": predicts_fault(model_based), "diagnosis": model_based},
             "trace_first_failure": {"predicted_fault": predicts_fault(trace_based), "diagnosis": trace_based},
+            "reiter_mbd": {"predicted_fault": predicts_fault(reiter_based), "diagnosis": reiter_based},
+            "pinpoint_correlation": {"predicted_fault": predicts_fault(pinpoint_based), "diagnosis": pinpoint_based},
         })
     per_scenario = {}
     for scenario_id in sorted({item["scenario_id"] for item in evaluated}):
@@ -325,8 +349,16 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "ground_truth_access": "offline_evaluator_only",
             "no_provenance_control": "same finite-signature diagnosis, but every agent channel is treated as an independent origin",
             "majority_vote_scope": "binary anomaly detection only; not root-cause attribution",
-            "model_based_scope": "consistency-based minimum-cardinality diagnosis over the finite hypothesis model; provenance ignored",
-            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
+            "model_based_scope": "legacy finite-signature consistency comparator; provenance ignored",
+            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",
+            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
+            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",
+            "reiter_mbd": "Reiter minimal hitting-set comparator over hand-authored conflict sets",
+            "pinpoint_correlation": "Pinpoint-inspired batch request-correlation comparator over synthetic traces",
+            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",
+            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
+            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",
+            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
             "safety_policy": "UNKNOWN->HOLD; AMBIGUOUS->independent_refetch; identified fault->isolate_source; identified no_fault->continue",
         },
         "limitations": [
@@ -359,4 +391,5 @@ def run_benchmark(*, episodes_per_scenario: int = 100, seed: int = 17,
 def write_report(report: dict[str, Any], output: str | Path) -> None:
     path = Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(report, indent=2, sort_keys=True) + "
+", encoding="utf-8")
