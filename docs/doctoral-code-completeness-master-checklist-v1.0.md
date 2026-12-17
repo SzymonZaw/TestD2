@@ -80,6 +80,7 @@ Każde zamknięcie pozycji wymaga: (1) ścieżki do kodu/danych/dokumentu, (2) t
 | REC-05 | Obsługa rollback, recovery, utraty łączności, konfliktów zadań i degradacji z audytowalnymi powodami. | PARTIAL | Histereza/recovery i fail-closed hold istnieją; pełne rollback i wielozadaniowe konflikty nie są domknięte. |
 | REC-06 | Wykazanie przewagi nad baseline'ami: bez diagnozy, diagnoza bez rekonfiguracji, rekonfiguracja bez korelacji, proste OR/voting/hold. | NOT STARTED | Wymaga wspólnego benchmarku i zamrożonych konfiguracji. |
 | REC-07 | Decyzja allocator'a wpływa na abstrakcyjne komendy i postęp zadania; sparowane porównanie dynamicznego właściciela ze stałym właścicielem na identycznych dowodach. | DONE (abstract execution model) | `vla_team/reconfiguration_execution.py`, `tests/test_reconfiguration_execution.py`, integracja w `vla_team/shared_episode_pipeline.py::run_shared_multistep_pipeline`. Nie jest to jeszcze integracja z per-robotową dynamiką ani fizyką MuJoCo. |
+| REC-08 | Kontrolowane lokalne i wspólne błędy percepcji, dropout skierowanych łączy, veto safety; wspólne ślady dla dynamicznego i statycznego właściciela. | DONE (simulation protocol v0.2; CI pending) | `vla_team/shared_episode_pipeline.py`, CLI `scripts/run_shared_multistep_pipeline.py`, schema `schemas/vla-team-shared-multistep-result-0.2.schema.json`, testy w `tests/test_shared_multistep_pipeline.py`. |
 
 ## 8. Safety i wykonanie akcji
 
@@ -297,3 +298,9 @@ Statusy HW-01 dotyczą dokumentacji planu, a nie walidacji technicznej. Istniej�
 Nowy moduł `vla_team/reconfiguration_execution.py` mapuje decyzje allocator'a na komendy jednego właściciela zadania (`advance`/ `hold`) i aktualizuje wspólny postęp zadania. Benchmark porównuje dynamiczny przydział z właścicielem statycznym na tych samych obserwacjach, diagnozach i warunku bezpieczeństwa. Testy pokrywają handoff po identyfikacji uszkodzonego właściciela, fail-closed dla diagnozy ambiguous/unknown oraz HOLD przy dodatnim/brakującym sygnale bezpieczeństwa.
 
 **Ograniczenie:** to osobny model abstrakcyjnego wykonania zadania, a nie integracja z per-robotowym stanem `team_simulator.py`, dynamiką MuJoCo ani sprzętem. Obecna heurystyka temporalna często nie identyfikuje jednoznacznie lokalnej awarii; wówczas model celowo zatrzymuje zadanie. Wyniki nie mogą być przedstawiane jako dowód przewagi fizycznej rekonfiguracji.
+
+## 13. Kontrolowane czynniki eksperymentalne v0.2
+
+Pipeline obsługuje lokalny primary miss, wspólny primary miss, cross-channel common cause, niezależny dropout skierowanych łączy komunikacyjnych oraz veto safety per robot. Prawdopodobieństwa są jawne i walidowane w zakresie [0,1]. Warunki operacyjne są losowane deterministycznie na podstawie seeda i zapisywane per krok; offline etykiety lokalnych i wspólnych przyczyn nie są przekazywane diagnozie. Dynamiczny i statyczny właściciel są oceniani na tym samym śladzie dowodów, łączności i safety. Przy niedostępności dowolnego skierowanego łącza lub veto dowolnego robota obecna polityka przechodzi w `team_hold`.
+
+Przykładowe ustawienia CLI i zalecany eksperyment czynnikowy opisano w `docs/doctoral-low-cost-execution-plan-v1.0.md`. Prawdopodobieństwa demonstracyjne nie są kalibracją empiryczną; należy raportować zrealizowane liczby zdarzeń i niepewność.
