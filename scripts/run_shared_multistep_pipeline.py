@@ -26,8 +26,11 @@ def main() -> int:
     parser.add_argument("--recovery-steps", type=int, default=3)
     parser.add_argument("--bootstrap-samples", type=int, default=1000)
     parser.add_argument("--cross-channel-common-miss-probability", type=float, default=0.0)
-    parser.add_argument("--experiment-id", default="shared-multistep-v0.1")
-    parser.add_argument("--output", type=Path, default=Path("results/shared-multistep-pipeline-v0.1.json"))
+    parser.add_argument("--local-primary-miss-probability", type=float, default=0.0)
+    parser.add_argument("--communication-dropout-probability", type=float, default=0.0)
+    parser.add_argument("--safety-veto-probability", type=float, default=0.0)
+    parser.add_argument("--experiment-id", default="shared-multistep-v0.2")
+    parser.add_argument("--output", type=Path, default=Path("results/shared-multistep-pipeline-v0.2.json"))
     args = parser.parse_args()
     report = run_shared_multistep_pipeline(
         seeds=tuple(args.seeds),
@@ -40,6 +43,9 @@ def main() -> int:
         recovery_steps=args.recovery_steps,
         bootstrap_samples=args.bootstrap_samples,
         cross_channel_common_miss_probability=args.cross_channel_common_miss_probability,
+        local_primary_miss_probability=args.local_primary_miss_probability,
+        communication_dropout_probability=args.communication_dropout_probability,
+        safety_veto_probability=args.safety_veto_probability,
         experiment_id=args.experiment_id,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
