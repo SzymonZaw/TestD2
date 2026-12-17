@@ -12,7 +12,7 @@ from typing import Any
 
 from .contracts import Diagnosis
 from .baselines import (model_based_diagnose, trace_first_failure_diagnose,
-                       reiter_minimal_hitting_set_diagnose, pinpoint_request_correlation_diagnose)
+                       reiter_minimal_hitting_set_diagnose, pinpoint_batch_diagnose)
 from .diagnosis import FaultHypothesis, Observation, diagnose
 from .safety import SafetySupervisor
 
@@ -94,40 +94,93 @@ SCENARIOS = (
 
 
 
-# Explicit system-model outputs for the Reiter comparator. These are diagnostic
-# model conflicts, not hidden truth labels. M6 deliberately names an unmodeled
-# component to exercise the open-world/UNKNOWN boundary.
-MBD_MODEL = {
-    "M1": {"components": ["shared_source_fault"],
-           "conflicts": [["shared_source_fault"], ["shared_source_fault"], ["shared_source_fault"]]},
-    "M2": {"components": ["shared_source_fault"],
-           "conflicts": [["shared_source_fault"]]},
-    "M3": {"components": ["agent_a_transform_fault"],
-           "conflicts": [["agent_a_transform_fault"]]},
-    "M4": {"components": ["communication_fault", "partial_source_fault"],
-           "conflicts": [["communication_fault", "partial_source_fault"]]},
-    "M5": {"components": ["shared_source_fault", "agent_a_transform_fault"],
-           "conflicts": [["shared_source_fault", "agent_a_transform_fault"]]},
-    "M6": {"components": ["shared_source_fault", "agent_a_transform_fault"],
-           "conflicts": [["unmodeled_fault"]]},
-    "M7": {"components": ["shared_source_fault", "agent_a_transform_fault"],
-           "conflicts": []},
-}
-
-TRACE_COMPONENTS = {
-    "M1": ["shared_source_fault"],
-    "M2": ["shared_source_fault"],
-    "M3": ["agent_a_transform_fault"],
-    "M4": ["communication_fault", "partial_source_fault"],
-    "M5": ["shared_source_fault", "agent_a_transform_fault"],
-    "M6": ["unmodeled_fault"],
-    "M7": [],
-}
 TRACE_KNOWN_COMPONENTS = (
     "shared_source_fault", "agent_a_transform_fault",
     "communication_fault", "partial_source_fault",
 )
 
+
+def _derive_reiter_conflicts(
+    observations: list[Observation],
+    hypotheses: list[FaultHypothesis],
+) -> tuple[list[list[str]], list[str]]:
+    """Derive a finite conflict set from observed trace/model consistency.
+
+    A nominally consistent trace yields no conflict. Otherwise, the set of
+    non-nominal model components whose complete signatures explain every
+    observation is the model-derived conflict set. An empty set signals that
+    the trace lies outside the configured model.
+    """
+    components = sorted({item.cause_id for item in hypotheses
+                         if item.cause_id != "no_fault"})
+    if any(not item.channel or not item.evidence_id for item in observations):
+        return [[]], components
+    nominal_consistent = any(
+        item.cause_id == "no_fault"
+        and all(obs.channel in item.expected and item.expected[obs.channel] == obs.value
+                for obs in observations)
+        for item in hypotheses
+    )
+    if nominal_consistent:
+        return [], components
+    explanations = sorted({
+        item.cause_id for item in hypotheses
+        if item.cause_id != "no_fault"
+        and all(obs.channel in item.expected and item.expected[obs.channel] == obs.value
+                for obs in observations)
+    })
+    return [explanations], components
+
+
+def _generate_request_traces(
+    scenario_id: str, rng: random.Random, *, episode_index: int,
+) -> list[dict[str, Any]]:
+    """Generate observed request spans from hidden fault injection.
+
+    The injected cause affects request outcomes, but its label is never copied
+    into a trace. Diagnosers see only component spans and success/failure.
+    """
+    active_by_scenario = {
+        "M1": ("shared_source_fault",),
+        "M2": ("shared_source_fault",),
+        "M3": ("agent_a_transform_fault",),
+        "M4": ("communication_fault", "partial_source_fault"),
+        "M5": ("shared_source_fault", "agent_a_transform_fault"),
+        "M6": ("unmodeled_fault",),
+        "M7": (),
+    }
+    active = set(active_by_scenario[scenario_id])
+    if scenario_id == "M5":
+        return [{
+            "request_id": f"M5-{episode_index:05d}-request-0",
+            "failed": True,
+            "components": ["shared_source_fault", "agent_a_transform_fault"],
+        }]
+    requests = []
+    known = list(TRACE_KNOWN_COMPONENTS)
+    for request_index in range(32):
+        components = []
+        if scenario_id == "M4":
+            # The two candidate components always co-occur: traces cannot
+            # distinguish their observationally equivalent effects.
+            if rng.random() < 0.5:
+                components.extend(["communication_fault", "partial_source_fault"])
+        else:
+            for component in active:
+                if rng.random() < 0.5:
+                    components.append(component)
+        for component in known:
+            if component not in active and component not in components and rng.random() < 0.15:
+                components.append(component)
+        if "unmodeled_fault" in active and rng.random() < 0.5:
+            components.append("unmodeled_fault")
+        failed = bool(set(components).intersection(active))
+        requests.append({
+            "request_id": f"{scenario_id}-{episode_index:05d}-request-{request_index:02d}",
+            "failed": failed,
+            "components": sorted(set(components)),
+        })
+    return requests
 
 def _flip(value: str):
     return {"bad": "ok", "ok": "bad"}.get(value, value)
@@ -158,14 +211,13 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                     "origin_verified": provenance_attack != "spoofed_origin",
                     "lineage_complete": provenance_attack != "missing_lineage",
                 })
+            request_traces = _generate_request_traces(scenario["id"], rng, episode_index=index)
             records.append({
                 "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
                 "scenario_id": scenario["id"],
                 "truth_cause": scenario["truth"],
                 "observations": observations,
-                "model_components": list(MBD_MODEL[scenario["id"]]["components"]),
-                "model_conflicts": [list(group) for group in MBD_MODEL[scenario["id"]]["conflicts"]],
-                "trace_components": list(TRACE_COMPONENTS[scenario["id"]]),
+                "request_traces": request_traces,
                 "hypotheses": [
                     {"cause_id": cause, "expected": expected}
                     for cause, expected in scenario["hypotheses"]
@@ -282,17 +334,6 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
     """Compare majority anomaly detection and paired diagnosis ablations."""
     if not records:
         raise ValueError("at least one episode is required")
-    request_traces = []
-    for record in records:
-        observed_failed = any(item["value"] != "ok" for item in record["observations"])
-        request_traces.append({
-            "request_id": record["episode_id"],
-            "failed": observed_failed,
-            "components": list(record.get("trace_components", ())),
-        })
-    trace_results = pinpoint_request_correlation_diagnose(
-        request_traces, known_components=TRACE_KNOWN_COMPONENTS
-    )
     evaluated = []
     for record in records:
         observations, hypotheses = _decode(record)
@@ -307,11 +348,14 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         aware = diagnose(observations, hypotheses)
         model_based = model_based_diagnose(observations, hypotheses)
         trace_based = trace_first_failure_diagnose(observations, hypotheses)
+        model_conflicts, model_components = _derive_reiter_conflicts(observations, hypotheses)
         reiter_based = reiter_minimal_hitting_set_diagnose(
-            record.get("model_conflicts", []), record.get("model_components", []),
+            model_conflicts, model_components,
             evidence_ids=tuple(item.evidence_id for item in observations),
         )
-        pinpoint_based = trace_results[record["episode_id"]]
+        pinpoint_based = pinpoint_batch_diagnose(
+            record.get("request_traces", []), known_components=TRACE_KNOWN_COMPONENTS
+        )
 
         def predicts_fault(result: Diagnosis) -> bool:
             return result.status == "IDENTIFIED" and result.candidate_causes != ("no_fault",)
