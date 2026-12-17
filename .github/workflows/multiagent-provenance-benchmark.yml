@@ -1,0 +1,55 @@
+name: Multi-agent provenance benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "multiagent_ai/**"
+      - "tests/test_multiagent_ai_benchmark.py"
+      - "scripts/run_multiagent_provenance_benchmark.py"
+      - "docs/multiagent-ai-provenance-benchmark-v0.2.md"
+      - ".github/workflows/multiagent-provenance-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run paired 700-episode benchmark
+        run: |
+          python scripts/run_multiagent_provenance_benchmark.py \
+            --episodes-per-scenario 100 \
+            --seed 17 \
+            --observation-noise 0.0 \
+            --output reports/multiagent-ai-provenance-benchmark-v0.2.json
+      - name: Validate benchmark report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/multiagent-ai-provenance-benchmark-v0.2.json").read_text())
+          assert report["episodes"] == 700, report["episodes"]
+          assert len(report["baselines"]) == 7, report["baselines"].keys()
+          bootstrap = report["paired_bootstrap"]
+          assert bootstrap["replicates"] == 2000
+          assert len(bootstrap["per_method_intervals"]) == 7
+          assert len(bootstrap["paired_differences_vs_provenance_aware"]) == 6
+          print("validated 700 episodes, 7 baselines, 2,000 paired bootstrap replicates")
+          PY
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiagent-ai-provenance-benchmark-v0.2
+          path: reports/multiagent-ai-provenance-benchmark-v0.2.json
+          if-no-files-found: error
+          retention-days: 30
