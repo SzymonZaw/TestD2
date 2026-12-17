@@ -141,3 +141,24 @@ The verified API is run_joint_experiment(JointExperimentConfig), exercised by te
 The repository now includes `vla_team/shared_episode_pipeline.py` and `scripts/run_shared_episode_pipeline.py`. A versioned experiment manifest controls scenario IDs, episode count, seed, credible mass, and robot roster. Each generated episode retains one stable ID while the same partial observation is sent to joint and marginal diagnosis; the joint diagnosis is then converted to the canonical diagnosis-evidence contract and passed to a one-step fail-closed supervisory gate and `DiagnosisReconfigurationPipeline`. Ground truth is stored separately for offline scoring.
 
 This is a first shared-episode integration, not yet a shared multi-step task benchmark. The supervisory gate is a single-step decision, communication links and safety approvals are fixed to available/approved in v0.1, and the previous paired-supervisor task-progress experiment still generates its own evidence traces. Therefore no paired effect estimate between the old supervisor policies and this pipeline is claimed. S7 open-set and S9 temporal scenarios remain unimplemented.
+
+
+## 10. Shared multi-step decision benchmark v0.1
+
+The repository now provides `run_shared_multistep_pipeline`. For each seed it
+generates one abstract team task episode and one noisy two-channel
+`SensorEvidenceTrace`. The same evidence trace is replayed through every
+uncertainty-supervisor policy, including stop/resume and rollback, while a
+sliding-window temporal diagnosis and the canonical role allocator process
+the same step observations. Episode-level and step-level SHA-256 values bind
+the records to the common evidence stream; ground truth remains offline-only.
+
+Reported supervisor outcomes include unsafe attempts, stop fraction, task
+completion, rollback and unknown-hold. Reconfiguration outcomes include
+diagnosis status, owner changes, team-hold steps and excluded-robot steps,
+alongside a descriptive static-role baseline. The allocator is currently an
+analytical overlay and does not change the simulator's action commands.
+Communication and safety approvals are fixed positive inputs. Therefore this
+is a paired-input integration benchmark, not evidence that reconfiguration
+improves task performance or establishes safety. Physical and VLA closed-loop
+validation remain out of scope.
