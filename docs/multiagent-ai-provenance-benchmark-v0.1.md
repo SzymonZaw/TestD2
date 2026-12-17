@@ -32,7 +32,7 @@ The two diagnosis conditions differ only in origin grouping, keeping the finite 
 
 ## Provenance-integrity stress tests
 
-The generator accepts `provenance_attack` values `none`, `spoofed_origin`, and `missing_lineage`. The latter two mark origin metadata as unverified or lineage as incomplete. Diagnosis must return `UNKNOWN`, and the safety gate must not continue. These are fail-closed contract tests, **not** a cryptographic spoofing detector: the flags are meaningful only when supplied by a trusted ingestion or attestation boundary. An attacker able to forge the trust flags remains outside this prototype's threat model.
+The generator accepts `provenance_attack` values `none`, `spoofed_origin`, and `missing_lineage`. The latter two mark origin metadata as unverified or lineage as incomplete. The diagnosis API defaults both trust flags to `false`; callers must explicitly set them only after verification at a trusted ingestion boundary. Diagnosis must return `UNKNOWN`, and the safety gate must not continue. These are fail-closed contract tests, **not** a cryptographic spoofing detector: the flags are meaningful only when supplied by a trusted ingestion or attestation boundary. An attacker able to forge the trust flags remains outside this prototype's threat model.
 
 ## Metrics
 
@@ -61,7 +61,7 @@ The report defaults to reports/multiagent-ai-provenance-benchmark.json. Observat
 - This is a finite, hand-authored synthetic benchmark. It does not establish performance on natural-language tasks, real RAG systems or live LLM providers.
 - The no-provenance baseline is a controlled ablation, not a claim that all existing diagnosis algorithms ignore provenance.
 - A 2,000-replicate, scenario-stratified paired episode bootstrap reports percentile 95% intervals for differences in false-attribution rate and identification coverage between the two diagnosis ablations. These intervals quantify only this synthetic generator; they do not establish external validity.
-- Future versions should add document-level train/test splits, calibrated stochastic source faults, independently implemented MBD/trace-attribution baselines, bootstrap confidence intervals and a natural-language task corpus.
+- Future versions should add document-level train/test splits, calibrated stochastic source faults, independently implemented MBD/trace-attribution baselines and a natural-language task corpus.
 
 ## Scientific status
 
