@@ -77,13 +77,13 @@ Trace zapisuje tekst odpowiedzi modeli, identyfikatory źródeł, metadane żąd
 
 ## 6. Testy i granice
 
-Testy jednostkowe używają atrap providerów i nie łączą się z API. Pokrywają fabrykę adapterów, walidację grafu, łańcuch hashy, reguły fail-closed i orkiestrację.
+Testy jednostkowe używają atrap providerów i nie łączą się z API. Pokrywają fabrykę adapterów, walidację grafu, łańcuch hashy, skończony baseline diagnozy, reguły fail-closed i orkiestrację.
 
 Nie wykonano jeszcze:
 - live API smoke tests;
 - walidacji dokładnych identyfikatorów modeli;
 - pomiarów kosztów, opóźnień i limitów;
-- diagnozy provenance-aware;
+- pełnej, empirycznie zwalidowanej diagnozy provenance-aware;
 - role rotation / Latin-square runner;
 - benchmarku correlated failures;
 - walidacji naukowej ani formalnego dowodu bezpieczeństwa.
