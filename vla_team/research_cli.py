@@ -23,6 +23,7 @@ COMMANDS = {
     "multichannel-temporal": ("diagnosis", "run_multichannel_temporal_experiment.py", "Temporal multi-channel diagnosability"),
     "closed-loop": ("supervision", "run_closed_loop_experiment.py", "Abstract closed-loop supervisor experiment"),
     "shared-diagnosis-benchmark": ("diagnosis", "run_shared_diagnosis_benchmark.py", "Paired joint-versus-marginal diagnosis benchmark"),
+    "shared-episode-pipeline": ("research", "run_shared_episode_pipeline.py", "Same-episode diagnosis, supervisory gate, and role reconfiguration"),
     "paired-supervisor": ("supervision", "run_paired_supervisor_experiment.py", "Paired supervisor policy comparison"),
     "supervisor-sensitivity": ("supervision", "run_paired_supervisor_sensitivity.py", "Paired supervisor sensitivity grid"),
     "audit-results": ("analysis", "audit_correlated_channel_results.py", "Audit correlated-channel result artifacts"),
