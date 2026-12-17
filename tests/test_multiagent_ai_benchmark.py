@@ -1,7 +1,9 @@
 import unittest
 
 from multiagent_ai.benchmark import evaluate_episodes, generate_episodes, run_benchmark
-from multiagent_ai.baselines import (model_based_diagnose, trace_first_failure_diagnose,\n                                     reiter_minimal_hitting_set_diagnose,\n                                     pinpoint_request_correlation_diagnose)
+from multiagent_ai.baselines import (model_based_diagnose, trace_first_failure_diagnose,
+                                     reiter_minimal_hitting_set_diagnose,
+                                     pinpoint_request_correlation_diagnose)
 from multiagent_ai.diagnosis import FaultHypothesis, Observation
 
 
