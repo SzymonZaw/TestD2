@@ -27,8 +27,10 @@ Ground truth is stored separately from observations and hypothesis signatures pa
 1. **Majority vote** — binary anomaly detector over observed bad/ok values. It is not presented as root-cause diagnosis.
 2. **No-provenance baseline** — the same finite-signature diagnostic algorithm, but it incorrectly assigns a unique origin to each agent channel.
 3. **Provenance-aware diagnosis** — uses the recorded origin_id, so repeated observations from one document count as one information origin.
+4. **Model-based diagnosis (MBD)** — independently enumerates system hypotheses consistent with all observed channels and returns the minimum-cardinality consistent fault diagnoses. It intentionally ignores provenance. This is a small consistency-based MBD comparator over the benchmark's finite model, not a reproduction of a named published MBD system.
+5. **Trace first-failure localization** — inspects the ordered observations and attributes the earliest non-nominal event using local channel signatures. It deliberately ignores later events and provenance; it is a transparent trace-localization heuristic, not a full trace-based diagnosis framework.
 
-The two diagnosis conditions differ only in origin grouping, keeping the finite hypothesis set and matching algorithm fixed.
+The no-provenance and provenance-aware conditions differ only in origin grouping. MBD and trace localization are separate algorithms with different information use and assumptions; interpret their scores accordingly.
 
 ## Provenance-integrity stress tests
 
@@ -60,8 +62,10 @@ The report defaults to reports/multiagent-ai-provenance-benchmark.json. Observat
 - M1 and M3 test whether conservative origin grouping still permits identification with independent sources.
 - This is a finite, hand-authored synthetic benchmark. It does not establish performance on natural-language tasks, real RAG systems or live LLM providers.
 - The no-provenance baseline is a controlled ablation, not a claim that all existing diagnosis algorithms ignore provenance.
+- The MBD baseline solves a finite consistency/minimality problem over hand-authored signatures; it does not model component interactions, temporal system dynamics or a general conflict-set solver.
+- The trace baseline uses only the first non-nominal event. It is intentionally weak and must not be described as representative of all trace-based diagnosis literature.
 - A 2,000-replicate, scenario-stratified paired episode bootstrap reports percentile 95% intervals for differences in false-attribution rate and identification coverage between the two diagnosis ablations. These intervals quantify only this synthetic generator; they do not establish external validity.
-- Future versions should add document-level train/test splits, calibrated stochastic source faults, independently implemented MBD/trace-attribution baselines and a natural-language task corpus.
+- Future versions should add document-level train/test splits, calibrated stochastic source faults, stronger independently implemented MBD/trace-attribution methods grounded in specific papers and a natural-language task corpus.
 
 ## Scientific status
 
