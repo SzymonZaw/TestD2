@@ -132,7 +132,7 @@ class MultiAgentWorkflow:
     @staticmethod
     def _extract_action(text: str) -> str:
         pattern = re.compile(
-            r"^\\s*ACTION:\\s*(continue|independent_refetch|isolate_source|handoff|hold)\\s*[.!]?\\s*$",
+            r"^\s*ACTION:\s*(continue|independent_refetch|isolate_source|handoff|hold)\s*[.!]?\s*$",
             re.IGNORECASE,
         )
         for line in text.splitlines():
