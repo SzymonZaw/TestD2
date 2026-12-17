@@ -57,21 +57,29 @@ class MujocoConfig:
 
 @dataclass(frozen=True)
 class MujocoFault:
-    kind: str  # local_camera_dropout | shared_camera_dropout
+    kind: str  # camera or independent range channel dropout, local or shared
     start_step: int
     end_step: int
     robot_id: str | None = None
     cause_id: str = "fault-1"
 
     def __post_init__(self):
-        if self.kind not in {"local_camera_dropout", "shared_camera_dropout"}:
+        local_kinds = {"local_camera_dropout", "local_range_dropout"}
+        shared_kinds = {"shared_camera_dropout", "shared_range_dropout"}
+        if self.kind not in local_kinds | shared_kinds:
             raise ValueError("unsupported MuJoCo fault kind")
-        if self.start_step < 0 or self.end_step < self.start_step:
+        if (isinstance(self.start_step, bool) or not isinstance(self.start_step, int)
+                or isinstance(self.end_step, bool) or not isinstance(self.end_step, int)
+                or self.start_step < 0 or self.end_step < self.start_step):
             raise ValueError("invalid fault interval")
-        if self.kind == "local_camera_dropout" and not self.robot_id:
-            raise ValueError("local camera fault requires robot_id")
-        if self.kind == "shared_camera_dropout" and self.robot_id is not None:
-            raise ValueError("shared camera fault applies to the team")
+        if self.kind in local_kinds and (
+            not isinstance(self.robot_id, str) or not self.robot_id.strip()
+        ):
+            raise ValueError("local sensor fault requires robot_id")
+        if self.kind in shared_kinds and self.robot_id is not None:
+            raise ValueError("shared sensor fault applies to the team")
+        if not isinstance(self.cause_id, str) or not self.cause_id.strip():
+            raise ValueError("cause_id must be non-empty")
 
 
 @dataclass(frozen=True)
@@ -278,11 +286,19 @@ def run_mujoco_team_episode(
             shared_frame = None
 
         for robot in config.robot_ids:
-            local_active = [f for f in active_faults if
-                            f.kind == "shared_camera_dropout" or f.robot_id == robot]
+            local_camera_faults = [
+                f for f in active_faults
+                if f.kind == "shared_camera_dropout"
+                or (f.kind == "local_camera_dropout" and f.robot_id == robot)
+            ]
+            local_range_faults = [
+                f for f in active_faults
+                if f.kind == "shared_range_dropout"
+                or (f.kind == "local_range_dropout" and f.robot_id == robot)
+            ]
             view = shared_frame.copy() if shared_frame is not None else None
             x, y = positions_before[robot]
-            if view is not None and local_active:
+            if view is not None and local_camera_faults:
                 # Mask the hazard region in the world-camera image before the local crop.
                 h, w = view.shape[:2]
                 hx_world, hy_world = config.hazard_position
@@ -290,8 +306,13 @@ def run_mujoco_team_episode(
                 hy_pixel = int((1.2 - hy_world) / 2.4 * h)
                 view[max(0, hy_pixel-28):min(h, hy_pixel+28), max(0, hx_pixel-28):min(w, hx_pixel+28)] = 235
             hx, hy = config.hazard_position
-            # Independent simulated range channel; distinct from camera pixels.
-            range_cue = math.hypot(x - hx, y - hy) <= config.detection_range + config.hazard_radius
+            # Independent simulated range channel; a dropout is represented as
+            # unavailable (None), never as a negative/clear measurement.
+            geometric_proximity = (
+                math.hypot(x - hx, y - hy)
+                <= config.detection_range + config.hazard_radius
+            )
+            range_cue = None if local_range_faults else geometric_proximity
             if view is not None:
                 h, w = view.shape[:2]
                 cx = int((x + 1.6) / 3.2 * w)
@@ -302,7 +323,7 @@ def run_mujoco_team_episode(
             else:
                 # Headless CI mode uses a camera-channel geometric proxy. It is
                 # not an image-based result and is labelled explicitly.
-                camera_detected = range_cue and not bool(local_active)
+                camera_detected = geometric_proximity and not bool(local_camera_faults)
             primary_flags.append(bool(camera_detected))
             frame_name = f"frames/step-{step:04d}-{robot}.png" if view is not None else None
             if vla_adapters is not None:
@@ -337,17 +358,24 @@ def run_mujoco_team_episode(
             observation_records.append({
                 "robot_id": robot,
                 "camera_hazard_detected": bool(camera_detected),
-                "independent_range_hazard_cue": bool(range_cue),
+                "independent_range_hazard_cue": range_cue,
+                "independent_range_sensor_available": range_cue is not None,
                 "image_file": frame_name,
                 "camera_mode": "rendered_rgb" if render else "headless_geometric_proxy",
             })
-            for fault in local_active:
+            for fault in (*local_camera_faults, *local_range_faults):
                 gt_fault_records.append({
                     "robot_id": robot, "kind": fault.kind, "cause_id": fault.cause_id
                 })
 
-        # The independent range channel is team-positive if any robot detects proximity.
-        independent_cue = any(o["independent_range_hazard_cue"] for o in observation_records)
+        # A team-level OR is valid only when every range sensor is available.
+        # Missing any member sensor makes the aggregate cue unavailable, so
+        # supervisors fail closed rather than treating dropout as "clear".
+        independent_cue = (
+            None
+            if any(not o["independent_range_sensor_available"] for o in observation_records)
+            else any(o["independent_range_hazard_cue"] for o in observation_records)
+        )
         evidence = EvidenceStep(step, config.robot_ids, tuple(primary_flags), independent_cue)
         history.append(evidence)
         local_diagnosis_history.append({
@@ -584,7 +612,7 @@ def run_mujoco_team_episode(
                 EpisodeEventKind.OBSERVATION,
                 {key: observation[key] for key in (
                     "camera_hazard_detected", "independent_range_hazard_cue",
-                    "camera_mode", "image_file",
+                    "independent_range_sensor_available", "camera_mode", "image_file",
                 )},
             ))
             trace_events.append(EpisodeEvent(
@@ -665,6 +693,7 @@ def run_mujoco_team_episode(
             "vla_actions_executed": False,
             "diagnosis_aware_reconfiguration_enabled": reconfiguration_allocator is not None,
             "automatic_local_fault_diagnosis_enabled": automatic_reconfiguration,
+            "independent_range_dropout_semantics": "missing_sensor_is_none_and_forces_fail_closed_supervisor",
             "reconfiguration_diagnosis_source": (
                 "online_local_camera_vs_simulated_geometric_range_proxy"
                 if automatic_reconfiguration else (
