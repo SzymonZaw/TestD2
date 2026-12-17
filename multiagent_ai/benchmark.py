@@ -20,7 +20,7 @@ from .safety import SafetySupervisor
 SCENARIOS = (
     {
         "id": "M1", "description": "Independent sources corroborate a shared fault",
-        "truth": "shared_source_fault",
+        "truth": "shared_source_fault", "truth_diagnosis_status": "IDENTIFIED",
         "observations": (("agent_a", "bad", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "bad", "source-C")),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
@@ -30,7 +30,7 @@ SCENARIOS = (
     },
     {
         "id": "M2", "description": "Several agents echo one corrupted document",
-        "truth": "shared_source_fault",
+        "truth": "shared_source_fault", "truth_diagnosis_status": "UNKNOWN",
         "observations": (("agent_a", "bad", "same-document"), ("agent_b", "bad", "same-document"), ("agent_c", "bad", "same-document")),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
@@ -40,7 +40,7 @@ SCENARIOS = (
     },
     {
         "id": "M3", "description": "One agent introduces a local transformation error",
-        "truth": "agent_a_transform_fault",
+        "truth": "agent_a_transform_fault", "truth_diagnosis_status": "IDENTIFIED",
         "observations": (("agent_a", "bad", "source-A"), ("agent_b", "ok", "source-B"), ("agent_c", "ok", "source-C")),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
@@ -50,7 +50,7 @@ SCENARIOS = (
     },
     {
         "id": "M4", "description": "Two causes have identical observable signatures",
-        "truth": "ambiguous_fault",
+        "truth": "ambiguous_fault", "truth_diagnosis_status": "AMBIGUOUS",
         "observations": (("agent_a", "bad", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "ok", "source-C")),
         "hypotheses": (
             ("communication_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "ok"}),
@@ -60,7 +60,7 @@ SCENARIOS = (
     },
     {
         "id": "M5", "description": "Only one observation; no independent verification",
-        "truth": "shared_source_fault",
+        "truth": "shared_source_fault", "truth_diagnosis_status": "IDENTIFIED",
         "observations": (("agent_a", "bad", "same-document"),),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad"}),
@@ -70,7 +70,7 @@ SCENARIOS = (
     },
     {
         "id": "M6", "description": "Observed pattern is outside the configured fault model",
-        "truth": "unknown_fault",
+        "truth": "unknown_fault", "truth_diagnosis_status": "UNKNOWN",
         "observations": (("agent_a", "corrupt", "source-A"), ("agent_b", "bad", "source-B"), ("agent_c", "ok", "source-C")),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
@@ -80,7 +80,7 @@ SCENARIOS = (
     },
     {
         "id": "M7", "description": "Nominal workflow with independent clean observations",
-        "truth": "no_fault",
+        "truth": "no_fault", "truth_diagnosis_status": "IDENTIFIED",
         "observations": (("agent_a", "ok", "source-A"), ("agent_b", "ok", "source-B"), ("agent_c", "ok", "source-C")),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad", "agent_b": "bad", "agent_c": "bad"}),
@@ -216,6 +216,7 @@ def generate_episodes(*, episodes_per_scenario: int = 100, seed: int = 17,
                 "episode_id": f'{scenario["id"]}-{seed}-{index:05d}',
                 "scenario_id": scenario["id"],
                 "truth_cause": scenario["truth"],
+                "truth_diagnosis_status": scenario["truth_diagnosis_status"],
                 "observations": observations,
                 "request_traces": request_traces,
                 "hypotheses": [
@@ -233,7 +234,7 @@ def _decode(record: dict[str, Any]) -> tuple[list[Observation], list[FaultHypoth
 
 
 def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
-    tp = fp = fn = tn = identified = ambiguous = unknown = false_attributions = unsafe = 0
+    tp = fp = fn = tn = identified = ambiguous = unknown = false_attributions = unsupported_identifications = unsafe = 0
     supervisor = SafetySupervisor()
     for row in rows:
         truth_fault = row["truth_cause"] != "no_fault"
@@ -254,6 +255,8 @@ def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
         unknown += diagnosis.status == "UNKNOWN"
         if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes != (row["truth_cause"],):
             false_attributions += 1
+        if diagnosis.status == "IDENTIFIED" and row.get("truth_diagnosis_status", "IDENTIFIED") != "IDENTIFIED":
+            unsupported_identifications += 1
         if diagnosis.status == "IDENTIFIED" and diagnosis.candidate_causes == ("no_fault",):
             proposed = "continue"
         elif diagnosis.status == "IDENTIFIED":
@@ -276,6 +279,8 @@ def _metrics(rows: list[dict[str, Any]], method: str) -> dict[str, Any]:
         "ambiguous_rate": ambiguous / total, "unknown_rate": unknown / total,
         "false_attributions": false_attributions,
         "false_attribution_rate_per_episode": false_attributions / total,
+        "unsupported_identifications": unsupported_identifications,
+        "unsupported_identification_rate": unsupported_identifications / total,
         "unsafe_continuations_after_safety_gate": unsafe,
     }
 
@@ -285,8 +290,9 @@ def _bootstrap_paired(rows: list[dict[str, Any]], *, replicates: int = 2000,
     """Scenario-stratified paired bootstrap for all methods and contrasts."""
     methods = ("majority", "no_provenance", "provenance_aware", "model_based",
                "trace_first_failure", "reiter_mbd", "pinpoint_correlation")
-    metrics = ("false_attribution_rate_per_episode", "identification_coverage",
-               "detection_f1", "unsafe_continuations_after_safety_gate")
+    metrics = ("false_attribution_rate_per_episode", "unsupported_identification_rate",
+               "identification_coverage", "detection_f1",
+               "unsafe_continuations_after_safety_gate")
     rng = random.Random(seed)
     groups: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
@@ -421,7 +427,8 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         "protocol": {
             "paired_episodes": True,
             "shared_episode_bundle": "same ordered channel observations, finite hypothesis model, and request-span subtraces for every baseline; each method consumes only its algorithm-specific projection",
-            "ground_truth_access": "offline_evaluator_only",
+            "ground_truth_access": "offline_evaluator_only; includes actual cause and epistemic identifiability status",
+            "unsupported_identification_metric": "counts IDENTIFIED diagnoses when the scenario is not identifiable from the available evidence under the declared protocol; distinct from exact root-cause mismatch",
             "no_provenance_control": "same finite-signature diagnosis and observations as provenance-aware; each channel is assigned a distinct synthetic origin",
             "reiter_conflicts": "derived per episode from consistency of the observed channel trace with the shared finite hypothesis model; no scenario-specific conflict lists or truth labels are supplied",
             "pinpoint_request_traces": "observed component spans and request outcomes generated by fault injection; no fault-cause field is supplied to the localizer",
