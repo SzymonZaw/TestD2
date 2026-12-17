@@ -12,6 +12,7 @@ Z katalogu głównego repozytorium:
 python -m vla_team.research_cli list
 python -m vla_team.research_cli shared-diagnosis-benchmark --episodes 1000 --seed 17 --output results/shared-diagnosis-benchmark.json
 python -m vla_team.research_cli shared-episode-pipeline --episodes 100 --seed 17 --output results/shared-episode-pipeline-v0.1.json
+python -m vla_team.research_cli shared-multistep-pipeline --seeds 100 101 102 --steps 40 --robots 3 --hazard-period 5 --goal-progress 12 --output results/shared-multistep-pipeline-v0.1.json
 python -m vla_team.research_cli paired-supervisor --seed-start 100 --seed-count 100 --steps 100 --robots 3 --output results/paired-supervisor.json
 python -m vla_team.research_cli rgb-reconfiguration --input captures.jsonl --frame-root ./capture-data --constraints constraints.json --robot-ids robot-1,robot-2 --output results/rgb-reconfiguration.json
 ```
@@ -64,3 +65,21 @@ python -m unittest discover -s tests -p 'test_research_cli.py' -v
 Nowy eksperyment `shared-episode-pipeline` generuje jeden rekord obserwacji na epizod i przekazuje go do diagnozy joint/marginal, jednokrokowej bramki nadzorczej oraz kanonicznego DiagnosisReconfigurationPipeline. Identyfikatory epizodów są zachowane w każdym wyniku; etykieta prawdy pozostaje w osobnym polu offline-only. Manifest: `vla-team-research-manifest-0.1`, wynik: `vla-team-shared-episode-result-0.1`.
 
 To pierwszy wspólny benchmark decyzyjny, a nie pełny eksperyment end-to-end: bramka nadzorcza jest jednokrokowa, komunikacja i zgoda safety są w tej wersji ustawione jako dostępne/zaakceptowane, a symulator progresu z `paired-supervisor` nie jest jeszcze zasilany tymi samymi surowymi epizodami. Nie wolno łączyć jego wcześniejszych wyników z tym benchmarkiem jako porównania sparowanego.
+
+
+## Wspólny benchmark wielokrokowy v0.1
+
+Komenda `shared-multistep-pipeline` generuje jeden symulowany epizod i jeden
+strumień `SensorEvidenceTrace` na seed. Dokładnie ten sam strumień otrzymują
+wszystkie polityki z `uncertainty_supervisor_experiment.POLICIES` oraz
+temporalna diagnoza i kanoniczny `DiagnosisReconfigurationPipeline`.
+Raport zachowuje identyfikator epizodu, hash całego strumienia i hash każdej
+obserwacji kroku; ground truth jest zapisany osobno.
+
+Metryki supervisorów obejmują unsafe attempts, stop fraction, task completion,
+rollback i unknown-hold. Metryki alokatora obejmują status diagnozy, zmiany
+właściciela, team hold i wykluczenia; raport pokazuje również statyczny baseline
+bez rekonfiguracji. W tej wersji decyzje alokatora są analizowane równolegle,
+ale nie sterują komendami symulatora progresu. Łączność jest dostępna, a zgody
+safety są pozytywne we wszystkich krokach. Nie interpretuj różnic metryk roli
+jako poprawy task success ani dowodu bezpieczeństwa.
