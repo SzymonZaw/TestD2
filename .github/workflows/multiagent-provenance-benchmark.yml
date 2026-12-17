@@ -44,6 +44,7 @@ jobs:
           assert bootstrap["replicates"] == 2000
           assert len(bootstrap["per_method_intervals"]) == 7
           assert len(bootstrap["paired_differences_vs_provenance_aware"]) == 6
+          assert "unsupported_identification_rate" in bootstrap["per_method_intervals"]["provenance_aware"]
           print("validated 700 episodes, 7 baselines, 2,000 paired bootstrap replicates")
           PY
       - name: Upload benchmark report
