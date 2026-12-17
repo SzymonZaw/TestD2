@@ -77,7 +77,7 @@ Najpierw potwierdzić, że istniejący kod i protokół potrafią wykorzystać k
 
 ### Etap 1 — główny eksperyment symulacyjny
 - Użyć istniejącego MuJoCo jako punktu startowego, ale oddzielić model fizyczny, czujniki, błędy i diagnozę.
-- Dodać porównanie statycznego przydziału z rzeczywistym wpływem decyzji allocator'a na cele/komendy symulatora. Obecny shared multi-step pipeline ma allocator jako overlay analityczny, więc nie jest jeszcze dowodem korzyści wykonawczej rekonfiguracji.
+- Porównanie statycznego przydziału z dynamicznym allocator'em jest już wykonywane w osobnym modelu abstrakcyjnego zadania: `vla_team/reconfiguration_execution.py` mapuje decyzje na komendy `advance/hold` i porównuje postęp na identycznym strumieniu dowodów. Nie jest to jeszcze integracja z per-robotową dynamiką `team_simulator.py` ani MuJoCo; ten krok pozostaje kolejnym zadaniem.
 - Wprowadzać lokalne, wspólne, częściowe i out-of-model błędy; kontrolować kompetencję marginalną.
 - Zmienność komunikacji i decyzji safety musi być eksperymentalna, a nie zawsze ustawiona na pełną dostępność/zgodę.
 - **Bramka:** raport paired, powtarzalny, z zamrożonymi konfiguracjami i uczciwymi baseline'ami.
@@ -122,7 +122,7 @@ Manipulacja obiektami (np. prosty chwyt i przeniesienie) może być demonstrator
 2. **Ryzyko braku prawdziwego VLA:** aktualny kod ma adaptery i preflight, ale nie potwierdza jeszcze wag/inference/closed-loop. Nie nazywać syntetycznego agenta „VLA”.
 3. **Ryzyko sztucznej korelacji:** wspólny seed lub wspólny prompt nie wystarcza. Rejestrować źródło zależności i mierzyć korelację na etykietach błędów.
 4. **Ryzyko mylenia proxy z sensorem:** idealizowany kanał geometryczny MuJoCo nie jest niezależnym fizycznym pomiarem.
-5. **Ryzyko pozornej korzyści rekonfiguracji:** decyzja allocator'a jako overlay nie zmienia wykonania. Korzyść zadaniową wolno raportować dopiero po integracji z komendami i paired porównaniu.
+5. **Ryzyko pozornej korzyści rekonfiguracji:** nowy model abstrakcyjnego pojedynczego właściciela przekłada decyzję allocator'a na komendy i postęp zadania, ale nie modeluje jeszcze fizycznej dynamiki ani pełnego przydziału wielu zadań. Korzyść wolno raportować wyłącznie w zakresie tego modelu i po paired porównaniu; nie przenosić jej na MuJoCo ani sprzęt.
 6. **Ryzyko niebezpiecznego wykonania:** najpierw HOLD i nadzór; nie wykonywać niezweryfikowanych propozycji VLA.
 7. **Ryzyko formalne:** przed ostatecznym ograniczeniem walidacji fizycznej do jednego robota omówić plan z promotorem i sprawdzić wymagania szkoły doktorskiej.
 
