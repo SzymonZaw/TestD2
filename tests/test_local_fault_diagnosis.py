@@ -66,6 +66,18 @@ class LocalFaultDiagnosisTests(unittest.TestCase):
         self.assertEqual(result.diagnosis_status, "identified")
         self.assertEqual(result.candidate_faulty_robots, ())
 
+    def test_missing_independent_range_observation_returns_unknown(self):
+        robots = ("robot-1", "robot-2")
+        steps = [
+            self._step(i, {"robot-1": False, "robot-2": True},
+                       {"robot-1": None, "robot-2": True})
+            for i in (4, 5)
+        ]
+        result = diagnose_local_camera_fault(steps, robots)
+        self.assertEqual(result.diagnosis_status, "unknown")
+        self.assertEqual(result.candidate_faulty_robots, ())
+        self.assertIn("unavailable", result.explanation)
+
     def test_nonconsecutive_window_is_rejected(self):
         robots = ("robot-1", "robot-2")
         steps = [
