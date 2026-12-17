@@ -155,6 +155,7 @@ python -m vla_team.research_cli shared-multistep-pipeline \
   --seeds 100 101 102 103 104 105 106 107 108 109 \
   --steps 40 --robots 3 --hazard-period 5 --goal-progress 12 \
   --local-primary-miss-probability 0.25 \
+  --primary-common-miss-probability 0.10 \
   --cross-channel-common-miss-probability 0.10 \
   --communication-dropout-probability 0.02 \
   --safety-veto-probability 0.01 \
