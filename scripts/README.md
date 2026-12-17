@@ -53,5 +53,5 @@ traktować ich jako dwóch niezależnych implementacji modelu.
 ## Testy
 
 ```bash
-python -m unittest tests.test_research_cli -v
+python -m unittest discover -s tests -p 'test_research_cli.py' -v
 ```
