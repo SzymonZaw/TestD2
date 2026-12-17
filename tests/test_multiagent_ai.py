@@ -83,10 +83,6 @@ class TraceTests(unittest.TestCase):
             trace.append({"event_type": "start", "text": "safe"})
             trace.append({"event_type": "finish", "count": 2})
             self.assertTrue(HashChainedJSONLTrace.verify(path))
-            second = workflow.run("Repeat task", {"doc-A": "source text"})
-            self.assertNotEqual(result["run_id"], second["run_id"])
-            self.assertEqual(len(second["provenance"]), 6)
-            self.assertTrue(HashChainedJSONLTrace.verify(path))
             rows = open(path, encoding="utf-8").readlines()
             record = json.loads(rows[0])
             record["event"]["text"] = "tampered"
@@ -150,6 +146,10 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(result["diagnosis"].status, "UNKNOWN")
             self.assertEqual(result["policy_decision"].action, "hold")
             self.assertEqual(len(result["provenance"]), 6)
+            self.assertTrue(HashChainedJSONLTrace.verify(path))
+            second = workflow.run("Repeat task", {"doc-A": "source text"})
+            self.assertNotEqual(result["run_id"], second["run_id"])
+            self.assertEqual(len(second["provenance"]), 6)
             self.assertTrue(HashChainedJSONLTrace.verify(path))
 
 
