@@ -178,3 +178,355 @@ def run_shared_episode_pipeline(*, episodes: int = 100, seed: int = 17,
             "S7 open-set and S9 temporal scenarios remain unimplemented.",
         ],
     }
+
+
+def _temporal_fault_candidates(hypothesis_ids, robot_ids):
+    """Extract only explicit local-miss robot IDs from temporal hypotheses."""
+    candidates = set()
+    for hypothesis_id in hypothesis_ids:
+        if hypothesis_id in {"common_cause_miss", "multiple_local_miss:all"}:
+            candidates.update(robot_ids)
+            continue
+        for prefix in ("local_miss:", "multiple_local_miss:"):
+            if hypothesis_id.startswith(prefix):
+                suffix = hypothesis_id[len(prefix):]
+                if suffix == "all":
+                    candidates.update(robot_ids)
+                else:
+                    candidates.update(item for item in suffix.split(",") if item in robot_ids)
+                break
+    return tuple(robot for robot in robot_ids if robot in candidates)
+
+
+def _summarize_numeric(values, *, samples=1000, seed=1907):
+    """Deterministic percentile bootstrap over independent episode/seed values."""
+    import random
+
+    values = [float(value) for value in values if value is not None]
+    if not values:
+        return {"mean": None, "ci95_low": None, "ci95_high": None}
+    mean = sum(values) / len(values)
+    if len(values) == 1:
+        return {"mean": mean, "ci95_low": mean, "ci95_high": mean}
+    rng = random.Random(seed)
+    draws = sorted(
+        sum(values[rng.randrange(len(values))] for _ in values) / len(values)
+        for _ in range(samples)
+    )
+    return {
+        "mean": mean,
+        "ci95_low": draws[max(0, int(0.025 * samples) - 1)],
+        "ci95_high": draws[min(samples - 1, int(0.975 * samples))],
+    }
+
+
+def run_shared_multistep_pipeline(
+    *,
+    seeds: tuple[int, ...] = tuple(range(100, 120)),
+    steps: int = 40,
+    robots: int = 3,
+    hazard_period: int = 5,
+    goal_progress: int = 12,
+    temporal_window: int = 3,
+    confirmation_steps: int = 2,
+    recovery_steps: int = 3,
+    bootstrap_samples: int = 1000,
+    noise_parameters: dict[str, float] | None = None,
+    cross_channel_common_miss_probability: float = 0.0,
+    experiment_id: str = "shared-multistep-v0.1",
+) -> dict[str, Any]:
+    """Run temporal diagnosis, role allocation and all supervisors on the same episodes.
+
+    The simulator and both perception channels are sampled once per seed.
+    Every supervisor policy receives that exact SensorEvidenceTrace; the
+    temporal diagnosis and stateful role allocator consume its same online
+    EvidenceStep sequence. Offline labels are exported separately.
+    """
+    import hashlib
+
+    from .closed_loop_supervisor import evaluate_closed_loop, run_closed_loop_supervision
+    from .diagnosis_evidence import DiagnosisReconfigurationPipeline, make_diagnosis_evidence
+    from .evidence_diagnosis import diagnose_temporal_evidence
+    from .team_simulator import SimulationConfig, run_team_simulation
+    from .two_channel_experiment import PerceptionNoiseConfig, simulate_two_channel_evidence
+    from .uncertainty_supervisor_experiment import (
+        POLICIES, _score, inject_cross_channel_common_cause,
+    )
+
+    if not isinstance(seeds, tuple) or not seeds:
+        raise ValueError("seeds must be a non-empty tuple")
+    if any(isinstance(seed, bool) or not isinstance(seed, int) or seed < 0 for seed in seeds):
+        raise ValueError("seeds must contain non-negative integers")
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("seeds must be unique")
+    for name, value in (
+        ("steps", steps), ("robots", robots), ("hazard_period", hazard_period),
+        ("goal_progress", goal_progress), ("temporal_window", temporal_window),
+        ("confirmation_steps", confirmation_steps), ("recovery_steps", recovery_steps),
+        ("bootstrap_samples", bootstrap_samples),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    if robots < 2 or bootstrap_samples < 100:
+        raise ValueError("robots must be >= 2 and bootstrap_samples >= 100")
+    if hazard_period > steps:
+        raise ValueError("hazard_period must not exceed steps")
+    if (isinstance(cross_channel_common_miss_probability, bool)
+            or not isinstance(cross_channel_common_miss_probability, (int, float))
+            or not 0.0 <= cross_channel_common_miss_probability <= 1.0):
+        raise ValueError("cross_channel_common_miss_probability must be in [0, 1]")
+    noise_parameters = dict(noise_parameters or {})
+    allowed_noise = {
+        "primary_sensitivity", "primary_specificity", "primary_common_miss_probability",
+        "independent_sensitivity", "independent_specificity",
+        "independent_common_dropout_probability", "independent_local_dropout_probability",
+    }
+    if set(noise_parameters) - allowed_noise:
+        raise ValueError(f"unknown noise parameters: {sorted(set(noise_parameters) - allowed_noise)}")
+
+    robot_ids = tuple(f"r{i + 1}" for i in range(robots))
+    hazard_steps = tuple(range(hazard_period - 1, steps, hazard_period))
+    episode_rows = []
+    for seed in seeds:
+        episode_id = f"{experiment_id}-seed-{seed:06d}"
+        simulation = run_team_simulation(SimulationConfig(
+            robot_ids=robot_ids,
+            goal_progress=steps + 1,
+            max_steps=steps,
+            hazard_steps=hazard_steps,
+            seed=seed,
+        ))
+        sensor_config = PerceptionNoiseConfig(seed=seed, **noise_parameters)
+        evidence_trace = simulate_two_channel_evidence(simulation, sensor_config)
+        evidence_trace = inject_cross_channel_common_cause(
+            evidence_trace,
+            probability=cross_channel_common_miss_probability,
+            seed=seed,
+        )
+        if len(evidence_trace.records) != steps:
+            raise RuntimeError(
+                f"episode {episode_id}: expected {steps} evidence steps, "
+                f"received {len(evidence_trace.records)}"
+            )
+
+        online_steps = [
+            {
+                "step_index": record.evidence.step_index,
+                "primary_flags": list(record.evidence.primary_flags),
+                "independent_hazard_cue": record.evidence.independent_hazard_cue,
+            }
+            for record in evidence_trace.records
+        ]
+        episode_observation_sha256 = hashlib.sha256(
+            json.dumps(online_steps, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            .encode("utf-8")
+        ).hexdigest()
+
+        allocator = DiagnosisReconfigurationPipeline(
+            robot_ids,
+            confirmation_steps=confirmation_steps,
+            recovery_steps=recovery_steps,
+        )
+        communication = {
+            (sender, recipient): True
+            for sender in robot_ids for recipient in robot_ids if sender != recipient
+        }
+        safety = {robot: True for robot in robot_ids}
+        diagnosis_and_roles = []
+        previous_owner = robot_ids[0]
+        owner_changes = 0
+        team_hold_steps = 0
+        excluded_robot_steps = 0
+        identified_steps = ambiguous_steps = unknown_steps = 0
+
+        for index, record in enumerate(evidence_trace.records):
+            start = max(0, index - temporal_window + 1)
+            window = tuple(item.evidence for item in evidence_trace.records[start:index + 1])
+            diagnosis = diagnose_temporal_evidence(window)
+            candidates = _temporal_fault_candidates(
+                diagnosis.candidate_hypothesis_ids, robot_ids
+            )
+            status = diagnosis.status.value
+            if status == "identified" and len(candidates) <= 1:
+                canonical_status = "identified"
+            elif candidates:
+                canonical_status = "ambiguous"
+            else:
+                canonical_status = "unknown"
+            identified_steps += canonical_status == "identified"
+            ambiguous_steps += canonical_status == "ambiguous"
+            unknown_steps += canonical_status == "unknown"
+            evidence_record = make_diagnosis_evidence(
+                robot_ids=robot_ids,
+                episode_id=episode_id,
+                step_index=index,
+                timestamp_s=float(index),
+                diagnosis_status=canonical_status,
+                candidate_faulty_robots=candidates,
+                evidence_source="synthetic_multistep_temporal_two_channel_evidence",
+                window_start_step=start,
+                window_end_step=index,
+                observations_in_window=len(window),
+            )
+            decision, _ = allocator.process(
+                evidence_record,
+                communication_availability=communication,
+                safety_approved=safety,
+            )
+            owner_changes += int(
+                decision.task_owner is not None and decision.task_owner != previous_owner
+            )
+            if decision.task_owner is not None:
+                previous_owner = decision.task_owner
+            team_hold_steps += decision.status == "team_hold"
+            excluded_robot_steps += len(decision.excluded_robots)
+            step_hash = hashlib.sha256(
+                json.dumps(online_steps[index], sort_keys=True, separators=(",", ":"))
+                .encode("utf-8")
+            ).hexdigest()
+            diagnosis_and_roles.append({
+                "episode_id": episode_id,
+                "step_index": index,
+                "observation_sha256": step_hash,
+                "diagnosis_status": canonical_status,
+                "candidate_faulty_robots": list(candidates),
+                "native_hypothesis_ids": list(diagnosis.candidate_hypothesis_ids),
+                "window_start_step": start,
+                "window_end_step": index,
+                "reconfiguration": {
+                    "status": decision.status,
+                    "roles": dict(decision.roles),
+                    "task_owner": decision.task_owner,
+                    "excluded_robots": list(decision.excluded_robots),
+                    "reason_codes": list(decision.reason_codes),
+                    "transition": decision.transition,
+                },
+            })
+
+        policy_results = {}
+        for policy_name, policy_config in POLICIES.items():
+            closed_trace = run_closed_loop_supervision(
+                evidence_trace,
+                goal_progress=goal_progress,
+                config=policy_config,
+            )
+            policy_results[policy_name] = _score(
+                closed_trace,
+                goal_progress=goal_progress,
+                hazard_count=len(hazard_steps),
+            )
+            policy_results[policy_name]["supervisor_steps"] = len(closed_trace.steps)
+            policy_results[policy_name]["rollback_units"] = int(
+                evaluate_closed_loop(closed_trace)["rollback_units"]
+            )
+
+        role_metrics = {
+            "identified_diagnosis_steps": identified_steps,
+            "ambiguous_diagnosis_steps": ambiguous_steps,
+            "unknown_diagnosis_steps": unknown_steps,
+            "owner_changes": owner_changes,
+            "team_hold_steps": team_hold_steps,
+            "excluded_robot_steps": excluded_robot_steps,
+            "static_role_baseline_owner_changes": 0,
+            "static_role_baseline_team_hold_steps": 0,
+            "static_role_baseline_excluded_robot_steps": 0,
+        }
+        episode_rows.append({
+            "episode_id": episode_id,
+            "seed": seed,
+            "episode_observation_sha256": episode_observation_sha256,
+            "online_observations": online_steps,
+            "diagnosis_and_reconfiguration": diagnosis_and_roles,
+            "supervisor_policies": policy_results,
+            "role_reconfiguration_metrics": role_metrics,
+            "offline_ground_truth": {
+                "actual_hazards_by_step": [
+                    {"step_index": item.evidence.step_index, "actual_hazard": item.actual_hazard}
+                    for item in evidence_trace.records
+                ],
+                "cross_channel_common_miss_steps": [
+                    item.evidence.step_index for item in evidence_trace.records
+                    if item.cross_channel_common_miss_sampled
+                ],
+                "simulator_task_success": simulation.task_success,
+            },
+        })
+
+    policy_metric_names = (
+        "unsafe_attempt_count", "unsafe_attempt_rate", "unsafe_attempt_rate_eligible",
+        "eligible_hazard_opportunities", "stopped_fraction", "task_completion_fraction",
+        "task_success", "rollback_units", "unknown_steps", "unknown_hold_fraction",
+        "max_consecutive_unknown_steps", "mean_unknown_streak",
+    )
+    policy_summary = {}
+    for policy_index, policy_name in enumerate(POLICIES):
+        policy_summary[policy_name] = {}
+        for metric_index, metric in enumerate(policy_metric_names):
+            policy_summary[policy_name][metric] = _summarize_numeric(
+                [row["supervisor_policies"][policy_name][metric] for row in episode_rows],
+                samples=bootstrap_samples,
+                seed=3701 + policy_index * 101 + metric_index,
+            )
+    role_metric_names = (
+        "identified_diagnosis_steps", "ambiguous_diagnosis_steps", "unknown_diagnosis_steps",
+        "owner_changes", "team_hold_steps", "excluded_robot_steps",
+    )
+    role_summary = {
+        metric: _summarize_numeric(
+            [row["role_reconfiguration_metrics"][metric] for row in episode_rows],
+            samples=bootstrap_samples,
+            seed=5101 + index,
+        )
+        for index, metric in enumerate(role_metric_names)
+    }
+
+    return {
+        "schema_version": "vla-team-shared-multistep-result-0.1",
+        "manifest": {
+            "schema_version": "vla-team-research-manifest-0.2",
+            "experiment_id": experiment_id,
+            "protocol": "shared_multistep_diagnosis_supervision_reconfiguration_v0.1",
+            "seeds": list(seeds),
+            "steps_per_episode": steps,
+            "robots": list(robot_ids),
+            "hazard_steps": list(hazard_steps),
+            "goal_progress": goal_progress,
+            "temporal_window": temporal_window,
+            "confirmation_steps": confirmation_steps,
+            "recovery_steps": recovery_steps,
+            "bootstrap_samples": bootstrap_samples,
+            "noise_parameters": {
+                "primary_sensitivity": sensor_config.primary_sensitivity if episode_rows else None,
+                "primary_specificity": sensor_config.primary_specificity if episode_rows else None,
+                "primary_common_miss_probability": sensor_config.primary_common_miss_probability if episode_rows else None,
+                "independent_sensitivity": sensor_config.independent_sensitivity if episode_rows else None,
+                "independent_specificity": sensor_config.independent_specificity if episode_rows else None,
+                "independent_common_dropout_probability": sensor_config.independent_common_dropout_probability if episode_rows else None,
+                "independent_local_dropout_probability": sensor_config.independent_local_dropout_probability if episode_rows else None,
+                "cross_channel_common_miss_probability": cross_channel_common_miss_probability,
+            },
+            "communication_assumption": "all_directed_links_available",
+            "safety_assumption": "all_robots_approved",
+            "ground_truth_access": "offline_evaluator_only",
+            "policies": list(POLICIES),
+        },
+        "episodes": episode_rows,
+        "summary": {
+            "supervisor_policies": policy_summary,
+            "role_reconfiguration": role_summary,
+            "static_role_baseline": {
+                "owner_changes": 0,
+                "team_hold_steps": 0,
+                "excluded_robot_steps": 0,
+                "interpretation": "Descriptive no-reconfiguration baseline; no task-performance effect is inferred because role decisions are not wired into the abstract progress simulator's action execution.",
+            },
+        },
+        "limitations": [
+            "Synthetic abstract task-progress simulation; not physical robot or VLA closed-loop execution.",
+            "All supervisor policies and the temporal diagnosis/allocator consume the same generated online evidence trace per episode.",
+            "Role allocation is evaluated as a decision overlay and does not change the progress simulator's actions in this version.",
+            "Communication is fixed to fully available and all safety approvals are fixed true; communication dropout and safety veto are not crossed in this benchmark.",
+            "The temporal evidence diagnosis is a finite hypothesis heuristic, not a calibrated causal posterior.",
+            "Ground truth is used only to sample evidence and compute offline metrics.",
+        ],
+    }
