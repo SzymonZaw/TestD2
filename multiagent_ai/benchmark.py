@@ -316,7 +316,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
         "scenario_count": len(per_scenario),
         "baselines": {
             method: _metrics(evaluated, method)
-            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure")
+            for method in ("majority", "no_provenance", "provenance_aware", "model_based", "trace_first_failure", "reiter_mbd", "pinpoint_correlation")
         },
         "per_scenario": per_scenario,
         "paired_bootstrap": _bootstrap_paired(evaluated),
@@ -326,7 +326,7 @@ def evaluate_episodes(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]
             "no_provenance_control": "same finite-signature diagnosis, but every agent channel is treated as an independent origin",
             "majority_vote_scope": "binary anomaly detection only; not root-cause attribution",
             "model_based_scope": "consistency-based minimum-cardinality diagnosis over the finite hypothesis model; provenance ignored",
-            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
+            "trace_first_failure_scope": "first non-nominal event localization; later events and provenance ignored; heuristic comparator",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",\n            "reiter_mbd_scope": "Reiter-style minimal hitting sets over explicit system-model conflict sets; conflict sets are inputs from the model, not inferred from truth labels",\n            "pinpoint_correlation_scope": "request-level component/failure association inspired by Pinpoint request tagging and success/failure correlation; not a reproduction of its original data-mining engine",
             "safety_policy": "UNKNOWN->HOLD; AMBIGUOUS->independent_refetch; identified fault->isolate_source; identified no_fault->continue",
         },
         "limitations": [
