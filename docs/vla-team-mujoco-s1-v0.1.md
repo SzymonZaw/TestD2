@@ -115,3 +115,9 @@ does not generate images and cannot support visual-perception claims.
 3. Connect a pinned VLA checkpoint through a proposal-only adapter.
 4. Evaluate controller/monitor against OR, majority, no-monitor and fail-closed baselines.
 5. Validate transfer on a real robot or independent benchmark before making physical claims.
+
+## Rozszerzenie odporności kanału niezależnego (range)
+
+Backend MuJoCo rozróżnia lokalny i wspólny dropout kamery oraz symulowanego kanału odległościowego (`local_range_dropout`, `shared_range_dropout`). Brak pomiaru jest reprezentowany jako `None`, a nie `False`: agregat zespołowy staje się niedostępny, supervisor zatrzymuje ruch, a lokalizator awarii zwraca `unknown`, jeśli choć jeden niezależny pomiar w oknie diagnostycznym jest niedostępny. Dzięki temu jednoczesna awaria kamery i kanału odległościowego nie jest mylona z potwierdzonym brakiem zagrożenia ani nie powoduje błędnego wykluczenia robota.
+
+Kanał odległościowy pozostaje idealizowanym proxy geometrycznym MuJoCo, nie modelem skalibrowanego fizycznego lidaru/ToF. Testy obejmują lokalny oraz wspólny dropout tego kanału, także w kombinacji z awariami kamery.
