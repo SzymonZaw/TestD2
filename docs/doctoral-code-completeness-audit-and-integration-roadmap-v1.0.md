@@ -401,3 +401,22 @@ The protocol defines ten shared scenario classes (nominal, each local fault, com
 Added `vla_team/shared_episode_pipeline.py`, a CLI entrypoint, a versioned manifest/result contract, and regression tests. Joint and marginal diagnosis receive the same generated observation; canonical evidence from joint diagnosis feeds a one-step fail-closed supervisory gate and the existing logical role allocator. Episode identity is preserved across these stages and ground truth remains separately labelled for offline evaluation.
 
 This closes only a narrow synthetic integration slice. It does not connect the multi-step task-progress supervisor to the same raw episode stream, does not vary communication/safety inputs in the shared generator, does not execute robot actions, and does not provide physical/VLA closed-loop validation. Existing `paired-supervisor` results remain a separate experiment and are not paired with this new benchmark.
+
+
+## 17. Shared multi-step supervisor integration — 2026-12-17
+
+Added `run_shared_multistep_pipeline` to `vla_team/shared_episode_pipeline.py`,
+the CLI `scripts/run_shared_multistep_pipeline.py`, and
+`tests/test_shared_multistep_pipeline.py`. Each seed creates one abstract
+team-simulation episode and one noisy two-channel `SensorEvidenceTrace`.
+All existing uncertainty-supervisor policies consume that same trace, while
+the temporal evidence diagnosis and canonical role allocator process its
+same per-step observations. The output preserves episode IDs and SHA-256
+fingerprints at episode and step level; offline ground truth is separated.
+
+The role allocator currently runs as an analytical overlay: its owner/exclusion
+decisions are not wired into the task-progress simulator's action commands.
+Communication is fixed to fully available and all safety approvals are true.
+Thus the benchmark enables paired observation-level comparison of diagnosis,
+supervisor stopping/rollback and allocator decisions, but does not establish
+that role reconfiguration improves task completion or physical safety.
