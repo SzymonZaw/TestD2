@@ -60,7 +60,7 @@ SCENARIOS = (
     },
     {
         "id": "M5", "description": "Only one observation; no independent verification",
-        "truth": "shared_source_fault", "truth_diagnosis_status": "IDENTIFIED",
+        "truth": "shared_source_fault", "truth_diagnosis_status": "AMBIGUOUS",
         "observations": (("agent_a", "bad", "same-document"),),
         "hypotheses": (
             ("shared_source_fault", {"agent_a": "bad"}),
