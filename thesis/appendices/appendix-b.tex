@@ -2,16 +2,18 @@
 Poniższy rejestr jest listą kontrolną do aktualizacji w toku badań.
 
 \begin{enumerate}
-\item Zakończyć systematyczny przegląd literatury i zbudować macierz porównawczą najbliższych prac.
+\item Wykonać systematyczny przegląd według \texttt{docs/literature-review-protocol-v0.1.md}; zapisać eksporty, deduplikację i screening.
+\item Zweryfikować pełne teksty DCFA, EDGE, AgentTrace, MAS-FIRE, SOTERIA i przeglądu trajektorii agentów.
 \item Uzgodnić ostateczny temat i zakres z promotorem oraz szkołą doktorską.
-\item Sformalizować semantykę kompletności i zaufania provenance.
-\item Zdefiniować obserwacyjną równoważność dla klas modeli awarii.
-\item Rozstrzygnąć, czy diagnoza jest deterministyczna, probabilistyczna, czy hybrydowa.
-\item Zdefiniować niezależność dowodów dla wspólnych dokumentów, retrieverów, modeli i komunikatów.
-\item Dopracować algorytm wyboru dodatkowego pomiaru i porównać go z odpowiednimi metodami z literatury.
-\item Zdefiniować formalne warunki bezpiecznej kontynuacji i rekonfiguracji.
-\item Zbudować zbiór zadań dokumentowych/RAG z rozłącznymi splitami źródeł.
-\item Przeprowadzić eksperymenty na rzeczywistych modelach LLM i zarejestrować koszty.
-\item Zweryfikować wszystkie workflow CI i odtworzyć wyniki na zamrożonym commicie.
+\item Sformalizować semantykę kompletności i zaufania provenance oraz odróżnić lineage-disjoint od statystycznej niezależności.
+\item Dopracować model systemu przejść i języki śladów dla klas awarii.
+\item Zdefiniować obserwacyjną równoważność oraz k-diagnosability dla workflow z częściowymi obserwacjami.
+\item Określić warunki, w których probabilistyczne odpowiedzi agentów można porównywać bez utożsamiania niskiego prawdopodobieństwa z niemożliwością.
+\item Zdefiniować niezależność dowodów dla wspólnych dokumentów, retrieverów, modeli, promptów, narzędzi i ukrytych źródeł.
+\item Dopracować algorytm aktywnego pomiaru oraz porównać go z odpowiednimi metodami diagnostycznymi.
+\item Zdefiniować formalne warunki bezpiecznej kontynuacji, izolacji, rollbacku i ponownego przydziału ról.
+\item Zbudować zbiór zadań dokumentowych/RAG z rozłącznymi splitami źródeł i ground truth oddzielonym od diagnozera.
+\item Przeprowadzić eksperymenty na rzeczywistych modelach LLM i zarejestrować koszty, wariancję i wersje modeli.
+\item Zweryfikować CI i odtworzyć wszystkie wyniki na zamrożonym commicie.
 \item Dostosować format manuskryptu do wymagań uczelni.
 \end{enumerate}
