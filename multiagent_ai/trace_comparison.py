@@ -84,7 +84,7 @@ def generate_trace_episodes() -> tuple[dict[str, Any], ...]:
         "shared_origin_echo",
         [("agent_a", "bad", "ev-a"), ("agent_b", "bad", "ev-b")],
         [("shared_source_fault", {"agent_a": "bad", "agent_b": "bad"}),
-         ("agent_transform_fault", {"agent_a": "bad", "agent_b": "bad"})],
+         ("agent_transform_fault", {"agent_a": "bad", "agent_b": "ok"})],
         [
             _node("src", "source", origin="doc-1", step=0, violation=True,
                   cause="shared_source_fault"),
@@ -114,7 +114,7 @@ def generate_trace_episodes() -> tuple[dict[str, Any], ...]:
         "shared_transform_after_distinct_sources",
         [("agent_a", "bad", "ev-a"), ("agent_b", "bad", "ev-b")],
         [("shared_transform_fault", {"agent_a": "bad", "agent_b": "bad"}),
-         ("independent_source_fault", {"agent_a": "bad", "agent_b": "bad"})],
+         ("independent_source_fault", {"agent_a": "bad", "agent_b": "ok"})],
         [
             _node("src-a", "source", origin="doc-A", step=0),
             _node("src-b", "source", origin="doc-B", step=1),
@@ -130,7 +130,7 @@ def generate_trace_episodes() -> tuple[dict[str, Any], ...]:
         "incomplete_lineage",
         [("agent_a", "bad", "ev-a"), ("agent_b", "bad", "ev-b")],
         [("shared_source_fault", {"agent_a": "bad", "agent_b": "bad"}),
-         ("agent_transform_fault", {"agent_a": "bad", "agent_b": "bad"})],
+         ("agent_transform_fault", {"agent_a": "bad", "agent_b": "ok"})],
         [
             _node("src", "source", origin="doc-1", step=0, complete=False,
                   violation=True, cause="shared_source_fault"),
@@ -171,7 +171,7 @@ def generate_trace_episodes() -> tuple[dict[str, Any], ...]:
     episodes.append(_episode(
         "untrusted_root",
         [("agent_a", "bad", "ev-a"), ("agent_b", "bad", "ev-b")],
-        [("independent_source_fault", {"agent_a": "bad", "agent_b": "bad"})],
+        [("independent_source_fault", {"agent_a": "bad", "agent_b": "ok"})],
         [
             _node("src-a", "source", origin="doc-A", step=0, verified=False,
                   violation=True, cause="independent_source_fault"),
