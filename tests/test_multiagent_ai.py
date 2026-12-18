@@ -408,6 +408,29 @@ class TraceComparisonBenchmarkTests(unittest.TestCase):
 
 
 class TraceElephantContentAuditTests(unittest.TestCase):
+    def test_tool_call_linkage_requires_exact_explicit_id_match(self):
+        import runpy
+        from pathlib import Path
+        script = Path(__file__).resolve().parents[1] / "scripts" / "run_traceelephant_dataset_audit.py"
+        linkage = runpy.run_path(str(script))["_tool_call_linkage"]
+        cases = [{
+            "task_id": "task-1",
+            "trace": {"steps": [{
+                "raw_record": {"input": {"messages": [
+                    {"role": "assistant", "tool_calls": [
+                        {"id": "call-1", "function": {"name": "search", "arguments": "{\\"url\\": \\"https://example.org\\"}"}}
+                    ]},
+                    {"role": "tool", "tool_call_id": "call-1", "content": "result"},
+                ]}},
+            }]},
+        }]
+        report = linkage(cases)
+        self.assertEqual(report["tool_calls_with_explicit_id"], 1)
+        self.assertEqual(report["tool_results_with_explicit_call_id"], 1)
+        self.assertEqual(report["matched_call_result_ids"], 1)
+        self.assertEqual(report["unmatched_call_ids"], 0)
+
+
     def test_embedded_reference_scan_finds_candidates_without_claiming_lineage(self):
         import runpy
         from pathlib import Path
