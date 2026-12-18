@@ -241,6 +241,7 @@ def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
     }
     return {
         "counts": counts,
+        "tool_call_linkage": _tool_call_linkage(cases),
         "surface_trace_occurrences": {kind: dict(counter) for kind, counter in surface_traces.items()},
         "surface_step_coverage": {
             kind: {surface: len(step_ids) for surface, step_ids in surfaces.items()}
