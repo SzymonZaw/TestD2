@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlsplit
 
-from multiagent_ai.traceelephant import load_traceelephant_directory
+from multiagent_ai.traceelephant import extract_tool_log_events, load_traceelephant_directory
 
 LINEAGE_KEYS = {
     "source_id", "document_id", "origin_id", "root_id", "provenance",
@@ -383,6 +383,53 @@ def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+
+def summarize_tool_log_events(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Inventory tool-log events and exact-ID links without inferring lineage."""
+    totals = Counter()
+    by_system: dict[str, Counter] = {}
+    examples = []
+    for case in cases:
+        system = str(case["trace"].get("system_name") or "unknown")
+        summary = extract_tool_log_events(case["trace"]["steps"])
+        totals["events"] += summary["event_count"]
+        totals["events_with_call_id"] += summary["events_with_call_id"]
+        totals["events_with_arguments"] += summary["events_with_arguments"]
+        totals["events_with_result"] += summary["events_with_result"]
+        totals["unique_call_ids"] += summary["unique_call_ids"]
+        totals["exact_id_links"] += len(summary["exact_id_links"])
+        bucket = by_system.setdefault(system, Counter())
+        bucket["events"] += summary["event_count"]
+        bucket["exact_id_links"] += len(summary["exact_id_links"])
+        for event in summary["events"]:
+            if len(examples) >= 20:
+                break
+            if event["call_id"] or event["tool_name"]:
+                args_text = json.dumps(event["arguments"], sort_keys=True, ensure_ascii=False, default=str)
+                result_text = json.dumps(event["result"], sort_keys=True, ensure_ascii=False, default=str)
+                examples.append({
+                    "task_id": str(case["task_id"]),
+                    "system_name": system,
+                    "step_id": event["step_id"],
+                    "call_id_sha256": hashlib.sha256(event["call_id"].encode()).hexdigest() if event["call_id"] else "",
+                    "tool_name": event["tool_name"] or "",
+                    "has_arguments": event["has_arguments"],
+                    "has_result": event["has_result"],
+                    "arguments_sha256": hashlib.sha256(args_text.encode()).hexdigest() if event["has_arguments"] else "",
+                    "result_sha256": hashlib.sha256(result_text.encode()).hexdigest() if event["has_result"] else "",
+                })
+    return {
+        "counts": dict(totals),
+        "by_system": {key: dict(value) for key, value in sorted(by_system.items())},
+        "redacted_event_examples": examples,
+        "interpretation": (
+            "Generic field-name extraction from tool_logs; not source retrieval counts. "
+            "Exact-ID links require separate argument and result records under the same ID. "
+            "No document identity, version, claim support or independence is inferred."
+        ),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", required=True, type=Path)
@@ -423,7 +470,7 @@ def main() -> None:
             path: count for path, count in key_paths.items()
             if path.rsplit(".", 1)[-1].lower() in LINEAGE_KEYS
         }
-        embedded = scan_embedded_references(cases)
+        embedded = scan_embedded_references(cases)\n        tool_log_audit = summarize_tool_log_events(cases)
         report = {
             "dataset": "TraceElephant/TraceElephant",
             "archive": {
@@ -446,9 +493,9 @@ def main() -> None:
             },
             "systems": dict(sorted(systems.items())),
             "lineage_key_inventory": dict(sorted(likely_lineage.items())),
-            "embedded_reference_scan": embedded,
+            "embedded_reference_scan": embedded,\n            "tool_log_event_audit": tool_log_audit,
             "provenance_conclusion": {
-                "explicit_attested_source_root_dag_found": False,
+                "explicit_attested_source_root_dag_found": False,\n                "tool_log_events_audited": True,
                 "lineage_available_for_formal_independence_test": False,
                 "reason": (
                     "The content scan identifies candidate URLs, DOIs, file paths "
