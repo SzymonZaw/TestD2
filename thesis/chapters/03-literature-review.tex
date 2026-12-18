@@ -120,3 +120,18 @@ Hipotezę luki należy odrzucić lub istotnie zmienić, jeżeli systematyczny pr
 
 \section{Ograniczenia i następny etap}
 Obecna mapa ma charakter celowany. Nie podano liczby rekordów, ponieważ nie wykonano jeszcze pełnego eksportu i deduplikacji z baz bibliograficznych. Następnym etapem jest przeprowadzenie protokołu opisanego w \texttt{docs/literature-review-protocol-v0.1.md}, uzupełnienie macierzy pełnymi tekstami i udokumentowanie selekcji. Dopiero wtedy będzie można sformułować wniosek o stanie luki z większą pewnością.
+
+
+\section{Aktualizacja celowanego audytu: provenance i pełna obserwowalność trajektorii}
+W dodatkowym wyszukiwaniu celowanym z 18 grudnia 2026 r. zidentyfikowano prace, które istotnie zawężają możliwy wkład rozprawy. Chen i współautorzy przedstawili TraceElephant, benchmark atrybucji awarii oparty na pełnych śladach wykonania, wskazując, że pominięcie wejść i kontekstu może istotnie pogorszyć lokalizację przyczyny \parencite{Chen2026TraceElephant}. Praca ta wzmacnia wymóg, aby benchmark rozprawy rejestrował nie tylko odpowiedzi agentów, ale również wejścia, retrieval, użyte narzędzia i zależności między artefaktami.
+
+Deng i współautorzy zaproponowali DeFA, które buduje graf zależności zdarzeń na podstawie relacji protokołu i zależności semantycznych, a następnie graf propagacji błędów do lokalizacji decydującego kroku i odpowiedzialnego agenta \parencite{Deng2026DeFA}. To bliski baseline dla każdej propozycji wykorzystującej grafy zależności. Nie można twierdzić, że nowością jest samo rekonstruowanie zależności zdarzeń, śledzenie propagacji błędu ani analiza upstream/downstream. Wymaga porównania, czy i w jaki sposób DeFA modeluje wspólne pierwotne źródła dowodów, ich niekompletność oraz formalną nierozróżnialność przyczyn.
+
+Wang i współautorzy przedstawili przegląd evidence tracing i execution provenance w agentach LLM. Łączy on retrieval grounding, claim support, tool-use provenance, pamięć, observability, debugging, safety i recovery, a jako otwarte wyzwania wskazuje m.in. semantyczne provenance na poziomie twierdzeń, mechanizmy bezpieczeństwa świadome provenance oraz benchmarki śladów wykonania \parencite{Wang2026EvidenceProvenance}. Oznacza to, że samo połączenie provenance z bezpieczeństwem agentów również nie wystarczy do uzasadnienia nowości. Rozprawa musi wskazać ściślejszą własność formalną, której przegląd ten nie rozwiązuje.
+
+Li i współautorzy analizują failure-aware observability w wieloagentowych workflow, wykorzystując sygnały śladu do wczesnego wykrywania marnotrawionej pracy, braków dowodowych i pętli orkiestracji \parencite{Li2026WastedComputation}. Jest to kolejny argument za oddzieleniem wykrywania problemu operacyjnego od identyfikacji jego przyczyny i od decyzji o bezpiecznej kontynuacji.
+
+subsection{Konsekwencja dla hipotezy luki}
+Po uwzględnieniu powyższych prac kandydat na wkład zostaje zawężony do następującego pytania: czy jawna reprezentacja zbiorów pierwotnych źródeł dla każdego dowodu, wraz z niekompletnością i zaufaniem do ścieżek lineage, zmienia formalny zbiór obserwacyjnie dopuszczalnych diagnoz oraz granice diagnosability w porównaniu z metodami opartymi na grafach trajektorii i propagacji błędów? Druga część pytania dotyczy tego, czy status tej diagnozy może sterować rekonfiguracją z kontrolowalnym kompromisem między false attribution, unsafe continuation i kosztem abstencji.
+
+To nadal hipoteza badawcza, a nie stwierdzona luka. W szczególności pełnotekstowa analiza DeFA, TraceElephant i przeglądu provenance może wykazać, że istniejące metody już zawierają równoważny model zależności źródeł. W takim przypadku należy zmienić wkład lub temat, a nie przemianować istniejące rozwiązanie.
