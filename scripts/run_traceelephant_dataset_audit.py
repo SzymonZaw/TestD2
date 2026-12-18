@@ -1,18 +1,20 @@
-"""Audit the released TraceElephant archive without inventing provenance links.
+"""Audit TraceElephant structure and embedded source-reference candidates.
 
-The report counts observable fields and inventories lineage-like keys. It never
-converts agent/message order into source-root ancestry or independence.
+This scanner inventories references in text and tool payloads. It deliberately
+does not infer provenance edges, source identity, or evidence independence.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import zipfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Any
+from urllib.parse import urlsplit
 
 from multiagent_ai.traceelephant import load_traceelephant_directory
 
@@ -21,6 +23,17 @@ LINEAGE_KEYS = {
     "parent_ids", "derived_from", "citation_id", "source_uri", "source_url",
     "file_id", "content_id", "message_id", "tool_call_id",
 }
+URL_RE = re.compile(r"https?://[^\s<>\"'\])}]+", re.IGNORECASE)
+DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.IGNORECASE)
+FILE_RE = re.compile(
+    r"(?<![\w])(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:pdf|txt|md|docx?|xlsx?|csv|json|html?|py|js|ts)(?![\w])",
+    re.IGNORECASE,
+)
+CITATION_RE = re.compile(r"\[(?:\d{1,3})(?:\s*[,;–-]\s*\d{1,3})*\]")
+SOURCE_MARKER_RE = re.compile(
+    r"\b(?:source|sources|citation|citations|reference|references|retrieved from|according to|document id|file id)\s*[:#]",
+    re.IGNORECASE,
+)
 
 
 def walk_keys(value: Any, prefix: str = ""):
@@ -32,6 +45,18 @@ def walk_keys(value: Any, prefix: str = ""):
     elif isinstance(value, list):
         for child in value:
             yield from walk_keys(child, prefix)
+
+
+def walk_strings(value: Any, prefix: str = ""):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            yield from walk_strings(child, path)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from walk_strings(child, f"{prefix}[{index}]")
+    elif isinstance(value, str):
+        yield prefix, value
 
 
 def safe_extract_json(archive: Path, destination: Path) -> int:
@@ -52,6 +77,91 @@ def safe_extract_json(archive: Path, destination: Path) -> int:
     return extracted
 
 
+def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Count candidate references in text; do not turn them into lineage edges."""
+    kinds = ("url", "doi", "file_path", "numeric_citation", "source_language_marker")
+    traces_with = {kind: set() for kind in kinds}
+    steps_with = {kind: set() for kind in kinds}
+    field_counts = Counter()
+    domain_counts = Counter()
+    url_path_counts = Counter()
+    unique_dois = set()
+    tool_call_ids = set()
+    tool_call_id_count = 0
+    examples = {kind: [] for kind in kinds}
+
+    for case in cases:
+        trace_id = str(case["task_id"])
+        for step in case["trace"]["steps"]:
+            step_id = str(step["step_id"])
+            raw = step["raw_record"]
+            for path, key in walk_keys(raw):
+                if key == "tool_call_id":
+                    tool_call_id_count += 1
+                    # Count identifiers but never treat them as source roots.
+                    for _p, value in walk_strings(raw):
+                        if _p == path and value:
+                            tool_call_ids.add(value)
+            for path, value in walk_strings(raw):
+                matches = {
+                    "url": URL_RE.findall(value),
+                    "doi": DOI_RE.findall(value),
+                    "file_path": FILE_RE.findall(value),
+                    "numeric_citation": CITATION_RE.findall(value),
+                    "source_language_marker": SOURCE_MARKER_RE.findall(value),
+                }
+                for kind, found in matches.items():
+                    if not found:
+                        continue
+                    traces_with[kind].add(trace_id)
+                    steps_with[kind].add((trace_id, step_id))
+                    field_counts[f"{kind}:{path}"] += len(found)
+                    if len(examples[kind]) < 5:
+                        examples[kind].append({"field": path, "example": found[0][:160]})
+                    if kind == "doi":
+                        unique_dois.update(x.rstrip(".,;:") for x in found)
+                    elif kind == "url":
+                        for candidate in found:
+                            parsed = urlsplit(candidate.rstrip(".,;:"))
+                            if parsed.hostname:
+                                domain_counts[parsed.hostname.lower()] += 1
+                                normalized_path = parsed.path.rstrip("/")
+                                if normalized_path:
+                                    url_path_counts[f"{parsed.hostname.lower()}{normalized_path}"] += 1
+
+    return {
+        "counts": {
+            f"traces_with_{kind}": len(traces_with[kind]) for kind in kinds
+        } | {
+            f"steps_with_{kind}": len(steps_with[kind]) for kind in kinds
+        } | {
+            "url_occurrences": sum(v for k, v in field_counts.items() if k.startswith("url:")),
+            "doi_occurrences": sum(v for k, v in field_counts.items() if k.startswith("doi:")),
+            "unique_doi_strings": len(unique_dois),
+            "file_path_occurrences": sum(v for k, v in field_counts.items() if k.startswith("file_path:")),
+            "numeric_citation_occurrences": sum(v for k, v in field_counts.items() if k.startswith("numeric_citation:")),
+            "source_language_marker_occurrences": sum(v for k, v in field_counts.items() if k.startswith("source_language_marker:")),
+            "tool_call_id_occurrences": tool_call_id_count,
+            "unique_tool_call_ids": len(tool_call_ids),
+        },
+        "top_url_domains": dict(domain_counts.most_common(30)),
+        "top_url_paths": dict(url_path_counts.most_common(30)),
+        "field_occurrences": dict(sorted(field_counts.items())),
+        "candidate_examples": examples,
+        "interpretation": {
+            "references_are_not_attested_lineage": True,
+            "url_or_doi_does_not_establish_source_root_identity": True,
+            "citation_marker_does_not_establish_claim_to_source_support": True,
+            "tool_call_id_is_not_a_source_root_id": True,
+            "requires_manual_validation": (
+                "Each candidate reference must be checked against the tool schema, "
+                "retrieved object, document identity and derivation chain before it "
+                "can become a provenance edge."
+            ),
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", required=True, type=Path)
@@ -70,13 +180,8 @@ def main() -> None:
 
         systems = Counter()
         key_paths = Counter()
-        step_count = 0
         input_present = output_present = tool_logs_present = 0
         labeled_agent = labeled_step = labeled_both = 0
-        tool_names = Counter()
-        metadata_count = 0
-        step_record_count = 0
-
         for case in cases:
             trace = case["trace"]
             gold = case["gold"]
@@ -84,27 +189,19 @@ def main() -> None:
             labeled_agent += gold.get("mistake_agent") is not None
             labeled_step += gold.get("mistake_step") is not None
             labeled_both += gold.get("mistake_agent") is not None and gold.get("mistake_step") is not None
-            metadata_count += 1
             for step in trace["steps"]:
-                step_count += 1
-                step_record_count += 1
                 raw = step["raw_record"]
                 for path, key in walk_keys(raw):
                     key_paths[path] += 1
-                    if key in {"tool_name", "name"} and isinstance(raw, dict):
-                        pass
                 input_present += step.get("input_context") not in (None, "", [], {})
                 output_present += step.get("output_content") not in (None, "", [], {})
-                logs = step.get("tool_logs")
-                tool_logs_present += logs not in (None, "", [], {})
-                for path, key in walk_keys(logs):
-                    if key in {"tool_name", "tool"}:
-                        tool_names[path] += 1
+                tool_logs_present += step.get("tool_logs") not in (None, "", [], {})
 
         likely_lineage = {
             path: count for path, count in key_paths.items()
             if path.rsplit(".", 1)[-1].lower() in LINEAGE_KEYS
         }
+        embedded = scan_embedded_references(cases)
         report = {
             "dataset": "TraceElephant/TraceElephant",
             "archive": {
@@ -116,8 +213,8 @@ def main() -> None:
             "adapter": "multiagent_ai.traceelephant.load_traceelephant_directory",
             "counts": {
                 "trace_cases_loaded": len(cases),
-                "metadata_records_loaded": metadata_count,
-                "step_records_loaded": step_record_count,
+                "metadata_records_loaded": len(cases),
+                "step_records_loaded": sum(len(c["trace"]["steps"]) for c in cases),
                 "traces_with_mistake_agent": labeled_agent,
                 "traces_with_mistake_step": labeled_step,
                 "traces_with_both_gold_labels": labeled_both,
@@ -127,21 +224,20 @@ def main() -> None:
             },
             "systems": dict(sorted(systems.items())),
             "lineage_key_inventory": dict(sorted(likely_lineage.items())),
-            "tool_name_key_paths": dict(sorted(tool_names.items())),
+            "embedded_reference_scan": embedded,
             "provenance_conclusion": {
-                "explicit_attested_source_root_dag_found_by_adapter": False,
+                "explicit_attested_source_root_dag_found": False,
                 "lineage_available_for_formal_independence_test": False,
                 "reason": (
-                    "The adapter does not treat agent identity, message order, or "
-                    "unverified nested references as attested source-root lineage. "
-                    "Candidate key inventory is descriptive only and requires "
-                    "manual/schema-level validation before any edge is accepted."
+                    "The content scan identifies candidate URLs, DOIs, file paths "
+                    "and citation markers only. It does not validate retrieval "
+                    "events, document identity, derivation or source-root attestations."
                 ),
             },
             "limitations": [
-                "This is a dataset/schema audit, not a DeFA reproduction.",
+                "This is a dataset content/schema audit, not a DeFA reproduction.",
                 "Gold annotations are counted offline and are not passed to diagnosis.",
-                "Lineage-like key names are inventoried, not interpreted as valid provenance.",
+                "Candidate references are not interpreted as provenance edges.",
                 "No LLM calls, agent replays, or counterfactual interventions are performed.",
             ],
         }
