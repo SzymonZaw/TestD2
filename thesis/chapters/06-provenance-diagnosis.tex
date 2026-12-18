@@ -25,3 +25,11 @@ Deklarowane metadane pochodzenia mogą być błędne lub sfałszowane. Dlatego m
 
 \section{Wyjaśnialność diagnozy}
 Wynik powinien zawierać status, zbiór zgodnych hipotez, wykorzystane obserwacje, identyfikatory źródeł pierwotnych, wykryte zależności i powód abstencji. Dla UNKNOWN należy rozróżnić co najmniej brak danych, niekompletne provenance i wzorzec spoza modelu awarii. Rozróżnienie to jest istotne, ponieważ każda z tych sytuacji może wymagać innej reakcji.
+
+
+\section{Wersja prototypowa: niezależność wyprowadzana z grafu}
+W aktualizacji prototypu identyfikatory źródeł przekazywane w samym obiekcie obserwacji nie są już wystarczające do wykazania niezależności. Funkcja \texttt{diagnose\_with\_provenance} rozwiązuje każdy identyfikator dowodu do węzła grafu, przechodzi po relacjach rodzic--potomek do korzeni i buduje zbiór pierwotnych źródeł. Każdy węzeł ścieżki musi jawnie deklarować kompletność lineage, a każdy korzeń musi być źródłem potwierdzonym przez granicę ingestii.
+
+Następnie metoda oblicza maksymalną liczbę dowodów o parami rozłącznych zbiorach korzeni. Powtórzenie dokumentu przez kilku agentów daje jeden wspólny korzeń i nie zwiększa tej liczby. Dwa dowody pochodzące z rozłącznych korzeni mogą spełnić warunek liczebności, ale nie rozstrzygają automatycznie hipotez obserwacyjnie równoważnych. W takim przypadku status pozostaje AMBIGUOUS.
+
+Wartości \texttt{origin\_verified} i \texttt{lineage\_complete} w obecnym prototypie są deklaracjami metadanych. Bez podpisów, kontroli dostępu i walidacji na granicy ingestii nie wolno interpretować ich jako kryptograficznej atestacji. Implementacja jest celowo fail-closed: brak węzła, niekompletna ścieżka lub niezaufany korzeń prowadzą do UNKNOWN.
