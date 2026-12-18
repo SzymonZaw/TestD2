@@ -36,6 +36,18 @@ The `trace` object deliberately excludes `mistake_agent`, `mistake_step` and `mi
 
 The published TraceElephant trace records contain detailed execution context, but the adapter does not find an explicitly attested source-root provenance DAG in the documented fields. It sets `provenance_available=False` and does not infer root independence from agent identity, message identity or execution order. To evaluate lineage-aware diagnosis on this dataset, provenance must be reconstructed from additional source/tool artifacts and independently validated; otherwise the correct epistemic outcome is UNKNOWN for lineage-dependent claims.
 
+
+### Tool-log event extraction extension (18 December 2026)
+
+The adapter now exposes `extract_tool_log_events(steps)`, a schema-tolerant extractor for nested records inside each step's `tool_logs`. It inventories candidate tool events and links an invocation to a result only when:
+- both records expose the same explicit `tool_call_id`, `call_id` or `invocation_id`;
+- one record exposes an argument/input field;
+- a different record exposes a result/output/response/content field.
+
+The dataset audit script now includes a `tool_log_event_audit` section with event counts, per-system counts, exact-ID link counts and hashed/redacted examples. It does not expose raw tool payloads in the report. It deliberately does not use step adjacency, matching tool names, URL overlap, or generic `request_id` values to infer a link.
+
+This is a candidate-event extraction layer, not a confirmed interpretation of the dataset's tool-log schema. A link means only that two log records share an explicit identifier and have invocation-like/result-like fields. It does **not** prove successful execution, retrieval of an external document, canonical source identity, source version, claim support, or independence. The extractor may miss events whose schema uses unrecognized field names; the original `tool_logs` payload remains preserved in `raw_record` for manual review.
+
 ## License and data governance
 
 The Hugging Face dataset metadata states CC BY 4.0, and the paper's artifact appendix describes the traces and annotations as CC BY 4.0. Attribute the authors and paper when using or adapting the data. The paper also warns that upstream task sources such as GAIA, AssistantBench and SWE-Bench retain their own license/usage terms. Check each upstream dataset's conditions before redistribution or publication.
