@@ -384,6 +384,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--annotation-output", type=Path)
     args = parser.parse_args()
 
     digest = hashlib.sha256()
@@ -461,6 +462,14 @@ def main() -> None:
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        if args.annotation_output:
+            import csv
+            rows = build_annotation_template_rows(cases)
+            args.annotation_output.parent.mkdir(parents=True, exist_ok=True)
+            with args.annotation_output.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else [])
+                writer.writeheader()
+                writer.writerows(rows)
         print(json.dumps(report, indent=2, sort_keys=True))
 
 
