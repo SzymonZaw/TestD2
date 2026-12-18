@@ -1,0 +1,30 @@
+\chapter{Stan istniejącego prototypu badawczego}
+\label{ch:prototype}
+
+\section{Cel prototypu}
+Repozytorium badawcze zawiera początkowy pakiet programowy \texttt{multiagent\_ai}, którego celem jest sprawdzenie kontraktów danych, zapisu pochodzenia, śladów wykonania, diagnozy i bramki bezpieczeństwa. Prototyp ma charakter infrastrukturalny i eksploracyjny. Nie jest gotowym systemem produkcyjnym ani zwalidowaną metodą naukową.
+
+\section{Elementy istniejące}
+Według stanu repozytorium w chwili przygotowania tego manuskryptu istnieją:
+\begin{itemize}
+\item kontrakty komunikatów, odpowiedzi, diagnozy, decyzji polityki i węzłów provenance;
+\item adaptery API dla kilku rodzin dostawców LLM, konfigurowane przez zmienne środowiskowe;
+\item graf pochodzenia z typowanymi relacjami;
+\item ślad JSONL z łańcuchem skrótów SHA-256;
+\item sekwencyjny orchestrator z rolami agentów;
+\item prototyp diagnozy względem skończonego zbioru hipotez;
+\item baseline'y większościowe, bez provenance, modelowe, trace-based oraz ograniczone porównania inspirowane Reiterem i Pinpoint;
+\item syntetyczny benchmark z kontrolowanymi scenariuszami i bootstrapem;
+\item fail-closed SafetySupervisor, w tym zaostrzone warunki kontynuacji w stanie nominalnym.
+\end{itemize}
+
+\section{Ograniczenia prototypu}
+Adaptery dostawców nie oznaczają, że przeprowadzono eksperymenty z rzeczywistymi modelami. Testy jednostkowe z atrapami nie stanowią oceny jakości LLM. Syntetyczny benchmark korzysta z ręcznie zdefiniowanych scenariuszy i sygnatur, dlatego jego wyniki nie mogą być uogólniane na naturalne dokumenty, produkcyjne RAG ani dowolne workflow.
+
+Łańcuch skrótów w pliku śladu pozwala wykrywać pewne modyfikacje względem zapisanej sekwencji, ale sam w sobie nie stanowi podpisu cyfrowego, zaufanego znacznika czasu ani pełnej niezaprzeczalności. Podobnie flagi zaufania provenance mają sens tylko wtedy, gdy są ustawiane przez zaufaną granicę ingestii.
+
+\section{Status integracji}
+Moduł diagnozy i prototyp benchmarku nie powinny być opisywane jako kompletna walidacja end-to-end. Należy sprawdzić aktualny stan integracji, testów i workflow CI przed przytoczeniem konkretnego statusu. W szczególności wyniki historycznych przebiegów nie potwierdzają poprawności późniejszych zmian w bramce bezpieczeństwa.
+
+\section{Wniosek}
+Dotychczasowy kod stanowi podstawę do dalszych eksperymentów i pozwala testować niektóre kontrakty projektowe. Nie rozstrzyga jednak, czy proponowana metoda wnosi nową wiedzę, czy poprawia wyniki na rzeczywistych zadaniach ani czy jej założenia o pochodzeniu są spełnione w praktycznym systemie.
