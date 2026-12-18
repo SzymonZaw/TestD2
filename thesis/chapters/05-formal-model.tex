@@ -1,56 +1,173 @@
-\chapter{Formalny model problemu}
+\chapter{Formalny model diagnozowalności z uwzględnieniem pochodzenia}
 \label{ch:formal}
 
-\section{Model workflow}
-Niech workflow będzie skierowanym grafem
+\section{Cel formalizacji i granice modelu}
+Celem tego rozdziału jest zdefiniowanie obiektów potrzebnych do odróżnienia trzech pytań: czy workflow wykrył nieprawidłowość, czy potrafi wskazać jej przyczynę oraz czy ma wystarczające podstawy, aby kontynuować zadanie. Są to odrębne własności. Detektor anomalii może wykryć błąd bez możliwości jego identyfikacji. Diagnozer może wskazać jedną hipotezę w przyjętym modelu, mimo że model nie obejmuje rzeczywistej przyczyny. Z kolei brak wykrytej anomalii nie jest równoważny dowodowi stanu nominalnego.
+
+Model jest propozycją formalną do dalszej weryfikacji. Nie jest jeszcze kompletną teorią dla probabilistycznych modeli językowych ani dowodem bezpieczeństwa systemu produkcyjnego.
+
+\section{Model wykonania workflow}
+Niech pojedynczy epizod wykonania będzie opisany jako etykietowany system przejść
 \[
-  \mathcal{W}=(V,E),
+\mathcal{M}=(S,A,\longrightarrow,s_0,F),
 \]
-gdzie wierzchołki \(V\) reprezentują agentów, narzędzia, źródła danych i artefakty, a krawędzie \(E\) opisują zależności przepływu informacji lub sterowania. Wierzchołek nie musi odpowiadać pojedynczemu wywołaniu modelu; może reprezentować logiczny komponent w danym epizodzie wykonania.
+gdzie \(S\) jest zbiorem stanów, \(A\) zbiorem etykiet zdarzeń, \(\longrightarrow\subseteq S\times A\times S\) relacją przejścia, \(s_0\) stanem początkowym, a \(F\) zbiorem stanów końcowych. Zdarzenie może reprezentować wywołanie agenta, pobranie dokumentu, transformację fragmentu, komunikat, wywołanie narzędzia, wynik weryfikacji albo decyzję orkiestratora.
 
-Niech \(\mathcal{S}\) oznacza zbiór źródeł pierwotnych, \(\mathcal{A}\) zbiór agentów, \(\mathcal{T}\) zbiór narzędzi, a \(\mathcal{O}\) zbiór obserwacji. Każda obserwacja powinna być powiązana z komponentem, czasem, artefaktem wejściowym i informacją o pochodzeniu, o ile jest ona dostępna.
-
-\section{Hipotezy awarii}
-Niech \(\mathcal{H}=\{h_1,\ldots,h_k\}\) będzie skończonym zbiorem hipotez awarii zdefiniowanych względem konkretnej klasy systemów. Przykładowe klasy obejmują: wadliwe źródło dokumentowe, błąd retrievera, błąd transformacji agenta, utratę lub zniekształcenie komunikatu, błąd narzędzia i awarię koordynacji. Hipotezy muszą być operacyjnie rozróżnialne w modelu, a nie jedynie etykietami opisowymi.
-
-\section{Pochodzenie jako graf}
-Pochodzenie można reprezentować grafem
+Ślad wykonania jest skończonym ciągiem zdarzeń
 \[
-  \mathcal{P}=(N,R),
+\tau=e_1e_2\ldots e_n\in A^*.
 \]
-gdzie \(N\) zawiera źródła, fragmenty, transformacje, komunikaty i wyniki, a \(R\) typowane relacje takie jak \texttt{derived\_from}, \texttt{observed\_by}, \texttt{communicated\_to}, \texttt{verified\_against}, \texttt{supersedes} i \texttt{shares\_origin}. Graf musi umożliwiać śledzenie zależności do źródeł pierwotnych.
+Pełny ślad nie musi być dostępny diagnozerowi. Niech \(\pi_C(\tau)\) oznacza projekcję śladu na zbiór kanałów obserwacji \(C\), np. logi orkiestratora, metadane retrievera, identyfikatory dokumentów, wyniki walidatora i komunikaty agentów. Brak zdarzenia w obserwacji nie oznacza automatycznie, że zdarzenie nie zaszło.
 
-Samo pole \texttt{origin\_id} nie gwarantuje prawdziwości pochodzenia. Wymagane jest rozróżnienie metadanych zadeklarowanych przez komponent od metadanych potwierdzonych przez zaufaną granicę ingestii lub mechanizm atestacji.
-
-\section{Zbiór zgodnych hipotez}
-Dla obserwacji \(o\) i hipotezy \(h\) niech \(M(h,o)\) oznacza relację zgodności określoną przez model systemu. Dla zbioru obserwacji \(O\) zbiór hipotez zgodnych można zapisać jako
+\section{Model pochodzenia}
+Pochodzenie reprezentujemy jako typowany graf skierowany
 \[
-  \Gamma(O)=\{h\in\mathcal{H}: \forall o\in O,\ M(h,o)\}.
+\mathcal{P}=(N,R,\operatorname{type},\operatorname{trust}),
 \]
-W przypadku probabilistycznego modelu zgodność może wymagać zastąpienia relacją progową lub rozkładem posterior, co musi zostać osobno uzasadnione i skalibrowane.
+gdzie \(N\) zawiera encje informacyjne i aktywności, \(R\) relacje pochodzenia, \(\operatorname{type}\) przypisuje typ węzła i krawędzi, a \(\operatorname{trust}\) opisuje status zaufania do rekordu. Model jest inspirowany ogólnymi pojęciami encji, aktywności, agentów i derywacji z W3C PROV-DM, ale wymaga specjalizacji dla dowodów w workflow LLM.
 
-\begin{definition}[Status diagnozy]
-Dla niepustego zbioru hipotez zgodnych \(\Gamma(O)\):
+Przykładowe typy węzłów:
+\begin{itemize}
+\item źródło pierwotne: dokument, rekord, API lub artefakt wejściowy;
+\item reprezentacja źródła: kopia, ekstrakt, chunk, embedding lub wynik retrievera;
+\item aktywność: ekstrakcja, ranking, transformacja, synteza, weryfikacja;
+\item komunikat: treść przekazana pomiędzy agentami;
+\item twierdzenie: atomowa informacja użyta do uzasadnienia odpowiedzi;
+\item decyzja: wynik diagnozy lub decyzja rekonfiguracji.
+\end{itemize}
+
+Relacje obejmują co najmniej \texttt{used}, \texttt{wasGeneratedBy}, \texttt{wasDerivedFrom}, \texttt{wasAssociatedWith}, \texttt{communicatedTo}, \texttt{supports}, \texttt{contradicts}, \texttt{verifiedAgainst} oraz \texttt{supersedes}. W odróżnieniu od prostego grafu komunikacji, graf powinien umożliwiać przejście od twierdzenia końcowego przez komunikaty i transformacje do źródeł pierwotnych.
+
+Dla artefaktu \(x\) definiujemy zbiór osiągalnych źródeł pierwotnych:
 \[
-D(O)=
+\operatorname{Roots}(x)=\{s\in S_0: s\leadsto_{\mathcal P}x\},
+\]
+gdzie \(S_0\subseteq N\) jest zbiorem źródeł pierwotnych, a \(\leadsto_{\mathcal P}\) oznacza osiągalność w grafie pochodzenia. Zbiór ten może być nieznany lub niekompletny; nie wolno utożsamiać braku krawędzi z dowodem braku zależności.
+
+\section{Zależność i niezależność dowodów}
+Dwa artefakty pochodzące od różnych agentów mogą mieć wspólne źródło. Dlatego identyfikator agenta nie jest identyfikatorem niezależnego dowodu. Dla artefaktów \(x,y\) warunek
+\[
+\operatorname{Roots}(x)\cap\operatorname{Roots}(y)=\varnothing
+\]
+jest użytecznym warunkiem braku wspólnego, zarejestrowanego źródła pierwotnego, ale sam w sobie nie dowodzi statystycznej niezależności. Artefakty mogą współdzielić model, retriever, prompt, usługę, ukryty korpus lub wspólny czynnik przyczynowy, którego nie zapisano w grafie.
+
+Wprowadzamy zatem dwa pojęcia:
+\begin{enumerate}
+\item \emph{lineage-disjoint}: zbiory zaufanych, zarejestrowanych źródeł pierwotnych są rozłączne;
+\item \emph{assumption-independent}: dowody są niezależne warunkowo względem jawnie zdefiniowanego modelu wspólnych przyczyn i założeń eksperymentalnych.
+\end{enumerate}
+Pierwsze pojęcie jest własnością grafu i jego kompletności. Drugie jest własnością przyjętego modelu probabilistycznego/przyczynowego. W rozprawie nie wolno używać ich zamiennie.
+
+\section{Zaufanie i kompletność provenance}
+Każdy rekord provenance powinien posiadać co najmniej status pochodzenia: \texttt{verified}, \texttt{declared}, \texttt{missing} albo \texttt{invalid}. Status \texttt{verified} oznacza, że rekord został potwierdzony przez zaufaną granicę ingestii lub mechanizm atestacji określony poza kontrolą agenta generującego treść. Sama wartość logiczna przekazana przez agenta nie jest atestacją.
+
+Niech \(q_{\mathcal P}\) oznacza ocenę jakości grafu pochodzenia, złożoną z kompletności, integralności i zaufania. Na potrzeby pierwszej formalizacji wystarczy porządek jakościowy:
+\[
+q_{\mathcal P}\in\{\texttt{complete\_verified},
+\texttt{partial},
+\texttt{untrusted},
+\texttt{unknown}\}.
+\]
+W kolejnych pracach można zastąpić go wektorem metryk. Nie należy sprowadzać różnych rodzajów niepewności do jednej liczby bez uzasadnienia.
+
+\section{Model hipotez awarii}
+Niech \(\mathcal H=\{h_0,h_1,\ldots,h_m\}\) będzie zbiorem hipotez. \(h_0\) oznacza stan nominalny (brak awarii); pozostałe hipotezy opisują klasy przyczyn, np. wadliwe źródło, błąd retrievera, błąd transformacji, zniekształcenie komunikatu, błąd narzędzia lub błąd koordynacji. Hipotezy mogą być pojedyncze lub złożone, jeśli model dopuszcza jednoczesne awarie.
+
+Dla każdej hipotezy \(h\) model generuje zbiór możliwych śladów \(\mathcal L(h)\subseteq A^*\). Przy niepewnym wykonaniu zbiór ten może być duży lub opisany rozkładem prawdopodobieństwa. Diagnozer nie otrzymuje bezpośrednio etykiety \(h\), lecz obserwację \(o=\pi_C(\tau)\) oraz dostępny graf provenance.
+
+Zbiór hipotez zgodnych z obserwacją definiujemy jako:
+\[
+\Gamma(o,\mathcal P)=
+\{h\in\mathcal H:
+\exists \tau\in\mathcal L(h),\
+\pi_C(\tau)=o,\
+\tau\text{ jest zgodny z }\mathcal P\}.
+\]
+W wariancie probabilistycznym zgodność wymaga jawnego progu lub kryterium wiarygodności. Nie należy traktować małego prawdopodobieństwa jako logicznej niemożliwości.
+
+\section{Równoważność obserwacyjna i ograniczenie identyfikacji}
+Dla ustalonego zestawu kanałów \(C\) definiujemy relację równoważności hipotez:
+\[
+h_i\equiv_C h_j
+\iff
+\{\pi_C(\tau):\tau\in\mathcal L(h_i)\}
+=
+\{\pi_C(\tau):\tau\in\mathcal L(h_j)\}.
+\]
+W praktyce relacja może być definiowana względem konkretnej obserwacji lub klasy kontekstów. Jeśli dwie hipotezy generują ten sam zbiór możliwych obserwacji na dostępnych kanałach, diagnozer nie może ich rozróżnić wyłącznie na podstawie tych kanałów.
+
+\begin{proposition}[Granica identyfikacji przy równoważnych obserwacjach]
+Jeżeli \(h_i\equiv_C h_j\), a diagnozer otrzymuje wyłącznie projekcję \(\pi_C(\tau)\), to nie istnieje deterministyczny diagnozer, który dla wszystkich dopuszczalnych wykonań zawsze poprawnie rozróżnia \(h_i\) i \(h_j\).
+\end{proposition}
+\begin{proof}
+Z definicji równoważności zbiory możliwych obserwacji obu hipotez są identyczne. Dla dowolnej obserwacji wspólnej obu zbiorom deterministyczny diagnozer otrzymuje ten sam argument wejściowy, a zatem musi zwrócić ten sam wynik. Nie może więc wskazać dwóch różnych hipotez dla tej samej obserwacji bez dodatkowej informacji.
+\end{proof}
+
+Propozycja ta jest prostym ograniczeniem informacyjnym. Jej znaczenie dla pracy polega na tym, że niejednoznaczność nie jest błędem implementacji, który zawsze można usunąć większym modelem językowym. Może być konsekwencją niewystarczającej obserwowalności.
+
+\section{Diagnoza i trzy statusy epistemiczne}
+Niech \(Q(o,\mathcal P)\) oznacza warunek wystarczającej jakości obserwacji i provenance dla danej klasy wnioskowania. Niech \(\Gamma(o,\mathcal P)\) będzie zbiorem hipotez zgodnych. Proponowany status ma postać:
+\[
+D(o,\mathcal P)=
 \begin{cases}
-\texttt{IDENTIFIED}, & |\Gamma(O)|=1,\\
-\texttt{AMBIGUOUS}, & |\Gamma(O)|>1,\\
-\texttt{UNKNOWN}, & |\Gamma(O)|=0 \text{ lub obserwacje są niewystarczające.}
+\texttt{UNKNOWN}, & \neg Q(o,\mathcal P),\\
+\texttt{UNKNOWN}, & |\Gamma(o,\mathcal P)|=0,\\
+\texttt{IDENTIFIED}, & |\Gamma(o,\mathcal P)|=1,\\
+\texttt{AMBIGUOUS}, & |\Gamma(o,\mathcal P)|>1.
 \end{cases}
 \]
-Definicja jest szkicem dla modelu skończonego. Właściwa rozprawa musi precyzyjnie rozdzielić sprzeczność modelu, brak obserwacji i brak pokrycia hipotez.
-\end{definition}
+Status UNKNOWN powinien mieć dodatkowy kod przyczyny: \texttt{insufficient\_observations}, \texttt{incomplete\_lineage}, \texttt{untrusted\_lineage}, \texttt{model\_mismatch} lub \texttt{out\_of\_model}. Rozróżnienie to jest ważne, ponieważ brak danych i sprzeczność modelu wymagają innych działań.
 
-\section{Obserwacyjna równoważność}
-Dwie hipotezy \(h_i,h_j\) są równoważne względem zbioru dostępnych kanałów \(C\), jeżeli przewidują te same obserwowalne wyniki dla wszystkich kanałów w \(C\). Zapis:
+Status IDENTIFIED oznacza jednoznaczność wyłącznie względem przyjętego modelu i jakości obserwacji. Nie jest dowodem, że model hipotez jest kompletny ani że etykieta jest prawdziwa w świecie. W szczególności \texttt{IDENTIFIED}(h_0) nie może automatycznie uprawniać do kontynuacji.
+
+\section{Diagnosability jako własność systemu}
+Dla klasy awarii \(F\subseteq\mathcal H\) i horyzontu \(k\) można zdefiniować \(k\)-diagnosability jako zdolność odróżnienia każdej awarii z \(F\) od alternatywnych hipotez na podstawie obserwacji dostępnych po co najwyżej \(k\) kolejnych zdarzeniach od jej wystąpienia. Wersja deterministyczna wymaga, aby żadne dopuszczalne ślady zgodne z dwiema różnymi hipotezami z rozważanej klasy nie pozostawały nierozróżnialne po tym horyzoncie.
+
+Wersja probabilistyczna powinna określać dopuszczalny błąd identyfikacji \(\epsilon\), poziom ufności i rozkład warunków eksperymentalnych. Tych dwóch wersji nie należy mieszać. Ostateczna definicja rozprawy powinna być dobrana po określeniu, czy badany workflow ma skończony model zdarzeń, czy probabilistyczny model generowania odpowiedzi.
+
+\section{Aktywne pomiary}
+Gdy \(|\Gamma|>1\), diagnozer może wybrać dodatkowy kanał lub pomiar. Niech \(a\in\mathcal A_{\mathrm{probe}}\) będzie dopuszczalnym pomiarem, a \(Y_a\) jego możliwym wynikiem. W idealnym modelu wybór pomiaru może maksymalizować oczekiwany spadek entropii zbioru hipotez:
 \[
-h_i \equiv_C h_j.
+a^*=\arg\max_a
+\left[
+H(\Gamma\mid o)-\mathbb E_{Y_a\mid o}H(\Gamma\mid o,Y_a)
+-\lambda\,\operatorname{Cost}(a)
+\right].
 \]
-Jeżeli \(h_i \equiv_C h_j\), żaden algorytm korzystający wyłącznie z tych obserwacji nie może wiarygodnie rozróżnić tych hipotez bez dodatkowych założeń lub nowych pomiarów. To ograniczenie informacyjne, a nie wada konkretnego klasyfikatora.
+Dla modelu deterministycznego można użyć liczby partycji hipotez indukowanych przez wyniki pomiaru jako heurystyki. Pomiar nie jest wartościowy, jeśli powiela ten sam kontekst, źródło lub kanał awarii. Koszt powinien uwzględniać czas, wywołania, tokeny i ryzyko wprowadzenia nowego błędu.
 
-\section{Niezależność dowodów}
-Wstępny model nie powinien liczyć kilku agentów analizujących ten sam dokument jako kilku niezależnych świadków. Niezależność musi być zdefiniowana względem wspólnego pochodzenia, transformacji, zależności narzędzi i możliwych wspólnych przyczyn. W praktyce może wymagać grafu pochodzenia, grupowania po źródłach pierwotnych oraz modelu zależności warunkowej.
+\section{Polityka rekonfiguracji}
+Niech \(A_R\) będzie zbiorem działań rekonfiguracji:
+\[
+A_R=\{\texttt{HOLD},\texttt{REFETCH},
+\texttt{ISOLATE},\texttt{REASSIGN},
+\texttt{ROLLBACK},\texttt{CONTINUE}\}.
+\]
+Polityka \(\rho\) mapuje stan diagnozy, jakość provenance, wyniki weryfikacji i stan workflow na dopuszczalne działanie. Dla AMBIGUOUS domyślną reakcją jest niezależny pomiar lub HOLD; dla UNKNOWN — HOLD albo bezpieczna degradacja; dla zidentyfikowanej awarii — ograniczenie źródła/komponentu i ponowna diagnoza.
 
-\section{Założenia wymagające formalizacji}
-Należy określić: (i) kompletność rejestrowania pochodzenia; (ii) zaufanie do granicy ingestii; (iii) obserwowalność zdarzeń; (iv) deterministyczność lub stochastyczność modeli awarii; (v) semantykę brakujących obserwacji; (vi) możliwość aktywnego pozyskania nowego pomiaru; oraz (vii) model przeciwnika, jeżeli rozważane jest celowe fałszowanie metadanych. Bez tych założeń nie można wyprowadzać silnych gwarancji.
+Dla \texttt{IDENTIFIED}(h_0) kontynuacja jest dopuszczalna wyłącznie wtedy, gdy niezależny monitor potwierdzi wymagane niezmienniki stanu nominalnego. Dowody tego monitora muszą być pochodzenia zaufanego, rozłączne od dowodów diagnozy i niezależne względem jawnego modelu wspólnych przyczyn. Dwa różne identyfikatory źródła nie wystarczą, jeżeli oba źródła zależą od tego samego retrievera, modelu lub wspólnego upstream.
+
+\section{Własność bezpieczeństwa do zbadania}
+Docelowa własność ma postać: system nie wykonuje \texttt{CONTINUE}, jeżeli diagnoza nie spełnia warunków identyfikacji stanu nominalnego albo niezależna weryfikacja nie potwierdziła wymaganych niezmienników. W notacji temporalnej można rozważyć:
+\[
+\mathbf G(\texttt{CONTINUE}\rightarrow
+(\texttt{IdentifiedNoFault}\land
+\texttt{TrustedIndependentVerification}\land
+\texttt{InvariantsHold})).
+\]
+Jest to specyfikacja wymagania, a nie udowodniona gwarancja dla obecnego prototypu. Dowód wymaga modelu monitora, zaufanej granicy ingestii, integralności logów, kompletności obserwacji i semantyki działań.
+
+\section{Założenia i zagrożenia dla ważności}
+Najważniejsze założenia wymagające jawnego testowania:
+\begin{enumerate}
+\item kompletność rejestrowania lineage i możliwość wykrycia braków;
+\item integralność identyfikatorów źródeł i atestacji;
+\item jawny model wspólnych przyczyn obejmujący modele, prompty, retrievery, indeksy i narzędzia;
+\item rozdzielenie obserwacji dostępnych diagnozerowi od ground truth ewaluatora;
+\item kontrola zmienności modeli i usług zewnętrznych;
+\item rozróżnienie awarii losowych, systematycznych i celowo wprowadzonych;
+\item jawna semantyka retry, cache, re-fetch i transformacji.
+\end{enumerate}
+
+\section{Konsekwencje dla implementacji}
+Obecny prototyp grafu provenance i diagnozy względem skończonych hipotez jest punktem wyjścia, lecz nie realizuje jeszcze pełnego modelu opisanego w tym rozdziale. W szczególności potrzebne są: reprezentacja jakości i kompletności lineage, zależności wspólnych komponentów, formalny model śladów dla hipotez, testy obserwacyjnej równoważności, rozróżnienie diagnozy od dowodu nominalności oraz weryfikacja polityki rekonfiguracji. Wnioski formalne należy uzyskać przed deklarowaniem, że prototyp spełnia własność bezpieczeństwa.
