@@ -72,3 +72,10 @@ W ramach uzupełniającego rozpoznania tytułów i abstraktów wyszukano kombina
 Zidentyfikowano co najmniej cztery bezpośrednio istotne rekordy: TraceElephant (arXiv:2604.22708), DeFA (arXiv:2610.01256), *From Agent Traces to Trust* (arXiv:2606.04990) i *Early Diagnosis of Wasted Computation* (arXiv:2606.01365). Ich abstrakty wskazują odpowiednio na pełne ślady, grafy zależności i propagacji, przegląd provenance/evidence tracing oraz operacyjną observability workflow.
 
 **Ograniczenie:** jest to uzupełniające wyszukiwanie celowane, nie eksport z baz bibliograficznych. Nie jest ono podstawą do PRISMA flow ani do podania kompletnej liczby rekordów. Wszystkie cztery prace wymagają pełnotekstowej ekstrakcji; DeFA jest szczególnie ważnym baseline do sprawdzenia semantyki zależności upstream i źródeł pierwotnych. Przed zamknięciem SLR należy odnotować dokładne zapytania i liczbę rekordów osobno dla każdej bazy, wersje publikacyjne, duplikaty oraz przyczyny wykluczeń.
+
+
+## Uzupełnienie protokołu — DeFA i TraceElephant (18.12.2026)
+
+Wykonano analizę pełnego tekstu DeFA (arXiv:2610.01256), pełnej publikacji ACL 2026 TraceElephant oraz oficjalnego kodu/README TraceElephant. Klasyfikację i porównanie zapisano w `docs/defa-traceelephant-comparative-audit-v0.1.md`. TraceElephant należy uwzględnić jako zewnętrzny benchmark pełnych trace'ów, ale jego opublikowany schemat nie dostarcza jawnego atestowanego DAG źródeł. DeFA należy uwzględnić jako bliski baseline grafowej atrybucji; nie wolno utożsamiać deterministycznego proxy z reimplementacją oryginalnej metody.
+
+Ta aktualizacja nie zamyka SLR. Wciąż wymagane są bazy bibliograficzne, eksport rekordów, deduplikacja, screening i pełnotekstowa ekstrakcja według protokołu.
