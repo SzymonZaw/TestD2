@@ -1,0 +1,28 @@
+\chapter{Podstawy pojęciowe}
+\label{ch:background}
+
+\section{Wieloagentowe workflow oparte na LLM}
+Wieloagentowy workflow jest programowym układem komponentów, w którym co najmniej dwa logicznie rozdzielone agenty współpracują przy realizacji zadania. Agent może mieć określoną rolę, instrukcję, dostęp do narzędzi, pamięć roboczą i zestaw wejść. Orkiestrator określa kolejność wywołań, warunki przekazania sterowania i sposób łączenia wyników. Architektura taka może być sekwencyjna, równoległa, hierarchiczna lub hybrydowa.
+
+W niniejszej pracy rola agenta jest rozumiana jako funkcja w przepływie, a niekoniecznie odrębny model. Dwa agenty o różnych nazwach mogą używać tego samego modelu bazowego i tych samych danych. Dlatego analiza niezależności musi obejmować nie tylko identyfikatory agentów, lecz także pochodzenie wejść i zależności pomiędzy zasobami.
+
+\section{Retrieval-augmented generation}
+RAG łączy wyszukiwanie fragmentów dokumentów z generowaniem odpowiedzi przez model językowy. Typowy przepływ obejmuje przygotowanie korpusu, indeksowanie, wyszukiwanie, selekcję fragmentów, syntezę odpowiedzi i opcjonalną weryfikację. Błąd może powstać na każdym etapie: w samym dokumencie, ekstrakcji, indeksowaniu, rankingu, wyborze fragmentu, interpretacji lub generowaniu.
+
+Jeżeli kilka agentów otrzymuje fragmenty pochodzące z jednego dokumentu lub wspólnego indeksu, ich wyniki mogą być zależne. Sam fakt, że agenty zostały uruchomione osobno, nie ustanawia niezależności dowodów.
+
+\section{Pochodzenie informacji}
+Pochodzenie (provenance) opisuje, skąd pochodzi informacja i jakie operacje doprowadziły do jej aktualnej postaci. W kontekście workflow może obejmować dokument źródłowy, fragment, wynik retrievera, transformację, komunikat agenta, weryfikację oraz odpowiedź końcową. Reprezentacja pochodzenia powinna umożliwiać odtworzenie łańcucha zależności, a nie tylko wskazanie bezpośredniego nadawcy komunikatu.
+
+\section{Błędy wspólnej przyczyny i zależność}
+Błąd lokalny dotyczy pojedynczego komponentu lub etapu. Błąd wspólnej przyczyny wpływa na wiele komponentów poprzez współdzielony zasób, założenie, źródło lub usługę. W systemach agentowych należy dodatkowo uwzględnić propagację: błąd lokalny na wczesnym etapie może zostać przekazany kolejnym agentom i wyglądać jak wiele niezależnych błędów.
+
+W eksperymentach należy odróżniać korelację obserwowanych wyników od mechanizmu przyczynowego. Współwystępowanie błędów może wynikać z tego samego źródła, ale może też być skutkiem wspólnej trudności zadania, wspólnego promptu lub wspólnego modelu.
+
+\section{Diagnozowalność i niepewność epistemiczna}
+Diagnoza ma określić, które hipotezy awarii są zgodne z dostępnymi obserwacjami. Jeżeli dokładnie jedna hipoteza pozostaje zgodna, można rozważyć status IDENTIFIED. Jeżeli kilka hipotez pozostaje nierozróżnialnych, właściwy jest status AMBIGUOUS. Jeżeli obserwacje nie pozwalają dopasować żadnej hipotezy albo dane są niewystarczające, właściwy jest status UNKNOWN.
+
+Rozróżnienie to nie jest wyłącznie kwestią progu pewności modelu. Dotyczy strukturalnej możliwości odróżnienia przyczyn przy danym zestawie obserwacji i przyjętym modelu systemu.
+
+\section{Bezpieczna rekonfiguracja}
+Rekonfiguracja oznacza zmianę sposobu wykonywania zadania: ponowny przydział roli, zmianę źródła, ograniczenie narzędzia, odizolowanie komponentu, ponowną weryfikację lub wstrzymanie przepływu. Bezpieczeństwo rekonfiguracji wymaga jawnych warunków dopuszczenia działania i mechanizmu fail-closed, gdy brakuje dowodów albo nie można potwierdzić stanu nominalnego.
