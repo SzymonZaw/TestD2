@@ -171,3 +171,23 @@ Najważniejsze założenia wymagające jawnego testowania:
 
 \section{Konsekwencje dla implementacji}
 Obecny prototyp grafu provenance i diagnozy względem skończonych hipotez jest punktem wyjścia, lecz nie realizuje jeszcze pełnego modelu opisanego w tym rozdziale. W szczególności potrzebne są: reprezentacja jakości i kompletności lineage, zależności wspólnych komponentów, formalny model śladów dla hipotez, testy obserwacyjnej równoważności, rozróżnienie diagnozy od dowodu nominalności oraz weryfikacja polityki rekonfiguracji. Wnioski formalne należy uzyskać przed deklarowaniem, że prototyp spełnia własność bezpieczeństwa.
+
+
+\section{Operacjonalizacja niezależności przez zbiory źródeł pierwotnych}
+Niech $E$ oznacza zbiór obserwacji, a $G_P=(V_P,\rightarrow_P)$ graf provenance. Dla dowodu $e\in E$ definiujemy $L(e)$ jako zbiór osiągalnych, pierwotnych węzłów źródłowych wstecznej ścieżki lineage. Zbiór jest poprawny wyłącznie wtedy, gdy (i) węzeł dowodu istnieje w grafie, (ii) wszystkie węzły na ścieżkach do korzeni deklarują kompletną linię pochodzenia, (iii) każdy korzeń jest węzłem typu source oraz (iv) źródło jest potwierdzone przez zaufaną granicę ingestii.
+
+Dwa dowody $e_i,e_j$ są lineage-rozłączne wtedy i tylko wtedy, gdy
+\[
+L(e_i)\cap L(e_j)=\varnothing.
+\]
+Dla zbioru dowodów $E'$ definiujemy $\nu(E')$ jako maksymalną liczność podzbioru, którego elementy mają parami rozłączne zbiory korzeni:
+\[
+\nu(E')=\max\{|S|:S\subseteq E',\;\forall e_i\ne e_j\in S,\;
+L(e_i)\cap L(e_j)=\varnothing\}.
+\]
+Warunek minimalnej liczby niezależnych dowodów przyjmuje postać $\nu(E')\geq m$. Jest to konserwatywna operacyjna definicja niezależności lineage, nie dowód statystycznej niezależności błędów. Różne korzenie mogą nadal współdzielić niewymodelowaną przyczynę, np. ten sam model, prompt, indeks, dostawcę lub błąd anotacji.
+
+Jeżeli choć jedna wymagana ścieżka jest niekompletna, korzeń nie jest zaufany albo węzeł dowodu nie występuje w grafie, wynik niezależności jest nieznany i nie może zostać zastąpiony liczbą agentów, providerów ani wywołań. Takie przypadki prowadzą do UNKNOWN. Nierozróżnialność dwóch hipotez pozostaje AMBIGUOUS nawet wtedy, gdy dostępne dowody pochodzą z rozłącznych korzeni: niezależność dowodów nie implikuje identyfikowalności przyczyny.
+
+\subsection{Granice operacjonalizacji}
+Obecna implementacja oblicza rozłączność zbiorów źródeł w grafie acyklicznym przez dokładne przeszukiwanie problemu set-packing dla małych zbiorów dowodów. Złożoność tego kroku jest wykładnicza w najgorszym przypadku. Atrybuty \texttt{origin\_verified} i \texttt{lineage\_complete} są kontraktem wejściowym; nie są kryptograficznym dowodem tożsamości, kompletności ani integralności. Model nie wykrywa wspólnych przyczyn spoza grafu. Wersja ta służy do testowania semantyki abstencji i wymaga dalszego modelowania zaufania oraz skalowalności.
