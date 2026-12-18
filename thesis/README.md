@@ -62,3 +62,10 @@ Prototyp ma teraz dodatkowy punkt wejścia `multiagent_ai.diagnosis.diagnose_wit
 Nowe testy jednostkowe obejmują wspólny upstream, rozłączne korzenie, niekompletne/niezaufane lineage i obserwacyjną równoważność. Kontrakt i ograniczenia: `docs/provenance-lineage-independence-v0.1.md`. Jest to nadal prototyp: atrybuty zaufania są deklaracjami granicy ingestii, nie kryptograficzną atestacją; rozłączność korzeni nie dowodzi statystycznej niezależności i nie wykrywa niewymodelowanych wspólnych przyczyn.
 
 Literatura została uzupełniona o TraceElephant, DeFA, przegląd evidence tracing/execution provenance oraz failure-aware observability. Te prace dodatkowo zawężają potencjalną lukę. W szczególności DeFA jest obowiązkowym baseline'em pełnotekstowym. Przegląd systematyczny nie jest zakończony: dodatkowe wyszukiwanie webowe nie zastępuje eksportu, deduplikacji i selekcji z baz bibliograficznych.
+
+
+## DeFA i TraceElephant — porównanie pełnotekstowe
+
+Dodano pełnotekstowy audyt [DeFA i TraceElephant](../docs/defa-traceelephant-comparative-audit-v0.1.md), zaktualizowano rozdziały 3, 8, 9 i 10 oraz bibliografię. DeFA jest bliską metodą grafowej atrybucji: modeluje zależności protokołu i semantyczne, propagację awarii i kontrfaktyczną adjudication. Proponowany wkład musi być węższy i dotyczyć formalnego modelu korzeni źródeł, niezależności lineage, diagnosability i bezpiecznej abstencji. Nie twierdzimy, że DeFA nie śledzi źródeł.
+
+TraceElephant jest zewnętrznym benchmarkiem pełnych śladów. Dodano adapter, który oddziela etykiety gold od danych widocznych dla diagnozy. Dane nie zostały jeszcze pobrane, a wyniki na 220 anotowanych trajektoriach nie zostały wykonane. Syntetyczny test mechanizmu jest opisany w [benchmark protocol](../docs/trace-lineage-comparison-benchmark-v0.1.md).
