@@ -45,3 +45,21 @@ Po identyfikacji TraceElephant i DeFA plan porównawczy należy rozszerzyć o dw
 Dla eksperymentu lineage należy rozdzielić co najmniej cztery warunki: (a) pełne i atestowane ścieżki z rozłącznymi korzeniami, (b) wiele agentów współdzielących jeden korzeń, (c) niekompletne ścieżki, (d) korzenie niepotwierdzone przez granicę ingestii. Osobna ablation powinna usuwać z grafu relacje do wspólnych komponentów, aby zmierzyć, jak niewidoczne upstream dependencies prowadzą do nadmiernej oceny niezależności.
 
 Wyniki należy raportować oddzielnie dla jakości atrybucji i jakości decyzji polityki. W szczególności mierzyć false attribution, unsupported identification, unsafe continuation, identification coverage, odsetek UNKNOWN/AMBIGUOUS, koszt dodatkowych pomiarów oraz koszt abstencji. Rozłączność źródeł w grafie nie może być opisywana jako statystyczna niezależność bez dodatkowego modelu probabilistycznego i walidacji.
+
+
+\section{Porównanie z DeFA i TraceElephant}
+Plan ewaluacji dzieli się na trzy ścieżki, których wyników nie wolno scalać w jedną tabelę bez oznaczenia źródła danych.
+
+\begin{enumerate}
+\item \textbf{Kontrolowany test mechanizmu.} Siedem syntetycznych scenariuszy testuje wspólny korzeń, rozłączne korzenie, wspólną transformację, niekompletne lineage, niepotwierdzone źródło, równoważne hipotezy i wzorzec spoza modelu. Jest to test kontraktów algorytmu, nie test generalizacji.
+\item \textbf{Zewnętrzna ewaluacja TraceElephant.} Należy pobrać i wersjonować opublikowane archiwum, zachować oryginalne identyfikatory kroków, oddzielić pola gold (\texttt{mistake\_agent}, \texttt{mistake\_step}, \texttt{mistake\_reason}) od wejścia diagnostycznego i odtworzyć baseline'y All-at-Once, Step-by-Step i Binary Search według oficjalnego kodu. Następnie należy ocenić nasze metody na tych samych śladach, tych samych modelach i tych samych limitach tokenów/wywołań. Ponieważ opublikowany schemat nie zawiera jawnego, atestowanego DAG źródeł, wynik metody wymagającej lineage powinien pozostać UNKNOWN, dopóki lineage nie zostanie niezależnie odtworzone. Nie wolno sztucznie przypisywać pochodzenia na podstawie agent\_id.
+\item \textbf{Porównanie mechanizmu zależności z DeFA.} DeFA należy traktować jako metodę grafowej atrybucji, która rekonstruuje relacje protokołu i zależności semantyczne, identyfikuje kandydatów, buduje graf propagacji i stosuje LLM adjudicator. Deterministyczny dependency-graph proxy w repozytorium testuje wyłącznie operator grafowy i nie jest reimplementacją DeFA. Pełne porównanie wymaga dostępu do odtwarzalnej implementacji i konfiguracji DeFA albo jawnie opisanej własnej reprodukcji, z tym samym wejściem i modelem.
+\end{enumerate}
+
+\subsection{Warunki porównania i metryki}
+Na TraceElephant należy raportować osobno responsible-agent accuracy, exact-step accuracy oraz tolerancje kroku zgodne z oficjalnym protokołem. Dla naszego problemu epistemicznego należy dodatkowo raportować identification coverage, AMBIGUOUS rate, UNKNOWN rate, false attribution, unsupported identification oraz koszt abstencji. Jeżeli polityka rekonfiguracji jest oceniana, raportować unsafe continuation i recovery correctness oddzielnie od trafności lokalizacji kroku.
+
+Własny benchmark RAG powinien posiadać ground truth pierwotnych źródeł i transformacji, kontrolowane wspólne upstreamy, niekompletne lineage oraz ukryte wspólne przyczyny. Podział train/dev/test należy wykonywać po dokumentach i korpusach, aby uniknąć przecieku fragmentów. Wszystkie metody muszą otrzymywać sparowane epizody. Model, wersja, temperatura, prompty, limit kontekstu, liczba wywołań i budżet tokenów muszą być jawnie zapisane.
+
+\subsection{Zasada porównywalności}
+Opublikowane wyniki DeFA i TraceElephant są punktami odniesienia literaturowego, a nie baseline'ami numerycznymi wobec siedmiu scenariuszy syntetycznych. Porównanie ilościowe jest dopuszczalne dopiero po uruchomieniu metod na tym samym zbiorze, przy porównywalnym dostępie do śladu i identycznych regułach oceny. W przeciwnym razie można przedstawić wyłącznie porównanie jakościowe metod i założeń.
