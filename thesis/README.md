@@ -40,3 +40,16 @@ Nie jest to jeszcze format uczelniany. Marginesy, strona tytułowa, deklaracje, 
 ## Status naukowy
 
 To początkowy manuskrypt i plan badawczy. W repozytorium istnieją prototypy programowe oraz syntetyczny benchmark, ale nie stanowią one jeszcze walidacji proponowanej metody na rzeczywistych workflow LLM/RAG. Kwestia oryginalności wkładu pozostaje otwarta.
+
+
+## Aktualizacja merytoryczna — przegląd literatury i formalizacja
+
+Rozdział 3 został rozszerzony o mapę literatury do 2026 r., protokół przeglądu, macierz porównawczą i falsyfikowalne warunki odrzucenia hipotezy luki. To nadal celowany audyt i protokół, a nie zakończony SLR: nie wykonano eksportu i deduplikacji z baz Scopus/Web of Science/IEEE/ACM.
+
+Rozdział 5 formalizuje workflow jako system przejść, graf provenance, zależności dowodów, zaufanie i kompletność lineage, zbiór hipotez, równoważność obserwacyjną, granicę identyfikacji, trzy statusy diagnozy oraz specyfikację warunków bezpiecznej kontynuacji. Formalizacja jest propozycją badawczą wymagającą dalszej weryfikacji, nie udowodnioną teorią ani gwarancją dla prototypu.
+
+Dokumenty uzupełniające:
+- `docs/literature-review-protocol-v0.1.md`
+- `docs/literature-evidence-matrix-v0.1.md`
+
+Nowe źródła dodano do `references.bib`; metadane preprintów i niektórych rekordów z 2026 r. wymagają finalnego sprawdzenia przed złożeniem rozprawy.
