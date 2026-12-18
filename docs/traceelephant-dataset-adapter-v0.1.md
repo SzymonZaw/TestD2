@@ -43,3 +43,26 @@ The Hugging Face dataset metadata states CC BY 4.0, and the paper's artifact app
 ## Current status
 
 The adapter and synthetic fixture tests are committed. The 597 MB archive has not been downloaded or processed in this repository; no external TraceElephant results are claimed.
+
+## Completed public-archive audit (18 December 2026)
+
+The repository's GitHub Actions job downloaded and processed the public archive successfully.
+
+- Archive size: **596,610,649 bytes**; SHA-256: `8e5df3e402abfa6666ae1b656a5d516395134163774b5da1a3abae99cb83a582`.
+- Extracted JSON files: **440**.
+- Loaded annotated traces: **220** (all 220 had both `mistake_agent` and `mistake_step` labels).
+- Systems: Captain-Agent **85**, Magentic-One **91**, SWE-Agent **44**.
+- Step records: **5,960**; all 5,960 had normalized input context and output content; **2,414** had tool logs.
+
+### What the audit says about provenance
+
+The conservative field-name inventory found only `input.messages.tool_call_id` among the configured lineage-like keys (**85 occurrences**). It did not find explicit `source_id`, `document_id`, `origin_id`, `parent_ids`, or a declared source-root DAG in the normalized schema.
+
+This does **not** prove that no source references are embedded in free text or tool outputs. It does mean the published trace schema, as loaded here, does not directly provide an attested source-root lineage suitable for a formal evidence-independence test. A tool-call identifier is not itself a source-root identifier, and agent/message ancestry is not accepted as a substitute.
+
+**Research consequence:** TraceElephant is now an empirical external dataset for full-trace failure attribution and adapter validation. It cannot, without additional validated extraction/annotation, serve as ground truth for source-root independence or provenance-aware diagnosability. Do not report lineage-aware diagnosis accuracy on these 220 traces as though source-root lineage were available.
+
+The run is a dataset/schema audit only: no DeFA reproduction, LLM attribution calls, agent replays, or counterfactual interventions were performed.
+
+Audit workflow: https://github.com/SzymonZaw/TestD2/actions/runs/50354489780  
+Downloadable JSON report (30-day artifact): https://github.com/SzymonZaw/TestD2/actions/runs/50354489780/artifacts/17253161020
