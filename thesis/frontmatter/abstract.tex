@@ -1,0 +1,20 @@
+\chapter*{Streszczenie}
+\addcontentsline{toc}{chapter}{Streszczenie}
+
+Współczesne wieloagentowe systemy oparte na dużych modelach językowych (LLM) dzielą złożone zadania informacyjne pomiędzy agentów realizujących wyszukiwanie, analizę, weryfikację i syntezę. Niezależność logicznych ról nie musi jednak oznaczać niezależności wykorzystywanych dowodów. Agenci mogą korzystać z tych samych dokumentów, indeksów, narzędzi, modeli lub wcześniejszych komunikatów, co tworzy warunki do skorelowanych błędów informacyjnych.
+
+Praca bada, czy jawne modelowanie pochodzenia informacji i zależności pomiędzy dowodami może poprawić diagnozowalność przyczyn błędów oraz wspierać bezpieczną rekonfigurację workflow. Kluczowym założeniem jest rozdzielenie trzech stanów epistemicznych: IDENTIFIED, AMBIGUOUS i UNKNOWN. System nie powinien przypisywać jednoznacznej przyczyny, gdy dostępne obserwacje nie rozróżniają konkurencyjnych hipotez. Polityka rekonfiguracji powinna wówczas preferować wstrzymanie, niezależne pozyskanie dowodów lub ograniczenie zakresu działania zamiast nieuzasadnionej kontynuacji.
+
+Niniejszy tekst jest wersją roboczą planu i częściowego manuskryptu. Metoda, luka badawcza i wyniki wymagają dalszej formalizacji oraz walidacji na rzeczywistych zadaniach dokumentowych/RAG i konfiguracjach agentów LLM. Wyniki syntetycznego benchmarku, o ile zostaną przytoczone, będą wyraźnie oddzielone od wyników eksperymentów empirycznych.
+
+\bigskip
+\noindent\textbf{Słowa kluczowe:} systemy wieloagentowe, duże modele językowe, pochodzenie informacji, diagnozowalność, skorelowane błędy, bezpieczna rekonfiguracja, RAG.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Large-language-model-based multi-agent workflows distribute information-intensive tasks across agents responsible for retrieval, analysis, verification, and synthesis. Distinct agent roles do not necessarily imply independent evidence: agents may rely on the same documents, indexes, tools, models, or upstream messages, creating correlated information failures.
+
+This dissertation investigates whether explicit information provenance and evidence-dependency modelling can improve fault diagnosability and support safe workflow reconfiguration. It distinguishes three epistemic outcomes: IDENTIFIED, AMBIGUOUS, and UNKNOWN. A system should not claim a unique root cause when available observations cannot distinguish competing hypotheses. In such cases, the reconfiguration policy should prefer holding execution, obtaining independent evidence, or restricting operation over unsupported continuation.
+
+This manuscript is a research plan and partial draft. The proposed research gap, formal method, and empirical claims remain subject to further formalisation and validation on real document-centric/RAG tasks and LLM-agent configurations.
