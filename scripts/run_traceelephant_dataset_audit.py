@@ -192,8 +192,8 @@ def _redact_review_value(value: Any, *, limit: int = 12000) -> Any:
         return [_redact_review_value(v, limit=limit) for v in value]
     if not isinstance(value, str):
         return value
-    text = re.sub(r"(?i)(authorization\\s*:\\s*bearer\\s+)[A-Za-z0-9._~+/-]+=*", r"\\1[REDACTED]", value)
-    text = re.sub(r"(?i)\\b(api[_-]?key|access[_-]?token|secret|password)\\b(\\s*[:=]\\s*)[^\\s,;\\\"']+", r"\\1\\2[REDACTED]", text)
+    text = re.sub(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[REDACTED]", value)
+    text = re.sub(r"(?i)\b(api[_-]?key|access[_-]?token|secret|password)\b(\s*[:=]\s*)[^\s,;\\"']+", r"\1\2[REDACTED]", text)
     def strip_url(match: re.Match[str]) -> str:
         raw = match.group(0)
         parsed = urlsplit(raw.rstrip(".,;:)]}"))
@@ -202,7 +202,7 @@ def _redact_review_value(value: Any, *, limit: int = 12000) -> Any:
         return "{}://{}{}".format(parsed.scheme, parsed.netloc, parsed.path)
     text = URL_RE.sub(strip_url, text)
     if len(text) > limit:
-        text = text[:limit] + "\\n[TRUNCATED]"
+        text = text[:limit] + "\n[TRUNCATED]"
     return text
 
 
