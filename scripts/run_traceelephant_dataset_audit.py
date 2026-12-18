@@ -183,6 +183,101 @@ def build_annotation_template_rows(cases: list[dict[str, Any]], unmatched_sample
         rows.append(make_row(trace_id, case, item["call_id"], item["call"], None))
     return rows
 
+
+def _redact_review_value(value: Any, *, limit: int = 12000) -> Any:
+    """Keep useful review context while removing common secrets and URL queries."""
+    if isinstance(value, dict):
+        return {str(k): _redact_review_value(v, limit=limit) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact_review_value(v, limit=limit) for v in value]
+    if not isinstance(value, str):
+        return value
+    text = re.sub(r"(?i)(authorization\\s*:\\s*bearer\\s+)[A-Za-z0-9._~+/-]+=*", r"\\1[REDACTED]", value)
+    text = re.sub(r"(?i)\\b(api[_-]?key|access[_-]?token|secret|password)\\b(\\s*[:=]\\s*)[^\\s,;\\\"']+", r"\\1\\2[REDACTED]", text)
+    def strip_url(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        parsed = urlsplit(raw.rstrip(".,;:)]}"))
+        if not parsed.scheme or not parsed.netloc:
+            return raw
+        return "{}://{}{}".format(parsed.scheme, parsed.netloc, parsed.path)
+    text = URL_RE.sub(strip_url, text)
+    if len(text) > limit:
+        text = text[:limit] + "\\n[TRUNCATED]"
+    return text
+
+
+def build_annotation_review_packet(cases: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build a bounded, redacted human-review packet for selected call candidates."""
+    selected = {(row["task_id"], row["call_id_sha256"]) for row in rows}
+    packet = []
+    for case in cases:
+        trace_id = str(case["task_id"])
+        if not any(task == trace_id for task, _digest in selected):
+            continue
+        calls: dict[str, dict[str, Any]] = {}
+        results: dict[str, dict[str, Any]] = {}
+        for step in case["trace"]["steps"]:
+            raw = step["raw_record"]
+            input_obj = raw.get("input") if isinstance(raw, dict) else None
+            messages = input_obj.get("messages", []) if isinstance(input_obj, dict) else []
+            if not isinstance(messages, list):
+                continue
+            for message in messages:
+                if not isinstance(message, dict):
+                    continue
+                call_id = message.get("tool_call_id")
+                if message.get("role") == "tool" and call_id not in (None, ""):
+                    results.setdefault(str(call_id), {
+                        "step_id": str(step["step_id"]), "content": message.get("content")
+                    })
+                tool_calls = message.get("tool_calls", [])
+                if isinstance(tool_calls, list):
+                    for call in tool_calls:
+                        if not isinstance(call, dict) or call.get("id") in (None, ""):
+                            continue
+                        function = call.get("function", {})
+                        calls.setdefault(str(call["id"]), {
+                            "step_id": str(step["step_id"]),
+                            "name": function.get("name", "unknown") if isinstance(function, dict) else "unknown",
+                            "arguments": function.get("arguments") if isinstance(function, dict) else None,
+                            "assistant_message_context": message.get("content"),
+                        })
+        for call_id, call in calls.items():
+            digest = hashlib.sha256(call_id.encode("utf-8")).hexdigest()
+            if (trace_id, digest) not in selected:
+                continue
+            result = results.get(call_id)
+            packet.append({
+                "task_id": trace_id,
+                "run_id": str(case.get("run_id", "")),
+                "system_name": str(case["trace"].get("system_name", "")),
+                "task_instruction": _redact_review_value(case["trace"].get("task_instruction")),
+                "call_id_sha256": digest,
+                "tool_name": call["name"],
+                "call_step_id": call["step_id"],
+                "arguments": _redact_review_value(call["arguments"]),
+                "assistant_message_context": _redact_review_value(call["assistant_message_context"]),
+                "result_message_matched": result is not None,
+                "result_step_id": result["step_id"] if result else None,
+                "result_content": _redact_review_value(result["content"]) if result else None,
+                "review_fields": {
+                    "retrieval_verified": None, "canonical_source_id": None,
+                    "source_version_or_snapshot": None, "evidence_span": None,
+                    "claim_id": None, "derived_from_ids": [],
+                    "independence_group": None, "annotator_1": None,
+                    "annotator_2": None, "adjudication": None,
+                },
+            })
+    return {
+        "dataset": "TraceElephant/TraceElephant",
+        "purpose": "Human review of candidate tool invocations and returned content; not ground-truth provenance.",
+        "redaction": "URL query strings/fragments and common credential patterns removed; long strings truncated at 12000 characters.",
+        "candidate_count": len(packet),
+        "records": sorted(packet, key=lambda x: (x["system_name"], x["task_id"], x["call_step_id"])),
+    }
+
+
+
 def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
     calls_by_trace: dict[str, dict[str, dict[str, Any]]] = {}
     results_by_trace: dict[str, dict[str, Any]] = {}
@@ -435,6 +530,7 @@ def main() -> None:
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--annotation-output", type=Path)
+    parser.add_argument("--review-packet-output", type=Path)
     args = parser.parse_args()
 
     digest = hashlib.sha256()
@@ -523,6 +619,13 @@ def main() -> None:
                 writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else [])
                 writer.writeheader()
                 writer.writerows(rows)
+            if args.review_packet_output:
+                packet = build_annotation_review_packet(cases, rows)
+                args.review_packet_output.parent.mkdir(parents=True, exist_ok=True)
+                args.review_packet_output.write_text(
+                    json.dumps(packet, indent=2, ensure_ascii=False) + "\\n",
+                    encoding="utf-8",
+                )
         print(json.dumps(report, indent=2, sort_keys=True))
 
 
