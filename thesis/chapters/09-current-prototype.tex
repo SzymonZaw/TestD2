@@ -28,3 +28,11 @@ Moduł diagnozy i prototyp benchmarku nie powinny być opisywane jako kompletna 
 
 \section{Wniosek}
 Dotychczasowy kod stanowi podstawę do dalszych eksperymentów i pozwala testować niektóre kontrakty projektowe. Nie rozstrzyga jednak, czy proponowana metoda wnosi nową wiedzę, czy poprawia wyniki na rzeczywistych zadaniach ani czy jej założenia o pochodzeniu są spełnione w praktycznym systemie.
+
+
+\section{Rozszerzenie o lineage-derived independence}
+Dodano moduł \texttt{multiagent\_ai.lineage} oraz funkcję \texttt{diagnose\_with\_provenance}. Funkcja mapuje każdy identyfikator dowodu na węzeł grafu provenance, sprawdza kompletność ścieżki do korzeni oraz wymaga, aby każdy korzeń był jawnie potwierdzonym węzłem źródłowym. Następnie oblicza maksymalną liczbę dowodów o parami rozłącznych zbiorach źródeł. Dwa różne komunikaty agentów pochodzące z jednego dokumentu nie zwiększają liczby niezależnych dowodów.
+
+Dodane testy obejmują wspólny korzeń, rozłączne korzenie, niekompletne lub niepotwierdzone metadane oraz utrzymanie AMBIGUOUS dla równoważnych sygnatur. Wynik testów CI należy sprawdzać dla konkretnego commitu; samo dodanie testów nie oznacza ich przejścia.
+
+Ograniczenia: implementacja używa dokładnego set-packing o wykładniczej złożoności w najgorszym przypadku. Flagi \texttt{origin\_verified} i \texttt{lineage\_complete} nie są kryptograficznie uwierzytelniane. Model nie wykrywa wspólnego dostawcy, modelu, promptu, indeksu lub innego upstreamu, jeśli zależność ta nie została zapisana w grafie.
