@@ -56,3 +56,17 @@ W dodatkowym wyszukiwaniu tytułów i abstraktów zidentyfikowano cztery prace:
 - Li et al., *Early Diagnosis of Wasted Computation*, arXiv:2606.01365 — failure-aware observability w workflow wieloagentowych.
 
 To są rekordy z celowanego wyszukiwania webowego, a nie liczba wyników z baz Scopus, Web of Science, IEEE Xplore lub ACM DL. Macierz jest rozszerzona, ale klasyfikacje wymagają pełnotekstowej weryfikacji. W szczególności nie należy zakładać, że DeFA nie modeluje współdzielonych korzeni źródeł, dopóki nie zostanie przeanalizowany pełny tekst i artefakty.
+
+
+| Deng et al. (2026), DeFA | Tak (agent, decisive step, error category) | Tak (protocol + semantic event graph; failure propagation graph) | Częściowo (upstream sources and provenance-preserving normalization; no formal root-set independence found in reviewed text) | Nie jest formalnym kontraktem wyjściowym | Nie jest centralnym kontraktem | Diagnoza wspiera Trace2Skill; nie jest formalną polityką workflow HOLD/reconfigure |
+| Chen et al. (2026), TraceElephant | Tak (gold agent + decisive step) | Tak (full execution traces, inputs, outputs, tools, runnable envs) | Nie w udokumentowanym gold schema; lineage DAG nie jest dostarczany przez adapter | Nie jako główny cel | Nie jako główny cel | Nie jako główny cel |
+
+## Pełnotekstowa weryfikacja dwóch prac najbliższych — 18.12.2026
+
+### DeFA
+Pełny tekst opisuje protokół i semantyczne zależności, identyfikację kandydatów, upstream/downstream failure propagation oraz LLM adjudication. Raportuje 184 Who&When trajectories, 300 Pro text traces i 100 multimodal traces. W tekście nie znaleziono formalnej definicji parami rozłącznych zbiorów pierwotnych korzeni dowodów ani epistemicznego kontraktu IDENTIFIED/AMBIGUOUS/UNKNOWN. DeFA pozostaje jednak bardzo bliskim baseline'em; nie należy twierdzić, że nie modeluje źródeł informacji.
+
+### TraceElephant
+Pełny tekst ACL 2026 opisuje 380 wykonań i 220 anotowanych failed traces z trzema systemami agentowymi. Schema udostępnia pełne wejścia/wyjścia, wiadomości, tool logs i metadane; gold labels wskazują odpowiedzialnego agenta i krok. W udokumentowanym schemacie nie znaleziono jawnego, atestowanego DAG źródeł pierwotnych. Dataset metadata wskazuje CC BY 4.0, ale zadania upstream zachowują własne warunki licencyjne.
+
+Ta klasyfikacja jest pełnotekstowym porównaniem tych dwóch prac, ale nie oznacza zakończenia systematycznego przeglądu.
