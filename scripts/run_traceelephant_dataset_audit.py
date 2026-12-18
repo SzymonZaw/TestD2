@@ -100,14 +100,13 @@ def _surface(path: str) -> str:
 
 
 def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
-    calls_by_trace: dict[str, dict[str, str]] = {}
-    results_by_trace: dict[str, set[str]] = {}
-    tool_names = Counter()
+    calls_by_trace: dict[str, dict[str, dict[str, Any]]] = {}
+    results_by_trace: dict[str, dict[str, Any]] = {}
     calls_total = results_total = 0
     for case in cases:
         trace_id = str(case["task_id"])
-        calls: dict[str, str] = {}
-        results: set[str] = set()
+        calls: dict[str, dict[str, Any]] = {}
+        results: dict[str, Any] = {}
         for step in case["trace"]["steps"]:
             raw = step["raw_record"]
             input_obj = raw.get("input") if isinstance(raw, dict) else None
@@ -119,43 +118,78 @@ def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
                     continue
                 call_id = message.get("tool_call_id")
                 if message.get("role") == "tool" and call_id not in (None, ""):
-                    results.add(str(call_id))
+                    results[str(call_id)] = message.get("content")
                 tool_calls = message.get("tool_calls", [])
                 if isinstance(tool_calls, list):
                     for call in tool_calls:
                         if not isinstance(call, dict) or call.get("id") in (None, ""):
                             continue
-                        call_id = str(call["id"])
                         function = call.get("function", {})
                         name = function.get("name", "unknown") if isinstance(function, dict) else "unknown"
-                        calls[call_id] = str(name)
-                        tool_names[str(name)] += 1
+                        arguments = function.get("arguments") if isinstance(function, dict) else None
+                        calls[str(call["id"])] = {"name": str(name), "arguments": arguments}
         calls_by_trace[trace_id] = calls
         results_by_trace[trace_id] = results
         calls_total += len(calls)
         results_total += len(results)
-    matched = sum(len(set(calls) & results_by_trace[trace_id])
-                  for trace_id, calls in calls_by_trace.items())
+
+    matched_names = Counter()
+    argument_url_count = result_url_count = result_doi_count = 0
+    matched_with_argument_url = matched_with_result_url = 0
+    examples = []
+    matched = 0
+    unmatched_calls = unmatched_results = 0
+    traces_with_match = 0
+    for trace_id, calls in calls_by_trace.items():
+        results = results_by_trace[trace_id]
+        ids = set(calls) & set(results)
+        matched += len(ids)
+        unmatched_calls += len(set(calls) - set(results))
+        unmatched_results += len(set(results) - set(calls))
+        traces_with_match += bool(ids)
+        for call_id in sorted(ids):
+            call = calls[call_id]
+            result_text = " ".join(value for _path, value in walk_strings(results[call_id]))
+            argument_text = " ".join(value for _path, value in walk_strings(call["arguments"]))
+            arg_urls = URL_RE.findall(argument_text)
+            result_urls = URL_RE.findall(result_text)
+            result_dois = DOI_RE.findall(result_text)
+            argument_url_count += len(arg_urls)
+            result_url_count += len(result_urls)
+            result_doi_count += len(result_dois)
+            matched_with_argument_url += bool(arg_urls)
+            matched_with_result_url += bool(result_urls)
+            matched_names[call["name"]] += 1
+            if len(examples) < 10:
+                examples.append({
+                    "trace_id": trace_id,
+                    "tool_name": call["name"],
+                    "call_id_sha256_prefix": hashlib.sha256(call_id.encode("utf-8")).hexdigest()[:12],
+                    "argument_url_count": len(arg_urls),
+                    "result_url_count": len(result_urls),
+                    "result_doi_count": len(result_dois),
+                    "result_text_characters": len(result_text),
+                })
     return {
         "tool_calls_with_explicit_id": calls_total,
         "tool_results_with_explicit_call_id": results_total,
         "matched_call_result_ids": matched,
-        "unmatched_call_ids": sum(len(set(calls) - results_by_trace[trace_id])
-                                  for trace_id, calls in calls_by_trace.items()),
-        "unmatched_result_ids": sum(len(results_by_trace[trace_id] - set(calls))
-                                    for trace_id, calls in calls_by_trace.items()),
-        "traces_with_at_least_one_matched_call_result": sum(
-            bool(set(calls) & results_by_trace[trace_id])
-            for trace_id, calls in calls_by_trace.items()
-        ),
-        "tool_names": dict(tool_names.most_common(50)),
+        "unmatched_call_ids": unmatched_calls,
+        "unmatched_result_ids": unmatched_results,
+        "traces_with_at_least_one_matched_call_result": traces_with_match,
+        "matched_tool_names": dict(matched_names),
+        "matched_calls_with_url_in_arguments": matched_with_argument_url,
+        "matched_calls_with_url_in_result": matched_with_result_url,
+        "url_occurrences_in_matched_arguments": argument_url_count,
+        "url_occurrences_in_matched_results": result_url_count,
+        "doi_occurrences_in_matched_results": result_doi_count,
+        "matched_pair_examples_redacted": examples,
         "interpretation": (
             "An exact tool_call_id match links a recorded invocation to a tool-result "
             "message. It does not by itself identify the external source returned, "
             "prove that the result was complete, or establish source-root independence."
         ),
     }
-
 
 def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
     """Count candidate references in text; do not turn them into lineage edges."""
