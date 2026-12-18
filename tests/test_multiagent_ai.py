@@ -272,3 +272,97 @@ class ProvenanceAwareDiagnosisTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProvenanceLineageDiagnosisTests(unittest.TestCase):
+    def setUp(self):
+        from multiagent_ai.diagnosis import FaultHypothesis
+        self.FaultHypothesis = FaultHypothesis
+
+    @staticmethod
+    def _graph(shared=True, complete=True, verified=True):
+        graph = ProvenanceGraph()
+        graph.add(ProvenanceNode(
+            "src-a", "source", "source A", (),
+            {"origin_id": "origin-A", "origin_verified": verified,
+             "lineage_complete": complete},
+        ))
+        if not shared:
+            graph.add(ProvenanceNode(
+                "src-b", "source", "source B", (),
+                {"origin_id": "origin-B", "origin_verified": verified,
+                 "lineage_complete": complete},
+            ))
+        graph.add(ProvenanceNode(
+            "ev-a", "observation", "evidence A", ("src-a",),
+            {"lineage_complete": complete},
+        ))
+        graph.add(ProvenanceNode(
+            "ev-b", "observation", "evidence B",
+            ("src-a",) if shared else ("src-b",),
+            {"lineage_complete": complete},
+        ))
+        return graph
+
+    def test_two_agent_observations_with_shared_upstream_are_not_independent(self):
+        from multiagent_ai.diagnosis import Observation, diagnose_with_provenance
+        graph = self._graph(shared=True)
+        observations = [
+            Observation("a", "bad", "ev-a", "ignored"),
+            Observation("b", "bad", "ev-b", "ignored"),
+        ]
+        result = diagnose_with_provenance(
+            observations,
+            [self.FaultHypothesis("fault", {"a": "bad", "b": "bad"})],
+            graph, min_independent_origins=2,
+        )
+        self.assertEqual(result.status, "UNKNOWN")
+        self.assertIn("independent", result.rationale.lower())
+
+    def test_disjoint_attested_roots_allow_unique_identification(self):
+        from multiagent_ai.diagnosis import Observation, diagnose_with_provenance
+        graph = self._graph(shared=False)
+        observations = [
+            Observation("a", "bad", "ev-a", "ignored"),
+            Observation("b", "bad", "ev-b", "ignored"),
+        ]
+        result = diagnose_with_provenance(
+            observations,
+            [self.FaultHypothesis("fault", {"a": "bad", "b": "bad"})],
+            graph, min_independent_origins=2,
+        )
+        self.assertEqual(result.status, "IDENTIFIED")
+        self.assertEqual(result.candidate_causes, ("fault",))
+
+    def test_incomplete_or_unattested_lineage_fails_closed(self):
+        from multiagent_ai.diagnosis import Observation, diagnose_with_provenance
+        for complete, verified in ((False, True), (True, False)):
+            with self.subTest(complete=complete, verified=verified):
+                graph = self._graph(shared=False, complete=complete, verified=verified)
+                observations = [
+                    Observation("a", "bad", "ev-a", "ignored"),
+                    Observation("b", "bad", "ev-b", "ignored"),
+                ]
+                result = diagnose_with_provenance(
+                    observations,
+                    [self.FaultHypothesis("fault", {"a": "bad", "b": "bad"})],
+                    graph, min_independent_origins=2,
+                )
+                self.assertEqual(result.status, "UNKNOWN")
+
+    def test_lineage_does_not_collapse_observationally_equivalent_causes(self):
+        from multiagent_ai.diagnosis import Observation, diagnose_with_provenance
+        graph = self._graph(shared=False)
+        observations = [
+            Observation("a", "bad", "ev-a", "ignored"),
+            Observation("b", "bad", "ev-b", "ignored"),
+        ]
+        result = diagnose_with_provenance(
+            observations,
+            [
+                self.FaultHypothesis("fault-a", {"a": "bad", "b": "bad"}),
+                self.FaultHypothesis("fault-b", {"a": "bad", "b": "bad"}),
+            ],
+            graph, min_independent_origins=2,
+        )
+        self.assertEqual(result.status, "AMBIGUOUS")
