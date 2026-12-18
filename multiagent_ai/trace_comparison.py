@@ -171,7 +171,7 @@ def generate_trace_episodes() -> tuple[dict[str, Any], ...]:
     episodes.append(_episode(
         "untrusted_root",
         [("agent_a", "bad", "ev-a"), ("agent_b", "bad", "ev-b")],
-        [("independent_source_fault", {"agent_a": "bad", "agent_b": "ok"})],
+        [("independent_source_fault", {"agent_a": "bad", "agent_b": "bad"})],
         [
             _node("src-a", "source", origin="doc-A", step=0, verified=False,
                   violation=True, cause="independent_source_fault"),
