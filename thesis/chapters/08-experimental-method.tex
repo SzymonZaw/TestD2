@@ -37,3 +37,11 @@ Podział danych powinien następować na poziomie dokumentów, źródeł lub ca�
 
 \section{Plan analiz}
 Analiza powinna obejmować wyniki ogólne, rozbicie według scenariusza, ablations provenance, analizę wrażliwości na szum, kompletność lineage i liczbę niezależnych źródeł. Należy raportować zarówno skuteczność identyfikacji, jak i koszt abstencji. Wysoka identyfikacja uzyskana przez zgadywanie nie jest sukcesem, jeżeli towarzyszy jej wysoka liczba nieuzasadnionych atrybucji.
+
+
+\section{Dodatkowe baseline'y i kontrola lineage}
+Po identyfikacji TraceElephant i DeFA plan porównawczy należy rozszerzyć o dwa punkty odniesienia: (1) benchmark pełnych śladów TraceElephant jako źródło zadań/formatu oceny atrybucji, o ile jego licencja i schemat danych na to pozwalają, oraz (2) DeFA jako najbliższą metodę grafowej atrybucji zależności i propagacji błędów. W pierwszej iteracji należy wykonać reprodukowalną analizę protokołów i dostępnych artefaktów; nie należy nazywać lokalnego uproszczonego baseline'u reimplementacją DeFA.
+
+Dla eksperymentu lineage należy rozdzielić co najmniej cztery warunki: (a) pełne i atestowane ścieżki z rozłącznymi korzeniami, (b) wiele agentów współdzielących jeden korzeń, (c) niekompletne ścieżki, (d) korzenie niepotwierdzone przez granicę ingestii. Osobna ablation powinna usuwać z grafu relacje do wspólnych komponentów, aby zmierzyć, jak niewidoczne upstream dependencies prowadzą do nadmiernej oceny niezależności.
+
+Wyniki należy raportować oddzielnie dla jakości atrybucji i jakości decyzji polityki. W szczególności mierzyć false attribution, unsupported identification, unsafe continuation, identification coverage, odsetek UNKNOWN/AMBIGUOUS, koszt dodatkowych pomiarów oraz koszt abstencji. Rozłączność źródeł w grafie nie może być opisywana jako statystyczna niezależność bez dodatkowego modelu probabilistycznego i walidacji.
