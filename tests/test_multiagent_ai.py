@@ -114,12 +114,21 @@ class TraceElephantToolLogTests(unittest.TestCase):
         }])
         self.assertEqual(result["exact_id_links"], [])
 
+
+    def test_single_record_with_arguments_and_result_is_not_a_pair(self):
+        from multiagent_ai.traceelephant import extract_tool_log_events
+        result = extract_tool_log_events([{
+            "step_id": "s1",
+            "tool_logs": [{"call_id": "c1", "arguments": {"q": "x"}, "result": "body"}],
+        }])
+        self.assertEqual(result["exact_id_links"], [])
+
     def test_nested_log_records_are_discovered(self):
         from multiagent_ai.traceelephant import extract_tool_log_events
         result = extract_tool_log_events([{
             "step_id": "s1",
             "tool_logs": {"events": [
-                {"request_id": "r1", "name": "fetch", "input": "url"},
+                {"call_id": "r1", "name": "fetch", "input": "url"},
                 {"request_id": "r1", "response": "body"},
             ]},
         }])
