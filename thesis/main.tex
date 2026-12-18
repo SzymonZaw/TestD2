@@ -1,0 +1,71 @@
+% Compile with XeLaTeX + Biber.
+\documentclass[12pt,a4paper,oneside,openany]{book}
+
+\usepackage[a4paper,margin=2.7cm,bindingoffset=0.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{polish}
+\setotherlanguage{english}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}
+
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{csquotes}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!45!black,
+  citecolor=blue!45!black,
+  urlcolor=blue!45!black,
+  pdftitle={Provenance-Aware Diagnosability and Safe Reconfiguration of LLM-Based Multi-Agent Workflows},
+  pdfsubject={Roboczy manuskrypt rozprawy doktorskiej}
+}
+\usepackage[backend=biber,style=authoryear,sorting=nyt,maxbibnames=99]{biblatex}
+\addbibresource{references.bib}
+
+\newtheorem{definition}{Definicja}[chapter]
+\newtheorem{proposition}{Propozycja}[chapter]
+\newtheorem{assumption}{Założenie}[chapter]
+\theoremstyle{remark}
+\newtheorem{remark}{Uwaga}[chapter]
+
+\title{Diagnozowalność uwzględniająca pochodzenie informacji i bezpieczna rekonfiguracja wieloagentowych workflow opartych na LLM w warunkach skorelowanych błędów informacyjnych}
+\author{[Imię i nazwisko autora]}
+\date{[Rok]}
+
+\begin{document}
+\frontmatter
+\input{frontmatter/titlepage}
+\input{frontmatter/abstract}
+\tableofcontents
+
+\mainmatter
+\include{chapters/01-introduction}
+\include{chapters/02-background}
+\include{chapters/03-literature-review}
+\include{chapters/04-problem-and-gap}
+\include{chapters/05-formal-model}
+\include{chapters/06-provenance-diagnosis}
+\include{chapters/07-safe-reconfiguration}
+\include{chapters/08-experimental-method}
+\include{chapters/09-current-prototype}
+\include{chapters/10-results}
+\include{chapters/11-discussion}
+\include{chapters/12-conclusions}
+
+\appendix
+\include{appendices/appendix-a}
+\include{appendices/appendix-b}
+
+\backmatter
+\printbibliography
+\end{document}
