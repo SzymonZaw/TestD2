@@ -405,3 +405,46 @@ class TraceComparisonBenchmarkTests(unittest.TestCase):
         report = run_trace_comparison_benchmark()
         self.assertIn("not a faithful DeFA reproduction", report["protocol"]["deFA_fidelity"])
         self.assertEqual(report["llm_calls"], 0)
+
+
+class TraceElephantAdapterTests(unittest.TestCase):
+    def test_adapter_separates_gold_labels_from_model_visible_trace(self):
+        from multiagent_ai.traceelephant import load_traceelephant_directory
+        with tempfile.TemporaryDirectory() as folder:
+            task = os.path.join(folder, "captain-runs-test", "task-001")
+            os.makedirs(task)
+            with open(os.path.join(task, "trace_metadata.json"), "w", encoding="utf-8") as handle:
+                json.dump({
+                    "task_instruction": "Answer using the retrieved evidence.",
+                    "system_name": "Captain-Agent",
+                    "mistake_agent": "researcher",
+                    "mistake_step": 2,
+                    "mistake_reason": "misread source",
+                }, handle)
+            with open(os.path.join(task, "step_records.json"), "w", encoding="utf-8") as handle:
+                json.dump([
+                    {"step_id": 1, "agent_id": "researcher",
+                     "input_context": {"query": "q"}, "output_content": "answer",
+                     "tool_logs": [{"tool": "search"}]},
+                ], handle)
+            cases = load_traceelephant_directory(folder)
+            self.assertEqual(len(cases), 1)
+            self.assertEqual(cases[0]["gold"]["mistake_agent"], "researcher")
+            self.assertEqual(cases[0]["gold"]["mistake_step"], "2")
+            trace = cases[0]["trace"]
+            self.assertNotIn("mistake_agent", trace)
+            self.assertNotIn("mistake_step", trace)
+            self.assertEqual(trace["steps"][0]["agent_id"], "researcher")
+            self.assertFalse(trace["provenance_available"])
+
+    def test_adapter_skips_unlabeled_cases_by_default(self):
+        from multiagent_ai.traceelephant import load_traceelephant_directory
+        with tempfile.TemporaryDirectory() as folder:
+            task = os.path.join(folder, "magentic-runs-test", "task-002")
+            os.makedirs(task)
+            with open(os.path.join(task, "trace_metadata.json"), "w", encoding="utf-8") as handle:
+                json.dump({"task_instruction": "Task"}, handle)
+            with open(os.path.join(task, "step_records.json"), "w", encoding="utf-8") as handle:
+                json.dump([], handle)
+            self.assertEqual(load_traceelephant_directory(folder), [])
+            self.assertEqual(len(load_traceelephant_directory(folder, include_unlabeled=True)), 1)
