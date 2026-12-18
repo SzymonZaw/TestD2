@@ -1,0 +1,31 @@
+\chapter{Przegląd literatury}
+\label{ch:literature}
+
+\section{Diagnozowanie systemów wieloagentowych}
+Diagnozowanie systemów wieloagentowych ma długą historię w obszarze model-based diagnosis. Przegląd Kalecha i Natan omawia modelowe podejścia do diagnozowania systemów wieloagentowych, obejmując m.in. diagnozę planów i koordynacji oraz warianty centralizowane i rozproszone \parencite{KalechNatan2022}. Wskazuje to, że samo przeniesienie klasycznego problemu diagnozy na system wieloagentowy nie stanowi wystarczającego uzasadnienia nowości.
+
+Klasyczna teoria diagnozy Reitera formalizuje diagnozę poprzez zbiory konfliktowe i minimalne zbiory uderzające \parencite{Reiter1987}. Rozwiązania te stanowią ważny punkt odniesienia dla metod identyfikowania zestawów komponentów, których zachowanie może wyjaśniać obserwowane niezgodności. W niniejszej pracy istotne jest jednak dodatkowe pytanie: czy obserwacje uznawane za odrębne są rzeczywiście niezależnymi dowodami, czy też pochodzą z jednego źródła informacji.
+
+\section{Korelacja błędów w systemach LLM}
+Nowsze badania zwracają uwagę, że korelacja odpowiedzi modeli językowych ogranicza korzyści z agregowania wielu głosów. Morante i Romero García-Rubio analizują wpływ korelacji na niezawodność decyzji zespołowych LLM oraz efektywną liczbę głosujących \parencite{Morante2026}. Wynika z tego, że liczba agentów nie może być automatycznie utożsamiana z liczbą niezależnych opinii.
+
+Badania nad komunikacją w systemach wieloagentowych LLM analizują typy błędów komunikacyjnych, ich propagację i zależność odporności od topologii systemu \parencite{Zhou2026}. Prace te są bliskie proponowanemu problemowi, ponieważ pokazują, że błędy w przepływie komunikatów mogą być trudne do wykrycia i mogą wpływać na dalsze etapy zadania.
+
+\section{Atrybucja błędów i analiza śladów}
+Analiza śladów wykonania umożliwia lokalizowanie etapów, w których pojawiają się nieprawidłowości. Jednak wskazanie pierwszej anomalii w śladzie nie musi oznaczać ustalenia przyczyny źródłowej. W systemach z propagacją błędów pierwsza widoczna anomalia może być skutkiem wcześniejszego błędu, który nie został zarejestrowany, albo może współistnieć z inną przyczyną.
+
+Z tego powodu należy odróżniać lokalizację anomalii, atrybucję przyczyny i ocenę identyfikowalności. Metoda, która zawsze zwraca jedną przyczynę, może osiągać pozornie wysoką skuteczność kosztem nieuzasadnionej pewności.
+
+\section{Provenance i zależności dowodów}
+Pochodzenie informacji jest istotne dla oceny, czy różne obserwacje stanowią niezależne potwierdzenia. W workflow dokumentowym pochodzenie może prowadzić do wspólnego dokumentu, wspólnego fragmentu, wspólnego indeksu albo wcześniejszego komunikatu. Konieczne jest więc modelowanie relacji pochodzenia i transformacji, a nie tylko relacji nadawca--odbiorca.
+
+\section{Bezpieczeństwo wykonania i rekonfiguracja}
+Runtime assurance i mechanizmy nadzoru rozdzielają komponent proponujący działanie od mechanizmu oceniającego, czy działanie spełnia ograniczenia. W proponowanym kontekście analogiczna separacja powinna występować pomiędzy agentem generującym odpowiedź, modułem diagnozy i niezależną bramką bezpieczeństwa. Sam status diagnozy nie może być traktowany jako dowód prawdziwości — szczególnie wtedy, gdy wejściowe metadane pochodzenia nie są zaufane.
+
+\section{Synteza i wstępna mapa pokrycia}
+Dotychczasowy, celowany audyt literatury wykazał bliskie prace w kilku sąsiednich obszarach: model-based diagnosis dla MAS, korelacja decyzji LLM, błędy komunikacji, atrybucja błędów w śladach i runtime assurance. Nie uzasadnia to twierdzenia, że ogólna diagnoza błędów wieloagentowych systemów AI jest nową luką.
+
+Potencjalnym, węższym obszarem do zbadania jest formalne połączenie (a) provenance-aware oceny niezależności dowodów, (b) rozróżnialności przyczyn przy niekompletnych obserwacjach oraz (c) polityki bezpiecznej rekonfiguracji, która nie kontynuuje pracy na podstawie nieuzasadnionej diagnozy stanu nominalnego. To nadal hipoteza luki. Wymaga systematycznego przeglądu, kryteriów włączenia i wyłączenia publikacji oraz porównania formalnych założeń i protokołów eksperymentalnych.
+
+\section{Ograniczenia obecnego przeglądu}
+Przegląd opisany w tym rozdziale jest wstępny i celowany. Nie jest pełnym przeglądem systematycznym ani metaanalizą. Przed złożeniem rozprawy należy uzupełnić strategie wyszukiwania, bazy bibliograficzne, zakres dat, kryteria selekcji, proces deduplikacji, ocenę jakości i pełną macierz porównawczą. Nie należy traktować listy przytoczonych prac jako wyczerpującej.
