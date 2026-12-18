@@ -1,0 +1,36 @@
+\chapter{Problem badawczy, luka i pytania}
+\label{ch:problem}
+
+\section{Sformułowanie problemu}
+Rozważany system wykonuje zadanie informacyjne za pomocą workflow składającego się z agentów, narzędzi i źródeł. Każdy etap generuje obserwacje i artefakty, które mogą być wykorzystywane przez kolejne etapy. Zależności te mogą tworzyć graf pochodzenia. W przypadku błędu system obserwuje jedynie część zdarzeń i musi zdecydować, czy przyczyna jest identyfikowalna oraz czy można bezpiecznie kontynuować.
+
+Istotą problemu nie jest wyłącznie wykrycie, że odpowiedź jest błędna. Problem obejmuje ustalenie, czy dostępne dowody rozróżniają konkurencyjne hipotezy, czy dowody są niezależne oraz jaka reakcja jest dopuszczalna przy danym stanie wiedzy.
+
+\section{Hipoteza luki badawczej}
+Hipoteza robocza brzmi: istnieje niedostatecznie zbadany punkt przecięcia pomiędzy provenance-aware diagnosability w workflow LLM, obserwacyjną nierozróżnialnością przyczyn oraz formalnie ograniczoną polityką bezpiecznej rekonfiguracji, w której brak niezależnych dowodów blokuje nieuzasadnioną kontynuację.
+
+Hipoteza ta nie jest potwierdzonym wynikiem przeglądu. Może zostać zawężona, zmieniona lub odrzucona po systematycznej analizie literatury. W szczególności należy sprawdzić, czy istnieją już prace łączące provenance, diagnozę przyczynową, selective prediction/abstention i runtime reconfiguration w porównywalnym modelu.
+
+\section{Główne pytanie badawcze}
+Czy jawne modelowanie pochodzenia informacji i zależności dowodów pozwala trafniej określać granice diagnozowalności skorelowanych błędów w wieloagentowych workflow LLM oraz podejmować bezpieczniejsze decyzje o rekonfiguracji niż metody nieuwzględniające tych zależności?
+
+\section{Pytania szczegółowe}
+\begin{enumerate}
+\item Jakie klasy zależności źródeł, transformacji i komunikatów są konieczne do reprezentowania wspólnej przyczyny błędu?
+\item W jakich warunkach dwie lub więcej hipotez awarii są obserwacyjnie nierozróżnialne?
+\item Czy wykorzystanie provenance zmniejsza odsetek nieuzasadnionych identyfikacji przy akceptowalnym spadku pokrycia identyfikacji?
+\item Czy polityka rekonfiguracji oparta na statusach IDENTIFIED, AMBIGUOUS i UNKNOWN ogranicza niebezpieczną kontynuację w porównaniu z politykami opartymi na konsensusie lub pojedynczym wyniku diagnozy?
+\end{enumerate}
+
+\section{Cele szczegółowe}
+\begin{enumerate}
+\item Zdefiniować formalny model workflow, obserwacji, pochodzenia i hipotez awarii.
+\item Zdefiniować kryterium niezależności dowodów i warunki zaufania do metadanych pochodzenia.
+\item Opracować algorytm diagnozy, który jawnie reprezentuje niejednoznaczność i brak wiedzy.
+\item Opracować niezależną od generatora odpowiedzi bramkę bezpieczeństwa i politykę rekonfiguracji.
+\item Zbudować benchmark z kontrolowanymi błędami lokalnymi, wspólnymi, propagowanymi i nierozróżnialnymi.
+\item Porównać metodę z odpowiednimi baseline'ami na tych samych epizodach i przy kontrolowanej jakości marginalnej agentów.
+\end{enumerate}
+
+\section{Warunki uznania luki}
+Luka będzie mogła zostać uznana za uzasadnioną dopiero po wykazaniu, że najbliższe prace nie rozwiązują tego samego problemu przy porównywalnych założeniach. Porównanie musi obejmować: reprezentację provenance, model obserwacji, definicję diagnozowalności, dopuszczalne stany epistemiczne, mechanizm rekonfiguracji, założenia zaufania, benchmark, baseline'y i metryki bezpieczeństwa.
