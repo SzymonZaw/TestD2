@@ -794,3 +794,10 @@ Pełna mapa grup, granic i komend: [scripts/README.md](scripts/README.md).
 
 
 The safety policy now requires separately verified nominal-state evidence before any workflow continuation. See [benchmark v0.2 safety and GDE notes](docs/multiagent-ai-provenance-benchmark-v0.2.md).
+
+
+### Aktualizacja: lineage-derived independence
+
+Prototyp diagnozy ma teraz funkcję [diagnose_with_provenance](multiagent_ai/diagnosis.py), która wyprowadza niezależność dowodów z rozłączności pierwotnych korzeni grafu provenance, zamiast polegać wyłącznie na deklarowanych przez obserwacje identyfikatorach źródeł. Dokumentacja kontraktu i ograniczeń: [lineage independence v0.1](docs/provenance-lineage-independence-v0.1.md). Testy obejmują wspólny upstream, rozłączne korzenie, niekompletne/niezaufane lineage i obserwacyjną równoważność.
+
+Rozdziały rozprawy 3, 5 i 6 oraz bibliografia zostały rozszerzone o TraceElephant, DeFA, przegląd evidence tracing/execution provenance i failure-aware observability. To wymusza dalsze zawężenie hipotezy luki: samo provenance, graf zależności, pełne ślady i failure attribution są już badane. Systematyczny przegląd pozostaje otwarty, a nowość nie jest potwierdzona.
