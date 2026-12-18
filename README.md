@@ -1,3 +1,7 @@
+# Aktualny manuskrypt rozprawy doktorskiej
+
+**Bieżący manuskrypt:** [thesis/README.md](thesis/README.md) — pełna struktura rozprawy w LaTeX, w języku polskim, z rozdziałami, abstraktem, bibliografią i dodatkami. Tytuł i zakres mają status roboczy; proponowany kierunek dotyczy provenance-aware diagnosability i bezpiecznej rekonfiguracji workflow wieloagentowych opartych na LLM. Nie jest to jeszcze temat formalnie zatwierdzony, a luka badawcza pozostaje hipotezą do weryfikacji.
+
 # TestD2 — repozytorium badawcze doktoratu
 
 > **ZMIANA KIERUNKU — PROPOZYCJA ROBOCZA (17.12.2026):** rozważane jest całkowite odejście od robotów, ich symulacji i modeli VLA na rzecz programowych systemów wieloagentowych AI. Proponowana karta: [nowa koncepcja doktoratu v0.1](docs/doctoral-charter-proposed-multi-agent-ai-v0.1.md). Jest to propozycja do weryfikacji z promotorem, a nie zatwierdzona zmiana formalna. Dotychczasowa karta i implementacja robotyczna pozostają zachowane jako dokumentacja poprzedniego kierunku; nie należy traktować ich jako dowodów realizacji nowej koncepcji.
@@ -9,11 +13,11 @@ Pierwszy, niezależny pakiet techniczny dla kierunku programowego znajduje się 
 Wstępny audyt literatury wskazuje, że ogólna diagnoza błędów MAS, korelacja błędów LLM, fault injection komunikacji i analiza śladów mają już bliskie prace. Dlatego potencjalny zakres zawężono do diagnozowalności uwzględniającej pochodzenie informacji oraz bezpiecznej rekonfiguracji przy obserwacyjnie nierozróżnialnych przyczynach. To kandydat do dalszej weryfikacji, nie potwierdzona luka. Szczegóły: [wstępny audyt literatury i zawężenie problemu v0.1](docs/doctoral-literature-audit-and-narrowing-v0.1.md).
 
 
-## Aktywny temat doktoratu
+## Poprzedni kierunek doktoratu — robotyka (archiwalny)
 
-**Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures**
+**Diagnosability-Aware Safe Reconfiguration of Multi-Robot VLA Teams under Correlated Perception Failures** (poprzedni kierunek)
 
-Obowiązującym źródłem zakresu pracy jest [stała karta doktorska v1.0](docs/doctoral-charter-fixed-v1.0.md). Określa ona temat, problem, cel główny, zadania Z1–Z8 i pytania badawcze. Wcześniejsze wyniki, projekty i dokumenty nie zmieniają tej ramy.
+Karta ta dokumentuje wcześniejszy kierunek robotyczny. Nie należy traktować jej jako aktywnego zakresu nowego manuskryptu bez ponownego uzgodnienia z promotorem.
 
 **Cel:** opracowanie i empiryczna walidacja diagnozowalnościowo świadomego monitorowania bezpieczeństwa oraz bezpiecznej rekonfiguracji zdecentralizowanych zespołów robotów VLA, z uwzględnieniem skorelowanych błędów percepcji, granic identyfikowalności i reakcji adekwatnej do dostępnej diagnozy.
 
