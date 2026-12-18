@@ -1,31 +1,122 @@
-\chapter{Przegląd literatury}
+\chapter{Przegląd literatury i pozycjonowanie problemu}
 \label{ch:literature}
 
-\section{Diagnozowanie systemów wieloagentowych}
-Diagnozowanie systemów wieloagentowych ma długą historię w obszarze model-based diagnosis. Przegląd Kalecha i Natan omawia modelowe podejścia do diagnozowania systemów wieloagentowych, obejmując m.in. diagnozę planów i koordynacji oraz warianty centralizowane i rozproszone \parencite{KalechNatan2022}. Wskazuje to, że samo przeniesienie klasycznego problemu diagnozy na system wieloagentowy nie stanowi wystarczającego uzasadnienia nowości.
+\section{Cel i zakres przeglądu}
+Celem przeglądu jest ustalenie, czy istnieje uzasadniona luka na przecięciu czterech obszarów: (1) diagnozowania błędów w systemach wieloagentowych opartych na LLM, (2) modelowania pochodzenia i zależności informacji, (3) formalnej diagnozowalności przy częściowych obserwacjach oraz (4) bezpiecznej rekonfiguracji workflow. Przegląd nie zakłada z góry, że połączenie tych obszarów jest nowe. Jego zadaniem jest sprawdzenie, które elementy zostały już rozwiązane, jakie przyjęto założenia i jaki dokładnie problem pozostaje otwarty.
 
-Klasyczna teoria diagnozy Reitera formalizuje diagnozę poprzez zbiory konfliktowe i minimalne zbiory uderzające \parencite{Reiter1987}. Rozwiązania te stanowią ważny punkt odniesienia dla metod identyfikowania zestawów komponentów, których zachowanie może wyjaśniać obserwowane niezgodności. W niniejszej pracy istotne jest jednak dodatkowe pytanie: czy obserwacje uznawane za odrębne są rzeczywiście niezależnymi dowodami, czy też pochodzą z jednego źródła informacji.
+Zakres czasowy roboczej mapy literatury obejmuje publikacje z lat 2018--2026, z uwzględnieniem starszych prac fundamentalnych, jeżeli definiują pojęcia lub metody konieczne dla formalizacji. Zakres dziedzinowy obejmuje sztuczną inteligencję, systemy wieloagentowe, inżynierię oprogramowania, diagnostykę systemów, systemy rozproszone, provenance/data lineage oraz runtime assurance. Główną domeną zastosowania pozostają dokumentowe workflow RAG.
 
-\section{Korelacja błędów w systemach LLM}
-Nowsze badania zwracają uwagę, że korelacja odpowiedzi modeli językowych ogranicza korzyści z agregowania wielu głosów. Morante i Romero García-Rubio analizują wpływ korelacji na niezawodność decyzji zespołowych LLM oraz efektywną liczbę głosujących \parencite{Morante2026}. Wynika z tego, że liczba agentów nie może być automatycznie utożsamiana z liczbą niezależnych opinii.
+\section{Protokół wyszukiwania}
+Należy rozdzielić dwie warstwy: (a) wstępny, celowany audyt źródeł wykonany na potrzeby obecnej wersji manuskryptu oraz (b) pełny przegląd systematyczny, który wymaga odtworzenia zapytań w bazach bibliograficznych, eksportu rekordów i udokumentowanej selekcji. Obecny rozdział przedstawia warstwę pierwszą i specyfikację warstwy drugiej. Nie podaje fikcyjnej liczby rekordów ani nie przedstawia wyszukiwania internetowego jako pełnego przeszukania baz Scopus, Web of Science, IEEE Xplore lub ACM Digital Library.
 
-Badania nad komunikacją w systemach wieloagentowych LLM analizują typy błędów komunikacyjnych, ich propagację i zależność odporności od topologii systemu \parencite{Zhou2026}. Prace te są bliskie proponowanemu problemowi, ponieważ pokazują, że błędy w przepływie komunikatów mogą być trudne do wykrycia i mogą wpływać na dalsze etapy zadania.
+\subsection{Pytania przeglądu}
+\begin{enumerate}
+\item RQ-L1: Jakie modele i metody diagnozowania błędów w LLM-MAS już istnieją?
+\item RQ-L2: Jakie reprezentacje śladów, grafów zależności, przyczynowości i pochodzenia informacji są wykorzystywane do atrybucji błędów?
+\item RQ-L3: Czy istniejące metody jawnie rozróżniają unikalną diagnozę, wiele nierozróżnialnych diagnoz oraz brak wystarczających danych?
+\item RQ-L4: Czy i jak diagnoza jest łączona z bezpieczną rekonfiguracją, abstencją lub wstrzymaniem wykonania?
+\item RQ-L5: Jakie założenia o kompletności obserwacji, zaufaniu do metadanych i niezależności dowodów przyjmują istniejące prace?
+\end{enumerate}
 
-\section{Atrybucja błędów i analiza śladów}
-Analiza śladów wykonania umożliwia lokalizowanie etapów, w których pojawiają się nieprawidłowości. Jednak wskazanie pierwszej anomalii w śladzie nie musi oznaczać ustalenia przyczyny źródłowej. W systemach z propagacją błędów pierwsza widoczna anomalia może być skutkiem wcześniejszego błędu, który nie został zarejestrowany, albo może współistnieć z inną przyczyną.
+\subsection{Źródła i zapytania}
+Docelowe bazy do systematycznego przeszukania: Scopus, Web of Science Core Collection, IEEE Xplore, ACM Digital Library, ACL Anthology, OpenAlex oraz arXiv jako źródło prac preprintowych. Dla każdej bazy należy zapisać datę, dokładny ciąg zapytania, zakres pól, filtry, liczbę rekordów i plik eksportu.
 
-Z tego powodu należy odróżniać lokalizację anomalii, atrybucję przyczyny i ocenę identyfikowalności. Metoda, która zawsze zwraca jedną przyczynę, może osiągać pozornie wysoką skuteczność kosztem nieuzasadnionej pewności.
+Przykładowy zestaw zapytań do adaptacji składniowej:
+\begin{itemize}
+\item \texttt{("multi-agent" OR "multiagent") AND (LLM OR "large language model") AND (failure OR fault OR diagnosis OR attribution)}
+\item \texttt{("agent trajectory" OR "execution trace") AND ("failure attribution" OR "root cause" OR diagnosis)}
+\item \texttt{(provenance OR lineage OR "data dependency") AND (diagnosis OR "fault localization" OR "root cause")}
+\item \texttt{("runtime assurance" OR "runtime verification" OR "safe reconfiguration") AND (agent OR workflow OR LLM)}
+\item \texttt{(diagnosability OR "model-based diagnosis") AND ("partial observation" OR "indistinguishable") AND (distributed OR multi-agent)}
+\end{itemize}
+Należy przeprowadzić wyszukiwanie w tytułach, abstraktach i słowach kluczowych, a następnie backward i forward snowballing dla prac kluczowych. Zapis zapytań musi zostać zachowany, ponieważ wyniki wyszukiwarek zmieniają się w czasie.
 
-\section{Provenance i zależności dowodów}
-Pochodzenie informacji jest istotne dla oceny, czy różne obserwacje stanowią niezależne potwierdzenia. W workflow dokumentowym pochodzenie może prowadzić do wspólnego dokumentu, wspólnego fragmentu, wspólnego indeksu albo wcześniejszego komunikatu. Konieczne jest więc modelowanie relacji pochodzenia i transformacji, a nie tylko relacji nadawca--odbiorca.
+\subsection{Kryteria włączenia}
+\begin{enumerate}
+\item Publikacja dotyczy diagnozy, atrybucji błędów, fault localization, provenance, diagnosability lub runtime assurance w systemach informatycznych.
+\item Opisuje metodę, model formalny, benchmark, dane empiryczne lub standard, które można powiązać z pytaniami przeglądu.
+\item Zawiera wystarczające informacje o założeniach i metodzie, aby można było zaklasyfikować jej wkład.
+\item Dla prac LLM-agentowych obejmuje systemy agentowe, trajektorie, komunikację, narzędzia lub koordynację.
+\item Dla prac fundamentalnych dopuszcza się publikacje sprzed 2018 r., jeżeli stanowią podstawę formalną (np. teoria diagnozy lub standard provenance).
+\end{enumerate}
 
-\section{Bezpieczeństwo wykonania i rekonfiguracja}
-Runtime assurance i mechanizmy nadzoru rozdzielają komponent proponujący działanie od mechanizmu oceniającego, czy działanie spełnia ograniczenia. W proponowanym kontekście analogiczna separacja powinna występować pomiędzy agentem generującym odpowiedź, modułem diagnozy i niezależną bramką bezpieczeństwa. Sam status diagnozy nie może być traktowany jako dowód prawdziwości — szczególnie wtedy, gdy wejściowe metadane pochodzenia nie są zaufane.
+\subsection{Kryteria wyłączenia}
+Wyłącza się materiały marketingowe, wpisy bez opisu metody, prace dotyczące wyłącznie jakości odpowiedzi pojedynczego LLM bez związku z diagnozą lub workflow, duplikaty wersji publikacyjnych oraz prace, których pełny tekst lub wiarygodne metadane nie pozwalają ocenić. Preprint i wersja konferencyjna tej samej pracy powinny być traktowane jako jeden rekord z odnotowaniem wersji i statusu publikacji.
 
-\section{Synteza i wstępna mapa pokrycia}
-Dotychczasowy, celowany audyt literatury wykazał bliskie prace w kilku sąsiednich obszarach: model-based diagnosis dla MAS, korelacja decyzji LLM, błędy komunikacji, atrybucja błędów w śladach i runtime assurance. Nie uzasadnia to twierdzenia, że ogólna diagnoza błędów wieloagentowych systemów AI jest nową luką.
+\subsection{Ekstrakcja danych i ocena jakości}
+Dla każdej pracy należy wyodrębnić: bibliografię i status recenzji, domenę, architekturę, klasę awarii, reprezentację systemu, reprezentację obserwacji, model przyczynowości, wykorzystanie provenance, założenia o kompletności śladu, mechanizm diagnozy, obsługę niejednoznaczności, reakcję naprawczą, benchmark, baseline'y, metryki, dostępność kodu i ograniczenia. Ocena jakości powinna sprawdzać jasność definicji, adekwatność ground truth, rozdzielenie danych treningowych i testowych, odtwarzalność oraz zgodność wniosków z zakresem eksperymentu.
 
-Potencjalnym, węższym obszarem do zbadania jest formalne połączenie (a) provenance-aware oceny niezależności dowodów, (b) rozróżnialności przyczyn przy niekompletnych obserwacjach oraz (c) polityki bezpiecznej rekonfiguracji, która nie kontynuuje pracy na podstawie nieuzasadnionej diagnozy stanu nominalnego. To nadal hipoteza luki. Wymaga systematycznego przeglądu, kryteriów włączenia i wyłączenia publikacji oraz porównania formalnych założeń i protokołów eksperymentalnych.
+\section{Fundamenty diagnozy modelowej i diagnosability}
+Klasyczna teoria diagnozy modelowej określa, w jaki sposób model systemu i obserwowane niezgodności pozwalają wskazać komponenty, których zachowanie może wyjaśniać awarię. Reiter sformalizował diagnozę przez zbiory konfliktowe i minimalne zbiory uderzające \parencite{Reiter1987}. Prace de Kleera i Williamsa nad GDE rozwinęły modelowe diagnozowanie wielu awarii i rozumowanie na podstawie ograniczeń \parencite{DeKleerWilliams1987}. Te metody są ważnym punktem odniesienia, ale ich zastosowanie do workflow LLM wymaga modelowania semantycznych artefaktów, niepewnych obserwacji i zależności źródeł.
 
-\section{Ograniczenia obecnego przeglądu}
-Przegląd opisany w tym rozdziale jest wstępny i celowany. Nie jest pełnym przeglądem systematycznym ani metaanalizą. Przed złożeniem rozprawy należy uzupełnić strategie wyszukiwania, bazy bibliograficzne, zakres dat, kryteria selekcji, proces deduplikacji, ocenę jakości i pełną macierz porównawczą. Nie należy traktować listy przytoczonych prac jako wyczerpującej.
+Kalech i Natan podsumowali około dwudziestu lat badań nad model-based diagnosis systemów wieloagentowych \parencite{KalechNatan2022}. Rozróżniają m.in. cel diagnozy, centralizację/rozproszenie oraz diagnozę temporalną i nietemporalną. Wskazują też na trudności wynikające z dynamicznej struktury, koordynacji na granicach agent--środowisko i częściowej obserwowalności. W konsekwencji ogólna diagnoza MAS nie może być przedstawiana jako nowy problem tej rozprawy.
+
+Odrębną, ważną tradycję stanowi formalna diagnosability systemów zdarzeń dyskretnych. Sampath i współautorzy wprowadzili pojęcia diagnosability w języku formalnym i warunki umożliwiające rozpoznanie awarii na podstawie obserwacji online \parencite{Sampath1995}. Dla niniejszej pracy istotne jest rozróżnienie pomiędzy algorytmem, który w danym epizodzie zwraca jedną hipotezę, a własnością systemu mówiącą, czy przyczyna może zostać rozpoznana po określonym horyzoncie obserwacji. Ta druga perspektywa powinna stać się podstawą formalnego wkładu.
+
+\section{Atrybucja błędów w LLM-MAS}
+Cemri i współautorzy przedstawili MAST i MAST-Data, obejmujące ponad 1600 anotowanych śladów z siedmiu frameworków wieloagentowych oraz taksonomię 14 trybów błędów \parencite{Cemri2025}. Praca pokazuje, że awarie wynikają nie tylko z ograniczeń pojedynczego modelu, ale również z projektu systemu, niezgodności między agentami i weryfikacji zadań. Stanowi bezpośredni dowód, że taksonomia i benchmark błędów wieloagentowych są już rozwijanym obszarem.
+
+Zhang i współautorzy sformułowali problem automatycznej atrybucji awarii, udostępnili Who\&When z logami 127 systemów wieloagentowych i anotacjami agenta oraz kroku odpowiedzialnego za porażkę \parencite{Zhang2025WhoWhen}. Najlepszy raportowany wynik wynosił 53,5\% dla identyfikacji agenta i 14,2\% dla wskazania kroku. Praca ta bezpośrednio wyklucza szeroką tezę, że automatyczna atrybucja błędów w LLM-MAS nie była wcześniej badana.
+
+Fu i współautorzy zaproponowali MA-RCA, wieloagentowy framework analizy przyczyn źródłowych w infrastrukturze chmurowej i systemach pomiarowych, łączący retrieval oraz dynamiczną walidację hipotez \parencite{Fu2026MARCA}. To kolejny przykład, że wieloagentowe RCA oraz weryfikacja hipotez mają istniejące rozwiązania, choć w innych domenach i przy innych założeniach danych.
+
+\section{Fault injection, odporność i komunikacja}
+Jia i współautorzy przedstawili MAS-FIRE, systematyczny framework fault injection i oceny niezawodności LLM-MAS z taksonomią 15 rodzajów awarii oraz wstrzykiwaniem błędów przez modyfikację promptów, odpowiedzi i routingu komunikatów \parencite{Jia2026MASFire}. Wyniki wskazują, że topologia workflow wpływa na odporność i odzyskiwanie. Samo zaprojektowanie syntetycznych scenariuszy awarii i porównanie odporności nie będzie więc wystarczającym wkładem.
+
+Zhou i współautorzy przeanalizowali ponad 29 tysięcy wykonań, 100 zadań, pięć domen i trzy topologie pod kątem awarii komunikacji w LLM-MAS \parencite{Zhou2026Messages}. Zwracają uwagę na błędy semantyczne, które pozostawiają komunikat składniowo poprawnym, ale zmieniają informację dostępną kolejnym agentom. To szczególnie bliski kontekst dla proponowanego modelu lineage: pochodzenie komunikatu i dowodów może być równie ważne jak sam fakt, że komunikat dotarł do odbiorcy.
+
+\section{Analiza trajektorii i grafy zależności błędów}
+Zhang i współautorzy wprowadzili automatyczną atrybucję agentów i kroków; późniejsze prace rozwijają analizę przyczynową i grafową. DCFA łączy globalny graf zależności z lokalnym rozumowaniem kontrfaktycznym w celu wskazania decydującego błędu \parencite{Wang2026DCFA}. EDGE buduje graf zależności błędów i wykorzystuje walidację kontrfaktyczną dla wielobłędowej atrybucji \parencite{Hou2026EDGE}. AgentTrace proponuje grafowe śledzenie przyczyn źródłowych w wdrożonych systemach wieloagentowych \parencite{Wang2026AgentTrace}. Oznacza to, że samo użycie grafu zależności lub grafu przyczynowego nie jest nowością.
+
+Wang i współautorzy opublikowali przegląd analizy trajektorii agentów LLM, obejmujący 55 prac z lat 2025--kwiecień 2026 \parencite{Wang2026TrajectorySurvey}. Przegląd porządkuje taksonomie awarii, metody atrybucji, techniki ulepszania, narzędzia monitorowania i benchmarki. Wskazuje na szybki rozwój metod od analizy promptowej do wnioskowania przyczynowego, modeli tracerów i interwencji dynamicznych. Zatem rozprawa musi jasno odróżnić swój problem od ogólnej analizy trajektorii i lokalizacji błędu.
+
+\section{Pochodzenie informacji i lineage}
+W3C PROV-DM definiuje ogólny model pochodzenia oparty na encjach, aktywnościach, agentach, derywacji i odpowiedzialności \parencite{Moreau2013PROVDM}. Jest to dojrzały standard, a nie obszar, w którym rozprawa może deklarować nowość przez samo wprowadzenie grafu pochodzenia. Potencjalny wkład powinien dotyczyć specjalizacji semantyki PROV dla diagnozy workflow LLM: relacji dowodowych, propagacji twierdzeń, wspólnych korzeni źródeł, wersji retrievera i modelu, a przede wszystkim wpływu tych zależności na zbiór dopuszczalnych diagnoz.
+
+Prace nad whole-network provenance pokazują, że grafy pochodzenia mogą być rekonstruowane z wielu niezależnie zarządzanych hostów i wykorzystywane do analizy rozbieżności w rozproszonych workflow \parencite{Ahmad2020WholeNetwork}. Zatem rozproszone śledzenie pochodzenia także ma wcześniejsze podstawy. Pytanie badawcze powinno dotyczyć tego, jak semantyka zależności źródeł zmienia formalne granice diagnozowalności i warunki bezpiecznego działania, a nie jak przechowywać graf.
+
+\section{Runtime assurance i bezpieczne wykonanie agentów}
+Najnowsze prace nad agentami wykonującymi działania narzędziowe łączą planowanie z formalną weryfikacją i egzekwowaniem ograniczeń w czasie wykonania. SOTERIA przedstawia formalnie weryfikowane planowanie hierarchiczne i runtime enforcement dla agentów LLM \parencite{He2026Soteria}. Praca pokazuje, że bezpieczne blokowanie działania oraz plan odzyskiwania są już aktywnym obszarem. W niniejszej rozprawie należy zatem precyzyjnie ograniczyć zakres: nie proponujemy ogólnego guardraila dla wszystkich działań LLM, lecz politykę rekonfiguracji zależną od epistemicznego statusu diagnozy oraz jakości i zależności dowodów.
+
+\section{Macierz porównawcza najbliższych prac}
+Tabela \ref{tab:literature-matrix} jest jakościową mapą najbliższych prac, a nie wynikiem zakończonego systematycznego przeglądu. Symbol \checkmark oznacza, że dany element jest jawnie centralny w pracy; \(\sim\) oznacza częściowe pokrycie lub pokrycie w innym sensie; kreska oznacza, że nie jest centralnym wkładem publikacji. Klasyfikację należy zweryfikować podczas pełnego przeglądu pełnych tekstów.
+
+\begin{longtable}{p{0.20\textwidth}p{0.14\textwidth}p{0.14\textwidth}p{0.14\textwidth}p{0.14\textwidth}p{0.14\textwidth}}
+\caption{Wstępna macierz pokrycia literatury}\label{tab:literature-matrix}\\
+\toprule
+Praca & Atrybucja/diagnoza & Graf/trace & Provenance źródeł & Abstencja/niejednoznaczność & Rekonfiguracja\\
+\midrule
+\endfirsthead
+\toprule
+Praca & Atrybucja/diagnoza & Graf/trace & Provenance źródeł & Abstencja/niejednoznaczność & Rekonfiguracja\\
+\midrule
+\endhead
+Kalech i Natan (2022) & \checkmark & \sim & -- & \sim & \sim\\
+Cemri i in. (2025), MAST & \checkmark & \checkmark & -- & \sim & \sim\\
+Zhang i in. (2025), Who\&When & \checkmark & \checkmark & -- & \sim & --\\
+Fu i in. (2026), MA-RCA & \checkmark & \sim & \sim & \sim & \sim\\
+Jia i in. (2026), MAS-FIRE & \sim & \checkmark & -- & -- & \sim\\
+Zhou i in. (2026), komunikacja & \sim & \checkmark & \sim & \sim & \sim\\
+Wang i in. (2026), DCFA & \checkmark & \checkmark & -- & \sim & \sim\\
+Hou i in. (2026), EDGE & \checkmark & \checkmark & -- & \sim & \sim\\
+Wang (2026), AgentTrace & \checkmark & \checkmark & -- & -- & \sim\\
+Wang i in. (2026), survey trajektorii & \checkmark & \checkmark & -- & \sim & \sim\\
+W3C PROV-DM (2013) & -- & \sim & \checkmark & -- & --\\
+Sampath i in. (1995) & \checkmark & -- & -- & \checkmark & --\\
+He i in. (2026), SOTERIA & -- & \sim & -- & \sim & \checkmark\\
+\bottomrule
+\end{longtable}
+
+\section{Synteza: co jest już zbadane}
+Na podstawie prac zidentyfikowanych w celowanym audycie można uznać za obszary już aktywnie badane: (1) diagnozę modelową MAS, (2) taksonomie i benchmarki awarii LLM-MAS, (3) automatyczną atrybucję agenta i kroku, (4) grafy zależności błędów i śladów, (5) fault injection i odporność topologii, (6) wieloagentowe RCA oraz (7) runtime enforcement agentów. Żaden z tych elementów nie powinien być przedstawiany jako samodzielna nowość rozprawy.
+
+\section{Węższa hipoteza luki}
+Kandydatem na lukę jest formalna ocena diagnozowalności przy niepełnych obserwacjach, w której obserwacje nie są traktowane jako niezależne wyłącznie dlatego, że zostały wygenerowane przez różne agenty. Model miałby jawnie uwzględniać: (a) lineage do źródeł pierwotnych, (b) zależności transformacji i propagacji twierdzeń, (c) niepewność i zaufanie do metadanych lineage, (d) równoważność obserwacyjną konkurencyjnych przyczyn oraz (e) warunki, pod którymi można bezpiecznie wznowić workflow.
+
+Wkład nie może ograniczać się do przypisania identyfikatorów źródeł do agentów. Musi wykazać, że formalna reprezentacja lineage zmienia zbiór diagnoz lub granice diagnosability w sposób, którego nie zapewniają istniejące grafy trajektorii i metody atrybucji. Musi też pokazać, że decyzja o rekonfiguracji wykorzystuje tę informację i zmniejsza nieuzasadnione kontynuacje przy mierzalnym koszcie abstencji.
+
+\section{Warunki falsyfikacji hipotezy luki}
+Hipotezę luki należy odrzucić lub istotnie zmienić, jeżeli systematyczny przegląd ujawni pracę, która już: (1) modeluje pochodzenie źródeł i transformacji w LLM-MAS, (2) definiuje rozróżnialność przyczyn przy niekompletnych obserwacjach, (3) jawnie uwzględnia zależność dowodów wynikającą ze wspólnych źródeł oraz (4) wiąże diagnozę z formalną polityką bezpiecznej rekonfiguracji. Odrębność może wówczas wynikać wyłącznie z innego modelu formalnego, silniejszych własności lub nowej walidacji empirycznej — o ile zostanie to wykazane.
+
+\section{Ograniczenia i następny etap}
+Obecna mapa ma charakter celowany. Nie podano liczby rekordów, ponieważ nie wykonano jeszcze pełnego eksportu i deduplikacji z baz bibliograficznych. Następnym etapem jest przeprowadzenie protokołu opisanego w \texttt{docs/literature-review-protocol-v0.1.md}, uzupełnienie macierzy pełnymi tekstami i udokumentowanie selekcji. Dopiero wtedy będzie można sformułować wniosek o stanie luki z większą pewnością.
