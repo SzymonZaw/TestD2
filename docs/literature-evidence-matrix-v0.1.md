@@ -40,3 +40,19 @@ Macierz jest mapą prac z celowanego audytu, a nie pełnym wynikiem systematyczn
 Najbardziej obiecujący kierunek nie polega na „nowym grafie błędów” ani na „pierwszej metodzie diagnozy agentów”. Kandydat to formalne połączenie provenance źródeł i transformacji z diagnosability pod częściową obserwacją oraz regułą dopuszczania kontynuacji, która rozróżnia brak wykrytego błędu od zweryfikowanego stanu nominalnego.
 
 Ten wniosek pozostaje hipotezą. Musi zostać sprawdzony przez pełnotekstowy przegląd i porównanie formalnych założeń.
+
+
+| Chen et al. (2026), TraceElephant | Tak | Tak (pełne trace) | Częściowo / nie jest głównym wkładem | Nieustalone | Nieustalone | Nie jest głównym wkładem |
+| Deng et al. (2026), DeFA | Tak | Tak (event dependency + propagation graph) | Częściowo (upstream sources; pełna semantyka root-source lineage do weryfikacji) | Nieustalone | Nieustalone | Trace2Skill / poprawa kolejnych umiejętności |
+| Wang et al. (2026), From Agent Traces to Trust | Tak (survey) | Tak (survey) | Tak (centralny temat) | Nieustalone | Tak (provenance-aware safety jako obszar) | Tak (recovery jako obszar) |
+| Li et al. (2026), Failure-Aware Observability | Częściowo (wczesna diagnoza operacyjna) | Tak | Częściowo (evidence availability) | Nieustalone | Częściowo | Częściowo (triage / ograniczanie strat) |
+
+## Aktualizacja celowanego wyszukiwania — 18.12.2026
+
+W dodatkowym wyszukiwaniu tytułów i abstraktów zidentyfikowano cztery prace:
+- Chen et al., *Seeing the Whole Elephant*, arXiv:2604.22708 — pełne ślady wykonania i benchmark atrybucji.
+- Deng et al., *DeFA*, arXiv:2610.01256 — graf zależności zdarzeń i graf propagacji błędów.
+- Wang et al., *From Agent Traces to Trust*, arXiv:2606.04990 — przegląd evidence tracing i execution provenance, obejmujący także safety i recovery.
+- Li et al., *Early Diagnosis of Wasted Computation*, arXiv:2606.01365 — failure-aware observability w workflow wieloagentowych.
+
+To są rekordy z celowanego wyszukiwania webowego, a nie liczba wyników z baz Scopus, Web of Science, IEEE Xplore lub ACM DL. Macierz jest rozszerzona, ale klasyfikacje wymagają pełnotekstowej weryfikacji. W szczególności nie należy zakładać, że DeFA nie modeluje współdzielonych korzeni źródeł, dopóki nie zostanie przeanalizowany pełny tekst i artefakty.
