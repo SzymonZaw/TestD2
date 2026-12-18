@@ -31,7 +31,7 @@ jobs:
           ls -lh "$RUNNER_TEMP/traceelephant-data.zip"
       - name: Audit archive with repository adapter
         run: |
-          python scripts/run_traceelephant_dataset_audit.py \
+          PYTHONPATH=. python scripts/run_traceelephant_dataset_audit.py \
             --archive "$RUNNER_TEMP/traceelephant-data.zip" \
             --output reports/traceelephant-dataset-audit.json
       - name: Upload audit report
