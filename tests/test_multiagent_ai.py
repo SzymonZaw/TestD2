@@ -408,6 +408,32 @@ class TraceComparisonBenchmarkTests(unittest.TestCase):
 
 
 class TraceElephantContentAuditTests(unittest.TestCase):
+    def test_annotation_template_redacts_url_query_and_hashes_call_id(self):
+        import runpy
+        from pathlib import Path
+        script = Path(__file__).resolve().parents[1] / "scripts" / "run_traceelephant_dataset_audit.py"
+        build = runpy.run_path(str(script))["build_annotation_template_rows"]
+        cases = [{
+            "task_id": "task-1", "run_id": "run-1",
+            "trace": {"system_name": "test", "steps": [{
+                "step_id": "2",
+                "raw_record": {"input": {"messages": [
+                    {"role": "assistant", "tool_calls": [
+                        {"id": "secret-call-id", "function": {"name": "search",
+                         "arguments": {"query": "q"}}}
+                    ]},
+                    {"role": "tool", "tool_call_id": "secret-call-id",
+                     "content": "https://example.org/paper?token=private"},
+                ]}},
+            }]},
+        }]
+        rows = build(cases)
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("secret-call-id", rows[0]["call_id_sha256"])
+        self.assertEqual(rows[0]["result_urls_query_redacted"], "https://example.org/paper")
+        self.assertEqual(rows[0]["result_message_matched"], "true")
+
+
     def test_tool_call_linkage_requires_exact_explicit_id_match(self):
         import runpy
         from pathlib import Path
