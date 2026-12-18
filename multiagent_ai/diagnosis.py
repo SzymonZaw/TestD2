@@ -134,7 +134,7 @@ def diagnose_with_provenance(
     if independent_count < min_independent_origins:
         return Diagnosis(
             "UNKNOWN", result.candidate_causes, result.evidence_ids,
-            f"Only {independent_count} pairwise lineage-disjoint evidence item(s) "
+            f"Only {independent_count} independent pairwise lineage-disjoint evidence item(s) "
             f"are available; {min_independent_origins} required. {reason}",
         )
     return Diagnosis(
