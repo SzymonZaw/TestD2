@@ -1,0 +1,43 @@
+name: TraceElephant dataset audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/run_traceelephant_dataset_audit.py"
+      - ".github/workflows/traceelephant-dataset-audit.yml"
+      - "multiagent_ai/traceelephant.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download public TraceElephant archive
+        run: |
+          curl --fail --location --retry 3 --retry-delay 5 \
+            "https://huggingface.co/datasets/TraceElephant/TraceElephant/resolve/main/data.zip?download=true" \
+            --output "$RUNNER_TEMP/traceelephant-data.zip"
+          ls -lh "$RUNNER_TEMP/traceelephant-data.zip"
+      - name: Audit archive with repository adapter
+        run: |
+          python scripts/run_traceelephant_dataset_audit.py \
+            --archive "$RUNNER_TEMP/traceelephant-data.zip" \
+            --output reports/traceelephant-dataset-audit.json
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: traceelephant-dataset-audit
+          path: reports/traceelephant-dataset-audit.json
+          if-no-files-found: error
+          retention-days: 30
