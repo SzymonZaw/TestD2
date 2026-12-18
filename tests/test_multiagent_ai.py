@@ -448,3 +448,11 @@ class TraceElephantAdapterTests(unittest.TestCase):
                 json.dump([], handle)
             self.assertEqual(load_traceelephant_directory(folder), [])
             self.assertEqual(len(load_traceelephant_directory(folder, include_unlabeled=True)), 1)
+
+
+    def test_shared_intermediate_transform_is_not_independent_evidence(self):
+        from multiagent_ai.trace_comparison import run_trace_comparison_benchmark
+        report = run_trace_comparison_benchmark()
+        row = next(item for item in report["per_scenario"]
+                   if item["scenario_id"] == "shared_transform_after_distinct_sources")
+        self.assertEqual(row["full_trace_lineage_aware"]["status"], "UNKNOWN")
