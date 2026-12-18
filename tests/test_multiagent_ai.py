@@ -129,7 +129,7 @@ class TraceElephantToolLogTests(unittest.TestCase):
             "step_id": "s1",
             "tool_logs": {"events": [
                 {"call_id": "r1", "name": "fetch", "input": "url"},
-                {"request_id": "r1", "response": "body"},
+                {"call_id": "r1", "response": "body"},
             ]},
         }])
         self.assertEqual(len(result["exact_id_links"]), 1)
