@@ -61,3 +61,14 @@ Wstępny audyt celowany z 18.12.2026 zidentyfikował m.in. MAST/MAST-Data, Who&W
 
 ## 11. Reguła raportowania
 Nie wolno podawać liczby prac jako wyniku systematycznego przeglądu, jeżeli nie istnieje eksport rekordów i rejestr selekcji. Wersje preprint/venue należy rozróżniać. Wnioski o luce powinny być formułowane jako hipotezy, dopóki przegląd nie zostanie zamknięty.
+
+
+## 12. Dodatkowe wyszukiwanie celowane z 18.12.2026
+
+W ramach uzupełniającego rozpoznania tytułów i abstraktów wyszukano kombinacje:
+- `2026 2025 provenance-aware diagnosis LLM multi-agent workflow correlated failures trace fault attribution safe reconfiguration research papers`
+- `LLM multi-agent failure diagnosis provenance lineage correlated evidence RAG agent traces 2026 2025 research`
+
+Zidentyfikowano co najmniej cztery bezpośrednio istotne rekordy: TraceElephant (arXiv:2604.22708), DeFA (arXiv:2610.01256), *From Agent Traces to Trust* (arXiv:2606.04990) i *Early Diagnosis of Wasted Computation* (arXiv:2606.01365). Ich abstrakty wskazują odpowiednio na pełne ślady, grafy zależności i propagacji, przegląd provenance/evidence tracing oraz operacyjną observability workflow.
+
+**Ograniczenie:** jest to uzupełniające wyszukiwanie celowane, nie eksport z baz bibliograficznych. Nie jest ono podstawą do PRISMA flow ani do podania kompletnej liczby rekordów. Wszystkie cztery prace wymagają pełnotekstowej ekstrakcji; DeFA jest szczególnie ważnym baseline do sprawdzenia semantyki zależności upstream i źródeł pierwotnych. Przed zamknięciem SLR należy odnotować dokładne zapytania i liczbę rekordów osobno dla każdej bazy, wersje publikacyjne, duplikaty oraz przyczyny wykluczeń.
