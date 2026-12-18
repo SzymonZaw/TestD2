@@ -418,7 +418,7 @@ class TraceElephantContentAuditTests(unittest.TestCase):
             "trace": {"steps": [{
                 "raw_record": {"input": {"messages": [
                     {"role": "assistant", "tool_calls": [
-                        {"id": "call-1", "function": {"name": "search", "arguments": "{\\"url\\": \\"https://example.org\\"}"}}
+                        {"id": "call-1", "function": {"name": "search", "arguments": {"url": "https://example.org"}}}
                     ]},
                     {"role": "tool", "tool_call_id": "call-1", "content": "result"},
                 ]}},
