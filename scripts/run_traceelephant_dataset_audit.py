@@ -623,7 +623,7 @@ def main() -> None:
                 packet = build_annotation_review_packet(cases, rows)
                 args.review_packet_output.parent.mkdir(parents=True, exist_ok=True)
                 args.review_packet_output.write_text(
-                    json.dumps(packet, indent=2, ensure_ascii=False) + "\\n",
+                    json.dumps(packet, indent=2, ensure_ascii=False) + "\n",
                     encoding="utf-8",
                 )
         print(json.dumps(report, indent=2, sort_keys=True))
