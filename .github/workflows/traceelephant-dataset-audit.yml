@@ -33,11 +33,14 @@ jobs:
         run: |
           PYTHONPATH=. python scripts/run_traceelephant_dataset_audit.py \
             --archive "$RUNNER_TEMP/traceelephant-data.zip" \
-            --output reports/traceelephant-dataset-audit.json
+            --output reports/traceelephant-dataset-audit.json \
+            --annotation-output reports/traceelephant-provenance-annotation-template.csv
       - name: Upload audit report
         uses: actions/upload-artifact@v4
         with:
           name: traceelephant-dataset-audit
-          path: reports/traceelephant-dataset-audit.json
+          path: |
+            reports/traceelephant-dataset-audit.json
+            reports/traceelephant-provenance-annotation-template.csv
           if-no-files-found: error
           retention-days: 30
