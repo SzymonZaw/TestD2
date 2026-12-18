@@ -1,0 +1,31 @@
+\chapter{Wprowadzenie}
+\label{ch:introduction}
+
+\section{Kontekst}
+Duże modele językowe są coraz częściej wykorzystywane nie tylko jako pojedyncze interfejsy konwersacyjne, lecz także jako komponenty większych przepływów pracy. W takim przepływie poszczególne agenty mogą wyszukiwać dokumenty, wydobywać fakty, analizować dane, krytykować wyniki innych agentów, weryfikować twierdzenia i przygotowywać odpowiedź końcową. Rozdzielenie ról może poprawiać organizację złożonego zadania, ale samo w sobie nie zapewnia niezależności informacji ani poprawności wyniku.
+
+Kluczowym problemem jest możliwość współdzielenia przyczyn błędów. Kilku agentów może powtórzyć tę samą nieprawdziwą informację, ponieważ każdy z nich otrzymał ten sam wadliwy dokument, korzystał z tego samego indeksu wyszukiwania lub odziedziczył błędne twierdzenie z wcześniejszego etapu. Z punktu widzenia końcowego odbiorcy zgodność kilku odpowiedzi może wyglądać jak potwierdzenie, choć w rzeczywistości stanowi wielokrotne przetworzenie jednego źródła.
+
+\section{Motywacja}
+W systemie wieloagentowym należy odróżnić liczbę komunikatów od liczby niezależnych źródeł informacji. Jeżeli pięciu agentów analizuje tę samą kopię dokumentu, pięć zgodnych odpowiedzi nie jest równoważne pięciu niezależnym potwierdzeniom. Problem staje się szczególnie istotny, gdy system automatycznie podejmuje decyzję o kontynuacji zadania, zmianie przydziału ról lub wykluczeniu komponentu.
+
+Nadmiernie pewna diagnoza może prowadzić do niewłaściwej rekonfiguracji. Przykładowo, odizolowanie agenta może nie usunąć problemu, jeśli przyczyną jest wspólne źródło. Z kolei kontynuowanie zadania po niejednoznacznej diagnozie może utrwalić błąd w kolejnych etapach przetwarzania. Wymaga to mechanizmu, który potrafi nie tylko wskazać najbardziej prawdopodobną przyczynę, ale także jawnie odmówić identyfikacji, gdy dowody są niewystarczające.
+
+\section{Problem badawczy}
+Przedmiotem pracy jest relacja pomiędzy pochodzeniem informacji, zależnością obserwacji, diagnozowalnością przyczyn błędów i bezpieczeństwem rekonfiguracji programowych workflow wieloagentowych opartych na LLM. Praca koncentruje się na zadaniach informacyjnych, w szczególności wieloetapowym odpowiadaniu na pytania na podstawie zbioru dokumentów z wykorzystaniem architektury retrieval-augmented generation (RAG).
+
+Problem można ująć w pytaniu: czy ślady wykonania agentów oraz pochodzenie wykorzystywanych przez nie informacji pozwalają rozpoznać przyczynę błędu, a jeśli nie — jak system powinien bezpiecznie zmienić sposób wykonywania zadania?
+
+\section{Cel i zakres}
+Celem jest opracowanie oraz empiryczna ocena metody, która łączy reprezentację pochodzenia dowodów, ocenę rozróżnialności hipotez awarii i politykę bezpiecznej rekonfiguracji. Zakres obejmuje programowych agentów LLM, dokumentowe zadania RAG, współdzielone źródła i narzędzia, błędy lokalne oraz wspólne, a także reakcje takie jak HOLD, niezależne ponowne pobranie danych, izolacja źródła i ponowny przydział odpowiedzialności.
+
+Poza zakresem pozostają roboty fizyczne, symulatory robotyczne, sterowanie fizyczne i VLA jako centralny przedmiot badań. Zmiana ta jest propozycją zakresu badawczego i wymaga formalnego uzgodnienia z promotorem oraz szkołą doktorską.
+
+\section{Pytania badawcze}
+Główne pytanie badawcze i pytania szczegółowe zostaną sformułowane w rozdziale \ref{ch:problem}. Na obecnym etapie zasadnicze zagadnienia dotyczą wpływu wspólnych źródeł na zależność błędów, reprezentacji pochodzenia, granic identyfikowalności przyczyn oraz wyboru bezpiecznej reakcji przy diagnozie niejednoznacznej.
+
+\section{Potencjalny wkład}
+Potencjalny wkład obejmuje: (i) formalny model pochodzenia i zależności dowodów w workflow LLM; (ii) metodę diagnozy rozróżniającą IDENTIFIED, AMBIGUOUS i UNKNOWN; (iii) politykę rekonfiguracji uzależnioną od statusu diagnozy i niezależności dowodów; oraz (iv) protokół eksperymentalny i benchmark umożliwiający porównanie z metodami bazowymi. Są to cele do wykazania, a nie osiągnięcia już potwierdzone.
+
+\section{Organizacja rozprawy}
+Rozdział 2 wprowadza podstawowe pojęcia. Rozdział 3 omawia obszary literatury i istniejące podejścia. Rozdział 4 precyzuje problem, pytania i status hipotezy luki. Rozdział 5 przedstawia plan formalnego modelu. Rozdziały 6 i 7 opisują projekt metody diagnozy oraz bezpiecznej rekonfiguracji. Rozdział 8 określa metodologię eksperymentalną. Rozdział 9 dokumentuje istniejący prototyp, rozdział 10 jest przeznaczony na wyniki właściwych badań, rozdział 11 na dyskusję, a rozdział 12 na wnioski.
