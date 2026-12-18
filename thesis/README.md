@@ -53,3 +53,12 @@ Dokumenty uzupełniające:
 - `docs/literature-evidence-matrix-v0.1.md`
 
 Nowe źródła dodano do `references.bib`; metadane preprintów i niektórych rekordów z 2026 r. wymagają finalnego sprawdzenia przed złożeniem rozprawy.
+
+
+## Aktualizacja implementacji — lineage-derived independence
+
+Prototyp ma teraz dodatkowy punkt wejścia `multiagent_ai.diagnosis.diagnose_with_provenance`. W odróżnieniu od wcześniejszego baseline'u nie opiera niezależności wyłącznie na różnych `origin_id` z obiektu obserwacji: rozwiązuje identyfikatory dowodów do grafu provenance, weryfikuje kompletność wszystkich ścieżek do korzeni i liczy maksymalny zbiór dowodów o parami rozłącznych źródłach pierwotnych. Brak lub brak zaufania do lineage prowadzi do UNKNOWN. Nierozróżnialne hipotezy nadal pozostają AMBIGUOUS.
+
+Nowe testy jednostkowe obejmują wspólny upstream, rozłączne korzenie, niekompletne/niezaufane lineage i obserwacyjną równoważność. Kontrakt i ograniczenia: `docs/provenance-lineage-independence-v0.1.md`. Jest to nadal prototyp: atrybuty zaufania są deklaracjami granicy ingestii, nie kryptograficzną atestacją; rozłączność korzeni nie dowodzi statystycznej niezależności i nie wykrywa niewymodelowanych wspólnych przyczyn.
+
+Literatura została uzupełniona o TraceElephant, DeFA, przegląd evidence tracing/execution provenance oraz failure-aware observability. Te prace dodatkowo zawężają potencjalną lukę. W szczególności DeFA jest obowiązkowym baseline'em pełnotekstowym. Przegląd systematyczny nie jest zakończony: dodatkowe wyszukiwanie webowe nie zastępuje eksportu, deduplikacji i selekcji z baz bibliograficznych.
