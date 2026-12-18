@@ -117,7 +117,7 @@ def extract_tool_log_events(steps: list[dict[str, Any]]) -> dict[str, Any]:
     candidate events with their JSON paths and never treats URLs or step
     adjacency as proof that a tool result belongs to an invocation.
     """
-    id_keys = ("tool_call_id", "call_id", "invocation_id", "request_id")
+    id_keys = ("tool_call_id", "call_id", "invocation_id")
     name_keys = ("tool_name", "name", "tool", "function_name")
     arg_keys = ("arguments", "args", "parameters", "input")
     result_keys = ("result", "output", "response", "content", "return_value")
@@ -152,11 +152,13 @@ def extract_tool_log_events(steps: list[dict[str, Any]]) -> dict[str, Any]:
     for call_id, indices in sorted(by_id.items()):
         invocation_indices = [i for i in indices if events[i]["has_arguments"]]
         result_indices = [i for i in indices if events[i]["has_result"]]
-        if invocation_indices and result_indices:
+        distinct_pairs = [(left, right) for left in invocation_indices
+                          for right in result_indices if left != right]
+        if distinct_pairs:
             links.append({
                 "call_id": call_id,
-                "invocation_event_indices": invocation_indices,
-                "result_event_indices": result_indices,
+                "invocation_event_indices": sorted({left for left, _right in distinct_pairs}),
+                "result_event_indices": sorted({right for _left, right in distinct_pairs}),
                 "link_type": "exact_tool_log_id",
             })
     return {
