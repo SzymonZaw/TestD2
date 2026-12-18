@@ -99,6 +99,64 @@ def _surface(path: str) -> str:
     return "other_record_fields"
 
 
+def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    calls_by_trace: dict[str, dict[str, str]] = {}
+    results_by_trace: dict[str, set[str]] = {}
+    tool_names = Counter()
+    calls_total = results_total = 0
+    for case in cases:
+        trace_id = str(case["task_id"])
+        calls: dict[str, str] = {}
+        results: set[str] = set()
+        for step in case["trace"]["steps"]:
+            raw = step["raw_record"]
+            input_obj = raw.get("input") if isinstance(raw, dict) else None
+            messages = input_obj.get("messages", []) if isinstance(input_obj, dict) else []
+            if not isinstance(messages, list):
+                continue
+            for message in messages:
+                if not isinstance(message, dict):
+                    continue
+                call_id = message.get("tool_call_id")
+                if message.get("role") == "tool" and call_id not in (None, ""):
+                    results.add(str(call_id))
+                tool_calls = message.get("tool_calls", [])
+                if isinstance(tool_calls, list):
+                    for call in tool_calls:
+                        if not isinstance(call, dict) or call.get("id") in (None, ""):
+                            continue
+                        call_id = str(call["id"])
+                        function = call.get("function", {})
+                        name = function.get("name", "unknown") if isinstance(function, dict) else "unknown"
+                        calls[call_id] = str(name)
+                        tool_names[str(name)] += 1
+        calls_by_trace[trace_id] = calls
+        results_by_trace[trace_id] = results
+        calls_total += len(calls)
+        results_total += len(results)
+    matched = sum(len(set(calls) & results_by_trace[trace_id])
+                  for trace_id, calls in calls_by_trace.items())
+    return {
+        "tool_calls_with_explicit_id": calls_total,
+        "tool_results_with_explicit_call_id": results_total,
+        "matched_call_result_ids": matched,
+        "unmatched_call_ids": sum(len(set(calls) - results_by_trace[trace_id])
+                                  for trace_id, calls in calls_by_trace.items()),
+        "unmatched_result_ids": sum(len(results_by_trace[trace_id] - set(calls))
+                                    for trace_id, calls in calls_by_trace.items()),
+        "traces_with_at_least_one_matched_call_result": sum(
+            bool(set(calls) & results_by_trace[trace_id])
+            for trace_id, calls in calls_by_trace.items()
+        ),
+        "tool_names": dict(tool_names.most_common(50)),
+        "interpretation": (
+            "An exact tool_call_id match links a recorded invocation to a tool-result "
+            "message. It does not by itself identify the external source returned, "
+            "prove that the result was complete, or establish source-root independence."
+        ),
+    }
+
+
 def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
     """Count candidate references in text; do not turn them into lineage edges."""
     kinds = ("url", "doi", "file_path", "numeric_citation", "source_language_marker")
