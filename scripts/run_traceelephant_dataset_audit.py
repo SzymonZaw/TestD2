@@ -494,9 +494,11 @@ def main() -> None:
             },
             "systems": dict(sorted(systems.items())),
             "lineage_key_inventory": dict(sorted(likely_lineage.items())),
-            "embedded_reference_scan": embedded,\n            "tool_log_event_audit": tool_log_audit,
+            "embedded_reference_scan": embedded,
+            "tool_log_event_audit": tool_log_audit,
             "provenance_conclusion": {
-                "explicit_attested_source_root_dag_found": False,\n                "tool_log_events_audited": True,
+                "explicit_attested_source_root_dag_found": False,
+                "tool_log_events_audited": True,
                 "lineage_available_for_formal_independence_test": False,
                 "reason": (
                     "The content scan identifies candidate URLs, DOIs, file paths "
