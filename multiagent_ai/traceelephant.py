@@ -89,3 +89,87 @@ def load_traceelephant_directory(root: str | Path, *, include_unlabeled: bool = 
             "gold": gold,
         })
     return cases
+
+
+def _walk_dicts(value: Any):
+    """Yield nested dictionaries without assuming a vendor-specific log schema."""
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_dicts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_dicts(child)
+
+
+def _first_nonempty(record: dict[str, Any], names: tuple[str, ...]) -> Any:
+    for name in names:
+        value = record.get(name)
+        if value not in (None, "", [], {}):
+            return value
+    return None
+
+
+def extract_tool_log_events(steps: list[dict[str, Any]]) -> dict[str, Any]:
+    """Extract conservative tool-log candidates and link only by exact IDs.
+
+    The extractor is schema-tolerant, not schema-authoritative. It records
+    candidate events with their JSON paths and never treats URLs or step
+    adjacency as proof that a tool result belongs to an invocation.
+    """
+    id_keys = ("tool_call_id", "call_id", "invocation_id", "request_id")
+    name_keys = ("tool_name", "name", "tool", "function_name")
+    arg_keys = ("arguments", "args", "parameters", "input")
+    result_keys = ("result", "output", "response", "content", "return_value")
+    events: list[dict[str, Any]] = []
+    for step in steps:
+        logs = step.get("tool_logs")
+        if logs in (None, "", [], {}):
+            continue
+        for index, record in enumerate(_walk_dicts(logs)):
+            call_id = _first_nonempty(record, id_keys)
+            name = _first_nonempty(record, name_keys)
+            args = _first_nonempty(record, arg_keys)
+            result = _first_nonempty(record, result_keys)
+            if call_id is None and name is None and args is None and result is None:
+                continue
+            events.append({
+                "step_id": str(step.get("step_id", "")),
+                "json_record_index": index,
+                "call_id": str(call_id) if call_id is not None else None,
+                "tool_name": str(name) if name is not None else None,
+                "has_arguments": args is not None,
+                "has_result": result is not None,
+                "arguments": args,
+                "result": result,
+            })
+
+    by_id: dict[str, list[int]] = {}
+    for index, event in enumerate(events):
+        if event["call_id"]:
+            by_id.setdefault(event["call_id"], []).append(index)
+    links = []
+    for call_id, indices in sorted(by_id.items()):
+        invocation_indices = [i for i in indices if events[i]["has_arguments"]]
+        result_indices = [i for i in indices if events[i]["has_result"]]
+        if invocation_indices and result_indices:
+            links.append({
+                "call_id": call_id,
+                "invocation_event_indices": invocation_indices,
+                "result_event_indices": result_indices,
+                "link_type": "exact_tool_log_id",
+            })
+    return {
+        "events": events,
+        "exact_id_links": links,
+        "event_count": len(events),
+        "events_with_call_id": sum(bool(e["call_id"]) for e in events),
+        "events_with_arguments": sum(e["has_arguments"] for e in events),
+        "events_with_result": sum(e["has_result"] for e in events),
+        "unique_call_ids": len(by_id),
+        "interpretation": (
+            "Tool-log records are schema-tolerant candidates. Only exact repeated "
+            "call IDs with separately exposed argument and result fields are linked; "
+            "step proximity, names and URL overlap are not linkage evidence."
+        ),
+    }
