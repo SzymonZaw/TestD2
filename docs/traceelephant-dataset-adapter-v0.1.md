@@ -80,6 +80,7 @@ The content scan materially changes the assessment: TraceElephant does contain m
 
 The run is a dataset content/schema audit only: no DeFA reproduction, LLM attribution calls, agent replays, or counterfactual interventions were performed.
 
-Content scan workflow: https://github.com/SzymonZaw/TestD2/actions/runs/50358133714  
-Content scan report artifact (30-day retention): https://github.com/SzymonZaw/TestD2/actions/runs/50358133714/artifacts/17252299580  
+Content scan + annotation-template workflow: https://github.com/SzymonZaw/TestD2/actions/runs/50358915855  
+Audit JSON and CSV annotation-template artifact (30-day retention): https://github.com/SzymonZaw/TestD2/actions/runs/50358915855/artifacts/17255296024  
+Annotation protocol: [traceelephant-provenance-annotation-protocol-v0.1.md](traceelephant-provenance-annotation-protocol-v0.1.md)  
 Earlier structural audit: https://github.com/SzymonZaw/TestD2/actions/runs/50354489780
