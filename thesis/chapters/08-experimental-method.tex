@@ -1,0 +1,39 @@
+\chapter{Metodologia badań eksperymentalnych}
+\label{ch:method}
+
+\section{Domena podstawowa}
+Podstawową domeną eksperymentalną będą wieloetapowe zadania odpowiadania na pytania na podstawie dokumentów z użyciem RAG. Domena ta pozwala kontrolować pochodzenie źródeł, fragmentów i transformacji oraz konstruować przypadki, w których kilka agentów otrzymuje te same lub niezależne dowody. Rozszerzenie na analizę kodu lub danych może zostać dodane dopiero po uzyskaniu stabilnych wyników w domenie podstawowej.
+
+\section{Czynniki eksperymentalne}
+Należy kontrolować co najmniej: liczbę agentów, role, rodzinę i wersję modelu, prompt, korpus, retriever, stopień współdzielenia źródeł, rodzaj awarii, szum obserwacji, kompletność provenance i dostępność niezależnego weryfikatora. Porównania heterogenicznych i homogenicznych modeli powinny kontrolować jakość marginalną, aby różnice nie wynikały wyłącznie z kompetencji pojedynczego modelu.
+
+\section{Scenariusze awarii}
+Planowane scenariusze obejmują:
+\begin{enumerate}
+\item awarię pojedynczego agenta;
+\item wadliwy dokument współdzielony przez wielu agentów;
+\item błąd retrievera lub ekstrakcji;
+\item propagację błędnego twierdzenia przez komunikaty;
+\item dwie przyczyny o identycznych obserwowalnych sygnaturach;
+\item niekompletne lub niewiarygodne metadane pochodzenia;
+\item brak awarii przy dostępnych, niezależnych dowodach weryfikacyjnych.
+\end{enumerate}
+
+\section{Metody porównawcze}
+Zestaw baseline'ów powinien obejmować monitor pojedynczego agenta, OR alarmów, majority vote, prosty konsensus, analizę pierwszego błędu w śladzie, diagnozę modelową, metodę provenance-aware oraz politykę bezpiecznej rekonfiguracji bez provenance. Każdy baseline powinien być opisany przez wejścia, założenia, ograniczenia i zakres zgodności z publikowaną metodą źródłową. Uproszczone implementacje inspirowane literaturą nie mogą być przedstawiane jako wierne reprodukcje oryginalnych systemów.
+
+\section{Metryki}
+\begin{itemize}
+\item detekcja: precision, recall, F1, false-positive rate;
+\item diagnoza: identification coverage, AMBIGUOUS rate, UNKNOWN rate, false attribution i unsupported identification;
+\item bezpieczeństwo: unsafe continuation rate, nieuzasadnione wznowienia, poprawność izolacji;
+\item odzyskiwanie: recovery correctness, task completion i jakość odpowiedzi;
+\item koszt: latencja, tokeny, liczba wywołań narzędzi i koszt finansowy;
+\item kalibracja: Brier score, log loss lub ECE, jeśli metoda zwraca prawdopodobieństwa.
+\end{itemize}
+
+\section{Kontrola poprawności eksperymentu}
+Podział danych powinien następować na poziomie dokumentów, źródeł lub całych zadań, a nie pojedynczych fragmentów, które mogą przeciekać między splitami. Ground truth wstrzykniętej awarii powinien być dostępny wyłącznie ewaluatorowi offline. Należy stosować sparowane ziarna losowe i porównania na tych samych epizodach. Przedziały ufności powinny uwzględniać właściwą jednostkę niezależności, np. dokument lub epizod, a nie liczbę agentów analizujących ten sam materiał.
+
+\section{Plan analiz}
+Analiza powinna obejmować wyniki ogólne, rozbicie według scenariusza, ablations provenance, analizę wrażliwości na szum, kompletność lineage i liczbę niezależnych źródeł. Należy raportować zarówno skuteczność identyfikacji, jak i koszt abstencji. Wysoka identyfikacja uzyskana przez zgadywanie nie jest sukcesem, jeżeli towarzyszy jej wysoka liczba nieuzasadnionych atrybucji.
