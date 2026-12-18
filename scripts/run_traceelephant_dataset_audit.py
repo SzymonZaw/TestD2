@@ -100,8 +100,48 @@ def _surface(path: str) -> str:
 
 
 def build_annotation_template_rows(cases: list[dict[str, Any]], unmatched_sample: int = 50) -> list[dict[str, Any]]:
-    """Create a privacy-conscious manual review sheet for tool-call candidates."""
+    """Create a privacy-conscious review sheet: all matched pairs + global unmatched sample."""
     rows: list[dict[str, Any]] = []
+    unmatched_candidates: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = []
+
+    def make_row(trace_id: str, case: dict[str, Any], call_id: str,
+                 call: dict[str, Any], result: dict[str, Any] | None) -> dict[str, Any]:
+        args_text = " ".join(value for _path, value in walk_strings(call["arguments"]))
+        result_text = " ".join(value for _path, value in walk_strings(result["content"])) if result else ""
+
+        def safe_urls(value: str) -> str:
+            normalized = []
+            for item in URL_RE.findall(value):
+                parsed = urlsplit(item.rstrip(".,;:)]}\\\\\"'"))
+                if parsed.hostname:
+                    normalized.append(f"{parsed.scheme}://{parsed.hostname}{parsed.path}")
+            return " | ".join(sorted(set(normalized)))
+
+        return {
+            "task_id": trace_id,
+            "run_id": str(case.get("run_id", "")),
+            "system_name": str(case["trace"].get("system_name", "")),
+            "tool_name": call["name"],
+            "call_id_sha256": hashlib.sha256(call_id.encode("utf-8")).hexdigest(),
+            "call_step_id": call["step_id"],
+            "result_step_id": result["step_id"] if result else "",
+            "result_message_matched": str(result is not None).lower(),
+            "arguments_sha256": hashlib.sha256(args_text.encode("utf-8")).hexdigest(),
+            "result_sha256": hashlib.sha256(result_text.encode("utf-8")).hexdigest() if result else "",
+            "argument_urls_query_redacted": safe_urls(args_text),
+            "result_urls_query_redacted": safe_urls(result_text),
+            "result_dois": " | ".join(sorted(set(x.rstrip(".,;:)]}") for x in DOI_RE.findall(result_text)))),
+            "canonical_source_id": "",
+            "source_version_or_snapshot": "",
+            "claim_id": "",
+            "derived_from_ids": "",
+            "independence_group": "",
+            "retrieval_verified": "",
+            "annotator_1": "",
+            "annotator_2": "",
+            "adjudication_notes": "",
+        }
+
     for case in cases:
         trace_id = str(case["task_id"])
         calls: dict[str, dict[str, Any]] = {}
@@ -133,52 +173,15 @@ def build_annotation_template_rows(cases: list[dict[str, Any]], unmatched_sample
                             "step_id": step_id, "name": str(name), "arguments": arguments
                         })
 
-        matched_ids = set(calls) & set(results)
-        unmatched_ids = sorted(
-            set(calls) - set(results),
-            key=lambda value: hashlib.sha256(value.encode("utf-8")).hexdigest(),
-        )[:unmatched_sample]
-        selected = [(call_id, True) for call_id in sorted(matched_ids)]
-        selected += [(call_id, False) for call_id in unmatched_ids]
-        for call_id, matched in selected:
-            call = calls[call_id]
-            result = results.get(call_id)
-            args_text = " ".join(value for _path, value in walk_strings(call["arguments"]))
-            result_text = " ".join(value for _path, value in walk_strings(result["content"])) if result else ""
-            def safe_urls(value: str) -> str:
-                normalized = []
-                for item in URL_RE.findall(value):
-                    parsed = urlsplit(item.rstrip(".,;:)]}\\\\\"'"))
-                    if parsed.hostname:
-                        normalized.append(f"{parsed.scheme}://{parsed.hostname}{parsed.path}")
-                return " | ".join(sorted(set(normalized)))
-            row = {
-                "task_id": trace_id,
-                "run_id": str(case.get("run_id", "")),
-                "system_name": str(case["trace"].get("system_name", "")),
-                "tool_name": call["name"],
-                "call_id_sha256": hashlib.sha256(call_id.encode("utf-8")).hexdigest(),
-                "call_step_id": call["step_id"],
-                "result_step_id": result["step_id"] if result else "",
-                "result_message_matched": str(matched).lower(),
-                "arguments_sha256": hashlib.sha256(args_text.encode("utf-8")).hexdigest(),
-                "result_sha256": hashlib.sha256(result_text.encode("utf-8")).hexdigest() if result else "",
-                "argument_urls_query_redacted": safe_urls(args_text),
-                "result_urls_query_redacted": safe_urls(result_text),
-                "result_dois": " | ".join(sorted(set(x.rstrip(".,;:)]}") for x in DOI_RE.findall(result_text)))),
-                "canonical_source_id": "",
-                "source_version_or_snapshot": "",
-                "claim_id": "",
-                "derived_from_ids": "",
-                "independence_group": "",
-                "retrieval_verified": "",
-                "annotator_1": "",
-                "annotator_2": "",
-                "adjudication_notes": "",
-            }
-            rows.append(row)
-    return rows
+        for call_id in sorted(set(calls) & set(results)):
+            rows.append(make_row(trace_id, case, call_id, calls[call_id], results[call_id]))
+        for call_id in set(calls) - set(results):
+            unmatched_candidates.append((hashlib.sha256(call_id.encode("utf-8")).hexdigest(),
+                                         trace_id, case, {"call_id": call_id, "call": calls[call_id]}))
 
+    for _digest, trace_id, case, item in sorted(unmatched_candidates)[:unmatched_sample]:
+        rows.append(make_row(trace_id, case, item["call_id"], item["call"], None))
+    return rows
 
 def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
     calls_by_trace: dict[str, dict[str, dict[str, Any]]] = {}
