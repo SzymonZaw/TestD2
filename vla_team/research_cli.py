@@ -24,6 +24,7 @@ COMMANDS = {
     "closed-loop": ("supervision", "run_closed_loop_experiment.py", "Abstract closed-loop supervisor experiment"),
     "shared-diagnosis-benchmark": ("diagnosis", "run_shared_diagnosis_benchmark.py", "Paired joint-versus-marginal diagnosis benchmark"),
     "multiagent-ai-provenance-benchmark": ("research", "run_multiagent_provenance_benchmark.py", "Synthetic provenance-aware multi-agent diagnosis benchmark"),
+    "traceelephant-dataset-audit": ("research", "run_traceelephant_dataset_audit.py", "Audit released TraceElephant traces for schema and lineage fields"),
     "shared-episode-pipeline": ("research", "run_shared_episode_pipeline.py", "Same-episode diagnosis, supervisory gate, and role reconfiguration"),
     "shared-multistep-pipeline": ("research", "run_shared_multistep_pipeline.py", "Same-episode temporal diagnosis, multi-step supervisor policies, rollback, and role allocation"),
     "paired-supervisor": ("supervision", "run_paired_supervisor_experiment.py", "Paired supervisor policy comparison"),
