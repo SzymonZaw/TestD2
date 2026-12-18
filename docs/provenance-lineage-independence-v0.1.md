@@ -49,3 +49,7 @@ The unit tests cover:
 4. independent roots do not resolve observationally equivalent causes.
 
 The tests are committed to the repository. A successful CI run is a separate verification step and must not be inferred from the presence of test code.
+
+
+## Integracja i bieżący status
+Funkcja jest na tym etapie wywoływana bezpośrednio przez testy i eksperymenty, a nie przez produkcyjny przepływ `MultiAgentWorkflow`. Obecny orchestrator nie otrzymuje jeszcze atestowanych metadanych kompletności i pochodzenia z granicy ingestii; jego graf nie spełnia więc warunków wejściowych i powinien prowadzić do UNKNOWN. Nie należy ustawiać flag zaufania automatycznie tylko po to, aby uzyskać IDENTIFIED. Integracja wymaga jawnego kontraktu źródła z kontrolowanego ingestion adaptera, walidacji jego poświadczeń i zapisania relacji do wspólnych komponentów (np. retrievera, indeksu, promptu i modelu).
