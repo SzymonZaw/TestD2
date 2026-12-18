@@ -1,0 +1,31 @@
+\chapter{Bezpieczna rekonfiguracja workflow}
+\label{ch:reconfiguration}
+
+\section{Zasada nadrzędna}
+Polityka rekonfiguracji nie może być bardziej pewna niż dowody, na których opiera się diagnoza. W szczególności system nie powinien kontynuować zadania wyłącznie dlatego, że algorytm zwrócił pojedynczą hipotezę nominalną. Potwierdzenie stanu nominalnego powinno pochodzić z niezależnego kanału weryfikacji, który nie jest jedynie kopią dowodów użytych do diagnozy.
+
+\section{Stany i reakcje}
+Wstępna mapa reakcji jest następująca:
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.62\textwidth}}
+\toprule
+Stan epistemiczny & Dopuszczalna reakcja bazowa\\
+\midrule
+IDENTIFIED: awaria & Ograniczenie lub izolacja wskazanego źródła/komponentu; następnie ponowna ocena.\\
+AMBIGUOUS & Niezależne pozyskanie dowodów, aktywny pomiar lub HOLD.\\
+UNKNOWN & HOLD, diagnostyka uzupełniająca albo bezpieczna degradacja.\\
+IDENTIFIED: brak awarii & Kontynuacja wyłącznie po spełnieniu odrębnych warunków weryfikacji stanu nominalnego.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Bramka bezpieczeństwa}
+Bramka bezpieczeństwa powinna być oddzielona od agentów generujących treść. Jej wejściami są: status diagnozy, identyfikatory dowodów, zaufanie do provenance, wyniki niezależnej weryfikacji, bieżący stan workflow i polityka dopuszczalnych działań. Brak danych, konflikt dowodów lub niespełnienie warunków powinny prowadzić do HOLD.
+
+W prototypie repozytorium zaimplementowano konserwatywną bramkę, która wymaga osobnego potwierdzenia nominalności oraz co najmniej dwóch różnych identyfikatorów źródeł weryfikacyjnych, niezależnych od dowodów diagnozy. Jest to kontrakt programowy, a nie kryptograficzna gwarancja niezależności ani zwalidowany dowód bezpieczeństwa.
+
+\section{Koszt i użyteczność}
+Polityka zawsze wstrzymująca pracę może ograniczyć ryzyko niebezpiecznej kontynuacji, ale może być nieużyteczna. Dlatego należy mierzyć nie tylko błędy bezpieczeństwa, lecz także częstość HOLD, opóźnienie, koszt dodatkowych wywołań, skuteczność odzyskiwania i jakość ukończonego zadania. Optymalizacja powinna być ograniczona warunkami bezpieczeństwa, a nie sprowadzona do pojedynczej funkcji kosztu bez jawnych ograniczeń.
+
+\section{Warunki formalnej gwarancji}
+Ewentualne twierdzenia bezpieczeństwa będą wymagały precyzyjnych założeń o zaufanej granicy ingestii, integralności śladu, poprawności monitora, semantyce działań i modelu awarii. Bez takich założeń można raportować wyłącznie wyniki empiryczne dla określonych scenariuszy, nie ogólną gwarancję bezpieczeństwa.
