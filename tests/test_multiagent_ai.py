@@ -88,6 +88,44 @@ class ProvenanceTests(unittest.TestCase):
             graph.add_relation(ProvenanceRelation("claim", "src", "made_up"))
 
 
+
+class TraceElephantToolLogTests(unittest.TestCase):
+    def test_exact_call_id_links_invocation_and_result_in_tool_logs(self):
+        from multiagent_ai.traceelephant import extract_tool_log_events
+        result = extract_tool_log_events([{
+            "step_id": "s1",
+            "tool_logs": [
+                {"call_id": "c1", "tool_name": "search", "arguments": {"q": "x"}},
+                {"call_id": "c1", "result": {"url": "https://example.org/a"}},
+            ],
+        }])
+        self.assertEqual(result["unique_call_ids"], 1)
+        self.assertEqual(len(result["exact_id_links"]), 1)
+        self.assertEqual(result["exact_id_links"][0]["link_type"], "exact_tool_log_id")
+
+    def test_no_link_from_step_proximity_or_url_overlap(self):
+        from multiagent_ai.traceelephant import extract_tool_log_events
+        result = extract_tool_log_events([{
+            "step_id": "s1",
+            "tool_logs": [
+                {"tool_name": "search", "arguments": {"q": "https://example.org"}},
+                {"tool_name": "browser", "result": {"url": "https://example.org"}},
+            ],
+        }])
+        self.assertEqual(result["exact_id_links"], [])
+
+    def test_nested_log_records_are_discovered(self):
+        from multiagent_ai.traceelephant import extract_tool_log_events
+        result = extract_tool_log_events([{
+            "step_id": "s1",
+            "tool_logs": {"events": [
+                {"request_id": "r1", "name": "fetch", "input": "url"},
+                {"request_id": "r1", "response": "body"},
+            ]},
+        }])
+        self.assertEqual(len(result["exact_id_links"]), 1)
+
+
 class TraceTests(unittest.TestCase):
     def test_hash_chain_verifies_and_detects_tampering(self):
         with tempfile.TemporaryDirectory() as folder:
