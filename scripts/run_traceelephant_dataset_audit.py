@@ -77,14 +77,41 @@ def safe_extract_json(archive: Path, destination: Path) -> int:
     return extracted
 
 
+def walk_key_values(value: Any):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield str(key).lower(), child
+            yield from walk_key_values(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk_key_values(child)
+
+
+def _surface(path: str) -> str:
+    if path.startswith("input.messages"):
+        return "input_messages"
+    if path.startswith("output"):
+        return "output"
+    if path.startswith("tool_logs"):
+        return "tool_logs"
+    if ".tool_calls" in path or path.startswith("tool_calls"):
+        return "tool_call_arguments"
+    return "other_record_fields"
+
+
 def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
     """Count candidate references in text; do not turn them into lineage edges."""
     kinds = ("url", "doi", "file_path", "numeric_citation", "source_language_marker")
     traces_with = {kind: set() for kind in kinds}
     steps_with = {kind: set() for kind in kinds}
+    surface_traces = {kind: Counter() for kind in kinds}
+    surface_steps = {kind: {surface: set() for surface in
+                            ("input_messages", "output", "tool_logs", "tool_call_arguments", "other_record_fields")}
+                     for kind in kinds}
     field_counts = Counter()
     domain_counts = Counter()
     url_path_counts = Counter()
+    unique_url_targets = set()
     unique_dois = set()
     tool_call_ids = set()
     tool_call_id_count = 0
@@ -95,18 +122,23 @@ def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
         for step in case["trace"]["steps"]:
             step_id = str(step["step_id"])
             raw = step["raw_record"]
-            for path, key in walk_keys(raw):
-                if key == "tool_call_id":
+            for key, value in walk_key_values(raw):
+                if key == "tool_call_id" and value not in (None, ""):
                     tool_call_id_count += 1
-                    # Count identifiers but never treat them as source roots.
-                    for _p, value in walk_strings(raw):
-                        if _p == path and value:
-                            tool_call_ids.add(value)
+                    tool_call_ids.add(str(value))
             for path, value in walk_strings(raw):
+                surface = _surface(path)
+                urls = URL_RE.findall(value)
+                text_without_urls = URL_RE.sub(" ", value)
+                file_paths = []
+                for candidate in FILE_RE.findall(text_without_urls):
+                    first_segment = candidate.split("/", 1)[0]
+                    if "." not in first_segment or first_segment in {".", ".."}:
+                        file_paths.append(candidate)
                 matches = {
-                    "url": URL_RE.findall(value),
+                    "url": urls,
                     "doi": DOI_RE.findall(value),
-                    "file_path": FILE_RE.findall(value),
+                    "file_path": file_paths,
                     "numeric_citation": CITATION_RE.findall(value),
                     "source_language_marker": SOURCE_MARKER_RE.findall(value),
                 }
@@ -115,34 +147,46 @@ def scan_embedded_references(cases: list[dict[str, Any]]) -> dict[str, Any]:
                         continue
                     traces_with[kind].add(trace_id)
                     steps_with[kind].add((trace_id, step_id))
+                    surface_traces[kind][surface] += 1
+                    surface_steps[kind][surface].add((trace_id, step_id))
                     field_counts[f"{kind}:{path}"] += len(found)
                     if len(examples[kind]) < 5:
                         examples[kind].append({"field": path, "example": found[0][:160]})
                     if kind == "doi":
-                        unique_dois.update(x.rstrip(".,;:") for x in found)
+                        unique_dois.update(x.rstrip(".,;:)]}") for x in found)
                     elif kind == "url":
                         for candidate in found:
-                            parsed = urlsplit(candidate.rstrip(".,;:"))
+                            cleaned = candidate.rstrip(".,;:)]}\\\\\"'")
+                            parsed = urlsplit(cleaned)
                             if parsed.hostname:
-                                domain_counts[parsed.hostname.lower()] += 1
+                                host = parsed.hostname.lower().rstrip("\\\\")
                                 normalized_path = parsed.path.rstrip("/")
+                                domain_counts[host] += 1
+                                unique_url_targets.add(f"{host}{normalized_path}")
                                 if normalized_path:
-                                    url_path_counts[f"{parsed.hostname.lower()}{normalized_path}"] += 1
+                                    url_path_counts[f"{host}{normalized_path}"] += 1
 
+    counts = {
+        f"traces_with_{kind}": len(traces_with[kind]) for kind in kinds
+    } | {
+        f"steps_with_{kind}": len(steps_with[kind]) for kind in kinds
+    } | {
+        "url_occurrences": sum(v for k, v in field_counts.items() if k.startswith("url:")),
+        "unique_url_targets_host_path": len(unique_url_targets),
+        "doi_occurrences": sum(v for k, v in field_counts.items() if k.startswith("doi:")),
+        "unique_doi_strings": len(unique_dois),
+        "file_path_occurrences": sum(v for k, v in field_counts.items() if k.startswith("file_path:")),
+        "numeric_citation_occurrences": sum(v for k, v in field_counts.items() if k.startswith("numeric_citation:")),
+        "source_language_marker_occurrences": sum(v for k, v in field_counts.items() if k.startswith("source_language_marker:")),
+        "tool_call_id_occurrences": tool_call_id_count,
+        "unique_tool_call_ids": len(tool_call_ids),
+    }
     return {
-        "counts": {
-            f"traces_with_{kind}": len(traces_with[kind]) for kind in kinds
-        } | {
-            f"steps_with_{kind}": len(steps_with[kind]) for kind in kinds
-        } | {
-            "url_occurrences": sum(v for k, v in field_counts.items() if k.startswith("url:")),
-            "doi_occurrences": sum(v for k, v in field_counts.items() if k.startswith("doi:")),
-            "unique_doi_strings": len(unique_dois),
-            "file_path_occurrences": sum(v for k, v in field_counts.items() if k.startswith("file_path:")),
-            "numeric_citation_occurrences": sum(v for k, v in field_counts.items() if k.startswith("numeric_citation:")),
-            "source_language_marker_occurrences": sum(v for k, v in field_counts.items() if k.startswith("source_language_marker:")),
-            "tool_call_id_occurrences": tool_call_id_count,
-            "unique_tool_call_ids": len(tool_call_ids),
+        "counts": counts,
+        "surface_trace_occurrences": {kind: dict(counter) for kind, counter in surface_traces.items()},
+        "surface_step_coverage": {
+            kind: {surface: len(step_ids) for surface, step_ids in surfaces.items()}
+            for kind, surfaces in surface_steps.items()
         },
         "top_url_domains": dict(domain_counts.most_common(30)),
         "top_url_paths": dict(url_path_counts.most_common(30)),
