@@ -1,0 +1,56 @@
+\chapter{Formalny model problemu}
+\label{ch:formal}
+
+\section{Model workflow}
+Niech workflow będzie skierowanym grafem
+\[
+  \mathcal{W}=(V,E),
+\]
+gdzie wierzchołki \(V\) reprezentują agentów, narzędzia, źródła danych i artefakty, a krawędzie \(E\) opisują zależności przepływu informacji lub sterowania. Wierzchołek nie musi odpowiadać pojedynczemu wywołaniu modelu; może reprezentować logiczny komponent w danym epizodzie wykonania.
+
+Niech \(\mathcal{S}\) oznacza zbiór źródeł pierwotnych, \(\mathcal{A}\) zbiór agentów, \(\mathcal{T}\) zbiór narzędzi, a \(\mathcal{O}\) zbiór obserwacji. Każda obserwacja powinna być powiązana z komponentem, czasem, artefaktem wejściowym i informacją o pochodzeniu, o ile jest ona dostępna.
+
+\section{Hipotezy awarii}
+Niech \(\mathcal{H}=\{h_1,\ldots,h_k\}\) będzie skończonym zbiorem hipotez awarii zdefiniowanych względem konkretnej klasy systemów. Przykładowe klasy obejmują: wadliwe źródło dokumentowe, błąd retrievera, błąd transformacji agenta, utratę lub zniekształcenie komunikatu, błąd narzędzia i awarię koordynacji. Hipotezy muszą być operacyjnie rozróżnialne w modelu, a nie jedynie etykietami opisowymi.
+
+\section{Pochodzenie jako graf}
+Pochodzenie można reprezentować grafem
+\[
+  \mathcal{P}=(N,R),
+\]
+gdzie \(N\) zawiera źródła, fragmenty, transformacje, komunikaty i wyniki, a \(R\) typowane relacje takie jak \texttt{derived\_from}, \texttt{observed\_by}, \texttt{communicated\_to}, \texttt{verified\_against}, \texttt{supersedes} i \texttt{shares\_origin}. Graf musi umożliwiać śledzenie zależności do źródeł pierwotnych.
+
+Samo pole \texttt{origin\_id} nie gwarantuje prawdziwości pochodzenia. Wymagane jest rozróżnienie metadanych zadeklarowanych przez komponent od metadanych potwierdzonych przez zaufaną granicę ingestii lub mechanizm atestacji.
+
+\section{Zbiór zgodnych hipotez}
+Dla obserwacji \(o\) i hipotezy \(h\) niech \(M(h,o)\) oznacza relację zgodności określoną przez model systemu. Dla zbioru obserwacji \(O\) zbiór hipotez zgodnych można zapisać jako
+\[
+  \Gamma(O)=\{h\in\mathcal{H}: \forall o\in O,\ M(h,o)\}.
+\]
+W przypadku probabilistycznego modelu zgodność może wymagać zastąpienia relacją progową lub rozkładem posterior, co musi zostać osobno uzasadnione i skalibrowane.
+
+\begin{definition}[Status diagnozy]
+Dla niepustego zbioru hipotez zgodnych \(\Gamma(O)\):
+\[
+D(O)=
+\begin{cases}
+\texttt{IDENTIFIED}, & |\Gamma(O)|=1,\\
+\texttt{AMBIGUOUS}, & |\Gamma(O)|>1,\\
+\texttt{UNKNOWN}, & |\Gamma(O)|=0 \text{ lub obserwacje są niewystarczające.}
+\end{cases}
+\]
+Definicja jest szkicem dla modelu skończonego. Właściwa rozprawa musi precyzyjnie rozdzielić sprzeczność modelu, brak obserwacji i brak pokrycia hipotez.
+\end{definition}
+
+\section{Obserwacyjna równoważność}
+Dwie hipotezy \(h_i,h_j\) są równoważne względem zbioru dostępnych kanałów \(C\), jeżeli przewidują te same obserwowalne wyniki dla wszystkich kanałów w \(C\). Zapis:
+\[
+h_i \equiv_C h_j.
+\]
+Jeżeli \(h_i \equiv_C h_j\), żaden algorytm korzystający wyłącznie z tych obserwacji nie może wiarygodnie rozróżnić tych hipotez bez dodatkowych założeń lub nowych pomiarów. To ograniczenie informacyjne, a nie wada konkretnego klasyfikatora.
+
+\section{Niezależność dowodów}
+Wstępny model nie powinien liczyć kilku agentów analizujących ten sam dokument jako kilku niezależnych świadków. Niezależność musi być zdefiniowana względem wspólnego pochodzenia, transformacji, zależności narzędzi i możliwych wspólnych przyczyn. W praktyce może wymagać grafu pochodzenia, grupowania po źródłach pierwotnych oraz modelu zależności warunkowej.
+
+\section{Założenia wymagające formalizacji}
+Należy określić: (i) kompletność rejestrowania pochodzenia; (ii) zaufanie do granicy ingestii; (iii) obserwowalność zdarzeń; (iv) deterministyczność lub stochastyczność modeli awarii; (v) semantykę brakujących obserwacji; (vi) możliwość aktywnego pozyskania nowego pomiaru; oraz (vii) model przeciwnika, jeżeli rozważane jest celowe fałszowanie metadanych. Bez tych założeń nie można wyprowadzać silnych gwarancji.
