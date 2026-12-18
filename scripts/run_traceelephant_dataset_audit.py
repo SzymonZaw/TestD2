@@ -99,6 +99,87 @@ def _surface(path: str) -> str:
     return "other_record_fields"
 
 
+def build_annotation_template_rows(cases: list[dict[str, Any]], unmatched_sample: int = 50) -> list[dict[str, Any]]:
+    """Create a privacy-conscious manual review sheet for tool-call candidates."""
+    rows: list[dict[str, Any]] = []
+    for case in cases:
+        trace_id = str(case["task_id"])
+        calls: dict[str, dict[str, Any]] = {}
+        results: dict[str, dict[str, Any]] = {}
+        for step in case["trace"]["steps"]:
+            raw = step["raw_record"]
+            step_id = str(step["step_id"])
+            input_obj = raw.get("input") if isinstance(raw, dict) else None
+            messages = input_obj.get("messages", []) if isinstance(input_obj, dict) else []
+            if not isinstance(messages, list):
+                continue
+            for message in messages:
+                if not isinstance(message, dict):
+                    continue
+                call_id = message.get("tool_call_id")
+                if message.get("role") == "tool" and call_id not in (None, ""):
+                    results.setdefault(str(call_id), {
+                        "step_id": step_id, "content": message.get("content")
+                    })
+                tool_calls = message.get("tool_calls", [])
+                if isinstance(tool_calls, list):
+                    for call in tool_calls:
+                        if not isinstance(call, dict) or call.get("id") in (None, ""):
+                            continue
+                        function = call.get("function", {})
+                        name = function.get("name", "unknown") if isinstance(function, dict) else "unknown"
+                        arguments = function.get("arguments") if isinstance(function, dict) else None
+                        calls.setdefault(str(call["id"]), {
+                            "step_id": step_id, "name": str(name), "arguments": arguments
+                        })
+
+        matched_ids = set(calls) & set(results)
+        unmatched_ids = sorted(
+            set(calls) - set(results),
+            key=lambda value: hashlib.sha256(value.encode("utf-8")).hexdigest(),
+        )[:unmatched_sample]
+        selected = [(call_id, True) for call_id in sorted(matched_ids)]
+        selected += [(call_id, False) for call_id in unmatched_ids]
+        for call_id, matched in selected:
+            call = calls[call_id]
+            result = results.get(call_id)
+            args_text = " ".join(value for _path, value in walk_strings(call["arguments"]))
+            result_text = " ".join(value for _path, value in walk_strings(result["content"])) if result else ""
+            def safe_urls(value: str) -> str:
+                normalized = []
+                for item in URL_RE.findall(value):
+                    parsed = urlsplit(item.rstrip(".,;:)]}\\\\\"'"))
+                    if parsed.hostname:
+                        normalized.append(f"{parsed.scheme}://{parsed.hostname}{parsed.path}")
+                return " | ".join(sorted(set(normalized)))
+            row = {
+                "task_id": trace_id,
+                "run_id": str(case.get("run_id", "")),
+                "system_name": str(case["trace"].get("system_name", "")),
+                "tool_name": call["name"],
+                "call_id_sha256": hashlib.sha256(call_id.encode("utf-8")).hexdigest(),
+                "call_step_id": call["step_id"],
+                "result_step_id": result["step_id"] if result else "",
+                "result_message_matched": str(matched).lower(),
+                "arguments_sha256": hashlib.sha256(args_text.encode("utf-8")).hexdigest(),
+                "result_sha256": hashlib.sha256(result_text.encode("utf-8")).hexdigest() if result else "",
+                "argument_urls_query_redacted": safe_urls(args_text),
+                "result_urls_query_redacted": safe_urls(result_text),
+                "result_dois": " | ".join(sorted(set(x.rstrip(".,;:)]}") for x in DOI_RE.findall(result_text)))),
+                "canonical_source_id": "",
+                "source_version_or_snapshot": "",
+                "claim_id": "",
+                "derived_from_ids": "",
+                "independence_group": "",
+                "retrieval_verified": "",
+                "annotator_1": "",
+                "annotator_2": "",
+                "adjudication_notes": "",
+            }
+            rows.append(row)
+    return rows
+
+
 def _tool_call_linkage(cases: list[dict[str, Any]]) -> dict[str, Any]:
     calls_by_trace: dict[str, dict[str, dict[str, Any]]] = {}
     results_by_trace: dict[str, dict[str, Any]] = {}
