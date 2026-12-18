@@ -42,7 +42,7 @@ The Hugging Face dataset metadata states CC BY 4.0, and the paper's artifact app
 
 ## Current status
 
-The adapter and synthetic fixture tests are committed. The 597 MB archive has not been downloaded or processed in this repository; no external TraceElephant results are claimed.
+The adapter has been run on the full public archive. The initial structural audit and the subsequent content-level scan are recorded below. The earlier statement that the archive had not yet been downloaded is superseded by these completed runs.
 
 ## Completed public-archive audit (18 December 2026)
 
@@ -54,15 +54,32 @@ The repository's GitHub Actions job downloaded and processed the public archive 
 - Systems: Captain-Agent **85**, Magentic-One **91**, SWE-Agent **44**.
 - Step records: **5,960**; all 5,960 had normalized input context and output content; **2,414** had tool logs.
 
+### Content-level reference scan
+
+A second scan examined strings in input messages, outputs, tool-call arguments and tool logs. It found:
+
+- HTTP(S) URL strings in **175/220 traces**; **128,062 occurrences** and **4,865 distinct host+path targets** after removing query strings for deduplication.
+- DOI-like strings in **22/220 traces**; **4,130 occurrences** and **188 distinct normalized DOI strings**.
+- Bracketed numeric markers such as `[3]` in **80/220 traces**.
+- Text markers such as `Source:` or `References:` in **45/220 traces**.
+- URL matches appeared predominantly in input messages (4,396 step-level occurrences/coverage entries), with smaller counts in outputs (323) and tool logs (41). DOI matches appeared in input messages (439), outputs (22) and tool logs (7).
+
+These are heuristic string-match counts, not counts of validated citations. The URL inventory includes repeated conversation context and structured vocabulary/metadata URLs (for example schema.org); the same URL can be copied through many later messages. DOI and bracket markers can likewise be repeated or quoted. The counts must not be interpreted as 128,062 independent retrievals or 4,865 independent sources.
+
+### Explicit tool-call linkage
+
+The follow-up audit found **1,519 distinct tool-call IDs** in the message histories and **85 tool-result messages** with explicit `tool_call_id`. Exact ID matching linked **85 invocation/result pairs** across **85 traces**; **1,434 call IDs** had no matching result message in the exposed trace messages. This is a genuine, machine-checkable invocation-to-result relation for those 85 pairs, but it does not identify the returned source root, prove that the result payload is complete, or establish that two retrieved results are independent. Tool-call arguments and tool logs contain additional candidate URLs, but a URL in an argument is not proof of what the tool actually retrieved.
+
 ### What the audit says about provenance
 
 The conservative field-name inventory found only `input.messages.tool_call_id` among the configured lineage-like keys (**85 occurrences**). It did not find explicit `source_id`, `document_id`, `origin_id`, `parent_ids`, or a declared source-root DAG in the normalized schema.
 
-This does **not** prove that no source references are embedded in free text or tool outputs. It does mean the published trace schema, as loaded here, does not directly provide an attested source-root lineage suitable for a formal evidence-independence test. A tool-call identifier is not itself a source-root identifier, and agent/message ancestry is not accepted as a substitute.
+The content scan materially changes the assessment: TraceElephant does contain many source-reference candidates, including URLs, DOI strings and citation-like markers. Therefore, the earlier broad statement that the dataset contains no source references would be incorrect. However, the scan does **not** establish a validated mapping from each claim to the exact retrieved document/version, nor the derivation chain from retrieved content through intermediate agent messages to final claims. Nor does it prove source independence. Repeated URLs may be quoted, copied, searched for, or returned as metadata; distinct URLs may resolve to mirrors or versions of the same underlying source.
 
-**Research consequence:** TraceElephant is now an empirical external dataset for full-trace failure attribution and adapter validation. It cannot, without additional validated extraction/annotation, serve as ground truth for source-root independence or provenance-aware diagnosability. Do not report lineage-aware diagnosis accuracy on these 220 traces as though source-root lineage were available.
+**Research consequence:** TraceElephant can support a new, narrower empirical task: reference-candidate extraction and partial tool invocation/result linkage from full traces. It still cannot currently serve as ground truth for source-root independence or formal provenance-aware diagnosability without a manually validated subset and a documented annotation protocol. The next valid step is to sample matched and unmatched tool events, inspect their arguments/results, resolve canonical document identity, and annotate claim-to-source and source-derivation edges with adjudication. Only then can lineage-aware diagnosis be evaluated on that subset.
 
-The run is a dataset/schema audit only: no DeFA reproduction, LLM attribution calls, agent replays, or counterfactual interventions were performed.
+The run is a dataset content/schema audit only: no DeFA reproduction, LLM attribution calls, agent replays, or counterfactual interventions were performed.
 
-Audit workflow: https://github.com/SzymonZaw/TestD2/actions/runs/50354489780  
-Downloadable JSON report (30-day artifact): https://github.com/SzymonZaw/TestD2/actions/runs/50354489780/artifacts/17253161020
+Content scan workflow: https://github.com/SzymonZaw/TestD2/actions/runs/50358133714  
+Content scan report artifact (30-day retention): https://github.com/SzymonZaw/TestD2/actions/runs/50358133714/artifacts/17252299580  
+Earlier structural audit: https://github.com/SzymonZaw/TestD2/actions/runs/50354489780
