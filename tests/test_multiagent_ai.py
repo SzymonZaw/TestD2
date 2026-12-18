@@ -366,3 +366,42 @@ class ProvenanceLineageDiagnosisTests(unittest.TestCase):
             graph, min_independent_origins=2,
         )
         self.assertEqual(result.status, "AMBIGUOUS")
+
+
+class TraceComparisonBenchmarkTests(unittest.TestCase):
+    def test_lineage_benchmark_distinguishes_shared_and_disjoint_roots(self):
+        from multiagent_ai.trace_comparison import run_trace_comparison_benchmark
+        report = run_trace_comparison_benchmark()
+        rows = {item["scenario_id"]: item for item in report["per_scenario"]}
+        self.assertEqual(
+            rows["shared_origin_echo"]["output_only_no_lineage"]["status"],
+            "IDENTIFIED",
+        )
+        self.assertEqual(
+            rows["shared_origin_echo"]["full_trace_lineage_aware"]["status"],
+            "UNKNOWN",
+        )
+        self.assertEqual(
+            rows["independent_roots"]["full_trace_lineage_aware"]["status"],
+            "IDENTIFIED",
+        )
+
+    def test_incomplete_or_untrusted_lineage_fails_closed(self):
+        from multiagent_ai.trace_comparison import run_trace_comparison_benchmark
+        report = run_trace_comparison_benchmark()
+        rows = {item["scenario_id"]: item for item in report["per_scenario"]}
+        for scenario in ("incomplete_lineage", "untrusted_root"):
+            self.assertEqual(rows[scenario]["full_trace_lineage_aware"]["status"], "UNKNOWN")
+
+    def test_observational_equivalence_remains_ambiguous(self):
+        from multiagent_ai.trace_comparison import run_trace_comparison_benchmark
+        report = run_trace_comparison_benchmark()
+        row = next(item for item in report["per_scenario"]
+                   if item["scenario_id"] == "observational_equivalence")
+        self.assertEqual(row["full_trace_lineage_aware"]["status"], "AMBIGUOUS")
+
+    def test_dependency_proxy_is_explicitly_not_claimed_as_defa_reproduction(self):
+        from multiagent_ai.trace_comparison import run_trace_comparison_benchmark
+        report = run_trace_comparison_benchmark()
+        self.assertIn("not a faithful DeFA reproduction", report["protocol"]["deFA_fidelity"])
+        self.assertEqual(report["llm_calls"], 0)
