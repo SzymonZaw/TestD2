@@ -1,0 +1,27 @@
+\chapter{Metoda diagnozy uwzględniająca provenance}
+\label{ch:diagnosis}
+
+\section{Wymagania metody}
+Metoda powinna spełniać cztery podstawowe wymagania. Po pierwsze, musi uwzględniać pochodzenie informacji, a nie utożsamiać kanału agenta z niezależnym źródłem. Po drugie, powinna zachowywać hipotezy nierozróżnialne przy dostępnych obserwacjach. Po trzecie, musi zwracać UNKNOWN, gdy obserwacje nie pokrywają modelu lub są niewystarczające. Po czwarte, powinna umożliwiać wyjaśnienie, które obserwacje i relacje pochodzenia doprowadziły do wyniku.
+
+\section{Przepływ algorytmu}
+Planowana metoda składa się z etapów:
+\begin{enumerate}
+\item walidacja kompletności i zaufania do metadanych provenance;
+\item rekonstrukcja grafu pochodzenia obserwacji;
+\item agregacja dowodów z uwzględnieniem wspólnych źródeł i transformacji;
+\item wyznaczenie hipotez zgodnych z obserwacjami;
+\item ocena obserwacyjnej równoważności hipotez;
+\item zwrócenie statusu IDENTIFIED, AMBIGUOUS lub UNKNOWN wraz z uzasadnieniem i listą dowodów.
+\end{enumerate}
+
+\section{Aktywne pozyskiwanie pomiarów}
+Jeżeli diagnoza jest niejednoznaczna, system może wybrać dodatkowy pomiar, który najlepiej rozdzieli pozostałe hipotezy. W prostym modelu skończonym pomiar można oceniać przez liczbę różnych partycji hipotez indukowanych przez możliwe wyniki. Jest to heurystyka inspirowana aktywnym wyborem pomiaru w diagnostyce, a nie dowód optymalności ani pełna implementacja GDE.
+
+Wybór pomiaru powinien uwzględniać koszt, opóźnienie, ryzyko oraz to, czy nowy dowód jest rzeczywiście niezależny od już wykorzystanych źródeł. Ponowne wywołanie tego samego modelu na identycznym kontekście nie musi zwiększać niezależności dowodów.
+
+\section{Zaufanie do provenance}
+Deklarowane metadane pochodzenia mogą być błędne lub sfałszowane. Dlatego metoda nie może traktować samych pól identyfikujących źródło jako dowodu kryptograficznego. Docelowy system powinien otrzymywać zweryfikowane identyfikatory źródeł z kontrolowanej granicy ingestii, przechowywać integralność artefaktów i rejestrować transformacje w sposób audytowalny.
+
+\section{Wyjaśnialność diagnozy}
+Wynik powinien zawierać status, zbiór zgodnych hipotez, wykorzystane obserwacje, identyfikatory źródeł pierwotnych, wykryte zależności i powód abstencji. Dla UNKNOWN należy rozróżnić co najmniej brak danych, niekompletne provenance i wzorzec spoza modelu awarii. Rozróżnienie to jest istotne, ponieważ każda z tych sytuacji może wymagać innej reakcji.
