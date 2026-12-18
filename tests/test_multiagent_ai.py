@@ -407,6 +407,37 @@ class TraceComparisonBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["llm_calls"], 0)
 
 
+class TraceElephantContentAuditTests(unittest.TestCase):
+    def test_embedded_reference_scan_finds_candidates_without_claiming_lineage(self):
+        import runpy
+        from pathlib import Path
+        script = Path(__file__).resolve().parents[1] / "scripts" / "run_traceelephant_dataset_audit.py"
+        scan = runpy.run_path(str(script))["scan_embedded_references"]
+        cases = [{
+            "task_id": "task-1",
+            "trace": {"steps": [{
+                "step_id": "1",
+                "raw_record": {
+                    "input_context": {
+                        "messages": [
+                            {"content": "See https://example.org/paper.pdf and DOI 10.1234/abc.5678 [2]"}
+                        ]
+                    },
+                    "tool_logs": [{"content": "Source: docs/report.pdf"}],
+                },
+            }]},
+        }]
+        report = scan(cases)
+        counts = report["counts"]
+        self.assertEqual(counts["traces_with_url"], 1)
+        self.assertEqual(counts["traces_with_doi"], 1)
+        self.assertEqual(counts["traces_with_numeric_citation"], 1)
+        self.assertEqual(counts["traces_with_file_path"], 1)
+        self.assertEqual(counts["traces_with_source_language_marker"], 1)
+        self.assertTrue(report["interpretation"]["references_are_not_attested_lineage"])
+        self.assertTrue(report["interpretation"]["url_or_doi_does_not_establish_source_root_identity"])
+
+
 class TraceElephantAdapterTests(unittest.TestCase):
     def test_adapter_separates_gold_labels_from_model_visible_trace(self):
         from multiagent_ai.traceelephant import load_traceelephant_directory
