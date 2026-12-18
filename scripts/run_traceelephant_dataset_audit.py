@@ -470,7 +470,8 @@ def main() -> None:
             path: count for path, count in key_paths.items()
             if path.rsplit(".", 1)[-1].lower() in LINEAGE_KEYS
         }
-        embedded = scan_embedded_references(cases)\n        tool_log_audit = summarize_tool_log_events(cases)
+        embedded = scan_embedded_references(cases)
+        tool_log_audit = summarize_tool_log_events(cases)
         report = {
             "dataset": "TraceElephant/TraceElephant",
             "archive": {
