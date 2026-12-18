@@ -801,3 +801,10 @@ The safety policy now requires separately verified nominal-state evidence before
 Prototyp diagnozy ma teraz funkcję [diagnose_with_provenance](multiagent_ai/diagnosis.py), która wyprowadza niezależność dowodów z rozłączności pierwotnych korzeni grafu provenance, zamiast polegać wyłącznie na deklarowanych przez obserwacje identyfikatorach źródeł. Dokumentacja kontraktu i ograniczeń: [lineage independence v0.1](docs/provenance-lineage-independence-v0.1.md). Testy obejmują wspólny upstream, rozłączne korzenie, niekompletne/niezaufane lineage i obserwacyjną równoważność.
 
 Rozdziały rozprawy 3, 5 i 6 oraz bibliografia zostały rozszerzone o TraceElephant, DeFA, przegląd evidence tracing/execution provenance i failure-aware observability. To wymusza dalsze zawężenie hipotezy luki: samo provenance, graf zależności, pełne ślady i failure attribution są już badane. Systematyczny przegląd pozostaje otwarty, a nowość nie jest potwierdzona.
+
+
+### Porównanie DeFA i TraceElephant — 18.12.2026
+
+Dodano [audyt porównawczy DeFA/TraceElephant](docs/defa-traceelephant-comparative-audit-v0.1.md), [kontrolowany benchmark śladów i lineage](docs/trace-lineage-comparison-benchmark-v0.1.md) oraz [adapter danych TraceElephant](docs/traceelephant-dataset-adapter-v0.1.md). Kod: `multiagent_ai/trace_comparison.py` i `multiagent_ai/traceelephant.py`.
+
+Ważne: dependency-graph proxy nie jest reprodukcją DeFA. Adapter TraceElephant nie tworzy syntetycznego provenance, a gold labels pozostają poza trace'em wejściowym. Archiwum danych TraceElephant nie zostało jeszcze pobrane, a wyniki zewnętrzne nie zostały uruchomione. Kandydat na lukę pozostaje niepotwierdzony.
