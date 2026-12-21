@@ -60,6 +60,15 @@ class RAGAdapterTests(unittest.TestCase):
         self.assertEqual(result.status,"PARTIAL")
         self.assertEqual(result.unresolved_ids,("e2",))
 
+    def test_repeated_chunks_from_same_canonical_version_share_root(self):
+        data={"trace_id":"same-doc","steps":[{"retrievals":[
+            {"evidence_id":"chunk-1","canonical_source_id":"doc-A","source_version":"v3","attested":True},
+            {"evidence_id":"chunk-2","canonical_source_id":"doc-A","source_version":"v3","attested":True}]}]}
+        result=assess_rag_trace(data)
+        self.assertEqual(result.status,"VERIFIED_LINEAGE")
+        self.assertEqual(result.root_ids,("doc-A@v3",))
+        self.assertEqual(result.shared_ancestry_groups,(("chunk-1","chunk-2"),))
+
     def test_distinct_roots_not_called_independent(self):
         data={"trace_id":"t3","steps":[{"retrievals":[
             {"evidence_id":"e1","canonical_source_id":"doc-A","source_version":"v1","attested":True},
