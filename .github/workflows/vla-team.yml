@@ -42,6 +42,12 @@ jobs:
         run: python -m compileall -q multiagent_ai
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
+      - name: Run correlated evidence benchmark tests
+        run: python -m unittest discover -s tests -p "test_correlated_evidence.py" -v
+      - name: Smoke-test correlated evidence experiment
+        run: |
+          python -m multiagent_ai.correlated_evidence --episodes 300 --agents 5 --seed 17 > /tmp/correlated-evidence.json
+          python -c "import json; d=json.load(open('/tmp/correlated-evidence.json')); assert d['protocol'] == 'matched_marginal_correlated_evidence_confidence_gate_v1'; assert len(d['results']) == 12; assert all(len(v) == 5 for v in d['marginal_accuracy_observed_by_agent'].values())"
       - name: Smoke-test finite diagnosability and robust recovery model
         run: |
           python -m multiagent_ai.finite_model > /tmp/finite-model.txt
