@@ -44,6 +44,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
         run: python -m unittest discover -s tests -p "test_correlated_evidence.py" -v
+      - name: Run calibrated dependence and RAG adapter tests
+        run: python -m unittest discover -s tests -p 'test_correlated_evidence_advanced.py' -v
       - name: Smoke-test correlated evidence experiment
         run: |
           python -m multiagent_ai.correlated_evidence --episodes 5000 --agents 5 --seed 17 > /tmp/correlated-evidence.json
