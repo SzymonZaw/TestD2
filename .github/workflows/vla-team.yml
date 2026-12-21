@@ -46,6 +46,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_correlated_evidence.py" -v
       - name: Run calibrated dependence and RAG adapter tests
         run: python -m unittest discover -s tests -p 'test_correlated_evidence_advanced.py' -v
+      - name: Run repeated-seed calibrated dependence pilot
+        run: |
+          python -m multiagent_ai.correlated_evidence_advanced --seed-count 5 --calibration-episodes 1000 --test-episodes 1000 --bootstrap-samples 500 > /tmp/calibrated-dependence.json
+          python -c 'import json; d=json.load(open("/tmp/calibrated-dependence.json")); assert len(d["results"]) == 16; assert len(d["seeds"]) == 5; print(json.dumps(d["results"], sort_keys=True)); print(json.dumps(d["observed_test_marginal_accuracy"], sort_keys=True))'
       - name: Smoke-test correlated evidence experiment
         run: |
           python -m multiagent_ai.correlated_evidence --episodes 5000 --agents 5 --seed 17 > /tmp/correlated-evidence.json
