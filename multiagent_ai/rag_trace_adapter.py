@@ -51,7 +51,7 @@ def assess_rag_trace(payload: dict[str,Any]) -> RAGAssessment:
         if eid in memo:return memo[eid]
         if eid in visiting: cycle=True; return set()
         visiting.add(eid); parents=parent_map.get(eid,set())
-        result={eid} if not parents else set().union(*(roots(p) for p in parents))
+        result={str(verified[eid].get("canonical_source_id")) + "@" + str(verified[eid].get("source_version"))} if not parents else set().union(*(roots(p) for p in parents))
         visiting.remove(eid); memo[eid]=result; return result
     ancestry={eid:roots(eid) for eid in verified}
     if cycle: warnings.append("Cycle in derivation graph.")
