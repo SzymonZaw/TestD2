@@ -204,9 +204,8 @@ def run_experiment(
             for i in range(episodes)
         ]
         agent_rates = [
-            sum(vote == item.truth for item in generated)
-            / episodes
-            for vote in zip(*(item.votes for item in generated))
+            sum(item.votes[agent] == item.truth for item in generated) / episodes
+            for agent in range(agents)
         ]
         marginal_rates[regime] = agent_rates
         for method in METHODS:
