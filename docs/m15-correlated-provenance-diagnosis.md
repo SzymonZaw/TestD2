@@ -27,9 +27,12 @@ variables. Each observation-channel model specifies:
 - edge behavior: exact, omission, or false-present;
 - version behavior: exact or false-current attestation.
 
-The complete admissible family contains all 2 x 3 x 2 = 12 channel combinations.
+The complete admissible family contains all 2 x 3 x 2 x 2 = 24 channel combinations.
 A joint observation is one indivisible signature. The implementation does not
-factor it into independent reports.
+factor it into independent reports. A separate certificate may be either unavailable
+or trusted; a trusted certificate identifies the exact channel-mode triple. This is
+an explicit idealized independent-verifier assumption, not a claim that such a
+certificate is always available in deployed workflows.
 
 ## Compared methods
 
@@ -58,7 +61,7 @@ The benchmark crosses:
 - three actual edge modes;
 - two actual version-attestation modes.
 
-This yields 96 cases per family. Family-specific opaque tokens vary
+This yields 192 cases per family. Family-specific opaque tokens vary
 the observation encoding; they do not represent independent semantic graph
 topologies.
 
@@ -83,7 +86,7 @@ python -c "import json; d=json.load(open('results/m15-correlated-provenance.json
 
 ## Interpretation and limitations
 
-- The full-family result is only as complete as the 12 declared channel
+- The full-family result is only as complete as the 24 declared channel
   combinations. A missing real channel model is not detected by M12 itself.
 - Restricted baselines illustrate false confidence under closed-world
   assumptions; they are not competing certified methods.
