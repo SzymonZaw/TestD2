@@ -178,7 +178,8 @@ def _make_case(index: int, regime: str, rng: random.Random) -> Case:
     elif regime == "missing_provenance_edge":
         add(Node("root", rng.choice(("unknown", "invalid")), False, False))
         # The ground-truth dependency exists, but its edge is absent from the trace.
-        add(Node("derived", "trusted", True, False, true_parents=("root",)))
+        add(Node("derived", "trusted", True, False, true_parents=("root",),
+                 lineage_claim_complete=False))
         missing = 1
     elif regime == "false_completeness_attestation":
         add(Node("root", "invalid", False, False))
