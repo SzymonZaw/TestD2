@@ -183,6 +183,23 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         "mean_remaining_fault_hypotheses":means["remaining_fault_hypotheses"],
     }
 
+
+def _cost_strata(rows: list[dict[str,Any]]) -> list[dict[str,Any]]:
+    bands=((0.0,0.0,"zero"),(0.0,1.0,"(0,1]"),(1.0,2.0,"(1,2]"),
+           (2.0,4.0,"(2,4]"),(4.0,8.0,"(4,8]"),(8.0,12.0,"(8,12]"))
+    result=[]
+    for lo,hi,label in bands:
+        subset=[x for x in rows if
+                (x["query_cost"]==0.0 if label=="zero" else lo<x["query_cost"]<=hi)]
+        n=len(subset)
+        result.append({
+            "realized_cost_band":label,"episodes":n,
+            "correct_identification_rate":sum(x["correct"] for x in subset)/n if n else None,
+            "false_identification_rate":sum(x["false_identification"] for x in subset)/n if n else None,
+            "unsafe_probe_episode_rate":sum(x["unsafe_probe"] for x in subset)/n if n else None,
+        })
+    return result
+
 def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                seed_start: int=201, bootstrap_samples: int=500,
                budgets: tuple[float,...]=DEFAULT_BUDGETS,
@@ -221,6 +238,21 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                for x in paired]
         paired_diffs[f"{p}_minus_minimax_at_budget_{reference:g}"]={
             "estimate":sum(diffs)/len(diffs),"bootstrap_95":_boot(diffs,bootstrap_samples,seed_start+991+len(p))}
+    risk_coverage_frontier={}
+    for p in POLICIES:
+        risk_coverage_frontier[p]=[]
+        for b in budgets:
+            rows=records[(p,b)]
+            identified=sum(x["identified"] for x in rows)
+            risk_coverage_frontier[p].append({
+                "budget":b,
+                "coverage":identified/len(rows),
+                "selective_false_identification_risk":(
+                    sum(x["false_identification"] for x in rows)/identified if identified else None),
+                "unsafe_probe_episode_rate":sum(x["unsafe_probe"] for x in rows)/len(rows),
+                "mean_realized_cost":sum(x["query_cost"] for x in rows)/len(rows),
+            })
+    matched_cost_strata={p:_cost_strata(records[(p,reference)]) for p in POLICIES}
     return {
         "protocol":"adaptive_multifault_partial_observation_safety_noise_budget_stress_v2",
         "synthetic_only":True,"episodes_per_seed":episodes_per_seed,
@@ -230,6 +262,8 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
         "false_certificate_flip_probability_per_world_probe":false_certificate_rate,
         "policies":list(POLICIES),"results":summaries,
         "paired_differences_at_max_budget":paired_diffs,
+        "risk_coverage_frontier":risk_coverage_frontier,
+        "matched_realized_cost_strata_at_max_budget":matched_cost_strata,
         "generator_features":{
             "simultaneous_fault_sets":"1-3 faults per world; exact fault-set identification required",
             "partial_observability":"passive trace leaves a random subset of worlds compatible; actual world always retained",
