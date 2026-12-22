@@ -52,7 +52,9 @@ def _make_episode(rng: random.Random, *, common_shock_rate: float,
         k=rng.randint(2,4)
         labels=[f"o{x}" for x in range(k)]
         outcomes=tuple(rng.choice(labels) for _ in range(n))
-        true_safe=frozenset(i for i in range(n) if rng.random()<rng.uniform(0.62,0.94))
+        safe_fraction=rng.uniform(0.62,0.94)
+        safe_count=max((62*n+99)//100,min(n,round(n*safe_fraction)))
+        true_safe=frozenset(rng.sample(range(n),safe_count))
         declared=set(true_safe)
         for i in range(n):
             if rng.random()<false_certificate_rate:
