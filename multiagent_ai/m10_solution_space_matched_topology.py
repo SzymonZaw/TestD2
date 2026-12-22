@@ -56,7 +56,7 @@ def build_matched_pair(n, seed, tightness, fault_fraction, regime,
             n,base_edges,seed+attempt*104729+7919)
         if swaps==0 or set(edges)==set(base_edges):
             continue
-        right=_make_csp(n,edges,seed+130363,tightness,base_csp.domains)
+        right=_make_csp(n,edges,seed+130363,tightness,base_csp.domains,base_meta["planted_assignment"])
         outcome=m8.enumerate_diagnoses(right,faults)
         if (outcome["valid_worlds"]==reference["valid_worlds"] and
             outcome["diagnosis_count"]==reference["diagnosis_count"]):
