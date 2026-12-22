@@ -74,6 +74,17 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
         self.assertEqual(set(a["results"]["minimax_safe"]),{"1.0","2.0"})
         self.assertTrue(a["generator_features"]["adaptive_sequences"].startswith("policies repeatedly"))
 
+
+    def test_risk_coverage_and_matched_cost_outputs_are_present(self):
+        result=run_stress(episodes_per_seed=6,seed_count=2,seed_start=13,
+                          bootstrap_samples=100,budgets=(1.0,2.0))
+        self.assertEqual(set(result["risk_coverage_frontier"]),set(POLICIES))
+        self.assertEqual(len(result["risk_coverage_frontier"]["minimax_safe"]),2)
+        self.assertEqual(set(result["matched_realized_cost_strata_at_max_budget"]),set(POLICIES))
+        for policy in POLICIES:
+            bands=result["matched_realized_cost_strata_at_max_budget"][policy]
+            self.assertEqual(sum(x["episodes"] for x in bands),12)
+
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
                          false_certificate_rate=.1)
