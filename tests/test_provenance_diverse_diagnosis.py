@@ -41,6 +41,23 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
         self.assertEqual(result["queries"], 0)
         self.assertEqual(result["query_cost"], 0)
 
+    def test_provenance_diverse_uses_two_distinct_channels_not_the_third(self):
+        worlds = (frozenset({"retrieval"}), frozenset({"truncation"}))
+        probe = {
+            "name": "two_root_probe", "outcomes": ("x", "y"),
+            "true_safe": frozenset({0, 1}), "declared_safe": frozenset({0, 1}),
+            "validated_safe": frozenset({0, 1}), "groups": (0, 1, 2),
+            "observed": ("x", "x", "y"), "cost_per_channel": .5,
+        }
+        ep = {"worlds": worlds, "actual": 0, "initial": frozenset({0, 1}),
+              "probes": (probe,), "global_shock": False,
+              "group_shocks": (False,) * 16, "validator_shock": False}
+        result = run_episode(ep, "provenance_diverse", bounds={
+            "global": .001, "group": .01, "validator": .001,
+            "validation_flip": .001, "channel_noise": .001})
+        self.assertTrue(result["correct"])
+        self.assertEqual(result["query_cost"], 1.0)
+
     def test_disagreement_preserves_hypotheses_and_uses_fresh_roots(self):
         worlds = (frozenset({"retrieval"}), frozenset({"truncation"}))
         first = {
