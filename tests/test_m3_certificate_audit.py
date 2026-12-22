@@ -45,6 +45,7 @@ class M3CertificateAuditTests(unittest.TestCase):
             worlds, "o", ("real", "spurious"), coverage_claimed=True,
             feasible_witness_ids=("real",))
         self.assertEqual(result.candidate_world_ids, ("real",))
+        self.assertEqual(result.spurious_world_ids, ("spurious",))
         self.assertEqual(result.candidate_status, "IDENTIFIED")
         self.assertEqual(result.reference_status, "IDENTIFIED")
 
