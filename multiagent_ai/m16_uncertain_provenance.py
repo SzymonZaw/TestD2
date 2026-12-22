@@ -283,8 +283,12 @@ def run_m165(repeats=1, seeds=1, max_worlds=20_000, max_nodes=100_000, smoke=Fal
                 continue
 
             def reference():
+                # Include full enumeration in the measured reference cost.
+                measured_worlds = enumerate_uncertain_worlds(instance, max_worlds)
+                if measured_worlds is None:
+                    raise RuntimeError("preflight and timed enumeration disagree")
                 return {
-                    pair: _reference_status(worlds, *pair)
+                    pair: _reference_status(measured_worlds, *pair)
                     for pair in pairs
                 }
 
