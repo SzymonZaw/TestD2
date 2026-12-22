@@ -284,6 +284,12 @@ jobs:
           python -m unittest discover -s tests -p 'test_formal_model_v04.py' -v
           python -m multiagent_ai.formal_model_v04 > /tmp/formal-model-v04.txt
           python -c "from pathlib import Path; s=Path('/tmp/formal-model-v04.txt').read_text(); assert 'IDENTIFIED' in s and 'AMBIGUOUS' in s and 'UNKNOWN' in s; print('Formal Model v0.4 finite checker passed')"
+      - name: Run M3 finite certificate audit
+        run: |
+          python -m compileall -q multiagent_ai/m3_certificate_audit.py
+          python -m unittest discover -s tests -p 'test_m3_certificate_audit.py' -v
+          python -m multiagent_ai.m3_certificate_audit > /tmp/m3-certificate-audit.json
+          python -c "import json; d=json.load(open('/tmp/m3-certificate-audit.json')); f=d['false_certificate']; c=d['complete_joint_model']; assert f['candidate_status']=='UNKNOWN' and f['reference_status']=='AMBIGUOUS' and f['omitted_world_ids']; assert c['candidate_status']=='AMBIGUOUS' and c['reference_status']=='AMBIGUOUS'; assert d['exhaustive_soundness']['all_passed']; print('M3 finite certificate audit passed')"
       - name: Run exact M1 and uncertain-provenance M2 counterexamples
         run: |
           python -m compileall -q multiagent_ai/hidden_common_cause_model.py multiagent_ai/uncertain_provenance_queries_m2.py
