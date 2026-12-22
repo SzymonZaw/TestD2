@@ -51,7 +51,7 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
         }
         ep = {"worlds": worlds, "actual": 0, "initial": frozenset({0, 1}),
               "probes": (probe,), "global_shock": False,
-              "group_shocks": (False,) * 16, "validator_shock": False}
+              "group_shocks": (False,) * 8, "validator_shock": False}
         result = run_episode(ep, "provenance_diverse", bounds={
             "global": .001, "group": .01, "validator": .001,
             "validation_flip": .001, "channel_noise": .001})
@@ -108,8 +108,8 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
                           group_shock_rate=.2, validator_shock_rate=0)
         for probe in ep["probes"]:
             self.assertEqual(len(probe["groups"]), 3)
-            self.assertTrue(all(0 <= g < 16 for g in probe["groups"]))
-        self.assertEqual(len(ep["group_shocks"]), 16)
+            self.assertTrue(all(0 <= g < 8 for g in probe["groups"]))
+        self.assertEqual(len(ep["group_shocks"]), 8)
 
 
 if __name__ == "__main__":
