@@ -2,7 +2,7 @@ import unittest
 
 from multiagent_ai.m16_uncertain_provenance import generate_uncertain_instance
 from multiagent_ai.m16_controlled_scaling import (
-    enumerate_worlds_backtracking, run_m166, _sample_pairs,
+    enumerate_worlds_backtracking, run_m166, _sample_pairs, _edge_count,
 )
 
 
@@ -32,6 +32,11 @@ class M16ControlledScalingTests(unittest.TestCase):
         )
         if not complete:
             self.assertIsNone(worlds)
+
+    def test_sparse_edge_count_respects_topology_minimum(self):
+        self.assertEqual(_edge_count(8, "sparse", "path"), 7)
+        self.assertEqual(_edge_count(8, "sparse", "random_connected"), 7)
+        self.assertEqual(_edge_count(8, "sparse", "cycle"), 8)
 
     def test_sample_is_deterministic_and_bounded(self):
         instance = generate_uncertain_instance(
