@@ -49,6 +49,9 @@ class HeldOutRiskCoverageV8Tests(unittest.TestCase):
         self.assertEqual(result["test_factorial_case_count"], 80)
         self.assertEqual(result["test_structural_case_count"], 32)
         self.assertEqual(result["test_case_count"], 112)
+        self.assertEqual(result["train_family_count"], 8)
+        self.assertEqual(result["test_family_count"], 8)
+        self.assertTrue(result["family_split_ids_disjoint"])
         self.assertEqual(result["test_episode_count"], 112 * 4)
         self.assertEqual(result["summary"]["selective_pathwise_v6"]["cases"], 112)
         comparison = result["paired_differences"]["calibrated_risk_10pct_vs_v6"]
