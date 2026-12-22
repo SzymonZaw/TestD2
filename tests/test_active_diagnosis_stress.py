@@ -124,6 +124,7 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
                          validation_false_certificate_rate=0.002)
         self.assertTrue(all(p.validation_false_positive_bound==0.002 for p in ep["probes"]))
         self.assertTrue(all(isinstance(p.validated_safe,frozenset) for p in ep["probes"]))
+        self.assertTrue(all(len(p.true_safe) >= (62*ep["n"]+99)//100 for p in ep["probes"]))
 
 
     def test_paired_comparison_includes_risk_aware_policy(self):
