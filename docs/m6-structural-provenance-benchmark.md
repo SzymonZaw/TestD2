@@ -17,7 +17,7 @@ Each generated family contains:
 - root-fault variables;
 - shared registry-channel variables. Multiple edge-state variables are constrained by one latent channel state, so repeated reports are correlated rather than independent.
 
-The graph is a DAG by construction. Diagnosis contains source faults that can reach an evidence node in the active graph, and relevant corrupted shared-channel faults.
+The graph is a DAG by construction. Each deterministic seed selects one of two observation regimes: an **identified** regime fixes a single active source fault and a witnessed source-to-evidence path while leaving other edge uncertainty in place; an **ambiguous** regime leaves source-fault and registry-channel states uncertain. Diagnosis contains source faults that can reach an evidence node in the active graph, and relevant corrupted shared-channel faults. The benchmark therefore tests both singleton-diagnosis proofs and alternative-diagnosis witnesses.
 
 ## Compared methods
 
