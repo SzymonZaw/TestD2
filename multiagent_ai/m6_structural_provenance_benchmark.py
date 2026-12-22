@@ -65,6 +65,25 @@ def _frontier_width(nodes: tuple[str, ...], edges: tuple[Edge, ...]) -> int:
     return width
 
 
+def _path_edges(edges: tuple[Edge, ...], start: str, target: str) -> list[Edge] | None:
+    adjacency: dict[str, list[Edge]] = {}
+    for edge in edges:
+        adjacency.setdefault(edge.source, []).append(edge)
+
+    def visit(node: str, seen: set[str]) -> list[Edge] | None:
+        if node == target:
+            return []
+        for edge in adjacency.get(node, ()):
+            if edge.target in seen:
+                continue
+            suffix = visit(edge.target, seen | {edge.target})
+            if suffix is not None:
+                return [edge, *suffix]
+        return None
+
+    return visit(start, {start})
+
+
 def build_provenance_model(width: int, seed: int) -> ProvenanceModel:
     """Create one reproducible DAG with shared latent registry channels.
 
@@ -120,15 +139,40 @@ def build_provenance_model(width: int, seed: int) -> ProvenanceModel:
 
     domains: dict[str, tuple[str, ...]] = {}
     constraints: list[Constraint] = []
+    regime = "identified" if seed % 2 == 0 else "ambiguous"
+    selected_root = None
+    forced_path_edge_ids: set[str] = set()
+    if regime == "identified":
+        for root in roots:
+            path = next(
+                (_path_edges(edges, root, target) for target in evidence
+                 if _path_edges(edges, root, target) is not None),
+                None,
+            )
+            if path is not None:
+                selected_root = root
+                forced_path_edge_ids = {edge.edge_id for edge in path}
+                break
+        if selected_root is None:
+            raise RuntimeError("generated DAG has no root-to-evidence path")
+
     root_fault_vars = tuple((root, f"fault_{root}") for root in roots)
-    for _, variable in root_fault_vars:
-        domains[variable] = ("0", "1")
+    for root, variable in root_fault_vars:
+        if regime == "identified":
+            domains[variable] = ("1",) if root == selected_root else ("0",)
+        else:
+            domains[variable] = ("0", "1")
+
     group_vars = tuple((group, f"registry_{group}") for group in group_names)
     for _, variable in group_vars:
-        domains[variable] = ("clean", "corrupt")
+        domains[variable] = ("clean",) if regime == "identified" else ("clean", "corrupt")
+
     for edge in edges:
         variable = edge.edge_id
-        domains[variable] = ("0", "1")
+        if edge.edge_id in forced_path_edge_ids:
+            domains[variable] = ("1",)
+        else:
+            domains[variable] = ("0", "1")
         if edge.group is not None:
             registry_var = dict(group_vars)[edge.group]
             constraints.append(Constraint(
@@ -139,6 +183,7 @@ def build_provenance_model(width: int, seed: int) -> ProvenanceModel:
     csp = FiniteCSP(domains, constraints)
     metadata = {
         "width_parameter": width,
+        "regime": regime,
         "node_count": len(nodes),
         "root_count": len(roots),
         "intermediate_count": len(internal),
@@ -154,7 +199,7 @@ def build_provenance_model(width: int, seed: int) -> ProvenanceModel:
         ),
         "frontier_width": _frontier_width(nodes, edges),
         "variable_count": len(domains),
-        "cartesian_assignments": 2 ** sum(len(v) == 2 for v in domains.values()),
+        "cartesian_assignments": __import__("math").prod(len(v) for v in domains.values()),
     }
     return ProvenanceModel(
         csp, roots, evidence, nodes, edges, root_fault_vars, group_vars, metadata
