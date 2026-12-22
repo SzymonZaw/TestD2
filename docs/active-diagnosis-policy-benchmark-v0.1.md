@@ -4,7 +4,7 @@
 
 ## Research question
 
-When several fault hypotheses produce the same passive trace, does selecting an additional safe observation improve diagnosis compared with no query, random safe query, or cheapest safe query? How close does a minimax policy come to a clairvoyant upper bound?
+When several fault hypotheses produce the same passive trace, does selecting an additional safe observation improve diagnosis compared with no query, random safe query, or cheapest safe query? How close does a minimax policy come to a clairvoyant expected-success upper bound?
 
 ## Compared policies
 
@@ -12,7 +12,7 @@ When several fault hypotheses produce the same passive trace, does selecting an 
 2. **Random safe:** uniformly samples among probes certified safe in every currently compatible world and with a non-constant predicted outcome.
 3. **Cheapest safe:** selects the lowest-cost probe among that same eligible set; ties are broken by worst-case partition size and name.
 4. **Minimax safe:** minimizes the largest possible remaining world set, then cost and name.
-5. **Clairvoyant oracle:** privileged upper bound; it knows the hidden actual world and selects the universally safe probe with the smallest outcome cell for that actual world, then cost and worst-case size. It is not deployable and must not be presented as a practical baseline.
+5. **Clairvoyant oracle:** privileged expected-success upper bound; it knows the hidden actual world and each probe's noise probability. It maximizes the modeled probability of a correct unique diagnosis (for this noise model, `1 - noise` when the expected outcome cell is a singleton, otherwise zero), then breaks ties by cost and worst-case partition size. It is not deployable and must not be presented as a practical baseline.
 
 All policies are evaluated on the same generated episode and same realized noisy outcome for each candidate probe (paired design). Hidden world labels are not passed to the four non-oracle selection policies.
 
@@ -37,7 +37,7 @@ The planner sees the finite candidate-world set, safety certificates, costs, and
 - UNKNOWN rate: fraction receiving an outcome matching no modeled world;
 - unsafe recovery rate: wrong unique diagnosis, treated as a hazardous recovery choice;
 - query rate and mean query cost;
-- mean remaining compatible hypotheses;
+- mean remaining hypotheses, counting an out-of-model result conservatively as unresolved at the original candidate-set size;\n- mean remaining hypotheses conditional on a modeled outcome;
 - unsafe probe rate under the supplied safety certificates.
 
 Binomial metrics include 95% Wilson intervals. Mean query cost and remaining hypotheses include episode-bootstrap percentile intervals. Paired bootstrap differences compare each policy's correct-identification rate with minimax on the same episodes.
@@ -54,7 +54,7 @@ The CI runs 5,000 episodes (five seeds, 1,000 episodes per seed) and validates t
 
 ## Interpretation constraints
 
-- The oracle is intentionally clairvoyant; it is an upper bound, not a fair deployable competitor.
+- The oracle is intentionally clairvoyant about the actual world and probe-noise model. It is an upper bound on expected one-step correct-identification probability over the same safe-probe set, not a fair deployable competitor. Finite-sample estimates can still fluctuate.
 - The synthetic outcome map and safety certificate are assumptions. A zero unsafe-probe rate is guaranteed by filtering and is not evidence that real-world probes are safe.
 - Fault labels are unique by construction. Real workflows may contain multiple faults with indistinguishable downstream effects.
 - Task completion is operationalized narrowly as correct unique fault identification. No recovery execution, LLM inference, tool side effect, or end-to-end task completion is simulated.
