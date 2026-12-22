@@ -1,0 +1,29 @@
+name: M16 generator, CSP, and scaling validation
+
+on:
+  pull_request:
+    paths:
+      - "multiagent_ai/m16_provenance_identifiability.py"
+      - "tests/test_m16_provenance_identifiability.py"
+      - ".github/workflows/m16-generator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  m16-generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile M16 module
+        run: python -m py_compile multiagent_ai/m16_provenance_identifiability.py
+      - name: Run M16 tests
+        run: python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
+      - name: Run generator smoke test
+        run: python -m multiagent_ai.m16_provenance_identifiability --smoke
+      - name: Run M16.2 CSP comparison smoke test
+        run: python -m multiagent_ai.m16_provenance_identifiability --compare
