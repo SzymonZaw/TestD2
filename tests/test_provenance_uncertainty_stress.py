@@ -28,8 +28,13 @@ class ProvenanceUncertaintyStressTests(unittest.TestCase):
         # The visible graph merges the two correct records, but cannot reveal
         # whether this is a shared cause or simply one source copied twice.
         roots = {e.visible_root for e in episode["evidence"]}
-        self.assertLess(len(roots), len(episode["evidence"]))
+        self.assertEqual(roots, {"origin-A", "origin-B", "origin-C"})
         self.assertFalse(_predict(episode, "conservative_unknown")[1])
+        # The policy sees two complete roots agreeing on the wrong answer and
+        # cannot infer their unrecorded shared cause.
+        prediction, abstained, _ = _predict(episode, "visible_root_dedup")
+        self.assertFalse(abstained)
+        self.assertNotEqual(prediction, episode["truth"])
 
     def test_mixed_corruption_triggers_unknown(self):
         episode = _episode(4, 3, "mixed")
