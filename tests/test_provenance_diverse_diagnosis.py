@@ -103,7 +103,7 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
             for policy in ("correlation_aware", "provenance_diverse"):
                 self.assertEqual(cell["policies"][policy]["episodes_over_risk_budget"], 0)
 
-    def test_three_distinct_sources_have_independent_group_shocks_in_generator(self):
+    def test_generator_has_three_channels_and_eight_reused_root_groups(self):
         ep = make_episode(random.Random(77), global_shock_rate=0,
                           group_shock_rate=.2, validator_shock_rate=0)
         for probe in ep["probes"]:
