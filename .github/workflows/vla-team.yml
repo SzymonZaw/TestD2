@@ -89,6 +89,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v5.py' -v
           python -m multiagent_ai.uncertainty_isolation_benchmark_v5 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v5.json
           python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v5.json')); assert d['protocol']=='selective_attestation_rag_provenance_benchmark_v5'; assert d['case_count']==1000; assert d['episode_count']==5000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['selective_attestation_vs_dependency_aware_hold'].values()); assert d['summary']['oracle_upper_bound']['unsafe_continuations']==0; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run pathwise selective-attestation RAG provenance benchmark v6
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v6.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v6.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v6 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v6.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v6.json')); assert d['protocol']=='pathwise_selective_attestation_rag_provenance_benchmark_v6'; assert d['base_case_count']==1000; assert d['structural_case_count']==400; assert d['case_count']==1400; assert d['episode_count']==5600; assert d['scenario_results']['independent-conflict']['selective_pathwise_v6']['unsafe_continuations']==0; assert d['scenario_results']['shared-conflict']['selective_pathwise_v6']['coverage']==0; assert all(x['independent_families']==100 for x in d['paired_differences']['selective_pathwise_v6_vs_selective_attestation_v5'].values()); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['scenario_results'],sort_keys=True))"
+      - name: Upload pathwise selective-attestation RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v6
+          path: /tmp/rag-uncertainty-isolation-v6.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload selective-attestation RAG provenance results
         uses: actions/upload-artifact@v4
         with:
