@@ -65,6 +65,11 @@ class FiniteCSP:
                     return False
             return True
 
+        # Constraint degree is static; precompute it once rather than
+        # rescanning every factor at every search node.
+        degree = {v: sum(v in c.variables for c in self.constraints)
+                  for v in self.domains}
+
         def dfs() -> Assignment | None:
             nonlocal visited, exhausted
             if visited >= max_nodes:
@@ -77,8 +82,6 @@ class FiniteCSP:
                 candidate = dict(assigned)
                 return candidate if consistent() and predicate(candidate) else None
             # MRV, then highest constraint degree, then deterministic name.
-            degree = {v: sum(v in c.variables for c in self.constraints)
-                      for v in self.domains}
             var = min((v for v in self.domains if v not in assigned),
                       key=lambda v: (len(self.domains[v]), -degree[v], v))
             for value in self.domains[var]:
