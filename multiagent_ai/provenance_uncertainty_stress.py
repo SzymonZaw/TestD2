@@ -65,10 +65,13 @@ def _episode(seed: int, episode_id: int, condition: str) -> dict[str, Any]:
         # Two nominally different correct roots share a hidden cause. No
         # observable flag exposes it: this is intentionally unidentifiable.
         hidden_common_cause = True
+        # A and B have distinct, apparently complete roots but share an
+        # unrecorded upstream cause that flips both answers. C (and its copies)
+        # now supports the truth. Nothing in visible metadata signals the cause.
         evidence = [
-            Evidence(e.evidence_id, e.answer,
-                     "origin-A" if e.evidence_id == "base-B" else e.visible_root,
-                     e.lineage_complete, e.root_attested)
+            Evidence(e.evidence_id,
+                     wrong if e.evidence_id in {"base-A", "base-B"} else truth,
+                     e.visible_root, e.lineage_complete, e.root_attested)
             for e in evidence
         ]
         # The two correct records now collapse to one visible lineage. This
@@ -91,9 +94,11 @@ def _units(episode: dict[str, Any], policy: str) -> tuple[list[tuple[str, str]],
         return [(e.evidence_id, e.answer) for e in evidence], False
     grouped: dict[str, list[str]] = defaultdict(list)
     for e in evidence:
-        # Unknown lineage is never promoted to a unique independent root.
-        key = e.visible_root if e.visible_root is not None else f"unknown:{e.evidence_id}"
-        grouped[key].append(e.answer)
+        # Missing lineage is excluded from root-counting, never promoted to a
+        # fresh independent root. Conservative mode above abstains entirely.
+        if e.visible_root is None:
+            continue
+        grouped[e.visible_root].append(e.answer)
     # A lineage group can support at most one vote; conflicting content within
     # a group is treated as unusable rather than selecting a convenient record.
     units = []
