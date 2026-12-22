@@ -77,13 +77,14 @@ def run_benchmark(noise_sizes=(4, 8, 12, 16), max_nodes=2_000_000):
             "statuses_match": enum["status"] == symbolic.status,
         })
     return {
-        "protocol": "m5_enumeration_vs_symbolic_scaling_v1",
+        "protocol": "m5_enumeration_vs_symbolic_scaling_v2",
         "max_nodes": max_nodes,
         "rows": rows,
         "all_statuses_match": all(r["statuses_match"] for r in rows),
         "caveat": ("Single-process Python microbenchmark; timings and traced memory "
-                   "are environment-dependent. CSP search remains exponential "
-                   "for this deliberately hard coverage query."),
+                   "are environment-dependent. Coverage pruning exploits the "
+                   "candidate-cube structure; alternative-diagnosis search can "
+                   "still be exponential in general."),
     }
 
 if __name__ == "__main__":
