@@ -89,7 +89,7 @@ def _choose(probes: tuple[dict[str, Any], ...], candidates: frozenset[int],
     for p in probes:
         if p["name"] in used:
             continue
-        channels = 1 if policy == "minimax" else (3 if policy in ("provenance_diverse", "oracle") else 2)
+        channels = 1 if policy == "minimax" else (3 if policy == "oracle" else 2)
         cost = channels * p["cost_per_channel"]
         if spent + cost > budget + 1e-12:
             continue
@@ -106,10 +106,10 @@ def _choose(probes: tuple[dict[str, Any], ...], candidates: frozenset[int],
             continue
         if policy == "provenance_diverse":
             groups = p["groups"]
-            if len(set(groups)) != 3 or set(groups) & set(used_groups):
+            if len(set(groups[:2])) != 2 or set(groups[:2]) & set(used_groups):
                 continue
             validator_bound = bounds["validator"] + len(candidates) * (len(used) + 1) * bounds["validation_flip"]
-            error_bound = bounds["global"] + (bounds["group"] + bounds["channel_noise"]) ** 3
+            error_bound = bounds["global"] + (bounds["group"] + bounds["channel_noise"]) ** 2
             if validator_bound + error_bound > risk_budget:
                 continue
         elif policy == "correlation_aware":
@@ -165,7 +165,7 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
                 continue
             observations = (expected, expected, expected)
         elif policy == "minimax":
-            observations = p["observed"][:1]
+            observations = p["observed"][:2][:1]
         elif policy in ("nominal_two_channel", "correlation_aware"):
             observations = p["observed"][:2]
             if policy == "correlation_aware":
@@ -178,7 +178,7 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
         else:
             observations = p["observed"]
             risk_bound_max = max(risk_bound_max,
-                bounds["global"] + (bounds["group"] + bounds["channel_noise"]) ** 3
+                bounds["global"] + (bounds["group"] + bounds["channel_noise"]) ** 2
                 + bounds["validator"]
                 + len(candidates) * (len(used) + 1) * bounds["validation_flip"])
         spent += len(observations) * p["cost_per_channel"]
