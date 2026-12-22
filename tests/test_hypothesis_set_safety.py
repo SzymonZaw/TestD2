@@ -13,8 +13,18 @@ class HypothesisSetSafetyTests(unittest.TestCase):
     def test_robust_action_is_intersection_over_all_worlds(self):
         model=example_model()
         d=model.decide(("answer=42","trace=partial"))
-        self.assertEqual(d.status,"CERTIFIED")
+        self.assertEqual(d.status,"NO_COMMON_SAFE_ACTION")
         self.assertEqual(d.robust_actions,())
+
+
+    def test_nonempty_intersection_certifies_only_common_action(self):
+        worlds=(
+            World("a",frozenset({"f"}),"s1",("o",),True,("r1",),None,frozenset({"safe","local-a"})),
+            World("b",frozenset({"g"}),"s2",("o",),True,("r2",),"latent",frozenset({"safe","local-b"})),
+        )
+        decision=HypothesisSetModel(worlds,complete=True).decide(("o",))
+        self.assertEqual(decision.status,"CERTIFIED")
+        self.assertEqual(decision.robust_actions,("safe",))
 
     def test_no_common_action_is_not_relabelled_hold(self):
         model=example_model()
