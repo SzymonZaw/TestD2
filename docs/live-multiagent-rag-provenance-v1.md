@@ -78,7 +78,7 @@ This is a working experimental harness, not a completed empirical result. No liv
 - `provenance_blind`: count all retrieved records.
 - `document_version_dedup`: group by document ID and version; different document IDs remain separate.
 - `visible_root_dedup`: group by the visible origin label (a baseline, not a proof of independence).
-- `ancestry_root_dedup`: follow explicit `derived_from_ids` parent edges in the provenance graph and group by known root ancestry.
+- `ancestry_root_dedup`: follow explicit `derived_from_ids` parent edges in the provenance graph and merge overlapping root-ancestry components, including multi-parent derivations.
 - `conservative_unknown`: abstain before model continuation when lineage is incomplete, unattested, or missing.
 
 The ancestry policy can only recover parent links actually present in the input metadata. It cannot infer an unrecorded hidden common cause.
