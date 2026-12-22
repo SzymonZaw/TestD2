@@ -56,7 +56,7 @@ class OpenAICompatibleClient:
     """Minimal Chat Completions client; never logs or returns the API key."""
 
     def __init__(self, *, base_url: str, api_key: str, model: str,
-                 timeout: float = 90.0) -> None:
+                 timeout: float = 90.0, api_mode: str = "responses") -> None:
         if not base_url.startswith("https://") and not base_url.startswith("http://127.0.0.1"):
             raise ValueError("Provider base URL must use HTTPS (HTTP is allowed only on localhost).")
         if not api_key.strip() or not model.strip():
@@ -64,7 +64,10 @@ class OpenAICompatibleClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
+        if api_mode not in {"responses", "chat_completions"}:
+            raise ValueError("api_mode must be responses or chat_completions.")
         self.timeout = timeout
+        self.api_mode = api_mode
 
     @classmethod
     def from_env(cls) -> "OpenAICompatibleClient":
@@ -73,19 +76,42 @@ class OpenAICompatibleClient:
             api_key=os.environ["RAG_LLM_API_KEY"],
             model=os.environ["RAG_LLM_MODEL"],
             timeout=float(os.environ.get("RAG_LLM_TIMEOUT", "90")),
+            api_mode=os.environ.get("RAG_LLM_API_MODE", "responses"),
         )
 
+    @staticmethod
+    def _extract_text(body: dict[str, Any], api_mode: str) -> str:
+        if api_mode == "chat_completions":
+            text = body["choices"][0]["message"]["content"]
+        else:
+            text = body.get("output_text")
+            if not isinstance(text, str):
+                fragments = []
+                for item in body.get("output", []):
+                    for content in item.get("content", []):
+                        if content.get("type") == "output_text" and isinstance(content.get("text"), str):
+                            fragments.append(content["text"])
+                text = "\\n".join(fragments)
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("No textual output in provider response.")
+        return text
+
     def complete(self, *, system: str, user: str) -> dict[str, Any]:
-        payload = json.dumps({
-            "model": self.model,
-            "temperature": 0,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-        }).encode("utf-8")
+        if self.api_mode == "responses":
+            request_body = {"model": self.model, "instructions": system, "input": user}
+            endpoint = "/responses"
+        else:
+            request_body = {
+                "model": self.model, "temperature": 0,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            }
+            endpoint = "/chat/completions"
+        payload = json.dumps(request_body).encode("utf-8")
         request = urllib.request.Request(
-            self.base_url + "/chat/completions", data=payload,
+            self.base_url + endpoint, data=payload,
             headers={"Authorization": "Bearer " + self.api_key,
                      "Content-Type": "application/json"},
             method="POST",
@@ -101,11 +127,9 @@ class OpenAICompatibleClient:
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"LLM provider request failed: {type(exc).__name__}.") from None
         try:
-            text = body["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
-            raise RuntimeError("LLM provider response lacked choices[0].message.content.") from None
-        if not isinstance(text, str) or not text.strip():
-            raise RuntimeError("LLM provider returned empty message content.")
+            text = self._extract_text(body, self.api_mode)
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise RuntimeError("LLM provider response lacked supported text output.") from None
         return {
             "text": text,
             "provider": self.base_url,
