@@ -36,7 +36,8 @@ def _diagnosis(cause: str, edge: str, version: str) -> str:
 
 
 def _encode(cause: str, edge: str, version: str, report_mode: str,
-            edge_mode: str, version_mode: str, labels: dict[str, str]) -> str:
+            edge_mode: str, version_mode: str, attestation_mode: str,
+            labels: dict[str, str]) -> str:
     if report_mode == "honest":
         reports = labels["shared_report"] if cause == "shared" else labels["independent_reports"]
     elif report_mode == "shared_collision":
@@ -59,7 +60,13 @@ def _encode(cause: str, edge: str, version: str, report_mode: str,
         version_obs = labels["version_current"]
     else:
         raise ValueError(f"unknown version mode: {version_mode}")
-    return f"{reports};{edge_obs};{version_obs}"
+    if attestation_mode == "trusted":
+        proof = f"proof=trusted:{report_mode}:{edge_mode}:{version_mode}"
+    elif attestation_mode == "unavailable":
+        proof = "proof=none"
+    else:
+        raise ValueError(f"unknown attestation mode: {attestation_mode}")
+    return f"{reports};{edge_obs};{version_obs};{proof}"
 
 
 def _family_labels(family: int) -> dict[str, str]:
@@ -76,15 +83,16 @@ def _family_labels(family: int) -> dict[str, str]:
 
 
 def make_channel_model(name: str, report_mode: str, edge_mode: str,
-                       version_mode: str, labels: dict[str, str]) -> ChannelModel:
-    if report_mode not in REPORT_MODES or edge_mode not in EDGE_MODES or version_mode not in VERSION_MODES:
+                       version_mode: str, attestation_mode: str,
+                       labels: dict[str, str]) -> ChannelModel:
+    if report_mode not in REPORT_MODES or edge_mode not in EDGE_MODES or version_mode not in VERSION_MODES or attestation_mode not in ("trusted", "unavailable"):
         raise ValueError("invalid channel mode")
     domains = {
         "cause": ("shared", "independent"),
         "edge_truth": ("present", "missing"),
         "version_truth": ("current", "stale"),
         "observation": tuple(sorted({
-            _encode(c, e, v, report_mode, edge_mode, version_mode, labels)
+            _encode(c, e, v, report_mode, edge_mode, version_mode, attestation_mode, labels)
             for c, e, v in itertools.product(
                 ("shared", "independent"), ("present", "missing"), ("current", "stale")
             )
@@ -98,7 +106,7 @@ def make_channel_model(name: str, report_mode: str, edge_mode: str,
     }
     allowed = frozenset(
         (cause, edge, version,
-         _encode(cause, edge, version, report_mode, edge_mode, version_mode, labels),
+         _encode(cause, edge, version, report_mode, edge_mode, version_mode, attestation_mode, labels),
          _diagnosis(cause, edge, version))
         for cause, edge, version in itertools.product(
             ("shared", "independent"), ("present", "missing"), ("current", "stale")
@@ -114,17 +122,18 @@ def make_model_family(family: int) -> tuple[ChannelModel, ...]:
     labels = _family_labels(family)
     return tuple(
         make_channel_model(
-            f"f{family:04d}_{report}_{edge}_{version}",
-            report, edge, version, labels,
+            f"f{family:04d}_{report}_{edge}_{version}_{attestation}",
+            report, edge, version, attestation, labels,
         )
-        for report, edge, version in itertools.product(REPORT_MODES, EDGE_MODES, VERSION_MODES)
+        for report, edge, version, attestation in itertools.product(REPORT_MODES, EDGE_MODES, VERSION_MODES, ("trusted", "unavailable"))
     )
 
 
 def planted_observation(family: int, cause: str, edge: str, version: str,
-                        report_mode: str, edge_mode: str, version_mode: str) -> str:
+                        report_mode: str, edge_mode: str, version_mode: str,
+                        attestation_mode: str) -> str:
     return _encode(cause, edge, version, report_mode, edge_mode, version_mode,
-                   _family_labels(family))
+                   attestation_mode, _family_labels(family))
 
 
 def _run(models: tuple[ChannelModel, ...], observation: str, max_nodes: int) -> dict[str, Any]:
@@ -154,10 +163,10 @@ def run_benchmark(families: int = 20, max_nodes: int = 100_000) -> dict[str, Any
         )
         for cause, edge, version, actual_report, actual_edge, actual_version in itertools.product(
             ("shared", "independent"), ("present", "missing"), ("current", "stale"),
-            REPORT_MODES, EDGE_MODES, VERSION_MODES,
+            REPORT_MODES, EDGE_MODES, VERSION_MODES, ("trusted", "unavailable"),
         ):
             observation = planted_observation(
-                family, cause, edge, version, actual_report, actual_edge, actual_version
+                family, cause, edge, version, actual_report, actual_edge, actual_version, actual_attestation
             )
             oracle = _diagnosis(cause, edge, version)
             full = _run(all_models, observation, max_nodes)
@@ -167,7 +176,7 @@ def run_benchmark(families: int = 20, max_nodes: int = 100_000) -> dict[str, Any
             row = {
                 "family": family, "cause": cause, "edge_truth": edge,
                 "version_truth": version, "actual_report_mode": actual_report,
-                "actual_edge_mode": actual_edge, "actual_version_mode": actual_version,
+                "actual_edge_mode": actual_edge, "actual_version_mode": actual_version, "actual_attestation_mode": actual_attestation,
                 "observation": observation, "oracle_diagnosis": oracle,
                 "full_robust": full, "independence_assumption": indep,
                 "exact_provenance_assumption": prov, "combined_naive": combined,
@@ -202,7 +211,7 @@ def run_benchmark(families: int = 20, max_nodes: int = 100_000) -> dict[str, Any
         }
     return {
         "protocol": "m15_correlated_provenance_diagnosis_v1",
-        "families": families, "cases": len(rows), "models_per_complete_family": 12,
+        "families": families, "cases": len(rows), "models_per_complete_family": 24,
         "summaries": summaries, "rows": rows,
         "limitations": [
             "Finite synthetic model; not annotated real agent traces.",
