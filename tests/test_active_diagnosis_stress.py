@@ -2,7 +2,7 @@ import random
 import unittest
 
 from multiagent_ai.active_diagnosis_stress import (
-    POLICIES, Probe, _make_episode, _run, run_stress
+    POLICIES, Probe, _make_episode, _observe, _observe_independent_verifier, _run, run_stress
 )
 
 class ActiveDiagnosisStressTests(unittest.TestCase):
@@ -136,6 +136,65 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
             for summary in result["results"][policy].values():
                 self.assertEqual(summary["episodes_exceeding_safety_risk_budget"],0)
                 self.assertLessEqual(summary["maximum_certified_probe_risk_bound_observed"],0.05+1e-12)
+
+
+    def test_validator_common_cause_marks_unsafe_worlds_as_certified(self):
+        ep=_make_episode(random.Random(303),common_shock_rate=0.0,
+                         false_certificate_rate=0.0,
+                         validation_false_certificate_rate=0.0,
+                         validator_common_shock_rate=1.0,
+                         verifier_common_cause_rate=0.0)
+        self.assertTrue(ep["validator_common_shock"])
+        self.assertTrue(all(p.validated_safe==frozenset(range(ep["n"])) for p in ep["probes"]))
+        self.assertTrue(any(len(p.true_safe)<ep["n"] for p in ep["probes"]))
+
+    def test_correlated_verifier_repeats_primary_common_shock(self):
+        p=Probe("shared",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        ep=self._episode([p],common=True)
+        ep["verifier_common_cause"]=True
+        primary=_observe(ep,p,random.Random(1))
+        verifier=_observe_independent_verifier(ep,p,random.Random(2),primary)
+        self.assertEqual(primary,verifier)
+        self.assertNotEqual(primary,p.outcomes[ep["actual"]])
+
+    def test_nominal_risk_aware_policy_can_be_fooled_by_shared_validator_blindspot(self):
+        p=Probe("blindspot",("left","right"),frozenset({1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        ep=self._episode([p],actual=0,common=False)
+        r=_run(ep,"risk_aware_minimax",2.0,random.Random(4))
+        self.assertTrue(r["unsafe_probe"])
+        self.assertEqual(r["queries"],1)
+
+    def test_nominal_risk_aware_can_accept_shared_wrong_observation(self):
+        p=Probe("same_wrong_answer",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        ep=self._episode([p],actual=0,common=True)
+        ep["verifier_common_cause"]=True
+        r=_run(ep,"risk_aware_minimax",2.0,random.Random(5))
+        self.assertTrue(r["false_identification"])
+        self.assertFalse(r["unknown"])
+
+    def test_correlation_aware_policy_rejects_excess_common_cause_bound(self):
+        p=Probe("blindspot",("left","right"),frozenset({1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        ep=self._episode([p],actual=0,common=False)
+        r=_run(ep,"correlation_aware_minimax",2.0,random.Random(6),
+               safety_risk_budget=0.05,validator_common_shock_bound=0.05,
+               common_shock_bound=0.15,verifier_common_cause_bound=0.5)
+        self.assertEqual(r["queries"],0)
+        self.assertFalse(r["unsafe_probe"])
+        self.assertTrue(r["unresolved"])
+
+    def test_correlation_aware_policy_can_proceed_under_small_bounded_dependence(self):
+        p=Probe("safe_probe",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        ep=self._episode([p],actual=0,common=False)
+        r=_run(ep,"correlation_aware_minimax",2.0,random.Random(7),
+               safety_risk_budget=0.05,validator_common_shock_bound=0.005,
+               common_shock_bound=0.15,verifier_common_cause_bound=0.01)
+        self.assertTrue(r["correct"])
+        self.assertEqual(r["queries"],1)
 
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
