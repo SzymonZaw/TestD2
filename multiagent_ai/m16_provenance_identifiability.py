@@ -203,13 +203,212 @@ def run_smoke():
                 "Topology labels denote base skeletons; matched edge counts add seeded chords.",
                 "No CSP solver, tree-decomposition solver, or uncertain channel model yet."]}
 
+
+@dataclass(frozen=True)
+class PairCSPDiagnosis:
+    left: int
+    right: int
+    status: str
+    possible_relations: tuple[str, ...]
+    witness_equal: tuple[int, ...] | None
+    witness_different: tuple[int, ...] | None
+    solver_nodes: int
+    complete: bool
+
+
+def _edge_holds(a, b, edge, forward, domain_size):
+    u, v, kind, delta = edge
+    if kind == "difference":
+        return ((b - a) % domain_size == delta) if forward else ((a - b) % domain_size == delta)
+    if kind == "same":
+        return a == b
+    if kind == "different":
+        return a != b
+    raise ValueError(f"unknown CSP relation: {kind}")
+
+
+def _ac3(domains, edges, domain_size):
+    """Enforce arc consistency; return false when a domain becomes empty."""
+    neighbors = {v: [] for v in range(len(domains))}
+    queue = []
+    for edge in edges:
+        u, v = edge[0], edge[1]
+        neighbors[u].append((v, edge, True))
+        neighbors[v].append((u, edge, False))
+        queue.append((u, v, edge, True))
+        queue.append((v, u, edge, False))
+    cursor = 0
+    while cursor < len(queue):
+        xi, xj, edge, forward = queue[cursor]
+        cursor += 1
+        revised = False
+        kept = []
+        for value_i in domains[xi]:
+            supported = any(
+                _edge_holds(value_i, value_j, edge, forward, domain_size)
+                for value_j in domains[xj]
+            )
+            if supported:
+                kept.append(value_i)
+            else:
+                revised = True
+        if revised:
+            domains[xi] = tuple(kept)
+            if not kept:
+                return False
+            for xk, other_edge, other_forward in neighbors[xi]:
+                if xk != xj:
+                    queue.append((xk, xi, other_edge, not other_forward))
+    return True
+
+
+def solve_pair_csp(instance, left, right, same_source, max_nodes=100_000):
+    """Solve one pair-constrained CSP; return (status, witness, visited_nodes).
+
+    status is SAT, UNSAT, or UNKNOWN. UNKNOWN is returned on budget exhaustion;
+    it is never converted into an identification claim.
+    """
+    validate_instance(instance)
+    if not (0 <= left < instance.n and 0 <= right < instance.n) or left == right:
+        raise ValueError("pair must contain two distinct valid node indices")
+    if max_nodes < 1:
+        raise ValueError("max_nodes must be positive")
+    edges = [
+        (c.source, c.target, "difference", c.delta)
+        for c in instance.constraints
+    ]
+    edges.append((left, right, "same" if same_source else "different", 0))
+    initial = tuple(range(instance.domain_size))
+    nodes = 0
+    exhausted = False
+
+    def search(current):
+        nonlocal nodes, exhausted
+        if nodes >= max_nodes:
+            exhausted = True
+            return None
+        nodes += 1
+        current = list(current)
+        if not _ac3(current, edges, instance.domain_size):
+            return None
+        if all(len(domain) == 1 for domain in current):
+            assignment = tuple(domain[0] for domain in current)
+            if all(
+                (assignment[c.target] - assignment[c.source]) % instance.domain_size == c.delta
+                for c in instance.constraints
+            ):
+                if (assignment[left] == assignment[right]) == same_source:
+                    return assignment
+            return None
+        # MRV, then highest constraint degree, then stable variable index.
+        degree = [0] * instance.n
+        for u, v, _, _ in edges:
+            degree[u] += 1
+            degree[v] += 1
+        variable = min(
+            (i for i, domain in enumerate(current) if len(domain) > 1),
+            key=lambda i: (len(current[i]), -degree[i], i),
+        )
+        for value in current[variable]:
+            child = list(current)
+            child[variable] = (value,)
+            witness = search(child)
+            if witness is not None:
+                return witness
+            if exhausted:
+                return None
+        return None
+
+    witness = search([initial for _ in range(instance.n)])
+    if witness is not None:
+        return "SAT", witness, nodes
+    return ("UNKNOWN" if exhausted else "UNSAT"), None, nodes
+
+
+def diagnose_pair_csp(instance, left, right, max_nodes=100_000):
+    """Run equality and disequality CSPs and combine only sound outcomes."""
+    eq_status, eq_witness, eq_nodes = solve_pair_csp(
+        instance, left, right, True, max_nodes=max_nodes
+    )
+    ne_status, ne_witness, ne_nodes = solve_pair_csp(
+        instance, left, right, False, max_nodes=max_nodes
+    )
+    if eq_status == "SAT" and ne_status == "SAT":
+        status = "AMBIGUOUS"
+    elif eq_status == "SAT" and ne_status == "UNSAT":
+        status = "COMMON_CAUSE"
+    elif eq_status == "UNSAT" and ne_status == "SAT":
+        status = "DISTINCT_CAUSES"
+    elif eq_status == "UNSAT" and ne_status == "UNSAT":
+        status = "MODEL_VIOLATION"
+    else:
+        status = "UNKNOWN"
+    relations = tuple(
+        name for name, result in (
+            ("SAME_SOURCE", eq_status == "SAT"),
+            ("DIFFERENT_SOURCES", ne_status == "SAT"),
+        ) if result
+    )
+    return PairCSPDiagnosis(
+        left, right, status, relations, eq_witness, ne_witness,
+        eq_nodes + ne_nodes, eq_status != "UNKNOWN" and ne_status != "UNKNOWN",
+    )
+
+
+def compare_pair_methods(instance, max_worlds=1_000_000, max_nodes=100_000):
+    """Compare explicit enumeration and pairwise CSP on every unordered pair."""
+    rows = []
+    for left in range(instance.n):
+        for right in range(left + 1, instance.n):
+            reference = diagnose_pair(instance, left, right, max_worlds=max_worlds)
+            symbolic = diagnose_pair_csp(instance, left, right, max_nodes=max_nodes)
+            rows.append({
+                "left": left, "right": right,
+                "reference_status": reference.status,
+                "csp_status": symbolic.status,
+                "status_match": reference.status == symbolic.status,
+                "reference_worlds": reference.worlds_examined,
+                "csp_nodes": symbolic.solver_nodes,
+                "csp_complete": symbolic.complete,
+            })
+    return rows
+
+
+def run_m162_smoke():
+    cases = []
+    for topology in TOPOLOGIES:
+        instance = generate_instance(8, 3, 2, topology, 41, 10)
+        pairs = compare_pair_methods(instance)
+        cases.append({
+            **instance_summary(instance),
+            "pair_count": len(pairs),
+            "status_match_rate": sum(row["status_match"] for row in pairs) / len(pairs),
+            "csp_unknown_pairs": sum(row["csp_status"] == "UNKNOWN" for row in pairs),
+            "pairs": pairs,
+        })
+    return {
+        "protocol": "m16.2_enumeration_vs_pairwise_csp",
+        "cases": cases,
+        "all_statuses_match": all(
+            row["status_match_rate"] == 1.0 and row["csp_unknown_pairs"] == 0
+            for row in cases
+        ),
+        "limitations": [
+            "The reference enumerator is exact for this generated modular-difference CSP.",
+            "Pairwise CSP uses AC-3 plus MRV/degree backtracking, not a general-purpose SAT/SMT solver.",
+            "The two CSP checks each receive their own max_nodes budget.",
+            "Synthetic instances only; no empirical RAG or agent-trace provenance is represented.",
+        ],
+    }
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--n",type=int,default=8); p.add_argument("--domain-size",type=int,default=3)
     p.add_argument("--components",type=int,default=2); p.add_argument("--topology",choices=TOPOLOGIES,default="path")
     p.add_argument("--edge-count",type=int); p.add_argument("--seed",type=int,default=41)
-    p.add_argument("--smoke",action="store_true"); a=p.parse_args()
-    if a.smoke: result=run_smoke()
+    p.add_argument("--smoke",action="store_true"); p.add_argument("--compare",action="store_true"); a=p.parse_args()
+    if a.compare: result=run_m162_smoke()
+    elif a.smoke: result=run_smoke()
     else:
         x=generate_instance(a.n,a.domain_size,a.components,a.topology,a.seed,a.edge_count)
         result={"instance":instance_summary(x),"enumerated_solution_count":len(enumerate_worlds(x)),
