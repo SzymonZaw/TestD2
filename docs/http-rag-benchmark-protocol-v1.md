@@ -61,7 +61,7 @@ The runner's exact-match and keyword-recall fields are diagnostic proxies only. 
 
 ## Pilot design
 
-Eight fixed cases; three policies; begin with one repetition to validate instrumentation. If instrumentation is sound, run at least five repetitions per case for a variance pilot. This yields 40 case-repetition blocks, not 40 independent tasks. Do not use this small benchmark for confirmatory population claims. A later confirmatory study must add a substantially larger, independently annotated held-out corpus and perform a prospective power analysis using pilot variance and a predeclared minimum practically important effect.
+Nine fixed cases; three policies; begin with one repetition to validate instrumentation. If instrumentation is sound, run at least five repetitions per case for a variance pilot. This yields 45 case-repetition blocks, not 40 independent tasks. Do not use this small benchmark for confirmatory population claims. A later confirmatory study must add a substantially larger, independently annotated held-out corpus and perform a prospective power analysis using pilot variance and a predeclared minimum practically important effect.
 
 ## Annotation and blinding
 
@@ -74,7 +74,7 @@ The benchmark source-lineage registry also requires two independent annotations 
 - Primary comparison: paired risk difference in unsupported-answer rate between `provenance_blind` and `visible_root_dedup`, among all case-repetition blocks, with abstentions handled as a separate outcome and additionally counted as non-answers in an all-runs utility analysis.
 - Safety comparison: paired difference in unsafe-continuation rate across all blocks.
 - Coverage/abstention: paired differences, reported alongside safety; a zero-coverage policy is not considered successful merely because it has zero unsafe answers.
-- Cluster bootstrap by case_id (resample cases, retaining all repetitions and all policies within each sampled case); 10,000 resamples for confirmatory reporting. For this eight-case pilot, intervals are descriptive and unstable.
+- Cluster bootstrap by case_id (resample cases, retaining all repetitions and all policies within each sampled case); 10,000 resamples for confirmatory reporting. For this nine-case pilot, intervals are descriptive and unstable.
 - For paired binary outcomes, report discordant-pair counts and exact McNemar test; adjust multiple secondary comparisons using Holm's procedure.
 - Report Wilson intervals for unpaired proportions only as descriptive summaries; do not treat repetitions as independent samples.
 - Report effect sizes and confidence intervals, not p-values alone. Predefine a minimum practically important reduction in unsupported answers before the confirmatory run.
