@@ -1,0 +1,34 @@
+import unittest
+from multiagent_ai.regime_shift_stress import episode, fit, run
+import random
+
+class RegimeShiftStressTests(unittest.TestCase):
+    def test_partial_labels_below_threshold_return_unknown(self):
+        rows=[[None, 1, None] for _ in range(120)]
+        self.assertEqual(fit(rows,3)["status"],"UNKNOWN")
+
+    def test_partial_labels_sufficient_can_calibrate(self):
+        rng=random.Random(3)
+        rows=[[int(rng.random()<.8) for _ in range(4)] for _ in range(500)]
+        self.assertEqual(fit(rows,4)["status"],"ESTIMATED")
+
+    def test_noisy_derived_copy_has_shared_root(self):
+        rng=random.Random(9)
+        ep=episode(rng,regime="independent",reliabilities=(.9,.85,.8,.75,.9),
+            rho=0,derived_noise=.125,idx=1)
+        self.assertEqual(ep.root_ids[0],ep.root_ids[-1])
+
+    def test_shift_experiment_reports_paired_intervals_and_unknown_policy(self):
+        d=run(seeds=(1,2),n_cal=200,n_test=100,label_fraction=.9,rho=.8)
+        self.assertEqual(d["protocol"],"independent_calibration_to_overlap_shift_v1")
+        self.assertEqual(len(d["results"]),8)
+        self.assertIn("paired_bootstrap_ci95",d["paired_differences"]["overlap"])
+        conservative=[x for x in d["results"] if x["method"]=="conservative"]
+        self.assertTrue(all(x["coverage"]==0 and x["unknown_rate"]==1 for x in conservative))
+
+    def test_repeatable(self):
+        a=run(seeds=(4,),n_cal=120,n_test=80)
+        b=run(seeds=(4,),n_cal=120,n_test=80)
+        self.assertEqual(a,b)
+
+if __name__=="__main__":unittest.main()
