@@ -814,7 +814,7 @@ Ważne: dependency-graph proxy nie jest reprodukcją DeFA. Adapter TraceElephant
 
 A provider-backed three-role RAG harness (researcher, verifier, coordinator) records document/version hashes, chunk spans, retrieval events, claim ancestry, model request IDs, usage and final citations. It supports paired evidence policies: provenance-blind, document/version deduplication, visible-root deduplication, explicit ancestry-root deduplication and conservative UNKNOWN on incomplete/unattested lineage.
 
-See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL` and `RAG_LLM_MODEL`; the adapter reads `OPENAI_API_KEY` automatically (or `RAG_LLM_API_KEY` if explicitly set), use the frozen HTTP benchmark at `data/http_rag_benchmark_v1/cases.jsonl`, then run:
+See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL`; the adapter reads `OPENAI_API_KEY` automatically (or `RAG_LLM_API_KEY` if explicitly set) and defaults to `gpt-6.2-sol` (overridable with `RAG_LLM_MODEL`), use the frozen HTTP benchmark at `data/http_rag_benchmark_v1/cases.jsonl`, then run:
 
 ```bash
 python -m multiagent_ai.live_rag --cases data/http_rag_benchmark_v1/cases.jsonl --repetitions 5 --seed 20261222 --output results/live-rag-experiment.json
