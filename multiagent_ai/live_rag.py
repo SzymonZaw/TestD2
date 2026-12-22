@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import re
 import time
 import urllib.error
@@ -148,6 +149,12 @@ class LiveSourceDocument:
     origin_id: str | None
     lineage_complete: bool = True
     root_attested: bool = True
+    source_url: str | None = None
+    canonical_source_id: str | None = None
+    published_at: str | None = None
+    source_section: str | None = None
+    source_license: str | None = None
+    derived_from_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.document_id.strip() or not self.version.strip() or not self.text.strip():
@@ -204,6 +211,12 @@ class LiveMultiAgentRAG:
                       origin_id=doc.origin_id,
                       lineage_complete=doc.lineage_complete,
                       root_attested=doc.root_attested,
+                      source_url=doc.source_url,
+                      canonical_source_id=doc.canonical_source_id,
+                      published_at=doc.published_at,
+                      source_section=doc.source_section,
+                      source_license=doc.source_license,
+                      derived_from_ids=list(doc.derived_from_ids),
                       content_sha256=_sha(doc.text))
             start = 0
             c_index = 0
