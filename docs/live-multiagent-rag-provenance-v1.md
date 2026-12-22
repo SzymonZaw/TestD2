@@ -15,12 +15,13 @@ No API key is stored in the repository. Set these environment variables in the l
 export RAG_LLM_BASE_URL="https://api.openai.com/v1"
 # Adapter reads OPENAI_API_KEY automatically if RAG_LLM_API_KEY is not set.
 # No need to rename your existing OPENAI_API_KEY.
-export RAG_LLM_MODEL="..."
+# Optional override; defaults to gpt-6.2-sol
+# $env:RAG_LLM_MODEL = "gpt-6.2-sol"  # PowerShell
 export RAG_LLM_TIMEOUT="90"
 export RAG_LLM_API_MODE="responses"
 ```
 
-For OpenAI, the adapter accepts your existing `OPENAI_API_KEY` automatically. If both variables are present, `RAG_LLM_API_KEY` takes precedence. The other provider keys (`ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`) are not selected automatically by this OpenAI client; provider-specific API adapters and configuration are required before using them. The default is the current OpenAI `POST /v1/responses` contract. For providers exposing only the older compatible interface, set `RAG_LLM_API_MODE="chat_completions"` to use `POST /v1/chat/completions`. Both modes use the Python standard library. The endpoint must use HTTPS, except localhost for local inference servers. The actual provider/model name and request IDs are stored in traces; the key is never written to logs. Provider/model compatibility and retention policies must be checked before using sensitive corpora.
+For OpenAI, the adapter accepts your existing `OPENAI_API_KEY` automatically. The default model is `gpt-6.2-sol`, following OpenAI's current recommendation for most API workflows; set `RAG_LLM_MODEL` only if you want to override it and have access to that model. If both variables are present, `RAG_LLM_API_KEY` takes precedence. The other provider keys (`ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`) are not selected automatically by this OpenAI client; provider-specific API adapters and configuration are required before using them. The default is the current OpenAI `POST /v1/responses` contract. For providers exposing only the older compatible interface, set `RAG_LLM_API_MODE="chat_completions"` to use `POST /v1/chat/completions`. Both modes use the Python standard library. The endpoint must use HTTPS, except localhost for local inference servers. The actual provider/model name and request IDs are stored in traces; the key is never written to logs. Provider/model compatibility and retention policies must be checked before using sensitive corpora.
 
 ## Case file format
 One JSON object per line. Example:
