@@ -99,6 +99,31 @@ class LiveRAGTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertEqual(result["answer"], "")
 
+
+    def test_selected_chunk_parent_ids_keep_original_retrieval_ranks(self):
+        docs = [
+            LiveSourceDocument("a", "v1", "Retention is 30 days.", "origin-1"),
+            LiveSourceDocument("b", "v1", "Retention is 30 days.", "origin-1"),
+            LiveSourceDocument("c", "v1", "Export format is JSON.", "origin-2"),
+        ]
+        client = FakeClient([
+            {"claims": [{"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0", "chunk:2:0"]}]},
+            {"verdict": "pass", "verified_claims": [
+                {"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}]},
+            {"answer": "Retention is 30 days.", "citations": ["chunk:0:0"], "abstain": False},
+        ])
+        result = LiveMultiAgentRAG(client).run("retention export", docs,
+                                              policy="visible_root_dedup")
+        nodes = {n["node_id"]: n for n in result["provenance_nodes"]}
+        claim = nodes["claim:0"]
+        self.assertEqual(set(claim["parent_ids"]), {"retrieval:1", "retrieval:3"})
+
+    def test_provider_rejects_plain_http_remote_endpoint(self):
+        from multiagent_ai.live_rag import OpenAICompatibleClient
+        with self.assertRaises(ValueError):
+            OpenAICompatibleClient(base_url="http://provider.example/v1",
+                                   api_key="not-a-real-key", model="model")
+
     def test_json_parser_accepts_fenced_json(self):
         self.assertEqual(_json_object("```json\n{\"a\": 1}\n```"), {"a": 1})
 
