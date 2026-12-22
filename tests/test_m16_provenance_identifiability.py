@@ -100,4 +100,27 @@ class M16GeneratorTests(unittest.TestCase):
         result=run_m162_smoke()
         self.assertTrue(result["all_statuses_match"])
 
+    def test_m163_scaling_smoke_matches_reference(self):
+        from multiagent_ai.m16_provenance_identifiability import run_m163_scaling
+        result=run_m163_scaling(repeats=1, max_worlds=1000, smoke=True)
+        self.assertEqual(result["completed_instances"],3)
+        self.assertEqual(result["skipped_instances"],0)
+        self.assertEqual(result["pair_count"],5)
+        self.assertTrue(result["all_statuses_match"])
+        self.assertTrue(result["all_csp_complete"])
+        for case in result["cases"]:
+            self.assertGreater(case["expected_solution_count"],0)
+            for pair in case["pairs"]:
+                self.assertGreaterEqual(pair["enumeration_median_seconds"],0)
+                self.assertGreaterEqual(pair["csp_median_seconds"],0)
+                self.assertGreaterEqual(pair["enumeration_peak_bytes"],0)
+                self.assertGreaterEqual(pair["csp_peak_bytes"],0)
+
+    def test_m163_scaling_respects_world_limit(self):
+        from multiagent_ai.m16_provenance_identifiability import run_m163_scaling
+        result=run_m163_scaling(repeats=1, max_worlds=1, smoke=True)
+        self.assertEqual(result["completed_instances"],0)
+        self.assertEqual(result["skipped_instances"],3)
+        self.assertEqual(result["pair_count"],0)
+
 if __name__=="__main__": unittest.main()
