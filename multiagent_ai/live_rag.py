@@ -23,7 +23,7 @@ from .contracts import ProvenanceNode
 from .provenance import ProvenanceGraph
 
 _TOKEN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
-POLICIES = ("provenance_blind", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown")
+POLICIES = ("provenance_blind", "document_version_dedup", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown")
 PROTOCOL = "live_multiagent_rag_provenance_v1"
 
 
@@ -293,6 +293,8 @@ class LiveMultiAgentRAG:
             if policy == "ancestry_root_dedup":
                 roots = chunk.get("lineage_root_ids", ())
                 key = "ancestry:" + "|".join(roots) if roots else "__unknown_ancestry__"
+            elif policy == "document_version_dedup":
+                key = f"document-version:{chunk['document_id']}@{chunk['version']}"
             else:
                 key = chunk["origin_id"] or "__unknown_origin__"
             groups[key].append(chunk)
