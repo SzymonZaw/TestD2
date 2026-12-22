@@ -84,7 +84,7 @@ def _episode(seed: int, episode_id: int, condition: str) -> dict[str, Any]:
             doc_node = f"fault-doc:{condition}:{index}"
             parent_type = "duplicated_document" if condition == "duplicate_copy" else "derived_document"
             graph.add(ProvenanceNode(doc_node, parent_type, doc_id,
-                                      (f"origin:{false_family}",),
+                                      (f"doc:{false_family}:2026-01",),
                                       {"transformation": condition,
                                        "document_id": doc_id,
                                        "version": "copy-1"}))
