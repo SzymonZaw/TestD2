@@ -40,6 +40,12 @@ jobs:
         run: python -m unittest discover -s tests -p "test_vla_team*.py" -v
       - name: Compile multi-agent diagnosis package
         run: python -m compileall -q multiagent_ai
+      - name: Run hypothesis-set diagnosis and robust safety tests
+        run: |
+          python -m compileall -q multiagent_ai/hypothesis_set_safety.py
+          python -m unittest discover -s tests -p 'test_hypothesis_set_safety.py' -v
+          python -m multiagent_ai.hypothesis_set_safety > /tmp/hypothesis-set-safety.txt
+          python -c "from pathlib import Path; s=Path('/tmp/hypothesis-set-safety.txt').read_text(); assert 'AMBIGUOUS' in s; assert 'NO_COMMON_SAFE_ACTION' in s; assert 'passed\': True' in s"
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
