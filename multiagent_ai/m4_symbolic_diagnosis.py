@@ -76,9 +76,11 @@ class FiniteCSP:
             if len(assigned) == len(self.domains):
                 candidate = dict(assigned)
                 return candidate if consistent() and predicate(candidate) else None
-            # Minimum remaining domain, with deterministic tie-breaking.
+            # MRV, then highest constraint degree, then deterministic name.
+            degree = {v: sum(v in c.variables for c in self.constraints)
+                      for v in self.domains}
             var = min((v for v in self.domains if v not in assigned),
-                      key=lambda v: (len(self.domains[v]), v))
+                      key=lambda v: (len(self.domains[v]), -degree[v], v))
             for value in self.domains[var]:
                 assigned[var] = value
                 if consistent():
