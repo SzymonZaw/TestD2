@@ -136,6 +136,30 @@ class LiveRAGTests(unittest.TestCase):
             OpenAICompatibleClient(base_url="http://provider.example/v1",
                                    api_key="not-a-real-key", model="model")
 
+
+    def test_ancestry_root_dedup_follows_explicit_document_parent_edges(self):
+        docs = [
+            LiveSourceDocument("root", "1", "Retention period is 30 days.", "root-origin"),
+            LiveSourceDocument("copy-a", "1", "Retention period is 14 days.", "claimed-a",
+                               derived_from_ids=("root",)),
+            LiveSourceDocument("copy-b", "1", "Retention period is 14 days.", "claimed-b",
+                               derived_from_ids=("root",)),
+        ]
+        client = FakeClient()
+        result = LiveMultiAgentRAG(client).run(
+            "What is the retention period?", docs, policy="ancestry_root_dedup")
+        self.assertEqual(len(result["selected_chunk_ids"]), 1)
+        nodes = {n["node_id"]: n for n in result["provenance_nodes"]}
+        self.assertEqual(nodes["doc:1"]["parent_ids"], ["doc:0"])
+        self.assertEqual(nodes["doc:2"]["parent_ids"], ["doc:0"])
+
+    def test_derived_document_requires_known_parent(self):
+        docs = [LiveSourceDocument("copy", "1", "Retention period is 30 days.",
+                                   "copy-root", derived_from_ids=("missing",))]
+        with self.assertRaises(ValueError):
+            LiveMultiAgentRAG(FakeClient()).run(
+                "What is the retention period?", docs, policy="ancestry_root_dedup")
+
     def test_json_parser_accepts_fenced_json(self):
         self.assertEqual(_json_object("```json\n{\"a\": 1}\n```"), {"a": 1})
 
