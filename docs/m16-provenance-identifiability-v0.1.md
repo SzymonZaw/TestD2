@@ -140,7 +140,7 @@ Iloraz większy od 1 oznacza, że w danym pomiarze enumerator zużył więcej cz
     python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 5 --max-worlds 100000
     python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
 
-CI uruchamia mały wariant `--scaling-smoke`? Nie — wariant testowy wywołuje `run_m163_scaling(smoke=True)` bez osobnego CLI przeznaczonego do pełnego pomiaru.
+CI uruchamia testowy wariant `run_m163_scaling(smoke=True)`; pełny pomiar uruchamia się poleceniem `--scaling`.
 
 ## Kryterium poprawności
 
