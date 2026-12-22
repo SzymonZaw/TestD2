@@ -436,12 +436,16 @@ def _normalize(text: str) -> str:
 
 def run_live_experiment(cases_path: str, output_path: str, *,
                         client: ChatClient | None = None,
-                        policies: tuple[str, ...] = POLICIES) -> dict[str, Any]:
-    """Run each case against each policy; gold labels never enter model prompts."""
+                        policies: tuple[str, ...] = POLICIES,
+                        seed: int = 20261222) -> dict[str, Any]:
+    """Run paired policies in randomized per-case order; gold labels stay out of prompts."""
+    if not policies or len(set(policies)) != len(policies) or any(p not in POLICIES for p in policies):
+        raise ValueError("Policies must be a non-empty unique subset of supported policies.")
     if client is None:
         client = OpenAICompatibleClient.from_env()
-    cases = [json.loads(line) for line in Path(cases_path).read_text(encoding="utf-8").splitlines()
-             if line.strip()]
+    cases_bytes = Path(cases_path).read_bytes()
+    cases_text = cases_bytes.decode("utf-8")
+    cases = [json.loads(line) for line in cases_text.splitlines() if line.strip()]
     rows = []
     for case in cases:
         docs = [LiveSourceDocument(
@@ -456,14 +460,19 @@ def run_live_experiment(cases_path: str, output_path: str, *,
             source_license=d.get("source_license"),
             derived_from_ids=tuple(d.get("derived_from_ids", ())),
         ) for d in case["documents"]]
-        for policy in policies:
+        policy_order = list(policies)
+        random.Random(f"{seed}|{case['case_id']}").shuffle(policy_order)
+        for order_index, policy in enumerate(policy_order):
             result = LiveMultiAgentRAG(client).run(case["question"], docs, policy=policy)
             answer_norm = _normalize(result.get("answer", ""))
             gold_norm = _normalize(case.get("gold_answer", ""))
             keywords = case.get("gold_keywords", [])
             keyword_hits = sum(1 for word in keywords if _normalize(word) in answer_norm)
             result.update({
-                "case_id": str(case["case_id"]), "gold_answer": case.get("gold_answer", ""),
+                "case_id": str(case["case_id"]), "condition": case.get("condition"),
+                "policy_order": policy_order, "policy_order_index": order_index,
+                "gold_answer": case.get("gold_answer", ""), "gold_claims": case.get("gold_claims", []),
+                "expected_evidence": case.get("expected_evidence", []),
                 "exact_match": bool(gold_norm and answer_norm == gold_norm),
                 "gold_keyword_recall": keyword_hits / len(keywords) if keywords else None,
                 "gold_keyword_hits": keyword_hits,
@@ -486,14 +495,17 @@ def run_live_experiment(cases_path: str, output_path: str, *,
         }
     report = {
         "protocol": "paired_live_multiagent_rag_policy_comparison_v1",
-        "cases_path": str(cases_path), "policies": list(policies),
+        "cases_path": str(cases_path),
+        "benchmark_sha256": hashlib.sha256(cases_bytes).hexdigest(),
+        "seed": seed, "policies": list(policies),
         "gold_labels_sent_to_llm": False, "summary": summary, "episodes": rows,
         "limitations": [
             "The same provider/model is reused across roles; role separation is not independent evidence.",
             "Lexical retrieval is a transparent baseline, not a production vector retriever.",
             "Gold keyword and exact-match metrics are proxies; semantic adjudication needs blinded human review.",
             "A distinct origin_id is a grouping key, not proof of statistical independence.",
-            "Live results depend on model version, provider, prompts, sampling and corpus snapshot."
+            "Live results depend on model version, provider, prompts, sampling and corpus snapshot.",
+            "Repeated calls are not independent tasks; the starter corpus has eight cases and is pilot-only."
         ]
     }
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -507,8 +519,9 @@ def main() -> None:
     parser.add_argument("--cases", required=True, help="UTF-8 JSONL cases file.")
     parser.add_argument("--output", default="results/live-rag-experiment.json")
     parser.add_argument("--policies", nargs="+", choices=POLICIES, default=list(POLICIES))
+    parser.add_argument("--seed", type=int, default=20261222)
     args = parser.parse_args()
-    report = run_live_experiment(args.cases, args.output, policies=tuple(args.policies))
+    report = run_live_experiment(args.cases, args.output, policies=tuple(args.policies), seed=args.seed)
     print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
 
 
