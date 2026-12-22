@@ -161,7 +161,7 @@ def run_benchmark(families: int = 20, max_nodes: int = 100_000) -> dict[str, Any
             m for m in all_models
             if "_honest_exact_exact" in m.name
         )
-        for cause, edge, version, actual_report, actual_edge, actual_version in itertools.product(
+        for cause, edge, version, actual_report, actual_edge, actual_version, actual_attestation in itertools.product(
             ("shared", "independent"), ("present", "missing"), ("current", "stale"),
             REPORT_MODES, EDGE_MODES, VERSION_MODES, ("trusted", "unavailable"),
         ):
@@ -215,7 +215,7 @@ def run_benchmark(families: int = 20, max_nodes: int = 100_000) -> dict[str, Any
         "summaries": summaries, "rows": rows,
         "limitations": [
             "Finite synthetic model; not annotated real agent traces.",
-            "The complete family contains only the 12 declared channel combinations.",
+            "The complete family contains only the 24 declared channel combinations.",
             "Restricted baselines are deliberately misspecified closed-world assumptions, not valid uncertainty certificates.",
             "The oracle uses planted latent state and is not available to the diagnostic methods.",
             "Opaque family tokens vary encodings but do not create independent semantic graph structures.",
