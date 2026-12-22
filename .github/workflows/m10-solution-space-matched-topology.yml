@@ -1,0 +1,35 @@
+name: M10 Solution-Space-Matched Topology
+on:
+  push:
+    branches: [experiment/trusted-document-version-gate]
+    paths:
+      - "multiagent_ai/m10_solution_space_matched_topology.py"
+      - "multiagent_ai/m9_degree_sequence_matched_topology.py"
+      - "multiagent_ai/m8_paired_topology_ordering.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m10_solution_space_matched_topology.py"
+      - ".github/workflows/m10-solution-space-matched-topology.yml"
+  pull_request:
+    branches: [experiment/trusted-document-version-gate]
+    paths:
+      - "multiagent_ai/m10_solution_space_matched_topology.py"
+      - "multiagent_ai/m9_degree_sequence_matched_topology.py"
+      - "multiagent_ai/m8_paired_topology_ordering.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m10_solution_space_matched_topology.py"
+      - ".github/workflows/m10-solution-space-matched-topology.yml"
+jobs:
+  m10:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -p "test_m10_solution_space_matched_topology.py" -v
+      - run: |
+          python -m multiagent_ai.m10_solution_space_matched_topology --sizes 6 8 --families 2 --max-rewire-candidates 500 --seed 20261222 --max-nodes 200000 --bootstrap-samples 100 --output results/m10-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m10-solution-space-matched-smoke
+          path: results/m10-smoke.json

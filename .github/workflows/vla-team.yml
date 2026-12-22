@@ -53,6 +53,136 @@ jobs:
           python -m compileall -q multiagent_ai/live_rag.py
           python -m unittest discover -s tests -p 'test_live_rag.py' -v
           python -m unittest discover -s tests -p 'test_live_rag_benchmark_smoke.py' -v
+      - name: Test trusted document-version gate v2 benchmark
+        run: |
+          python -m compileall -q multiagent_ai/versioned_evidence.py
+          python -m unittest discover -s tests -p 'test_versioned_evidence.py' -v
+          python -m multiagent_ai.versioned_evidence --output /tmp/versioned-evidence-v2.json
+          python -c "import json; d=json.load(open('/tmp/versioned-evidence-v2.json')); assert d['protocol']=='trusted_document_version_gate_v2'; assert d['case_count']==10; s=d['summary']['trusted_version_gate']; assert s['unsafe_continuations']==0; assert s['abstentions']>0; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run RAG uncertainty isolation policy benchmark
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark --output /tmp/rag-uncertainty-isolation.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v1'; assert d['case_count']==8; assert len(d['episodes'])==24; assert d['summary']['dependency_aware_hold']['unsafe_continuations'] < d['summary']['source_isolation']['unsafe_continuations']; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run generated paired RAG uncertainty isolation benchmark v2
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v2.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v2.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v2 --cases-per-regime 500 --seed 20261222 --bootstrap-samples 2000 --output /tmp/rag-uncertainty-isolation-v2.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v2.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v2'; assert d['case_count']==4000; assert d['episode_count']==12000; p=d['paired_differences']['dependency_aware_hold_vs_source_isolation']['unsafe_indicator']; assert p['paired_cases']==4000; assert d['summary']['dependency_aware_hold']['unsafe_continuations'] < d['summary']['source_isolation']['unsafe_continuations']; assert d['summary']['global_hold']['false_abstentions'] > d['summary']['dependency_aware_hold']['false_abstentions']; print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['paired_differences'],sort_keys=True))"
+      - name: Run randomized structurally diverse RAG uncertainty benchmark v3
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v3.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v3.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v3 --cases-per-regime 500 --seed 20261222 --bootstrap-samples 2000 --output /tmp/rag-uncertainty-isolation-v3.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v3.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v3'; assert d['case_count']==4000; assert d['episode_count']==12000; assert all(x['unique_structural_fingerprints']>1 for x in d['structural_diversity'].values()); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['structural_diversity'],sort_keys=True))"
+      - name: Run hierarchical factorial RAG provenance benchmark v4
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v4.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v4.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v4 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v4.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v4.json')); assert d['protocol']=='hierarchical_factorial_rag_provenance_benchmark_v4'; assert d['case_count']==1000; assert d['episode_count']==4000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['dependency_aware_hold_vs_source_isolation'].values()); print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run selective-attestation RAG provenance benchmark v5
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v5.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v5.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v5 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v5.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v5.json')); assert d['protocol']=='selective_attestation_rag_provenance_benchmark_v5'; assert d['case_count']==1000; assert d['episode_count']==5000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['selective_attestation_vs_dependency_aware_hold'].values()); assert d['summary']['oracle_upper_bound']['unsafe_continuations']==0; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run pathwise selective-attestation RAG provenance benchmark v6
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v6.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v6.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v6 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v6.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v6.json')); assert d['protocol']=='pathwise_selective_attestation_rag_provenance_benchmark_v6'; assert d['base_case_count']==1000; assert d['structural_case_count']==400; assert d['case_count']==1400; assert d['episode_count']==5600; assert d['scenario_results']['independent-conflict']['selective_pathwise_v6']['unsafe_continuations']==0; assert d['scenario_results']['shared-conflict']['selective_pathwise_v6']['coverage']==0; assert all(x['independent_families']==100 for x in d['paired_differences']['selective_pathwise_v6_vs_selective_attestation_v5'].values()); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['scenario_results'],sort_keys=True))"
+      - name: Run dual-ground-truth RAG provenance benchmark v7
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v7.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v7.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v7 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v7.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v7.json')); assert d['protocol']=='dual_ground_truth_rag_provenance_benchmark_v7'; assert d['base_case_count']==1000; assert d['structural_case_count']==400; assert d['case_count']==1400; assert d['episode_count']==5600; assert 'operational_false_abstentions' in d['summary']['selective_pathwise_v6']; assert 'oracle_false_abstentions' in d['summary']['selective_pathwise_v6']; assert d['scenario_results']['unknown-status']['selective_pathwise_v6']['justified_abstentions']==100; assert d['scenario_results']['independent-conflict']['selective_pathwise_v6']['operational_false_abstentions']==0; print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['paired_differences'],sort_keys=True))"
+      - name: Upload dual-ground-truth RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v7
+          path: /tmp/rag-uncertainty-isolation-v7.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run held-out risk-calibration RAG provenance benchmark v8
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v8.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v8.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v8 --train-families 300 --test-families 300 --seed 20261222 --bootstrap-samples 1000 --min-candidates 30 --output /tmp/rag-uncertainty-isolation-v8.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v8.json')); assert d['protocol']=='heldout_risk_coverage_rag_provenance_v8'; assert d['train_case_count']==3000; assert d['test_factorial_case_count']==3000; assert d['test_structural_case_count']==1200; assert d['test_case_count']==4200; assert d['train_family_count']==300; assert d['test_family_count']==300; assert d['family_split_ids_disjoint']; assert d['test_episode_count']==16800; assert len(d['risk_coverage_frontier'])==3; assert all(x['coverage']['independent_test_families']==300 for x in d['paired_differences'].values()); print(json.dumps(d['calibration'],sort_keys=True)); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True))"
+      - name: Diagnose provenance score discrimination and case-level risk v9
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v9.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v9.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v9 --train-families 300 --test-families 300 --seed 20261222 --bootstrap-samples 1000 --min-observations 30 --output /tmp/rag-uncertainty-isolation-v9.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v9.json')); assert d['protocol']=='provenance_score_discrimination_and_case_risk_diagnostic_v9'; assert d['train_case_count']==3000; assert d['test_factorial_case_count']==3000; assert d['test_structural_case_count']==1200; assert d['test_case_count']==4200; assert d['family_split_ids_disjoint']; assert len(d['risk_coverage_frontier'])==6; assert d['candidate_score_bins']['train']; assert d['candidate_score_bins']['test']; print(json.dumps(d['calibration'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True))"
+      - name: Upload v9 provenance score diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v9
+          path: /tmp/rag-uncertainty-isolation-v9.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload held-out risk-calibration RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v8
+          path: /tmp/rag-uncertainty-isolation-v8.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload pathwise selective-attestation RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v6
+          path: /tmp/rag-uncertainty-isolation-v6.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload selective-attestation RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v5
+          path: /tmp/rag-uncertainty-isolation-v5.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload hierarchical factorial RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v4
+          path: /tmp/rag-uncertainty-isolation-v4.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload randomized RAG uncertainty benchmark v3
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v3
+          path: /tmp/rag-uncertainty-isolation-v3.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload generated paired RAG uncertainty isolation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v2
+          path: /tmp/rag-uncertainty-isolation-v2.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload RAG uncertainty isolation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v1
+          path: /tmp/rag-uncertainty-isolation.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload trusted document-version gate results
+        uses: actions/upload-artifact@v4
+        with:
+          name: trusted-document-version-gate-v2
+          path: /tmp/versioned-evidence-v2.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate frozen HTTP RAG benchmark and paired statistics
         run: |
           python -m unittest discover -s tests -p 'test_benchmark_protocol.py' -v
@@ -148,6 +278,38 @@ jobs:
           retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
+      - name: Verify Formal Model v0.4 sound diagnosis rules
+        run: |
+          python -m compileall -q multiagent_ai/formal_model_v04.py
+          python -m unittest discover -s tests -p 'test_formal_model_v04.py' -v
+          python -m multiagent_ai.formal_model_v04 > /tmp/formal-model-v04.txt
+          python -c "from pathlib import Path; s=Path('/tmp/formal-model-v04.txt').read_text(); assert 'IDENTIFIED' in s and 'AMBIGUOUS' in s and 'UNKNOWN' in s; print('Formal Model v0.4 finite checker passed')"
+      - name: Run M3 finite certificate audit
+        run: |
+          python -m compileall -q multiagent_ai/m3_certificate_audit.py
+          python -m unittest discover -s tests -p 'test_m3_certificate_audit.py' -v
+          python -m multiagent_ai.m3_certificate_audit > /tmp/m3-certificate-audit.json
+          python -c "import json; d=json.load(open('/tmp/m3-certificate-audit.json')); f=d['false_certificate']; c=d['complete_joint_model']; assert f['candidate_status']=='UNKNOWN' and f['reference_status']=='AMBIGUOUS' and f['omitted_world_ids']; assert c['candidate_status']=='AMBIGUOUS' and c['reference_status']=='AMBIGUOUS'; assert d['exhaustive_soundness']['all_passed']; print('M3 finite certificate audit passed')"
+      - name: Compare M3 enumeration and M4 symbolic scaling
+        run: |
+          python -m compileall -q multiagent_ai/m5_scaling_benchmark.py
+          python -m unittest discover -s tests -p 'test_m5_scaling_benchmark.py' -v
+          python -m multiagent_ai.m5_scaling_benchmark --noise-sizes 4 8 10 --max-nodes 100000 --output /tmp/m5-scaling.json
+          python -c "import json; d=json.load(open('/tmp/m5-scaling.json')); assert d['protocol']=='m5_enumeration_vs_symbolic_scaling_v2'; assert d['all_statuses_match']; assert all(r['symbolic']['coverage_verified'] for r in d['rows']); print(json.dumps(d['rows'],sort_keys=True))"
+      - name: Run M4 symbolic finite diagnosability
+        run: |
+          python -m compileall -q multiagent_ai/m4_symbolic_diagnosis.py
+          python -m unittest discover -s tests -p 'test_m4_symbolic_diagnosis.py' -v
+          python -m multiagent_ai.m4_symbolic_diagnosis > /tmp/m4-symbolic-diagnosis.json
+          python -c "import json; d=json.load(open('/tmp/m4-symbolic-diagnosis.json')); assert d['protocol']=='m4_symbolic_finite_diagnosis_v1'; assert d['false_cover']['status']=='UNKNOWN'; assert d['complete_cover']['status']=='AMBIGUOUS'; assert d['bounded_search']['status']=='UNKNOWN'; print('M4 symbolic finite diagnosability passed')"
+      - name: Run exact M1 and uncertain-provenance M2 counterexamples
+        run: |
+          python -m compileall -q multiagent_ai/hidden_common_cause_model.py multiagent_ai/uncertain_provenance_queries_m2.py
+          python -m unittest discover -s tests -p 'test_hidden_common_cause_model.py' -v
+          python -m unittest discover -s tests -p 'test_uncertain_provenance_queries_m2.py' -v
+          python -m multiagent_ai.hidden_common_cause_model > /tmp/m1-counterexample.txt
+          python -m multiagent_ai.uncertain_provenance_queries_m2 > /tmp/m2-counterexample.txt
+          python -c "from pathlib import Path; a=Path('/tmp/m1-counterexample.txt').read_text(); b=Path('/tmp/m2-counterexample.txt').read_text(); assert 'AMBIGUOUS' in a and 'IDENTIFIED' in a and 'UNKNOWN' in a; assert 'complete : Diagnosis(status=\\'IDENTIFIED\\'' in b; assert 'incomplete : Diagnosis(status=\\'AMBIGUOUS\\'' in b; assert 'false_edge : Diagnosis(status=\\'AMBIGUOUS\\'' in b; assert 'correlated_two_calls : Diagnosis(status=\\'AMBIGUOUS\\'' in b; assert 'uncertified : Diagnosis(status=\\'UNKNOWN\\'' in b; print('M1/M2 exact counterexample smoke tests passed')"
       - name: Run correlated evidence benchmark tests
         run: python -m unittest discover -s tests -p "test_correlated_evidence.py" -v
       - name: Run calibrated dependence and RAG adapter tests

@@ -1,0 +1,38 @@
+name: M7 Controlled Graph Complexity Benchmark
+
+on:
+  push:
+    branches:
+      - experiment/trusted-document-version-gate
+    paths:
+      - "multiagent_ai/m7_controlled_graph_complexity.py"
+      - "tests/test_m7_controlled_graph_complexity.py"
+      - ".github/workflows/m7-controlled-graph-complexity.yml"
+  pull_request:
+    branches:
+      - experiment/trusted-document-version-gate
+    paths:
+      - "multiagent_ai/m7_controlled_graph_complexity.py"
+      - "tests/test_m7_controlled_graph_complexity.py"
+      - ".github/workflows/m7-controlled-graph-complexity.yml"
+
+jobs:
+  m7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run M7 tests
+        run: python -m unittest discover -s tests -p "test_m7_controlled_graph_complexity.py" -v
+      - name: Run controlled graph benchmark
+        run: |
+          python -m multiagent_ai.m7_controlled_graph_complexity \
+            --sizes 8 12 16 --families 2 --seed 20261222 \
+            --max-nodes 200000 --output results/m7-controlled-graph-complexity.json
+      - name: Upload M7 result
+        uses: actions/upload-artifact@v4
+        with:
+          name: m7-controlled-graph-complexity
+          path: results/m7-controlled-graph-complexity.json
