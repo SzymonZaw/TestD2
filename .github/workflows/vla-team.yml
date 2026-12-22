@@ -65,6 +65,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark.py' -v
           python -m multiagent_ai.uncertainty_isolation_benchmark --output /tmp/rag-uncertainty-isolation.json
           python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v1'; assert d['case_count']==8; assert len(d['episodes'])==24; assert d['summary']['dependency_aware_hold']['unsafe_continuations'] < d['summary']['source_isolation']['unsafe_continuations']; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run generated paired RAG uncertainty isolation benchmark v2
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v2.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v2.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v2 --cases-per-regime 500 --seed 20261222 --bootstrap-samples 2000 --output /tmp/rag-uncertainty-isolation-v2.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v2.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v2'; assert d['case_count']==4000; assert d['episode_count']==12000; p=d['paired_differences']['dependency_aware_hold_vs_source_isolation']['unsafe_indicator']; assert p['paired_cases']==4000; assert d['summary']['dependency_aware_hold']['unsafe_continuations'] < d['summary']['source_isolation']['unsafe_continuations']; assert d['summary']['global_hold']['false_abstentions'] > d['summary']['dependency_aware_hold']['false_abstentions']; print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['paired_differences'],sort_keys=True))"
+      - name: Upload generated paired RAG uncertainty isolation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v2
+          path: /tmp/rag-uncertainty-isolation-v2.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload RAG uncertainty isolation results
         uses: actions/upload-artifact@v4
         with:
