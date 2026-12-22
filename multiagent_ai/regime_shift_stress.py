@@ -177,10 +177,23 @@ def matched_coverage_analysis(*, seeds=range(5), n_cal=1000, n_test=1000,
                 chosen[method]=unsafe
                 out.append({"test_regime":regime,"target_coverage":coverage,"method":method,
                     "actual_coverage":len(selected)/len(rows),"unsafe_rate":sum(unsafe)/len(unsafe)})
-            paired=[a-b for a,b in zip(chosen["naive"],chosen["calibrated"])]
+            naive_rate=sum(chosen["naive"])/len(chosen["naive"])
+            calibrated_rate=sum(chosen["calibrated"])/len(chosen["calibrated"])
+            rngb=random.Random(8000+len(out)); diffs=[]
+            # Paired episode bootstrap; reselect the top-confidence fraction inside each resample.
+            raw_naive=score_rows["naive"]; raw_cal=score_rows["calibrated"]; total=len(raw_naive)
+            for _ in range(bootstrap_reps):
+                sample=[rngb.randrange(total) for _ in range(total)]
+                k_boot=max(1,int(round(coverage*total)))
+                def risk_at_coverage(rows):
+                    ranked=sorted(sample,key=lambda i:rows[i][0],reverse=True)[:k_boot]
+                    return sum(rows[i][1] for i in ranked)/len(ranked)
+                diffs.append(risk_at_coverage(raw_naive)-risk_at_coverage(raw_cal))
+            diffs.sort()
+            ci=[diffs[int(.025*(bootstrap_reps-1))],diffs[int(.975*(bootstrap_reps-1))]]
             out.append({"test_regime":regime,"target_coverage":coverage,"method":"paired_naive_minus_calibrated",
-                "mean_difference":sum(paired)/len(paired),
-                "paired_bootstrap_ci95":bootstrap_ci(paired,random.Random(8000+len(out)),bootstrap_reps)})
+                "naive_unsafe_rate":naive_rate,"calibrated_unsafe_rate":calibrated_rate,
+                "mean_difference":naive_rate-calibrated_rate,"paired_bootstrap_ci95":ci})
     return out
 
 def main():
