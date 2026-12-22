@@ -63,6 +63,17 @@ class M4SymbolicDiagnosisTests(unittest.TestCase):
         self.assertEqual(result.assignment["source_mode"], "shared")
         self.assertEqual(result.assignment["registry"], "honest")
 
+    def test_coverage_prunes_completed_cube_subtrees(self):
+        csp = FiniteCSP(
+            {"a": ("0", "1"), "b": ("0", "1"), "c": ("0", "1")},
+            (),
+        )
+        result = symbolic_audit(csp, ((),))
+        self.assertEqual(result.status, "AMBIGUOUS")
+        self.assertTrue(result.coverage_verified)
+        # Empty cube covers the root; coverage check needs no leaf enumeration.
+        self.assertLessEqual(result.visited_nodes, 20)
+
     def test_candidate_cubes_can_cover_without_listing_full_worlds(self):
         result = symbolic_audit(
             hidden_common_channel_csp(),
