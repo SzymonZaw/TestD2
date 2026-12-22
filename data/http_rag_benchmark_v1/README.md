@@ -1,6 +1,6 @@
 # HTTP RAG benchmark v1.0
 
-This frozen starter benchmark contains eight question cases based on paraphrased requirements from the IETF RFC Editor's HTTP specifications. It is a controlled research fixture, not a representative sample of all RAG tasks.
+This frozen starter benchmark contains nine question cases based on paraphrased requirements from the IETF RFC Editor's HTTP specifications. It is a controlled research fixture, not a representative sample of all RAG tasks.
 
 ## Sources
 
