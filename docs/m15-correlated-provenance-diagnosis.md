@@ -58,7 +58,7 @@ The benchmark crosses:
 - three actual edge modes;
 - two actual version-attestation modes.
 
-This yields 48 cases per family (not 96). Family-specific opaque tokens vary
+This yields 96 cases per family. Family-specific opaque tokens vary
 the observation encoding; they do not represent independent semantic graph
 topologies.
 
