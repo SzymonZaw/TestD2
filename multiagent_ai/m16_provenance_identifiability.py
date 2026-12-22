@@ -406,6 +406,7 @@ def run_m162_smoke():
 def _measure_call(fn, repeats):
     """Return median wall time, median traced peak bytes, and last result."""
     import gc, statistics, time, tracemalloc
+    fn()  # warm-up: exclude one-time interpreter/cache initialization
     durations=[]; peaks=[]; result=None
     for _ in range(repeats):
         gc.collect()
@@ -430,7 +431,7 @@ def _m163_cases(smoke=False):
     ]
 
 
-def run_m163_scaling(repeats=3, max_worlds=100_000, smoke=False):
+def run_m163_scaling(repeats=3, max_worlds=10_000, smoke=False):
     """Paired scaling benchmark: exact enumeration versus pairwise CSP.
 
     Each instance is tested on one within-component pair and, when available,
@@ -512,7 +513,7 @@ def main():
     p.add_argument("--n",type=int,default=8); p.add_argument("--domain-size",type=int,default=3)
     p.add_argument("--components",type=int,default=2); p.add_argument("--topology",choices=TOPOLOGIES,default="path")
     p.add_argument("--edge-count",type=int); p.add_argument("--seed",type=int,default=41)
-    p.add_argument("--smoke",action="store_true"); p.add_argument("--compare",action="store_true"); p.add_argument("--scaling",action="store_true"); p.add_argument("--repeats",type=int,default=3); p.add_argument("--max-worlds",type=int,default=100000); a=p.parse_args()
+    p.add_argument("--smoke",action="store_true"); p.add_argument("--compare",action="store_true"); p.add_argument("--scaling",action="store_true"); p.add_argument("--repeats",type=int,default=3); p.add_argument("--max-worlds",type=int,default=10000); a=p.parse_args()
     if a.scaling: result=run_m163_scaling(repeats=a.repeats,max_worlds=a.max_worlds)
     elif a.compare: result=run_m162_smoke()
     elif a.smoke: result=run_smoke()
