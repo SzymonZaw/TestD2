@@ -27,3 +27,7 @@ jobs:
         run: python -m multiagent_ai.m16_provenance_identifiability --smoke
       - name: Run M16.2 CSP comparison smoke test
         run: python -m multiagent_ai.m16_provenance_identifiability --compare
+      - name: Run M16.3 scaling smoke tests
+        run: python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
+      - name: Run full paired scaling benchmark
+        run: python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 3 --max-worlds 100000
