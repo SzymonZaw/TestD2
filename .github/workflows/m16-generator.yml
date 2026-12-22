@@ -16,7 +16,10 @@ on:
   pull_request:
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
+      - "multiagent_ai/m16_uncertain_provenance.py"
       - "tests/test_m16_provenance_identifiability.py"
+      - "tests/test_m16_uncertain_provenance.py"
+      - "docs/m16.5-uncertain-provenance.md"
       - ".github/workflows/m16-generator.yml"
 
 permissions:
