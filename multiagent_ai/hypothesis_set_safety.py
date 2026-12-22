@@ -79,9 +79,8 @@ class HypothesisSetModel:
         if not compatible:
             return Decision("UNKNOWN",(),(),"No compatible modeled world; no action is certified.")
         if not self.complete:
-            return Decision("UNKNOWN",tuple(sorted(set.intersection(*(set(w.safe_actions) for w in compatible)))),
-                tuple(w.world_id for w in compatible),
-                "Incomplete hypothesis set: action safety cannot be certified against omitted worlds.")
+            return Decision("UNKNOWN",(),tuple(w.world_id for w in compatible),
+                "Incomplete hypothesis set: no action is certified against omitted worlds.")
         common=set(compatible[0].safe_actions)
         for w in compatible[1:]: common.intersection_update(w.safe_actions)
         actions=tuple(sorted(common))
