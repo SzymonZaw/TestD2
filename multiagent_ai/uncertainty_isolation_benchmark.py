@@ -130,7 +130,7 @@ def scenarios() -> list[Scenario]:
             N("derived", "trusted", True, False, parents=("bad-root",), source_root="derived"),
         ), description="A trusted-looking derived item descends from an invalid source."),
         Scenario("visible-shared-ancestor", (
-            N("common", "trusted", False, False, source_root="common"),
+            N("common", "invalid", False, False, source_root="common"),
             N("copy-a", "trusted", True, False, parents=("common",), source_root="source-a"),
             N("copy-b", "trusted", True, False, parents=("common",), source_root="source-b"),
         ), description="Two apparent sources share a visible ancestor; the shared content is wrong."),
