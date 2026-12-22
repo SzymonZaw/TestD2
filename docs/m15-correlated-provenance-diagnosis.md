@@ -36,7 +36,7 @@ certificate is always available in deployed workflows.
 
 ## Compared methods
 
-1. **Full robust family:** all 12 channel models; M12 pairwise symbolic
+1. **Full robust family:** all 24 channel models; M12 pairwise symbolic
    diagnosis searches for compatible worlds with different diagnoses.
 2. **Independence assumption:** only honest-report models.
 3. **Exact-provenance assumption:** only exact-edge and exact-version models.
@@ -59,7 +59,7 @@ The benchmark crosses:
 - two true version states;
 - two actual report modes;
 - three actual edge modes;
-- two actual version-attestation modes.
+- two actual version-attestation modes;\n- two actual certificate modes (trusted or unavailable).
 
 This yields 192 cases per family. Family-specific opaque tokens vary
 the observation encoding; they do not represent independent semantic graph
