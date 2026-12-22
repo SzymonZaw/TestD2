@@ -125,6 +125,17 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
         self.assertTrue(all(p.validation_false_positive_bound==0.002 for p in ep["probes"]))
         self.assertTrue(all(isinstance(p.validated_safe,frozenset) for p in ep["probes"]))
 
+
+    def test_paired_comparison_includes_risk_aware_policy(self):
+        result=run_stress(episodes_per_seed=6,seed_count=2,seed_start=17,
+                          bootstrap_samples=100,budgets=(1.0,2.0))
+        key="risk_aware_minimax_minus_minimax_at_budget_2"
+        self.assertIn(key,result["paired_differences_at_max_budget"])
+        for policy in POLICIES:
+            for summary in result["results"][policy].values():
+                self.assertEqual(summary["episodes_exceeding_safety_risk_budget"],0)
+                self.assertLessEqual(summary["maximum_certified_probe_risk_bound_observed"],0.05+1e-12)
+
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
                          false_certificate_rate=.1)
