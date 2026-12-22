@@ -72,10 +72,22 @@ class OpenAICompatibleClient:
 
     @classmethod
     def from_env(cls) -> "OpenAICompatibleClient":
+        # Prefer the adapter-specific override; fall back to the standard
+        # OpenAI environment variable already used by local installations.
+        api_key = os.environ.get("RAG_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError(
+                "Missing API key: set RAG_LLM_API_KEY or OPENAI_API_KEY."
+            )
+        model = os.environ.get("RAG_LLM_MODEL")
+        if not model:
+            raise RuntimeError(
+                "Missing model name: set RAG_LLM_MODEL (for example, a model enabled for your API account)."
+            )
         return cls(
             base_url=os.environ.get("RAG_LLM_BASE_URL", "https://api.openai.com/v1"),
-            api_key=os.environ["RAG_LLM_API_KEY"],
-            model=os.environ["RAG_LLM_MODEL"],
+            api_key=api_key,
+            model=model,
             timeout=float(os.environ.get("RAG_LLM_TIMEOUT", "90")),
             api_mode=os.environ.get("RAG_LLM_API_MODE", "responses"),
         )
