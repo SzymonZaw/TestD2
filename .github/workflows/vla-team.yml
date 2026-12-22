@@ -278,6 +278,12 @@ jobs:
           retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
+      - name: Verify Formal Model v0.4 sound diagnosis rules
+        run: |
+          python -m compileall -q multiagent_ai/formal_model_v04.py
+          python -m unittest discover -s tests -p 'test_formal_model_v04.py' -v
+          python -m multiagent_ai.formal_model_v04 > /tmp/formal-model-v04.txt
+          python -c "from pathlib import Path; s=Path('/tmp/formal-model-v04.txt').read_text(); assert 'IDENTIFIED' in s and 'AMBIGUOUS' in s and 'UNKNOWN' in s; print('Formal Model v0.4 finite checker passed')"
       - name: Run exact M1 and uncertain-provenance M2 counterexamples
         run: |
           python -m compileall -q multiagent_ai/hidden_common_cause_model.py multiagent_ai/uncertain_provenance_queries_m2.py
