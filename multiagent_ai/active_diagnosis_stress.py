@@ -1,0 +1,269 @@
+"""Stress benchmark v2: multi-fault, partial-observation, unsafe certificates,
+correlated probe noise, adaptive query sequences, and explicit cost budgets.
+
+Synthetic benchmark only; no live LLM/RAG system is executed.
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import random
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any
+
+POLICIES = ("passive", "random_safe", "cheapest_safe", "minimax_safe")
+DEFAULT_BUDGETS = (2.0, 4.0, 8.0, 12.0)
+
+@dataclass(frozen=True)
+class Probe:
+    name: str
+    outcomes: tuple[str, ...]
+    true_safe: frozenset[int]
+    declared_safe: frozenset[int]
+    cost: float
+    independent_noise: float
+
+def _fault_universe() -> tuple[str, ...]:
+    return ("retrieval", "stale_source", "truncation", "agent_handoff",
+            "tool_schema", "aggregation", "prompt_injection")
+
+def _make_episode(rng: random.Random, *, common_shock_rate: float,
+                  false_certificate_rate: float) -> dict[str, Any]:
+    universe=_fault_universe()
+    all_sets=[frozenset(c) for size in (1,2,3) for c in itertools.combinations(universe,size)]
+    rng.shuffle(all_sets)
+    n=rng.randint(5,9)
+    faults=all_sets[:n]
+    actual=rng.randrange(n)
+    # Partial observability: the passive trace hides some worlds but never
+    # excludes the actual world. It does not expose the hidden actual index.
+    passive={actual}
+    for i in range(n):
+        if i!=actual and rng.random()<rng.uniform(0.55,0.9):
+            passive.add(i)
+    probes=[]
+    for j in range(rng.randint(4,8)):
+        k=rng.randint(2,4)
+        labels=[f"o{x}" for x in range(k)]
+        outcomes=tuple(rng.choice(labels) for _ in range(n))
+        true_safe=frozenset(i for i in range(n) if rng.random()<rng.uniform(0.62,0.94))
+        declared=set(true_safe)
+        for i in range(n):
+            if rng.random()<false_certificate_rate:
+                if i in declared: declared.remove(i)
+                else: declared.add(i)
+        probes.append(Probe(f"probe_{j}",outcomes,true_safe,frozenset(declared),
+                            round(rng.uniform(0.5,4.0),3),rng.uniform(0.01,0.12)))
+    # No guaranteed safe or informative probe: this is intentional.
+    common_shock=rng.random()<common_shock_rate
+    return {"n":n,"faults":faults,"actual":actual,"passive":frozenset(passive),
+            "probes":tuple(probes),"common_shock":common_shock}
+
+def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
+              used: frozenset[str], remaining_budget: float) -> list[Probe]:
+    current_faults={tuple(sorted(f)) for i in candidates for f in [None]}
+    del current_faults
+    out=[]
+    for p in probes:
+        if p.name in used or p.cost>remaining_budget+1e-12:
+            continue
+        if not candidates.issubset(p.declared_safe):
+            continue
+        if len({p.outcomes[i] for i in candidates})<=1:
+            continue
+        out.append(p)
+    return out
+
+def _select(policy: str, eligible: list[Probe], candidates: frozenset[int],
+            rng: random.Random) -> Probe | None:
+    if not eligible or policy=="passive": return None
+    if policy=="random_safe": return rng.choice(eligible)
+    if policy=="cheapest_safe": return min(eligible,key=lambda p:(p.cost,p.name))
+    if policy=="minimax_safe":
+        def worst(p: Probe) -> int:
+            groups=defaultdict(set)
+            for i in candidates: groups[p.outcomes[i]].add(i)
+            return max(len(v) for v in groups.values())
+        return min(eligible,key=lambda p:(worst(p),p.cost,p.name))
+    raise ValueError(f"Unknown policy: {policy}")
+
+def _observe(ep: dict[str,Any], p: Probe, rng: random.Random) -> str:
+    actual=ep["actual"]
+    expected=p.outcomes[actual]
+    labels=sorted(set(p.outcomes))
+    if ep["common_shock"]:
+        # A single latent episode-level cause corrupts every probe result in
+        # the same direction, creating correlated evidence errors.
+        return labels[(labels.index(expected)+1)%len(labels)]
+    if rng.random()<p.independent_noise:
+        alternatives=[x for x in labels if x!=expected]
+        if alternatives and rng.random()<0.8: return rng.choice(alternatives)
+        return "__unmodeled__"
+    return expected
+
+def _run(ep: dict[str,Any], policy: str, budget: float,
+         rng: random.Random) -> dict[str,Any]:
+    candidates=frozenset(ep["passive"])
+    used=frozenset()
+    spent=0.0
+    queries=0
+    unsafe_events=0
+    unknown=False
+    while True:
+        fault_hypotheses={ep["faults"][i] for i in candidates}
+        if len(fault_hypotheses)==1: break
+        eligible=_eligible(ep["probes"],candidates,used,budget-spent)
+        p=_select(policy,eligible,candidates,rng)
+        if p is None: break
+        queries+=1
+        spent+=p.cost
+        used=used|{p.name}
+        if ep["actual"] not in p.true_safe:
+            unsafe_events+=1
+            break
+        observed=_observe(ep,p,rng)
+        if observed=="__unmodeled__":
+            unknown=True
+            break
+        next_candidates=frozenset(i for i in candidates if p.outcomes[i]==observed)
+        if not next_candidates:
+            unknown=True
+            break
+        candidates=next_candidates
+    hypotheses={ep["faults"][i] for i in candidates}
+    identified=len(hypotheses)==1 and not unknown
+    predicted=next(iter(hypotheses)) if identified else None
+    actual_faults=ep["faults"][ep["actual"]]
+    correct=bool(identified and predicted==actual_faults)
+    false_identification=bool(identified and not correct)
+    return {
+        "identified":identified,"correct":correct,
+        "false_identification":false_identification,"unknown":unknown,
+        "unresolved":not identified,"unsafe_probe":unsafe_events>0,
+        "unsafe_probe_events":unsafe_events,"queries":queries,
+        "query_cost":spent,"remaining_fault_hypotheses":len(hypotheses),
+        "budget":budget,
+    }
+
+def _wilson(k: int,n: int,z: float=1.959963984540054) -> list[float]:
+    if not n:return [0.0,1.0]
+    p=k/n; den=1+z*z/n
+    center=(p+z*z/(2*n))/den
+    half=z*((p*(1-p)/n+z*z/(4*n*n))**0.5)/den
+    return [max(0.0,center-half),min(1.0,center+half)]
+
+def _boot(values: list[float], samples: int, seed: int) -> list[float]:
+    if not values:return [0.0,0.0]
+    rng=random.Random(seed); n=len(values); means=[]
+    for _ in range(samples):
+        means.append(sum(values[rng.randrange(n)] for _ in range(n))/n)
+    means.sort()
+    return [means[int(.025*(samples-1))],means[int(.975*(samples-1))]]
+
+def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,Any]:
+    n=len(rows)
+    def rate(key: str) -> dict[str,Any]:
+        k=sum(bool(x[key]) for x in rows)
+        return {"estimate":k/n,"wilson_95":_wilson(k,n)}
+    means={}
+    for key in ("query_cost","queries","remaining_fault_hypotheses"):
+        vals=[float(x[key]) for x in rows]
+        means[key]={"estimate":sum(vals)/n,"bootstrap_95":_boot(vals,samples,seed+len(key))}
+    return {
+        "episodes":n,"correct_fault_set_identification":rate("correct"),
+        "identification_rate":rate("identified"),
+        "false_identification_rate":rate("false_identification"),
+        "false_identification_given_identification":(
+            sum(x["false_identification"] for x in rows)/sum(x["identified"] for x in rows)
+            if any(x["identified"] for x in rows) else None),
+        "unsafe_probe_episode_rate":rate("unsafe_probe"),
+        "unsafe_probe_event_count":sum(x["unsafe_probe_events"] for x in rows),
+        "unknown_rate":rate("unknown"),"unresolved_rate":rate("unresolved"),
+        "mean_query_cost":means["query_cost"],"mean_queries":means["queries"],
+        "mean_remaining_fault_hypotheses":means["remaining_fault_hypotheses"],
+    }
+
+def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
+               seed_start: int=201, bootstrap_samples: int=500,
+               budgets: tuple[float,...]=DEFAULT_BUDGETS,
+               common_shock_rate: float=0.15,
+               false_certificate_rate: float=0.08) -> dict[str,Any]:
+    if episodes_per_seed<1 or seed_count<2 or bootstrap_samples<100:
+        raise ValueError("episodes_per_seed>=1, seed_count>=2, bootstrap_samples>=100 required")
+    if not budgets or any(x<=0 for x in budgets) or tuple(sorted(set(budgets)))!=budgets:
+        raise ValueError("budgets must be positive, unique, and ascending")
+    if not 0<=common_shock_rate<=1 or not 0<=false_certificate_rate<=1:
+        raise ValueError("rates must be in [0,1]")
+    records={(p,b):[] for p in POLICIES for b in budgets}
+    paired=[]
+    for seed in range(seed_start,seed_start+seed_count):
+        gen=random.Random(seed)
+        policy_rng={(p,b):random.Random(seed*100003+i*101+bidx*1009)
+                    for i,p in enumerate(POLICIES) for bidx,b in enumerate(budgets)}
+        for _ in range(episodes_per_seed):
+            ep=_make_episode(gen,common_shock_rate=common_shock_rate,
+                             false_certificate_rate=false_certificate_rate)
+            results={}
+            for p in POLICIES:
+                for b in budgets:
+                    result=_run(ep,p,b,policy_rng[(p,b)])
+                    records[(p,b)].append(result)
+                    results[(p,b)]=result
+            paired.append(results)
+    summaries={}
+    for p in POLICIES:
+        summaries[p]={str(b):_summarize(records[(p,b)],bootstrap_samples,
+                                        seed_start+int(b*100)+len(p)) for b in budgets}
+    paired_diffs={}
+    reference=max(budgets)
+    for p in ("random_safe","cheapest_safe","passive"):
+        diffs=[float(x[(p,reference)]["correct"])-float(x[("minimax_safe",reference)]["correct"])
+               for x in paired]
+        paired_diffs[f"{p}_minus_minimax_at_budget_{reference:g}"]={
+            "estimate":sum(diffs)/len(diffs),"bootstrap_95":_boot(diffs,bootstrap_samples,seed_start+991+len(p))}
+    return {
+        "protocol":"adaptive_multifault_partial_observation_safety_noise_budget_stress_v2",
+        "synthetic_only":True,"episodes_per_seed":episodes_per_seed,
+        "seed_count":seed_count,"seeds":list(range(seed_start,seed_start+seed_count)),
+        "total_episodes":episodes_per_seed*seed_count,"budgets":list(budgets),
+        "common_shock_rate":common_shock_rate,
+        "false_certificate_flip_probability_per_world_probe":false_certificate_rate,
+        "policies":list(POLICIES),"results":summaries,
+        "paired_differences_at_max_budget":paired_diffs,
+        "generator_features":{
+            "simultaneous_fault_sets":"1-3 faults per world; exact fault-set identification required",
+            "partial_observability":"passive trace leaves a random subset of worlds compatible; actual world always retained",
+            "no_safe_or_informative_probe":"allowed; no anchor probe is inserted",
+            "false_safety_certificates":"declared safety may omit safe worlds or falsely certify unsafe worlds",
+            "correlated_probe_errors":"episode-level latent shock shifts every probe outcome in the same direction",
+            "adaptive_sequences":"policies repeatedly select new probes after each observation until resolved, unsafe, unknown, or budget exhausted",
+            "cost_budget":"same explicit budget grid for every policy"
+        },
+        "interpretation_limits":[
+            "All worlds, probe outcomes, safety sets, costs, and noise are synthetic.",
+            "Unsafe probe rate reflects false declared certificates in this generator, not measured physical or software safety.",
+            "Common shock is a deliberately simple shared-noise model, not a calibrated causal model.",
+            "The minimax policy minimizes worst-case remaining world count, not expected posterior risk.",
+            "At equal budget caps, realized spending can differ; this is a budget-constrained comparison, not exact equal-spend matching.",
+            "No LLM, retriever, external tool, or downstream recovery execution is run."
+        ]
+    }
+
+def main() -> None:
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--episodes-per-seed",type=int,default=500)
+    ap.add_argument("--seed-count",type=int,default=5)
+    ap.add_argument("--seed-start",type=int,default=201)
+    ap.add_argument("--bootstrap-samples",type=int,default=500)
+    ap.add_argument("--common-shock-rate",type=float,default=.15)
+    ap.add_argument("--false-certificate-rate",type=float,default=.08)
+    args=ap.parse_args()
+    print(json.dumps(run_stress(episodes_per_seed=args.episodes_per_seed,
+        seed_count=args.seed_count,seed_start=args.seed_start,
+        bootstrap_samples=args.bootstrap_samples,
+        common_shock_rate=args.common_shock_rate,
+        false_certificate_rate=args.false_certificate_rate),sort_keys=True,indent=2))
+
+if __name__=="__main__": main()
