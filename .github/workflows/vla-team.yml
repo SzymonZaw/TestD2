@@ -59,6 +59,13 @@ jobs:
           python -m unittest discover -s tests -p 'test_active_diagnosis_benchmark.py' -v
           python -m multiagent_ai.active_diagnosis_benchmark --episodes-per-seed 1000 --seed-count 5 --seed-start 101 --bootstrap-samples 1000 > /tmp/active-diagnosis-benchmark.json
           python -c "import json; d=json.load(open('/tmp/active-diagnosis-benchmark.json')); assert d['protocol']=='paired_safe_active_diagnosis_policy_comparison_v1'; assert d['total_episodes']==5000; assert len(d['metrics'])==5; assert len(d['paired_differences_vs_minimax'])==4; print(json.dumps(d['metrics'],sort_keys=True)); print(json.dumps(d['paired_differences_vs_minimax'],sort_keys=True))"
+      - name: Upload active diagnosis benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-diagnosis-benchmark
+          path: /tmp/active-diagnosis-benchmark.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
