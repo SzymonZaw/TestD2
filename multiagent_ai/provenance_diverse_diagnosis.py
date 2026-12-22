@@ -186,8 +186,9 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
         used = used | {p["name"]}
         used_groups = used_groups | frozenset(p["groups"][:len(observations)])
         if len(set(observations)) != 1:
-            unknown = True
-            break
+            # Contradictory channels do not eliminate worlds. Keep the current
+            # hypothesis set and seek a fresh probe from unused provenance roots.
+            continue
         value = observations[0]
         next_candidates = frozenset(i for i in candidates if p["outcomes"][i] == value)
         if not next_candidates:
