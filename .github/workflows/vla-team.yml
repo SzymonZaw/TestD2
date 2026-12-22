@@ -290,6 +290,12 @@ jobs:
           python -m unittest discover -s tests -p 'test_m3_certificate_audit.py' -v
           python -m multiagent_ai.m3_certificate_audit > /tmp/m3-certificate-audit.json
           python -c "import json; d=json.load(open('/tmp/m3-certificate-audit.json')); f=d['false_certificate']; c=d['complete_joint_model']; assert f['candidate_status']=='UNKNOWN' and f['reference_status']=='AMBIGUOUS' and f['omitted_world_ids']; assert c['candidate_status']=='AMBIGUOUS' and c['reference_status']=='AMBIGUOUS'; assert d['exhaustive_soundness']['all_passed']; print('M3 finite certificate audit passed')"
+      - name: Run M4 symbolic finite diagnosability
+        run: |
+          python -m compileall -q multiagent_ai/m4_symbolic_diagnosis.py
+          python -m unittest discover -s tests -p 'test_m4_symbolic_diagnosis.py' -v
+          python -m multiagent_ai.m4_symbolic_diagnosis > /tmp/m4-symbolic-diagnosis.json
+          python -c "import json; d=json.load(open('/tmp/m4-symbolic-diagnosis.json')); assert d['protocol']=='m4_symbolic_finite_diagnosis_v1'; assert d['false_cover']['status']=='UNKNOWN'; assert d['complete_cover']['status']=='AMBIGUOUS'; assert d['bounded_search']['status']=='UNKNOWN'; print('M4 symbolic finite diagnosability passed')"
       - name: Run exact M1 and uncertain-provenance M2 counterexamples
         run: |
           python -m compileall -q multiagent_ai/hidden_common_cause_model.py multiagent_ai/uncertain_provenance_queries_m2.py
