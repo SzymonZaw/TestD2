@@ -74,7 +74,7 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
         }
         ep = {"worlds": worlds, "actual": 0, "initial": frozenset({0, 1}),
               "probes": (first, second), "global_shock": False,
-              "group_shocks": (False,) * 16, "validator_shock": False}
+              "group_shocks": (False,) * 8, "validator_shock": False}
         result = run_episode(ep, "provenance_diverse", bounds={
             "global": .001, "group": .01, "validator": .001,
             "validation_flip": .001, "channel_noise": .001})
