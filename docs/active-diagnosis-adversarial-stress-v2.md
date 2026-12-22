@@ -12,6 +12,7 @@ Does adaptive minimax probe selection retain a useful advantage when fault hypot
 - **Random safe:** random among probes whose declared safety covers every currently compatible world and whose modeled outcomes are not constant on that set.
 - **Cheapest safe:** lowest-cost eligible probe.
 - **Minimax safe:** eligible probe minimizing the largest remaining compatible-world partition, then cost and name.
+- **Risk-aware minimax:** uses the same minimax partition objective, but only considers probes whose declared safety certificate and a second validation certificate both cover every currently compatible world. It also requires the union bound \(N\epsilon\leq\delta\), where \(N\) is the number of compatible worlds, \(\epsilon\) is the validator's assumed per-world false-positive upper bound, and \(\delta\) is the configured safety-risk budget. After execution it compares the primary observation with a second verifier channel; disagreement or an out-of-model verifier result causes UNKNOWN rather than narrowing the hypothesis set.
 
 Policies adapt after each observed outcome and may issue multiple distinct probes until the fault set is uniquely identified, no eligible probe remains, the budget is exhausted, an unsafe execution occurs, or an out-of-model observation occurs. No clairvoyant oracle is included: under multi-step adaptation, a fair oracle definition needs an explicit objective over future costs, noise, and safety.
 
@@ -40,6 +41,7 @@ Metrics per policy and budget:
 - exact fault-set identification rate and Wilson 95% interval;
 - false identification rate, plus false identification conditional on identification;
 - unsafe-probe episode rate and total unsafe-probe events;
+- maximum certified per-probe risk bound encountered by risk-aware minimax;
 - UNKNOWN and unresolved rates;
 - mean query cost, query count, and remaining fault hypotheses with episode-bootstrap intervals.
 
@@ -51,7 +53,8 @@ Paired episode-bootstrap differences at the maximum budget compare random, cheap
 python -m multiagent_ai.active_diagnosis_stress \
   --episodes-per-seed 500 --seed-count 5 --seed-start 201 \
   --bootstrap-samples 500 --common-shock-rate 0.15 \
-  --false-certificate-rate 0.08
+  --false-certificate-rate 0.08 --validation-false-certificate-rate 0.005 \
+  --safety-risk-budget 0.05
 ```
 
 CI runs this protocol, validates the risk–coverage and matched-cost output schemas, and uploads the complete JSON result as an artifact.
@@ -60,7 +63,9 @@ CI runs this protocol, validates the risk–coverage and matched-cost output sch
 
 - All hypotheses, observations, safety sets, costs, and noise processes are synthetic.
 - The common shock is a simple categorical shift, not a calibrated model of correlated retrieval or LLM errors.
-- Unsafe-probe rate is generated from declared-versus-true safety-set disagreement. It is not evidence about real system safety.
+- Unsafe-probe rate is generated from declared/validated-versus-true safety-set disagreement. It is not evidence about real system safety.
+- The risk-aware union bound is meaningful only if the validator's false-positive upper bound is calibrated and applicable conditional on acceptance. Shared blind spots or dependence between validation and the underlying safety failure invalidate the guarantee.
+- The second observation verifier is assumed independent of the primary common shock. This is a strong synthetic assumption; real deployments need evidence of independence or an explicit joint-dependence model.
 - Minimax minimizes worst-case world count, not posterior expected loss or worst-case distinct fault-set count when duplicate fault sets exist.
 - The budget grid compares equal caps, not exact equal spending. A separate matched-realized-cost analysis is still needed.
 - The benchmark does not execute a recovery action, tool side effect, LLM, retriever, or source verification.
