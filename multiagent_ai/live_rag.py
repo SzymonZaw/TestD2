@@ -156,6 +156,9 @@ class LiveMultiAgentRAG:
                   provider=result.get("provider"), model=result.get("model"),
                   request_id=result.get("request_id"),
                   response_sha256=_sha(result["text"]),
+                  response_text=result["text"],
+                  system_prompt_sha256=_sha(system),
+                  user_prompt_sha256=_sha(user),
                   usage=result.get("usage", {}),
                   latency_seconds=result.get("latency_seconds"))
         result["provenance_node_id"] = node_id
@@ -299,8 +302,8 @@ class LiveMultiAgentRAG:
         claim_nodes = []
         for index, claim in enumerate(claims):
             node_id = f"claim:{index}"
-            parents = tuple(f"retrieval:{next(i for i,c in enumerate(selected,1) if c['chunk_id']==cid)}"
-                            for cid in claim["evidence_ids"])
+            retrieval_by_chunk = {c["chunk_id"]: c["retrieval_node_id"] for c in selected}
+            parents = tuple(retrieval_by_chunk[cid] for cid in claim["evidence_ids"])
             self._add(graph, node_id, "claim", f"Claim {index}", parents,
                       text=claim["text"], evidence_ids=claim["evidence_ids"])
             claim_nodes.append(node_id)
