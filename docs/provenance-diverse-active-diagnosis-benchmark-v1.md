@@ -33,11 +33,11 @@ A validator common shock can certify every world as safe. The provenance-diverse
 
 ## Risk gates
 
-For two channels from the same root, a shared root shock contributes at most (q_g+2\epsilon_c); for distinct roots, the joint local-error term is bounded by ((q_g+\epsilon_c)^2). Both the correlation-aware and provenance-diverse policies use:
+For two channels from the same root, a shared root shock contributes at most (q_g+2\epsilon_c); for distinct roots, the joint local-error term is bounded by ((q_g+\epsilon_c)^2). Both policies union-bound the per-query local-error event across up to (m+1) adaptive queries:
 [
-B_2 = q_v + N(m+1)\epsilon_v + q_0 + q_g^{(2)}.
+B_2 = q_v + N(m+1)\epsilon_v + q_0 + (m+1)q_g^{(2)}.
 ]
-The difference is that correlation-aware may use a same-root pair (with the stricter same-root bound), whereas provenance-diverse requires two distinct roots and does not reuse them in later queries.
+Here (q_g^{(2)}) is (q_g+2\epsilon_c) for a same-root pair, or ((q_g+\epsilon_c)^2) for distinct roots. The global common-cause event is counted once because it is episode-wide. Correlation-aware may use a same-root pair and may reuse roots across queries; provenance-diverse requires distinct roots and never reuses either root in later queries. The union bound does not assume independence across queries.
 
 Here (q_v) is the validator common-shock bound, (N) the current candidate count, (m) the number of already executed probes, (\epsilon_v) the per-world validator flip bound, (q_0) the global common-shock bound, (q_g) the within-root shock bound, and (\epsilon_c) the per-channel noise bound. The gate requires (B\leq\delta).
 
