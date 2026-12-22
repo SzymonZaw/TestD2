@@ -187,11 +187,24 @@ def robust_diagnose(models: Sequence[ChannelModel], observation: str, *,
     # Branch on the shared observation, model selectors and diagnosis
     # outputs before expanding latent model variables. This lets the
     # inequality factor reject same-diagnosis branches early.
-    priority = (
-        "observation",
-        "L::model", "R::model",
+    # First decide the model pair and output diagnoses, then branch on
+    # every local variable that directly participates in an observation or
+    # diagnosis factor. These boundary variables determine the signatures;
+    # interior latent variables can be left to MRV afterwards.
+    boundary = set()
+    for factor in product.constraints:
+        if "observation" in factor.variables or any(
+            name.endswith("::diagnosis") for name in factor.variables
+        ):
+            boundary.update(factor.variables)
+    priority = [
+        "observation", "L::model", "R::model",
         "L::diagnosis", "R::diagnosis",
-    )
+    ]
+    priority.extend(sorted(
+        name for name in boundary
+        if name != "observation" and name not in priority
+    ))
     ambiguity = product.find(max_nodes=max_nodes, variable_order=priority)
     total = feasible.visited_nodes + ambiguity.visited_nodes
     if not ambiguity.complete:
