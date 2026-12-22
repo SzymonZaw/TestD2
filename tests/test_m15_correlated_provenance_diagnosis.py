@@ -7,7 +7,7 @@ from multiagent_ai.m12_robust_channel_diagnosis import robust_diagnose
 
 
 class M15Tests(unittest.TestCase):
-    def test_complete_family_contains_twelve_models(self):
+    def test_complete_family_contains_twenty_four_models(self):
         self.assertEqual(len(make_model_family(0)), 24)
 
     def test_shared_channel_can_hide_distinct_causes(self):
