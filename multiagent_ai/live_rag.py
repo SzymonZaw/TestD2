@@ -53,7 +53,7 @@ class ChatClient(Protocol):
 
 
 class OpenAICompatibleClient:
-    """Minimal Chat Completions client; never logs or returns the API key."""
+    """Responses API client with a Chat Completions fallback; never logs the key."""
 
     def __init__(self, *, base_url: str, api_key: str, model: str,
                  timeout: float = 90.0, api_mode: str = "responses") -> None:
