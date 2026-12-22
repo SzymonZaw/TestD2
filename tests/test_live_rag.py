@@ -174,6 +174,22 @@ class LiveRAGTests(unittest.TestCase):
         self.assertEqual(len(by_version["selected_chunk_ids"]), 2)
         self.assertEqual(len(by_root["selected_chunk_ids"]), 1)
 
+
+    def test_ancestry_root_dedup_merges_overlapping_multi_parent_root_sets(self):
+        docs = [
+            LiveSourceDocument("root-a", "1", "Retention period is 30 days.", "origin-a"),
+            LiveSourceDocument("root-b", "1", "Retention period is 30 days.", "origin-b"),
+            LiveSourceDocument("merged", "1", "Retention period is 30 days.", "claimed-merged",
+                               derived_from_ids=("root-a", "root-b")),
+            LiveSourceDocument("copy-a", "1", "Retention period is 14 days.", "claimed-a",
+                               derived_from_ids=("root-a",)),
+            LiveSourceDocument("copy-b", "1", "Retention period is 14 days.", "claimed-b",
+                               derived_from_ids=("root-b",)),
+        ]
+        result = LiveMultiAgentRAG(FakeClient()).run(
+            "What is the retention period?", docs, policy="ancestry_root_dedup")
+        self.assertEqual(len(result["selected_chunk_ids"]), 1)
+
     def test_json_parser_accepts_fenced_json(self):
         self.assertEqual(_json_object("```json\n{\"a\": 1}\n```"), {"a": 1})
 
