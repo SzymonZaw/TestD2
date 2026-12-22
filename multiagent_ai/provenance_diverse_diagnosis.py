@@ -33,10 +33,10 @@ def make_episode(rng: random.Random, *, global_shock_rate: float,
         if i != actual and rng.random() < 0.78:
             candidates.add(i)
     global_shock = rng.random() < global_shock_rate
-    group_shocks = tuple(rng.random() < group_shock_rate for _ in range(8))
+    group_shocks = tuple(rng.random() < group_shock_rate for _ in range(16))
     validator_shock = rng.random() < validator_shock_rate
     probes = []
-    for j in range(10):
+    for j in range(14):
         labels = ("a", "b", "c")
         outcomes = tuple(rng.choice(labels) for _ in range(n))
         safe_count = max(1, round(n * rng.uniform(0.68, 0.94)))
@@ -50,7 +50,7 @@ def make_episode(rng: random.Random, *, global_shock_rate: float,
                 (validated.remove(i) if i in validated else validated.add(i))
         if validator_shock:
             validated = set(range(n))
-        groups = tuple(rng.randrange(8) for _ in range(3))
+        groups = tuple(rng.randrange(16) for _ in range(3))
         observed = []
         expected = outcomes[actual]
         for group in groups:
