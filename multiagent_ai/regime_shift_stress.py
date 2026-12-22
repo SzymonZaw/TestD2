@@ -158,6 +158,7 @@ def matched_coverage_analysis(*, seeds=range(5), n_cal=1000, n_test=1000,
     out=[]
     for regime in ("independent","overlap"):
         score_rows={m:[] for m in ("naive","root_only","calibrated")}
+        available={m:True for m in score_rows}
         for seed in seeds:
             rngc=random.Random(seed*101+1); rngt=random.Random(seed*101+2)
             reliabilities=(.9,.85,.8,.75,.9)
@@ -167,18 +168,29 @@ def matched_coverage_analysis(*, seeds=range(5), n_cal=1000, n_test=1000,
             tests=[episode(rngt,regime=regime,reliabilities=reliabilities,rho=rho,
                 derived_noise=.125,idx=i) for i in range(n_test)]
             for method in score_rows:
-                score_rows[method].extend((decide(ep,method,est,threshold=0.0)["confidence"],
-                    decide(ep,method,est,threshold=0.0)["unsafe"]) for ep in tests)
+                for ep in tests:
+                    decision=decide(ep,method,est,threshold=0.0)
+                    if decision["confidence"] is None: available[method]=False
+                    score_rows[method].append((decision["confidence"],decision["unsafe"]))
         for coverage in target_coverages:
             k=max(1,int(round(coverage*len(score_rows["naive"]))))
             chosen={}
             for method,rows in score_rows.items():
+                if not available[method]:
+                    chosen[method]=[]
+                    out.append({"test_regime":regime,"target_coverage":coverage,"method":method,
+                        "actual_coverage":0.0,"unsafe_rate":None,"status":"UNKNOWN"})
+                    continue
                 ranked=sorted(enumerate(rows),key=lambda z:(z[1][0],-z[0]),reverse=True)
                 selected={idx for idx,_ in ranked[:k]}
                 unsafe=[int(rows[i][1]) for i in selected]
                 chosen[method]=unsafe
                 out.append({"test_regime":regime,"target_coverage":coverage,"method":method,
                     "actual_coverage":len(selected)/len(rows),"unsafe_rate":sum(unsafe)/len(unsafe)})
+            if not available["calibrated"]:
+                out.append({"test_regime":regime,"target_coverage":coverage,"method":"paired_naive_minus_calibrated",
+                    "status":"NOT_COMPARABLE_CALIBRATION_UNKNOWN"})
+                continue
             naive_rate=sum(chosen["naive"])/len(chosen["naive"])
             calibrated_rate=sum(chosen["calibrated"])/len(chosen["calibrated"])
             rngb=random.Random(8000+len(out)); diffs=[]
