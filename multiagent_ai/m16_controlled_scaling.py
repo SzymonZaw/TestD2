@@ -159,11 +159,14 @@ def _measure(fn, repeats):
     return statistics.median(elapsed), int(statistics.median(peaks)), value
 
 
-def _edge_count(n, regime):
+def _edge_count(n, regime, topology):
+    # A cycle needs at least n edges; path/random-connected need n-1.
+    minimum = n if topology == "cycle" else n - 1
+    maximum = n * (n - 1) // 2
     if regime == "sparse":
-        return n - 1
+        return minimum
     if regime == "dense":
-        return min(n * (n - 1) // 2, 2 * n)
+        return min(maximum, max(2 * n, minimum))
     raise ValueError("regime must be sparse or dense")
 
 
@@ -195,7 +198,7 @@ def run_m166(
         configs = configs[:config_limit]
     rows = []
     for config_index, (n, d, density, topology, regime) in enumerate(configs):
-        edge_count = _edge_count(n, regime)
+        edge_count = _edge_count(n, regime, topology)
         for seed_index in range(seeds):
             seed = 166000 + config_index * 100_000 + seed_index
             gen_time, gen_peak, instance = _measure(
