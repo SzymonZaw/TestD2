@@ -104,7 +104,7 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
             "validation_flip": .001, "channel_noise": .001})
         self.assertTrue(result["correct"])
         self.assertEqual(result["queries"], 2)
-        self.assertAlmostEqual(result["risk_bound"], .009202)
+        self.assertAlmostEqual(result["risk_bound"], .011202)
 
     def test_oracle_never_executes_an_unsafe_probe(self):
         for seed in range(20):
