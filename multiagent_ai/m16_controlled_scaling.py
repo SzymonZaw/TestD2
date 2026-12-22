@@ -176,7 +176,7 @@ def _configs(smoke=False):
     configs = []
     for n in (8, 10, 12, 14):
         for d in (3, 4):
-            for density in (0.20, 0.35, 0.50, 0.70):
+            for density in (0.25, 0.55):
                 for topology in ("path", "cycle", "random_connected"):
                     for regime in ("sparse", "dense"):
                         configs.append((n, d, density, topology, regime))
