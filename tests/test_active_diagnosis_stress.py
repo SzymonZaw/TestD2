@@ -211,6 +211,18 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
             self.assertIn("correlation_aware_minimax",cell["policies"])
             self.assertIn("paired_correlation_aware_minus_risk_aware",cell)
 
+
+    def test_reported_combined_risk_bound_counts_each_executed_probe_once(self):
+        p=Probe("five_way",("a","b","c","d","e"),frozenset(range(5)),
+                frozenset(range(5)),1.0,0.0,frozenset(range(5)),0.005,0.005)
+        ep={"n":5,"faults":tuple(frozenset({f"fault{i}"}) for i in range(5)),
+            "actual":0,"passive":frozenset(range(5)),"probes":(p,),
+            "common_shock":False,"verifier_common_cause":False}
+        r=_run(ep,"correlation_aware_minimax",2.0,random.Random(1),
+               safety_risk_budget=0.05,validator_common_shock_bound=0.0,
+               common_shock_bound=0.0,verifier_common_cause_bound=0.0)
+        self.assertEqual(r["queries"],1)
+        self.assertLessEqual(r["max_certified_probe_risk_bound"],0.05)
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
                          false_certificate_rate=.1)
