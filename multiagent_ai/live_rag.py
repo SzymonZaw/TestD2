@@ -449,6 +449,12 @@ def run_live_experiment(cases_path: str, output_path: str, *,
             origin_id=d.get("origin_id"),
             lineage_complete=bool(d.get("lineage_complete", True)),
             root_attested=bool(d.get("root_attested", True)),
+            source_url=d.get("source_url"),
+            canonical_source_id=d.get("canonical_source_id"),
+            published_at=d.get("published_at"),
+            source_section=d.get("source_section"),
+            source_license=d.get("source_license"),
+            derived_from_ids=tuple(d.get("derived_from_ids", ())),
         ) for d in case["documents"]]
         for policy in policies:
             result = LiveMultiAgentRAG(client).run(case["question"], docs, policy=policy)
