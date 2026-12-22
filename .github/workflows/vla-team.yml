@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "vla_team/**"
+      - "multiagent_ai/**"
       - "tests/**"
       - "scripts/**"
       - "requirements.txt"
@@ -52,6 +53,12 @@ jobs:
           python -m compileall -q multiagent_ai/active_diagnosis.py
           python -m unittest discover -s tests -p 'test_active_diagnosis.py' -v
           python -c "from multiagent_ai.hypothesis_set_safety import example_model; from multiagent_ai.active_diagnosis import example_probes, plan_safe_probe; p=plan_safe_probe(example_model(), ('answer=42','trace=partial'), example_probes()); assert p.status == 'PROBE_AVAILABLE'; assert p.worst_case_remaining == 1; print(p)"
+      - name: Run paired active diagnosis strategy benchmark
+        run: |
+          python -m compileall -q multiagent_ai/active_diagnosis_benchmark.py
+          python -m unittest discover -s tests -p 'test_active_diagnosis_benchmark.py' -v
+          python -m multiagent_ai.active_diagnosis_benchmark --episodes-per-seed 1000 --seed-count 5 --seed-start 101 --bootstrap-samples 1000 > /tmp/active-diagnosis-benchmark.json
+          python -c "import json; d=json.load(open('/tmp/active-diagnosis-benchmark.json')); assert d['protocol']=='paired_safe_active_diagnosis_policy_comparison_v1'; assert d['total_episodes']==5000; assert len(d['metrics'])==5; assert len(d['paired_differences_vs_minimax'])==4; print(json.dumps(d['metrics'],sort_keys=True)); print(json.dumps(d['paired_differences_vs_minimax'],sort_keys=True))"
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
