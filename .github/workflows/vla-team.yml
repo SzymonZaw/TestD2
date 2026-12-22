@@ -48,6 +48,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_rag_workflow.py' -v
           python -m multiagent_ai.rag_workflow_cli > /tmp/instrumented-rag.json
           python -c "import json; d=json.load(open('/tmp/instrumented-rag.json')); assert d['protocol']=='instrumented_local_rag_provenance_v1'; assert d['llm_provider_calls']==0; assert d['network_calls']==0; assert d['diagnosis']['status']=='UNKNOWN'; assert d['policy_decision']['action']=='hold'; print('RAG provenance smoke test passed:', len(d['provenance_nodes']), 'nodes')"
+      - name: Run paired frozen-corpus RAG provenance benchmark
+        run: |
+          python -m compileall -q multiagent_ai/rag_provenance_benchmark.py
+          python -m unittest discover -s tests -p 'test_rag_provenance_benchmark.py' -v
+          python -m multiagent_ai.rag_provenance_benchmark --episodes-per-seed 1000 --seed-count 5 --seed-start 41 > /tmp/frozen-rag-provenance.json
+          python -c "import json; d=json.load(open('/tmp/frozen-rag-provenance.json')); assert d['protocol']=='frozen_rag_source_lineage_paired_benchmark_v1'; assert d['total_paired_episodes']==20000; assert len(d['results'])==4; assert all(len(v)==3 for v in d['results'].values()); print(json.dumps(d['results'],sort_keys=True)); print(json.dumps(d['paired_differences'],sort_keys=True))"
+      - name: Upload frozen-corpus RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-corpus-rag-provenance
+          path: /tmp/frozen-rag-provenance.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run hypothesis-set diagnosis and robust safety tests
         run: |
           python -m compileall -q multiagent_ai/hypothesis_set_safety.py
