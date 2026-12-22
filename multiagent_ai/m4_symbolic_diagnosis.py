@@ -45,7 +45,8 @@ class FiniteCSP:
                 raise ValueError("constraint tuple has wrong arity")
 
     def find(self, predicate: Callable[[Assignment], bool] = lambda _: True,
-             *, max_nodes: int = 100_000) -> SearchResult:
+             *, max_nodes: int = 100_000,
+             prune: Callable[[Assignment], bool] | None = None) -> SearchResult:
         """Find a satisfying assignment matching predicate, or prove none."""
         if max_nodes < 1:
             raise ValueError("max_nodes must be positive")
@@ -70,6 +71,8 @@ class FiniteCSP:
                 exhausted = True
                 return None
             visited += 1
+            if prune is not None and prune(assigned):
+                return None
             if len(assigned) == len(self.domains):
                 candidate = dict(assigned)
                 return candidate if consistent() and predicate(candidate) else None
@@ -118,9 +121,18 @@ def symbolic_audit(csp: FiniteCSP, candidate_cubes: Sequence[Cube], *,
                    max_nodes: int = 100_000) -> SymbolicAudit:
     """Audit a union of candidate cubes against the exact CSP model."""
     # Search for an exact model world not represented by any candidate cube.
+    def already_covered(partial: Assignment) -> bool:
+        # A cube covers every completion once all its literals are assigned
+        # and match. This prunes an entire subtree, not just a leaf.
+        return any(
+            all(key in partial and partial[key] == value for key, value in cube)
+            for cube in candidate_cubes
+        )
+
     omitted = csp.find(
         lambda a: not any(_matches(a, cube) for cube in candidate_cubes),
-        max_nodes=max_nodes)
+        max_nodes=max_nodes,
+        prune=already_covered)
     if not omitted.complete:
         return SymbolicAudit("UNKNOWN", False, (), (), _freeze(omitted.assignment),
                              omitted.visited_nodes,
