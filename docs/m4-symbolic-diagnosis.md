@@ -57,3 +57,14 @@ python -m multiagent_ai.m4_symbolic_diagnosis
 ## Interpretation
 
 M4 changes the representation and proof procedure: it can establish coverage by refuting the existence of an uncovered satisfying assignment, and establish unique diagnosis by refuting a different-diagnosis witness. It preserves UNKNOWN when either proof is incomplete. This is a finite symbolic prototype; no claim is made about real-world safety, statistical performance, or research novelty.
+
+
+## M4 optimization — partial-assignment coverage pruning
+
+The coverage counterexample search now prunes a subtree as soon as a candidate
+cube is fully matched by the current partial assignment. Every completion of
+that partial assignment is then covered, so exploring descendants cannot find
+an uncovered world. This is a logically sound pruning rule for the current
+conjunction-of-literals cube representation. It does not prune merely because
+a cube is still compatible with a partial assignment; all its literals must
+already be assigned and matched.
