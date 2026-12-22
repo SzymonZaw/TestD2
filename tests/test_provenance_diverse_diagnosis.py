@@ -41,6 +41,30 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
         self.assertEqual(result["queries"], 0)
         self.assertEqual(result["query_cost"], 0)
 
+    def test_disagreement_preserves_hypotheses_and_uses_fresh_roots(self):
+        worlds = (frozenset({"retrieval"}), frozenset({"truncation"}))
+        first = {
+            "name": "a_disagree", "outcomes": ("a", "b"),
+            "true_safe": frozenset({0, 1}), "declared_safe": frozenset({0, 1}),
+            "validated_safe": frozenset({0, 1}), "groups": (0, 1, 2),
+            "observed": ("a", "b", "b"), "cost_per_channel": .5,
+        }
+        second = {
+            "name": "b_consensus", "outcomes": ("x", "y"),
+            "true_safe": frozenset({0, 1}), "declared_safe": frozenset({0, 1}),
+            "validated_safe": frozenset({0, 1}), "groups": (3, 4, 5),
+            "observed": ("a", "a", "a"), "cost_per_channel": .5,
+        }
+        ep = {"worlds": worlds, "actual": 0, "initial": frozenset({0, 1}),
+              "probes": (first, second), "global_shock": False,
+              "group_shocks": (False,) * 16, "validator_shock": False}
+        result = run_episode(ep, "provenance_diverse", bounds={
+            "global": .001, "group": .01, "validator": .001,
+            "validation_flip": .001, "channel_noise": .001})
+        self.assertEqual(result["queries"], 2)
+        self.assertTrue(result["correct"])
+        self.assertFalse(result["unknown"])
+
     def test_oracle_never_executes_an_unsafe_probe(self):
         for seed in range(20):
             ep = make_episode(random.Random(seed), global_shock_rate=.1,
