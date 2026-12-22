@@ -114,6 +114,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v8.py' -v
           python -m multiagent_ai.uncertainty_isolation_benchmark_v8 --train-families 300 --test-families 300 --seed 20261222 --bootstrap-samples 1000 --min-candidates 30 --output /tmp/rag-uncertainty-isolation-v8.json
           python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v8.json')); assert d['protocol']=='heldout_risk_coverage_rag_provenance_v8'; assert d['train_case_count']==3000; assert d['test_factorial_case_count']==3000; assert d['test_structural_case_count']==1200; assert d['test_case_count']==4200; assert d['train_family_count']==300; assert d['test_family_count']==300; assert d['family_split_ids_disjoint']; assert d['test_episode_count']==16800; assert len(d['risk_coverage_frontier'])==3; assert all(x['coverage']['independent_test_families']==300 for x in d['paired_differences'].values()); print(json.dumps(d['calibration'],sort_keys=True)); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True))"
+      - name: Diagnose provenance score discrimination and case-level risk v9
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v9.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v9.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v9 --train-families 300 --test-families 300 --seed 20261222 --bootstrap-samples 1000 --min-observations 30 --output /tmp/rag-uncertainty-isolation-v9.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v9.json')); assert d['protocol']=='provenance_score_discrimination_and_case_risk_diagnostic_v9'; assert d['train_case_count']==3000; assert d['test_factorial_case_count']==3000; assert d['test_structural_case_count']==1200; assert d['test_case_count']==4200; assert d['family_split_ids_disjoint']; assert len(d['risk_coverage_frontier'])==6; assert d['candidate_score_bins']['train']; assert d['candidate_score_bins']['test']; print(json.dumps(d['calibration'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True))"
+      - name: Upload v9 provenance score diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v9
+          path: /tmp/rag-uncertainty-isolation-v9.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload held-out risk-calibration RAG provenance results
         uses: actions/upload-artifact@v4
         with:
