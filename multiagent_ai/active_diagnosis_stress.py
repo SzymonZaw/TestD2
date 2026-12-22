@@ -80,13 +80,13 @@ def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
     for p in probes:
         if p.name in used or p.cost>remaining_budget+1e-12:
             continue
-        if not candidates.issubset(p.declared_safe):
-            continue
         if require_validation:
             if not candidates.issubset(p.validated_safe):
                 continue
             if len(candidates)*p.validation_false_positive_bound > risk_budget:
                 continue
+        elif not candidates.issubset(p.declared_safe):
+            continue
         if len({p.outcomes[i] for i in candidates})<=1:
             continue
         out.append(p)
