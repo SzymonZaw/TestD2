@@ -1,12 +1,13 @@
 name: M15 Correlated Provenance Diagnosis
 on:
   push:
-    branches: [experiment/m15-correlated-provenance-diagnosis]
+    branches: [experiment/m14-graph-structure-diagnosis]
     paths:
       - "multiagent_ai/m15_correlated_provenance_diagnosis.py"
       - "multiagent_ai/m12_robust_channel_diagnosis.py"
       - "multiagent_ai/m4_symbolic_diagnosis.py"
       - "tests/test_m15_correlated_provenance_diagnosis.py"
+      - "docs/m15-correlated-provenance-diagnosis.md"
       - ".github/workflows/m15-correlated-provenance-diagnosis.yml"
   pull_request:
     branches: [experiment/m15-correlated-provenance-diagnosis]
