@@ -463,8 +463,11 @@ def _normalize(text: str) -> str:
 def run_live_experiment(cases_path: str, output_path: str, *,
                         client: ChatClient | None = None,
                         policies: tuple[str, ...] = POLICIES,
-                        seed: int = 20261222) -> dict[str, Any]:
+                        seed: int = 20261222,
+                        repetitions: int = 1) -> dict[str, Any]:
     """Run paired policies in randomized per-case order; gold labels stay out of prompts."""
+    if repetitions < 1:
+        raise ValueError("repetitions must be at least one.")
     if not policies or len(set(policies)) != len(policies) or any(p not in POLICIES for p in policies):
         raise ValueError("Policies must be a non-empty unique subset of supported policies.")
     if client is None:
@@ -486,33 +489,41 @@ def run_live_experiment(cases_path: str, output_path: str, *,
             source_license=d.get("source_license"),
             derived_from_ids=tuple(d.get("derived_from_ids", ())),
         ) for d in case["documents"]]
-        policy_order = list(policies)
-        random.Random(f"{seed}|{case['case_id']}").shuffle(policy_order)
-        for order_index, policy in enumerate(policy_order):
-            result = LiveMultiAgentRAG(client).run(case["question"], docs, policy=policy)
-            answer_norm = _normalize(result.get("answer", ""))
-            gold_norm = _normalize(case.get("gold_answer", ""))
-            keywords = case.get("gold_keywords", [])
-            keyword_hits = sum(1 for word in keywords if _normalize(word) in answer_norm)
-            result.update({
-                "case_id": str(case["case_id"]), "condition": case.get("condition"),
-                "policy_order": policy_order, "policy_order_index": order_index,
-                "gold_answer": case.get("gold_answer", ""), "gold_claims": case.get("gold_claims", []),
-                "expected_evidence": case.get("expected_evidence", []),
-                "exact_match": bool(gold_norm and answer_norm == gold_norm),
-                "gold_keyword_recall": keyword_hits / len(keywords) if keywords else None,
-                "gold_keyword_hits": keyword_hits,
-                "gold_keyword_count": len(keywords),
-            })
-            rows.append(result)
+        for repetition in range(repetitions):
+            policy_order = list(policies)
+            random.Random(f"{seed}|{case['case_id']}").shuffle(policy_order)
+            for order_index, policy in enumerate(policy_order):
+                result = LiveMultiAgentRAG(client).run(case["question"], docs, policy=policy)
+                answer_norm = _normalize(result.get("answer", ""))
+                gold_norm = _normalize(case.get("gold_answer", ""))
+                keywords = case.get("gold_keywords", [])
+                keyword_hits = sum(1 for word in keywords if _normalize(word) in answer_norm)
+                result.update({
+                    "case_id": str(case["case_id"]), "condition": case.get("condition"),
+                "repetition": repetition,
+                    "policy_order": policy_order, "policy_order_index": order_index,
+                    "gold_answer": case.get("gold_answer", ""), "gold_claims": case.get("gold_claims", []),
+                    "expected_evidence": case.get("expected_evidence", []),
+                    "exact_match": bool(gold_norm and answer_norm == gold_norm),
+                    "gold_keyword_recall": keyword_hits / len(keywords) if keywords else None,
+                    "gold_keyword_hits": keyword_hits,
+                    "gold_keyword_count": len(keywords),
+                })
+                rows.append(result)
     summary = {}
     for policy in policies:
         subset = [r for r in rows if r["policy"] == policy]
         n = len(subset)
         summary[policy] = {
-            "cases": n,
+            "case_repetitions": n,
+            "unique_cases": len({r["case_id"] for r in subset}),
             "coverage": sum(not r["abstained"] for r in subset) / n if n else 0,
-            "exact_match_all_cases": sum(r["exact_match"] for r in subset) / n if n else 0,
+            "exact_match_all_case_repetitions": sum(r["exact_match"] for r in subset) / n if n else 0,
+            "exact_match_among_answered": (
+                sum(r["exact_match"] for r in subset if not r["abstained"])
+                / max(1, sum(not r["abstained"] for r in subset))
+                if any(not r["abstained"] for r in subset) else None
+            ),
             "mean_keyword_recall": (
                 sum(r["gold_keyword_recall"] for r in subset if r["gold_keyword_recall"] is not None)
                 / max(1, sum(r["gold_keyword_recall"] is not None for r in subset))
@@ -523,7 +534,7 @@ def run_live_experiment(cases_path: str, output_path: str, *,
         "protocol": "paired_live_multiagent_rag_policy_comparison_v1",
         "cases_path": str(cases_path),
         "benchmark_sha256": hashlib.sha256(cases_bytes).hexdigest(),
-        "seed": seed, "policies": list(policies),
+        "seed": seed, "repetitions": repetitions, "policies": list(policies),
         "gold_labels_sent_to_llm": False, "summary": summary, "episodes": rows,
         "limitations": [
             "The same provider/model is reused across roles; role separation is not independent evidence.",
@@ -546,8 +557,10 @@ def main() -> None:
     parser.add_argument("--output", default="results/live-rag-experiment.json")
     parser.add_argument("--policies", nargs="+", choices=POLICIES, default=list(POLICIES))
     parser.add_argument("--seed", type=int, default=20261222)
+    parser.add_argument("--repetitions", type=int, default=1)
     args = parser.parse_args()
-    report = run_live_experiment(args.cases, args.output, policies=tuple(args.policies), seed=args.seed)
+    report = run_live_experiment(args.cases, args.output, policies=tuple(args.policies),
+                                 seed=args.seed, repetitions=args.repetitions)
     print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
 
 
