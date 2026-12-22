@@ -52,6 +52,11 @@ jobs:
         run: |
           python -m compileall -q multiagent_ai/live_rag.py
           python -m unittest discover -s tests -p 'test_live_rag.py' -v
+      - name: Validate frozen HTTP RAG benchmark and paired statistics
+        run: |
+          python -m unittest discover -s tests -p 'test_benchmark_protocol.py' -v
+          python -m unittest discover -s tests -p 'test_paired_stats.py' -v
+          python -m multiagent_ai.benchmark_protocol --cases data/http_rag_benchmark_v1/cases.jsonl
       - name: Run paired frozen-corpus RAG provenance benchmark
         run: |
           python -m compileall -q multiagent_ai/rag_provenance_benchmark.py
