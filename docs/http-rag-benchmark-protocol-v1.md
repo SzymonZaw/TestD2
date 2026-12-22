@@ -18,9 +18,10 @@ The primary unit is a unique `case_id × repetition`. Each policy receives the s
 
 Primary live policies:
 1. `provenance_blind`: all retrieved records are eligible evidence units.
-2. `visible_root_dedup`: at most one retrieved record per visible origin label. This is a baseline, not a proof of independence.
-3. `ancestry_root_dedup`: traverses explicit document-parent edges and counts one evidence unit per known root; incomplete or unattested roots are grouped as unknown.
-4. `conservative_unknown`: abstains before LLM continuation if any retrieved record has incomplete or unattested lineage.
+2. `document_version_dedup`: at most one retrieved chunk per document ID and version; copies under different IDs remain distinct.
+3. `visible_root_dedup`: at most one retrieved record per visible origin label. This is a baseline, not a proof of independence.
+4. `ancestry_root_dedup`: traverses explicit document-parent edges and counts one evidence unit per known root; incomplete or unattested roots are grouped as unknown.
+5. `conservative_unknown`: abstains before LLM continuation if any retrieved record has incomplete or unattested lineage.
 
 Required comparator definitions for the full study:
 - single-agent RAG: one model call with the same retrieved context and no verifier/coordinator;
@@ -30,7 +31,7 @@ Required comparator definitions for the full study:
 - conservative abstention: abstain on any provenance uncertainty;
 - proposed diagnosis/recovery: three-valued diagnosis and robust safe-action policy.
 
-The current executable harness implements these four live policies only. The other comparators are specified here but are not yet implemented; do not report them as evaluated.
+The current executable harness implements these five live policies only. The other comparators are specified here but are not yet implemented; do not report them as evaluated.
 
 ## Outcomes
 
