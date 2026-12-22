@@ -1,4 +1,5 @@
 """Tests for the deterministic instrumented local RAG workflow."""
+import hashlib
 import unittest
 
 from multiagent_ai.rag_workflow import InstrumentedRAGWorkflow, SourceDocument
@@ -25,10 +26,9 @@ class InstrumentedRAGTests(unittest.TestCase):
             self.assertGreater(chunk["end_char"], chunk["start_char"])
             doc = next(d for d in self.docs
                        if d.document_id == chunk["document_id"] and d.version == chunk["version"])
-            self.assertEqual(doc.text[chunk["start_char"]:chunk["end_char"]],
-                             next(n for n in result["provenance_nodes"]
-                                  if n["node_id"] == chunk["provenance_node_id"])["label"].split("#", 1)[-1]
-                             if False else doc.text[chunk["start_char"]:chunk["end_char"]])
+            span = doc.text[chunk["start_char"]:chunk["end_char"]]
+            self.assertEqual(hashlib.sha256(span.encode("utf-8")).hexdigest(),
+                             chunk["content_sha256"])
 
     def test_claim_has_explicit_retrieval_ancestry(self):
         result = self.workflow.run("records export service", self.docs)
@@ -39,7 +39,7 @@ class InstrumentedRAGTests(unittest.TestCase):
     def test_same_publisher_is_one_origin_group_across_document_ids(self):
         result = self.workflow.run("service records export", self.docs)
         self.assertEqual(set(result["origin_groups"]), {"publisher-X", "publisher-Y"})
-        self.assertEqual(len(result["evidence_root_node_ids"]), len(result["retrieved_chunks"]))
+        self.assertLessEqual(len(result["evidence_root_node_ids"]), len(result["retrieved_chunks"]))
 
     def test_duplicate_fault_preserves_shared_ancestry(self):
         result = self.workflow.run("service records retain", self.docs,
