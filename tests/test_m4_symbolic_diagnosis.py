@@ -65,7 +65,13 @@ class M4SymbolicDiagnosisTests(unittest.TestCase):
 
     def test_coverage_prunes_completed_cube_subtrees(self):
         csp = FiniteCSP(
-            {"a": ("0", "1"), "b": ("0", "1"), "c": ("0", "1")},
+            {
+                "source_mode": ("shared", "independent"),
+                "registry": ("honest", "collision"),
+                "a": ("0", "1"),
+                "b": ("0", "1"),
+                "c": ("0", "1"),
+            },
             (),
         )
         result = symbolic_audit(csp, ((),))
