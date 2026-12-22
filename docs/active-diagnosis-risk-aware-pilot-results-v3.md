@@ -12,9 +12,9 @@
 - Independent validator false-positive upper bound / generator rate: 0.005 per world.
 - Risk-aware safety budget: `delta = 0.05`.
 - 300 bootstrap replicates; Wilson 95% intervals for proportions.
-- Stress benchmark and artifact: [VLA research core run 50935557842](https://github.com/SzymonZaw/TestD2/actions/runs/50935557842), artifact [active-diagnosis-stress-v2](https://github.com/SzymonZaw/TestD2/actions/runs/50935557842/artifacts/17494833481).
-- This run's adaptive stress step and artifact upload passed. The full workflow was still executing later pre-existing steps when the result was recorded.
-- Python suite for the previous code revision: [run 50935239534](https://github.com/SzymonZaw/TestD2/actions/runs/50935239534), 476 tests passed. A newer test run was queued/in progress at report time; do not treat the added final paired-comparison test as verified until that run completes.
+- Full VLA research core, including adaptive stress experiment, finite model checks, correlated evidence checks, calibrated dependence pilot, and regime-shift stress experiment: [run 50935557842](https://github.com/SzymonZaw/TestD2/actions/runs/50935557842), completed successfully.
+- Python suite on the latest benchmark/test commit: [run 50935573277](https://github.com/SzymonZaw/TestD2/actions/runs/50935573277), **477 tests passed**.
+- Machine-readable benchmark output: [artifact active-diagnosis-stress-v2](https://github.com/SzymonZaw/TestD2/actions/runs/50935557842/artifacts/17494833481).
 
 ## Risk-aware policy
 
