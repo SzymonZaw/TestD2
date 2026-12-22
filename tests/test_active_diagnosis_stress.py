@@ -1,0 +1,83 @@
+import random
+import unittest
+
+from multiagent_ai.active_diagnosis_stress import (
+    POLICIES, Probe, _make_episode, _run, run_stress
+)
+
+class ActiveDiagnosisStressTests(unittest.TestCase):
+    def _episode(self, probes, *, actual=0, passive=frozenset({0,1}), common=False):
+        return {"n":2,"faults":(frozenset({"retrieval","truncation"}),
+                frozenset({"retrieval","aggregation"})),
+                "actual":actual,"passive":passive,"probes":tuple(probes),
+                "common_shock":common}
+
+    def test_multi_fault_hypotheses_require_exact_set_identification(self):
+        p=Probe("split",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0)
+        ep=self._episode([p])
+        r=_run(ep,"minimax_safe",1.0,random.Random(1))
+        self.assertTrue(r["correct"])
+        self.assertTrue(r["identified"])
+
+    def test_no_safe_informative_probe_leaves_case_unresolved(self):
+        p=Probe("unsafe",("left","right"),frozenset({0,1}),
+                frozenset({0}),0.5,0.0)
+        r=_run(self._episode([p]),"minimax_safe",4.0,random.Random(2))
+        self.assertEqual(r["queries"],0)
+        self.assertTrue(r["unresolved"])
+        self.assertFalse(r["unsafe_probe"])
+
+    def test_false_safety_certificate_is_detected_as_unsafe_execution(self):
+        p=Probe("false_cert",("left","right"),frozenset({1}),
+                frozenset({0,1}),0.5,0.0)
+        r=_run(self._episode([p]),"minimax_safe",4.0,random.Random(3))
+        self.assertTrue(r["unsafe_probe"])
+        self.assertEqual(r["unsafe_probe_events"],1)
+
+    def test_correlated_common_shock_can_create_false_identification(self):
+        p=Probe("one",("a","b"),frozenset({0,1}),
+                frozenset({0,1}),0.5,0.0)
+        r=_run(self._episode([p],common=True),"minimax_safe",1.0,random.Random(4))
+        self.assertTrue(r["false_identification"])
+        self.assertFalse(r["correct"])
+
+    def test_adaptive_sequence_can_refine_multiple_fault_hypotheses(self):
+        first=Probe("a_first",("L","L","R","R"),frozenset({0,1,2,3}),
+                    frozenset({0,1,2,3}),1.0,0.0)
+        second=Probe("b_second",("x","y","x","y"),frozenset({0,1,2,3}),
+                     frozenset({0,1,2,3}),1.0,0.0)
+        ep={"n":4,"faults":(frozenset({"a","b"}),frozenset({"a","c"}),
+             frozenset({"d","e"}),frozenset({"d","f"})),
+            "actual":0,"passive":frozenset({0,1,2,3}),
+            "probes":(first,second),"common_shock":False}
+        r=_run(ep,"minimax_safe",2.0,random.Random(5))
+        self.assertTrue(r["correct"])
+        self.assertEqual(r["queries"],2)
+        self.assertEqual(r["query_cost"],2.0)
+
+    def test_budget_is_respected(self):
+        p=Probe("expensive",("a","b"),frozenset({0,1}),
+                frozenset({0,1}),3.0,0.0)
+        r=_run(self._episode([p]),"minimax_safe",2.0,random.Random(6))
+        self.assertEqual(r["queries"],0)
+        self.assertEqual(r["query_cost"],0.0)
+
+    def test_stress_run_reproducible_and_has_all_policy_budget_cells(self):
+        a=run_stress(episodes_per_seed=8,seed_count=2,seed_start=10,
+                     bootstrap_samples=100,budgets=(1.0,2.0))
+        b=run_stress(episodes_per_seed=8,seed_count=2,seed_start=10,
+                     bootstrap_samples=100,budgets=(1.0,2.0))
+        self.assertEqual(a,b)
+        self.assertEqual(a["total_episodes"],16)
+        self.assertEqual(set(a["results"]),set(POLICIES))
+        self.assertEqual(set(a["results"]["minimax_safe"]),{"1.0","2.0"})
+        self.assertTrue(a["generator_features"]["adaptive_sequences"].startswith("policies repeatedly"))
+
+    def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
+        ep=_make_episode(random.Random(99),common_shock_rate=.2,
+                         false_certificate_rate=.1)
+        self.assertTrue(all(1<=len(fs)<=3 for fs in ep["faults"]))
+        self.assertTrue(all(not p.name.startswith("certified_anchor") for p in ep["probes"]))
+
+if __name__=="__main__": unittest.main()
