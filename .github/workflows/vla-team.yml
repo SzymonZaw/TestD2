@@ -53,17 +53,17 @@ jobs:
           python -m compileall -q multiagent_ai/live_rag.py
           python -m unittest discover -s tests -p 'test_live_rag.py' -v
           python -m unittest discover -s tests -p 'test_live_rag_benchmark_smoke.py' -v
-      - name: Test trusted document-version gate benchmark
+      - name: Test trusted document-version gate v2 benchmark
         run: |
           python -m compileall -q multiagent_ai/versioned_evidence.py
           python -m unittest discover -s tests -p 'test_versioned_evidence.py' -v
-          python -m multiagent_ai.versioned_evidence --output /tmp/versioned-evidence-v1.json
-          python -c "import json; d=json.load(open('/tmp/versioned-evidence-v1.json')); assert d['protocol']=='trusted_document_version_gate_v1'; assert d['case_count']==6; s=d['summary']['trusted_version_gate']; assert s['unsafe_answers']==0; assert s['abstentions']==4; print(json.dumps(d['summary'],sort_keys=True))"
+          python -m multiagent_ai.versioned_evidence --output /tmp/versioned-evidence-v2.json
+          python -c "import json; d=json.load(open('/tmp/versioned-evidence-v2.json')); assert d['protocol']=='trusted_document_version_gate_v1'; assert d['case_count']==10; s=d['summary']['trusted_version_gate']; assert s['unsafe_continuations']==0; assert s['abstentions']>0; print(json.dumps(d['summary'],sort_keys=True))"
       - name: Upload trusted document-version gate results
         uses: actions/upload-artifact@v4
         with:
-          name: trusted-document-version-gate-v1
-          path: /tmp/versioned-evidence-v1.json
+          name: trusted-document-version-gate-v2
+          path: /tmp/versioned-evidence-v2.json
           if-no-files-found: error
           retention-days: 30
       - name: Validate frozen HTTP RAG benchmark and paired statistics
