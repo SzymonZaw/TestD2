@@ -190,9 +190,9 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
             executed_risk_bounds.append(len(candidates)*p.validation_false_positive_bound)
         if correlation_aware:
             validator_bound=(validator_common_shock_bound
-                + len(candidates)*(queries+1)*p.validation_false_positive_bound)
+                + len(candidates)*queries*p.validation_false_positive_bound)
             verifier_bound=(common_shock_bound*verifier_common_cause_bound
-                +(queries+1)*p.verification_noise)
+                +queries*p.verification_noise)
             executed_risk_bounds.append(validator_bound+verifier_bound)
             executed_verifier_bounds.append(verifier_bound)
         spent+=p.cost
