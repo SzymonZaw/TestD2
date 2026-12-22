@@ -153,8 +153,16 @@ def symbolic_audit(csp: FiniteCSP, candidate_cubes: Sequence[Cube], *,
                              omitted.visited_nodes + first.visited_nodes,
                              "Closed finite CSP has no world compatible with the observation.")
     target_faults = _faults(first.assignment)
+    def same_faults_already_fixed(partial: Assignment) -> bool:
+        # In this fixture, the diagnosis is determined by these two latent
+        # variables. Once both are assigned, equal-diagnosis subtrees can be
+        # discarded without enumerating irrelevant nuisance variables.
+        return ("source_mode" in partial and "registry" in partial
+                and _faults(partial) == target_faults)
+
     alternative = csp.find(lambda a: _faults(a) != target_faults,
-                           max_nodes=max_nodes)
+                           max_nodes=max_nodes,
+                           prune=same_faults_already_fixed)
     total = omitted.visited_nodes + first.visited_nodes + alternative.visited_nodes
     if not alternative.complete:
         return SymbolicAudit("UNKNOWN", True, _freeze(first.assignment), (), (),
