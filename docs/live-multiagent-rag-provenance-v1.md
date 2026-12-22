@@ -16,9 +16,10 @@ export RAG_LLM_BASE_URL="https://api.openai.com/v1"
 export RAG_LLM_API_KEY="..."
 export RAG_LLM_MODEL="..."
 export RAG_LLM_TIMEOUT="90"
+export RAG_LLM_API_MODE="responses"
 ```
 
-The client uses the OpenAI-compatible `POST /chat/completions` contract and the Python standard library. The endpoint must use HTTPS, except localhost for local inference servers. The actual provider/model name and request IDs are stored in traces; the key is never written to logs. Provider/model compatibility and retention policies must be checked before using sensitive corpora.
+The default is the current OpenAI `POST /v1/responses` contract. For providers exposing only the older compatible interface, set `RAG_LLM_API_MODE="chat_completions"` to use `POST /v1/chat/completions`. Both modes use the Python standard library. The endpoint must use HTTPS, except localhost for local inference servers. The actual provider/model name and request IDs are stored in traces; the key is never written to logs. Provider/model compatibility and retention policies must be checked before using sensitive corpora.
 
 ## Case file format
 One JSON object per line. Example:
