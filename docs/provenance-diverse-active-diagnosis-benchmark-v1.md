@@ -16,12 +16,12 @@ Can active diagnosis obtain more correct fault-set identifications than conserva
 
 ## Generator
 
-Each episode contains 6–9 candidate worlds with distinct multi-fault sets, partial passive observations, ten candidate probes, and eight provenance-root groups.
+Each episode contains 6–9 candidate worlds with distinct multi-fault sets, partial passive observations, fourteen candidate probes, and sixteen provenance-root groups.
 
 Each probe:
 - has a categorical outcome for every world;
 - has a true-safe set, an imperfect declared-safe set, and an independently generated validation certificate;
-- uses three evidence channels with explicit root-group IDs;
+- uses three evidence channels with explicit root-group IDs drawn from a 16-root pool;
 - has a per-channel acquisition cost of 0.5 units.
 
 Errors are generated at three levels:
