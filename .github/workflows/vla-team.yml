@@ -61,6 +61,19 @@ jobs:
           path: /tmp/frozen-rag-provenance.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run adversarial RAG provenance uncertainty stress benchmark
+        run: |
+          python -m compileall -q multiagent_ai/provenance_uncertainty_stress.py
+          python -m unittest discover -s tests -p 'test_provenance_uncertainty_stress.py' -v
+          python -m multiagent_ai.provenance_uncertainty_stress --episodes-per-seed 1000 --seed-count 5 --seed-start 1101 > /tmp/rag-provenance-uncertainty.json
+          python -c "import json; d=json.load(open('/tmp/rag-provenance-uncertainty.json')); assert d['protocol']=='rag_provenance_uncertainty_stress_v1'; assert d['total_paired_episodes']==20000; assert len(d['results'])==4; assert all(len(v)==3 for v in d['results'].values()); print(json.dumps(d['results'],sort_keys=True))"
+      - name: Upload adversarial RAG provenance uncertainty results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-provenance-uncertainty-stress
+          path: /tmp/rag-provenance-uncertainty.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run hypothesis-set diagnosis and robust safety tests
         run: |
           python -m compileall -q multiagent_ai/hypothesis_set_safety.py
