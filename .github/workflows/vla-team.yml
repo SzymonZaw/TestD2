@@ -70,13 +70,25 @@ jobs:
         run: |
           python -m compileall -q multiagent_ai/active_diagnosis_stress.py
           python -m unittest discover -s tests -p 'test_active_diagnosis_stress.py' -v
-          python -m multiagent_ai.active_diagnosis_stress --episodes-per-seed 300 --seed-count 5 --seed-start 201 --bootstrap-samples 300 --common-shock-rate 0.15 --false-certificate-rate 0.08 --validation-false-certificate-rate 0.005 --safety-risk-budget 0.05 > /tmp/active-diagnosis-stress-v2.json
-          python -c "import json; d=json.load(open('/tmp/active-diagnosis-stress-v2.json')); assert d['protocol']=='adaptive_multifault_partial_observation_safety_noise_budget_stress_v2'; assert d['total_episodes']==1500; assert len(d['results'])==5; assert len(d['budgets'])==4; assert len(d['paired_differences_at_max_budget'])==4; assert len(d['risk_coverage_frontier'])==5; assert len(d['matched_realized_cost_strata_at_max_budget'])==5; assert 'risk_aware_minimax' in d['results']; print(json.dumps(d['results'],sort_keys=True)); print(json.dumps(d['paired_differences_at_max_budget'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True)); print(json.dumps(d['matched_realized_cost_strata_at_max_budget'],sort_keys=True))"
+          python -m multiagent_ai.active_diagnosis_stress --episodes-per-seed 300 --seed-count 5 --seed-start 201 --bootstrap-samples 300 --common-shock-rate 0.15 --false-certificate-rate 0.08 --validation-false-certificate-rate 0.005 --validator-common-shock-rate 0.02 --verifier-common-cause-rate 0.5 --safety-risk-budget 0.05 > /tmp/active-diagnosis-stress-v2.json
+          python -c "import json; d=json.load(open('/tmp/active-diagnosis-stress-v2.json')); assert d['protocol']=='adaptive_multifault_partial_observation_safety_noise_budget_stress_v2'; assert d['total_episodes']==1500; assert len(d['results'])==6; assert len(d['budgets'])==4; assert len(d['paired_differences_at_max_budget'])==6; assert len(d['risk_coverage_frontier'])==6; assert len(d['matched_realized_cost_strata_at_max_budget'])==6; assert 'risk_aware_minimax' in d['results']; print(json.dumps(d['results'],sort_keys=True)); print(json.dumps(d['paired_differences_at_max_budget'],sort_keys=True)); print(json.dumps(d['risk_coverage_frontier'],sort_keys=True)); print(json.dumps(d['matched_realized_cost_strata_at_max_budget'],sort_keys=True))"
       - name: Upload adaptive multi-fault stress results
         uses: actions/upload-artifact@v4
         with:
           name: active-diagnosis-stress-v2
           path: /tmp/active-diagnosis-stress-v2.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run correlated validator and verifier common-cause sweep
+        run: |
+          python -m compileall -q multiagent_ai/active_diagnosis_correlation_sweep.py
+          python -m multiagent_ai.active_diagnosis_correlation_sweep --episodes-per-seed 200 --seed-count 3 --seed-start 701 --bootstrap-samples 200 --primary-common-shock-rate 0.15 --safety-risk-budget 0.05 > /tmp/active-diagnosis-correlation-sweep.json
+          python -c "import json; d=json.load(open('/tmp/active-diagnosis-correlation-sweep.json')); assert d['protocol']=='factorial_correlated_validator_verifier_common_cause_stress_v1'; assert d['total_episodes_per_cell']==600; assert len(d['cells'])==20; assert all('correlation_aware_minimax' in x['policies'] for x in d['cells']); print(json.dumps(d['cells'],sort_keys=True))"
+      - name: Upload correlated common-cause sweep results
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-diagnosis-correlation-sweep
+          path: /tmp/active-diagnosis-correlation-sweep.json
           if-no-files-found: error
           retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
