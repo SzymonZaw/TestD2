@@ -63,8 +63,6 @@ def _make_episode(rng: random.Random, *, common_shock_rate: float,
 
 def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
               used: frozenset[str], remaining_budget: float) -> list[Probe]:
-    current_faults={tuple(sorted(f)) for i in candidates for f in [None]}
-    del current_faults
     out=[]
     for p in probes:
         if p.name in used or p.cost>remaining_budget+1e-12:
