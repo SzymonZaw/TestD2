@@ -239,6 +239,30 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _matched_cost_strata(records: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
+    bands = ((0.0, 0.0, "zero"), (0.0, 1.0, "(0,1]"),
+             (1.0, 2.0, "(1,2]"), (2.0, 4.0, "(2,4]"),
+             (4.0, 8.0, "(4,8]"), (8.0, 12.0, "(8,12]"))
+    output = {}
+    for policy, rows in records.items():
+        output[policy] = []
+        for lo, hi, label in bands:
+            subset = [x for x in rows if
+                      (x["query_cost"] == 0.0 if label == "zero"
+                       else lo < x["query_cost"] <= hi)]
+            n = len(subset)
+            output[policy].append({
+                "realized_cost_band": label, "episodes": n,
+                "correct_identification_rate": (
+                    sum(x["correct"] for x in subset)/n if n else None),
+                "false_identification_rate": (
+                    sum(x["false_identification"] for x in subset)/n if n else None),
+                "unsafe_probe_episode_rate": (
+                    sum(x["unsafe_probe"] for x in subset)/n if n else None),
+            })
+    return output
+
+
 def run_sweep(*, episodes_per_seed: int = 100, seed_count: int = 5,
               seed_start: int = 901, global_rates: tuple[float, ...] = (0, .01, .03, .05),
               group_rates: tuple[float, ...] = (.05, .15),
@@ -269,6 +293,7 @@ def run_sweep(*, episodes_per_seed: int = 100, seed_count: int = 5,
                 "within_root_common_shock_rate": group_rate,
                 "episodes": episodes_per_seed * seed_count,
                 "policies": summaries,
+                "matched_realized_cost_strata": _matched_cost_strata(records),
                 "provenance_diverse_minus_nominal_correct_rate":
                     summaries["provenance_diverse"]["correct_identification"]["estimate"]
                     - summaries["nominal_two_channel"]["correct_identification"]["estimate"],
