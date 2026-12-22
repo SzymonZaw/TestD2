@@ -10,9 +10,9 @@
 - Common episode-level shock rate: 0.15.
 - Per-world/per-probe safety-certificate flip probability: 0.08.
 - 300 episode-bootstrap replicates for means and paired differences; Wilson 95% intervals for proportions.
-- CI: [VLA research core run 50934230571](https://github.com/SzymonZaw/TestD2/actions/runs/50934230571), completed successfully.
-- Python suite: [run 50934230464](https://github.com/SzymonZaw/TestD2/actions/runs/50934230464), 470 tests passed.
-- Machine-readable JSON: [artifact active-diagnosis-stress-v2, run 50934230571](https://github.com/SzymonZaw/TestD2/actions/runs/50934230571).
+- Stress benchmark and its schema validation: [VLA research core run 50934554097](https://github.com/SzymonZaw/TestD2/actions/runs/50934554097); the stress step and artifact upload passed. The full workflow was still running its later pre-existing regime-shift step at the time of this report.
+- Python suite: [run 50934578592](https://github.com/SzymonZaw/TestD2/actions/runs/50934578592), 471 tests passed.
+- Machine-readable JSON with risk–coverage and matched-cost outputs: [artifact active-diagnosis-stress-v2, run 50934554097](https://github.com/SzymonZaw/TestD2/actions/runs/50934554097).
 
 ## Generator conditions
 
@@ -59,6 +59,30 @@ The active strategies are statistically indistinguishable from minimax at the ma
 The 4% range of unsafe-probe episodes is caused by false declared safety certificates. The policies only filter against declared certificates; the simulator checks the actual true-safe set after execution. Thus, the benchmark demonstrates that declared-safety filtering alone cannot guarantee safety when certificates are unreliable.
 
 The mean spend remains well below the maximum budget because many episodes terminate early or have no eligible probe. Increasing the cap from 8 to 12 barely changes identification rates.
+
+
+## Risk–coverage and descriptive matched-cost analysis
+
+At budget 12, the risk–coverage points (coverage; false-identification risk conditional on an identified diagnosis; unsafe-probe episode rate) were:
+- Random safe: 49.27%; 21.52%; 4.13%.
+- Cheapest safe: 49.80%; 22.22%; 4.53%.
+- Minimax safe: 49.33%; 21.62%; 4.07%.
+- Passive: 0.33%; 0%; 0%.
+
+Across budgets 2, 4, 8, and 12, the minimax coverage was 13.73%, 32.73%, 49.13%, and 49.33%; its conditional false-identification risk was 28.64%, 26.48%, 21.98%, and 21.62%. Thus the extra budget from 8 to 12 produced almost no additional coverage.
+
+Descriptive matched-realized-cost strata at budget 12:
+
+| Realized spend | Random safe: episodes / correct | Cheapest safe: episodes / correct | Minimax safe: episodes / correct |
+|---|---:|---:|---:|
+| 0 | 465 / 1.08% | 465 / 1.08% | 465 / 1.08% |
+| (0,1] | 69 / 37.68% | 104 / 48.08% | 84 / 46.43% |
+| (1,2] | 148 / 41.89% | 192 / 46.88% | 185 / 45.95% |
+| (2,4] | 412 / 48.54% | 429 / 50.12% | 460 / 51.74% |
+| (4,8] | 381 / 69.29% | 296 / 69.93% | 300 / 69.33% |
+| (8,12] | 25 / 92.00% | 14 / 100.00% | 6 / 83.33% |
+
+These strata are descriptive, not a causal matched-pair comparison: policies select into different realized-spend groups, and the sample sizes differ. They should not be read as proof that one policy is better at a fixed cost. The paired comparison at the same budget cap remains the primary comparison and shows no significant minimax advantage over random or cheapest-safe.
 
 ## Interpretation and falsification
 
