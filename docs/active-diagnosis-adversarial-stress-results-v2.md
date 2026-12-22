@@ -10,9 +10,9 @@
 - Common episode-level shock rate: 0.15.
 - Per-world/per-probe safety-certificate flip probability: 0.08.
 - 300 episode-bootstrap replicates for means and paired differences; Wilson 95% intervals for proportions.
-- Stress benchmark and its schema validation: [VLA research core run 50934554097](https://github.com/SzymonZaw/TestD2/actions/runs/50934554097); the stress step and artifact upload passed. The full workflow was still running its later pre-existing regime-shift step at the time of this report.
-- Python suite: [run 50934578592](https://github.com/SzymonZaw/TestD2/actions/runs/50934578592), 471 tests passed.
-- Machine-readable JSON with risk–coverage and matched-cost outputs: [artifact active-diagnosis-stress-v2, run 50934554097](https://github.com/SzymonZaw/TestD2/actions/runs/50934554097).
+- Full VLA research core, including stress benchmark schema validation: [run 50934566808](https://github.com/SzymonZaw/TestD2/actions/runs/50934566808), completed successfully.
+- Python suite: [run 50934587887](https://github.com/SzymonZaw/TestD2/actions/runs/50934587887), 471 tests passed.
+- Machine-readable JSON with risk–coverage and matched-cost outputs: [artifact active-diagnosis-stress-v2](https://github.com/SzymonZaw/TestD2/actions/runs/50934566808/artifacts/17495770442).
 
 ## Generator conditions
 
