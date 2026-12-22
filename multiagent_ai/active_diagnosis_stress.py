@@ -13,7 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-POLICIES = ("passive", "random_safe", "cheapest_safe", "minimax_safe")
+POLICIES = ("passive", "random_safe", "cheapest_safe", "minimax_safe", "risk_aware_minimax")
 DEFAULT_BUDGETS = (2.0, 4.0, 8.0, 12.0)
 
 @dataclass(frozen=True)
@@ -24,13 +24,17 @@ class Probe:
     declared_safe: frozenset[int]
     cost: float
     independent_noise: float
+    validated_safe: frozenset[int] = frozenset()
+    validation_false_positive_bound: float = 0.005
+    verification_noise: float = 0.005
 
 def _fault_universe() -> tuple[str, ...]:
     return ("retrieval", "stale_source", "truncation", "agent_handoff",
             "tool_schema", "aggregation", "prompt_injection")
 
 def _make_episode(rng: random.Random, *, common_shock_rate: float,
-                  false_certificate_rate: float) -> dict[str, Any]:
+                  false_certificate_rate: float,
+                  validation_false_certificate_rate: float = 0.005) -> dict[str, Any]:
     universe=_fault_universe()
     all_sets=[frozenset(c) for size in (1,2,3) for c in itertools.combinations(universe,size)]
     rng.shuffle(all_sets)
@@ -54,21 +58,35 @@ def _make_episode(rng: random.Random, *, common_shock_rate: float,
             if rng.random()<false_certificate_rate:
                 if i in declared: declared.remove(i)
                 else: declared.add(i)
+        validated=set(true_safe)
+        for i in range(n):
+            if rng.random()<validation_false_certificate_rate:
+                if i in validated: validated.remove(i)
+                else: validated.add(i)
         probes.append(Probe(f"probe_{j}",outcomes,true_safe,frozenset(declared),
-                            round(rng.uniform(0.5,4.0),3),rng.uniform(0.01,0.12)))
+                            round(rng.uniform(0.5,4.0),3),rng.uniform(0.01,0.12),
+                            frozenset(validated),validation_false_certificate_rate,
+                            rng.uniform(0.0,0.01)))
     # No guaranteed safe or informative probe: this is intentional.
     common_shock=rng.random()<common_shock_rate
     return {"n":n,"faults":faults,"actual":actual,"passive":frozenset(passive),
             "probes":tuple(probes),"common_shock":common_shock}
 
 def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
-              used: frozenset[str], remaining_budget: float) -> list[Probe]:
+              used: frozenset[str], remaining_budget: float, *,
+              require_validation: bool = False,
+              risk_budget: float = 0.05) -> list[Probe]:
     out=[]
     for p in probes:
         if p.name in used or p.cost>remaining_budget+1e-12:
             continue
         if not candidates.issubset(p.declared_safe):
             continue
+        if require_validation:
+            if not candidates.issubset(p.validated_safe):
+                continue
+            if len(candidates)*p.validation_false_positive_bound > risk_budget:
+                continue
         if len({p.outcomes[i] for i in candidates})<=1:
             continue
         out.append(p)
@@ -79,7 +97,7 @@ def _select(policy: str, eligible: list[Probe], candidates: frozenset[int],
     if not eligible or policy=="passive": return None
     if policy=="random_safe": return rng.choice(eligible)
     if policy=="cheapest_safe": return min(eligible,key=lambda p:(p.cost,p.name))
-    if policy=="minimax_safe":
+    if policy in ("minimax_safe", "risk_aware_minimax"):
         def worst(p: Probe) -> int:
             groups=defaultdict(set)
             for i in candidates: groups[p.outcomes[i]].add(i)
@@ -101,8 +119,19 @@ def _observe(ep: dict[str,Any], p: Probe, rng: random.Random) -> str:
         return "__unmodeled__"
     return expected
 
+def _observe_independent_verifier(ep: dict[str,Any], p: Probe, rng: random.Random) -> str:
+    """Second observation channel; independent of primary common shock by construction."""
+    expected=p.outcomes[ep["actual"]]
+    labels=sorted(set(p.outcomes))
+    if rng.random()<p.verification_noise:
+        alternatives=[x for x in labels if x!=expected]
+        if alternatives:
+            return rng.choice(alternatives)
+        return "__unmodeled__"
+    return expected
+
 def _run(ep: dict[str,Any], policy: str, budget: float,
-         rng: random.Random) -> dict[str,Any]:
+         rng: random.Random, *, safety_risk_budget: float = 0.05) -> dict[str,Any]:
     candidates=frozenset(ep["passive"])
     used=frozenset()
     spent=0.0
@@ -112,7 +141,10 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
     while True:
         fault_hypotheses={ep["faults"][i] for i in candidates}
         if len(fault_hypotheses)==1: break
-        eligible=_eligible(ep["probes"],candidates,used,budget-spent)
+        risk_aware=policy=="risk_aware_minimax"
+        eligible=_eligible(ep["probes"],candidates,used,budget-spent,
+                           require_validation=risk_aware,
+                           risk_budget=safety_risk_budget)
         p=_select(policy,eligible,candidates,rng)
         if p is None: break
         queries+=1
@@ -122,6 +154,11 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
             unsafe_events+=1
             break
         observed=_observe(ep,p,rng)
+        if risk_aware:
+            verified=_observe_independent_verifier(ep,p,rng)
+            if verified=="__unmodeled__" or observed!=verified:
+                unknown=True
+                break
         if observed=="__unmodeled__":
             unknown=True
             break
@@ -141,6 +178,8 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         "false_identification":false_identification,"unknown":unknown,
         "unresolved":not identified,"unsafe_probe":unsafe_events>0,
         "unsafe_probe_events":unsafe_events,"queries":queries,
+        "safety_risk_budget":safety_risk_budget,
+        "risk_aware_policy":policy=="risk_aware_minimax",
         "query_cost":spent,"remaining_fault_hypotheses":len(hypotheses),
         "budget":budget,
     }
@@ -204,13 +243,17 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                seed_start: int=201, bootstrap_samples: int=500,
                budgets: tuple[float,...]=DEFAULT_BUDGETS,
                common_shock_rate: float=0.15,
-               false_certificate_rate: float=0.08) -> dict[str,Any]:
+               false_certificate_rate: float=0.08,
+               validation_false_certificate_rate: float=0.005,
+               safety_risk_budget: float=0.05) -> dict[str,Any]:
     if episodes_per_seed<1 or seed_count<2 or bootstrap_samples<100:
         raise ValueError("episodes_per_seed>=1, seed_count>=2, bootstrap_samples>=100 required")
     if not budgets or any(x<=0 for x in budgets) or tuple(sorted(set(budgets)))!=budgets:
         raise ValueError("budgets must be positive, unique, and ascending")
-    if not 0<=common_shock_rate<=1 or not 0<=false_certificate_rate<=1:
+    if not 0<=common_shock_rate<=1 or not 0<=false_certificate_rate<=1 or not 0<=validation_false_certificate_rate<=1:
         raise ValueError("rates must be in [0,1]")
+    if not 0<safety_risk_budget<=1:
+        raise ValueError("safety_risk_budget must be in (0,1]")
     records={(p,b):[] for p in POLICIES for b in budgets}
     paired=[]
     for seed in range(seed_start,seed_start+seed_count):
@@ -219,11 +262,13 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                     for i,p in enumerate(POLICIES) for bidx,b in enumerate(budgets)}
         for _ in range(episodes_per_seed):
             ep=_make_episode(gen,common_shock_rate=common_shock_rate,
-                             false_certificate_rate=false_certificate_rate)
+                             false_certificate_rate=false_certificate_rate,
+                             validation_false_certificate_rate=validation_false_certificate_rate)
             results={}
             for p in POLICIES:
                 for b in budgets:
-                    result=_run(ep,p,b,policy_rng[(p,b)])
+                    result=_run(ep,p,b,policy_rng[(p,b)],
+                                safety_risk_budget=safety_risk_budget)
                     records[(p,b)].append(result)
                     results[(p,b)]=result
             paired.append(results)
@@ -260,6 +305,8 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
         "total_episodes":episodes_per_seed*seed_count,"budgets":list(budgets),
         "common_shock_rate":common_shock_rate,
         "false_certificate_flip_probability_per_world_probe":false_certificate_rate,
+        "independent_validation_false_certificate_rate":validation_false_certificate_rate,
+        "safety_risk_budget":safety_risk_budget,
         "policies":list(POLICIES),"results":summaries,
         "paired_differences_at_max_budget":paired_diffs,
         "risk_coverage_frontier":risk_coverage_frontier,
@@ -269,6 +316,8 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
             "partial_observability":"passive trace leaves a random subset of worlds compatible; actual world always retained",
             "no_safe_or_informative_probe":"allowed; no anchor probe is inserted",
             "false_safety_certificates":"declared safety may omit safe worlds or falsely certify unsafe worlds",
+            "independent_safety_validation":"risk_aware_minimax requires a second certificate and applies a union bound over compatible worlds",
+            "independent_observation_verification":"risk_aware_minimax requires primary and separate verifier observations to agree; verifier is not exposed to the primary episode-level common shock",
             "correlated_probe_errors":"episode-level latent shock shifts every probe outcome in the same direction",
             "adaptive_sequences":"policies repeatedly select new probes after each observation until resolved, unsafe, unknown, or budget exhausted",
             "cost_budget":"same explicit budget grid for every policy"
@@ -291,11 +340,15 @@ def main() -> None:
     ap.add_argument("--bootstrap-samples",type=int,default=500)
     ap.add_argument("--common-shock-rate",type=float,default=.15)
     ap.add_argument("--false-certificate-rate",type=float,default=.08)
+    ap.add_argument("--validation-false-certificate-rate",type=float,default=.005)
+    ap.add_argument("--safety-risk-budget",type=float,default=.05)
     args=ap.parse_args()
     print(json.dumps(run_stress(episodes_per_seed=args.episodes_per_seed,
         seed_count=args.seed_count,seed_start=args.seed_start,
         bootstrap_samples=args.bootstrap_samples,
         common_shock_rate=args.common_shock_rate,
-        false_certificate_rate=args.false_certificate_rate),sort_keys=True,indent=2))
+        false_certificate_rate=args.false_certificate_rate,
+        validation_false_certificate_rate=args.validation_false_certificate_rate,
+        safety_risk_budget=args.safety_risk_budget),sort_keys=True,indent=2))
 
 if __name__=="__main__": main()
