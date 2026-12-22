@@ -170,7 +170,9 @@ class LiveRAGTests(unittest.TestCase):
             "case_id": "case-1", "question": "What is retention?",
             "gold_answer": "Retention is 30 days.", "gold_keywords": ["30 days"],
             "documents": [{"document_id": "policy", "version": "v1",
-                           "text": "Retention is 30 days.", "origin_id": "publisher"}],
+                           "text": "Retention is 30 days.", "origin_id": "publisher",
+                           "source_url": "https://example.org/policy",
+                           "canonical_source_id": "POLICY-1", "source_section": "2.1"}],
         }
         with tempfile.TemporaryDirectory() as temp:
             cases = Path(temp) / "cases.jsonl"
@@ -192,8 +194,13 @@ class LiveRAGTests(unittest.TestCase):
                             "model": "m", "usage": {}}
             report = run_live_experiment(str(cases), str(output), client=ReusableFake())
             self.assertFalse(report["gold_labels_sent_to_llm"])
+            self.assertEqual(len(report["benchmark_sha256"]), 64)
+            self.assertEqual(report["seed"], 20261222)
+            doc_nodes = [n for row in report["episodes"] for n in row["provenance_nodes"]
+                         if n["node_id"] == "doc:0"]
+            self.assertEqual(doc_nodes[0]["attributes"]["source_url"], "https://example.org/policy")
             self.assertEqual(set(report["summary"]), {
-                "provenance_blind", "visible_root_dedup", "conservative_unknown"})
+                "provenance_blind", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown"})
             self.assertTrue(output.exists())
 
 
