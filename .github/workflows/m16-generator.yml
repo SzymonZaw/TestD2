@@ -1,6 +1,12 @@
 name: M16 generator, CSP, and scaling validation
 
 on:
+  push:
+    branches: [experiment/m16-provenance-identifiability]
+    paths:
+      - "multiagent_ai/m16_provenance_identifiability.py"
+      - "tests/test_m16_provenance_identifiability.py"
+      - ".github/workflows/m16-generator.yml"
   pull_request:
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
