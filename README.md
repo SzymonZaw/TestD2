@@ -812,7 +812,7 @@ Ważne: dependency-graph proxy nie jest reprodukcją DeFA. Adapter TraceElephant
 
 ### Live multi-agent RAG with provenance
 
-A provider-backed three-role RAG harness (researcher, verifier, coordinator) records document/version hashes, chunk spans, retrieval events, claim ancestry, model request IDs, usage and final citations. It supports paired evidence policies: provenance-blind, visible-root deduplication and conservative UNKNOWN on incomplete/unattested lineage.
+A provider-backed three-role RAG harness (researcher, verifier, coordinator) records document/version hashes, chunk spans, retrieval events, claim ancestry, model request IDs, usage and final citations. It supports paired evidence policies: provenance-blind, visible-root deduplication, explicit ancestry-root deduplication and conservative UNKNOWN on incomplete/unattested lineage.
 
 See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL`, `RAG_LLM_API_KEY` and `RAG_LLM_MODEL`, prepare a frozen JSONL case file, then run:
 
