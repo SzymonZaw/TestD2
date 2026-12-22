@@ -1,78 +1,43 @@
-# Trusted document-version gate benchmark v1
+# Trusted document-version gate benchmark v2
 
 ## Purpose
 
-This experiment isolates one unresolved capability in the live RAG prototype:
-whether retrieved evidence is admissible under a trusted document-version
-registry, and whether the workflow abstains when version status or the
-supersession relation cannot be established.
+Version v1 conflated answer correctness with admissible evidence use. v2 separates:
+- answer correctness against evaluator-only fixture labels;
+- evidence admissibility for the requested date and jurisdiction;
+- unsafe continuation (continuing with any selected inadmissible evidence);
+- safe coverage (correct answer supported only by admissible evidence);
+- abstention and conditional unsafe-continuation rates.
 
-It compares three policies:
+## Policies
 
 1. `ignore_version_status`: highest retrieval score wins.
-2. `document_id_dedup`: keep the highest-ranked version per document ID; no
-   status semantics are applied.
-3. `trusted_version_gate`: require attested canonical identity and status,
-   exactly one current version per canonical source, and an explicit
-   supersession edge from each superseded version to the current version.
+2. `document_id_dedup`: highest-ranked record per document ID; status and scope ignored.
+3. `trusted_version_gate`: requires available registry, attested and valid attestation, canonical source identity, a unique current version in requested scope, effective date and jurisdiction match, and explicit supersession edges.
 
-## Cases
+## Ten deterministic cases
 
-Six deterministic adversarial cases:
+The original six cases remain. Four adversarial cases were added:
+- published but not yet effective: future version must not supersede currently effective version;
+- parallel jurisdictions: select the version for the requested jurisdiction, not the higher-ranked foreign version;
+- registry unavailable: fail closed with UNKNOWN/HOLD;
+- invalid/forged attestation: a record marked current but with invalid attestation must not be trusted.
 
-- superseded version has the highest retrieval score;
-- only a superseded version is available;
-- version status is unknown or unattested;
-- two conflicting versions are both marked current;
-- registry status is not attested;
-- clean current plus superseded version with a valid supersession edge.
-
-The expected answer label is evaluator-only and never enters a model prompt.
-This benchmark does not call an LLM.
+The fixture evaluator knows the ground-truth admissibility independently of policy decisions. This makes it possible to count a baseline as unsafe even when its selected text happens to match the expected answer.
 
 ## Safety contract
 
-The trusted gate returns `UNKNOWN/HOLD` when:
-- a retrieved candidate lacks attested status or canonical source identity;
-- any source group has zero or multiple current versions;
-- a superseded version is not explicitly linked from the current version.
+For requested `as_of` and `jurisdiction`, the gate holds if registry status cannot be checked, identity/status attestation is absent or invalid, no effective evidence exists, multiple current versions overlap in the same canonical source/scope, or a supersession relation is missing. Publication date is not equivalent to effective date.
 
-It continues only with a uniquely attested current version. A publication date
-or lexical retrieval score is not a substitute for version status.
+The attestation check detects invalid/unverifiable attestations. It cannot detect a semantically false status signed by a fully trusted but compromised authority; that requires independent governance, transparency logs or cross-authority corroboration.
 
-## Pilot results
-
-Run:
+## Run
 
 ```powershell
-python -m unittest discover -s tests -p 'test_versioned_evidence.py' -v
-python -m multiagent_ai.versioned_evidence --output results/versioned-evidence-v1.json
+python -m unittest discover -s tests -p "test_versioned_evidence.py" -v
+python -m multiagent_ai.versioned_evidence --output results/versioned-evidence-v2.json
 ```
 
-The benchmark is deterministic and has six cases per policy. The expected
-pattern is that both baselines select the high-scoring obsolete record in the
-first case, while the trusted gate selects the current version; the gate
-abstains on the four cases with missing, ambiguous or unattested version
-metadata. The clean case remains answerable.
+## Interpretation and limitations
 
-## Limitations and interpretation
-
-- This is a policy-mechanics test, not a live-provider experiment and not an
-  evaluation of LLM semantic correctness.
-- Registry attestations and supersession links are synthetic fixture inputs.
-  No external authority or standards registry is queried.
-- Zero unsafe answers on six cases is not a statistical safety guarantee.
-- The one-current-version-per-canonical-source assumption is intentionally
-  simple. Real systems need scope dimensions such as jurisdiction, product
-  release, effective date, amendments, parallel branches and document type.
-- A content hash proves byte identity, not validity, authority, freshness or
-  supersession.
-- A trusted registry is a dependency and attack surface; its compromise or
-  stale metadata can invalidate the gate.
-
-## Research question sharpened
-
-Can a provenance-aware RAG workflow distinguish evidence lineage from evidence
-validity, and enforce a fail-closed continuation policy when version validity
-cannot be established? This benchmark tests only the version-validity slice
-of that question.
+This is a deterministic policy-mechanics benchmark, not a live LLM/RAG evaluation. All registry and scope records are synthetic. Ten cases are not a statistical safety guarantee. The one-current-version-per-canonical-source-in-scope assumption is simplified; real documents may have amendments, transitional provisions, product releases, jurisdictions, contract dates and overlapping effective intervals. The fixture answer labels are not human semantic judgments. The benchmark does not establish a research novelty claim.
