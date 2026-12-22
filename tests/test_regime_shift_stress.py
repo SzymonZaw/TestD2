@@ -1,5 +1,5 @@
 import unittest
-from multiagent_ai.regime_shift_stress import episode, fit, run
+from multiagent_ai.regime_shift_stress import episode, fit, run, matched_coverage_analysis
 import random
 
 class RegimeShiftStressTests(unittest.TestCase):
@@ -28,6 +28,12 @@ class RegimeShiftStressTests(unittest.TestCase):
         self.assertIn("paired_bootstrap_ci95",d["paired_differences"]["overlap"])
         conservative=[x for x in d["results"] if x["method"]=="conservative"]
         self.assertTrue(all(x["coverage"]==0 and x["unknown_rate"]==1 for x in conservative))
+
+    def test_matched_coverage_reports_unknown_when_calibration_is_insufficient(self):
+        rows=matched_coverage_analysis(seeds=(5,),n_cal=20,n_test=20,label_fraction=.5,
+            target_coverages=(.5,),bootstrap_reps=20)
+        unknown=[x for x in rows if x["method"]=="paired_naive_minus_calibrated"]
+        self.assertTrue(all(x["status"]=="NOT_COMPARABLE_CALIBRATION_UNKNOWN" for x in unknown))
 
     def test_repeatable(self):
         a=run(seeds=(4,),n_cal=120,n_test=80)
