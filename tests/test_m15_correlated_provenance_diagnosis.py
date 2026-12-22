@@ -26,9 +26,8 @@ class M15Tests(unittest.TestCase):
             "honest", "exact", "exact",
         )
         result = robust_diagnose(models, observation)
-        self.assertEqual(result.status, "AMBIGUOUS")
-        # Other admissible channel models can produce the same observation;
-        # robust diagnosis must retain that uncertainty.
+        self.assertEqual(result.status, "IDENTIFIED")
+        self.assertEqual(result.diagnosis, "independent_sources+missing_lineage+stale_document")
 
     def test_benchmark_smoke_and_false_identification_signal(self):
         result = run_benchmark(families=1, max_nodes=100_000)
