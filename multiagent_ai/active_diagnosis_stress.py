@@ -137,6 +137,7 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
     spent=0.0
     queries=0
     unsafe_events=0
+    executed_risk_bounds=[]
     unknown=False
     while True:
         fault_hypotheses={ep["faults"][i] for i in candidates}
@@ -148,6 +149,8 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         p=_select(policy,eligible,candidates,rng)
         if p is None: break
         queries+=1
+        if risk_aware:
+            executed_risk_bounds.append(len(candidates)*p.validation_false_positive_bound)
         spent+=p.cost
         used=used|{p.name}
         if ep["actual"] not in p.true_safe:
@@ -180,6 +183,7 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         "unsafe_probe_events":unsafe_events,"queries":queries,
         "safety_risk_budget":safety_risk_budget,
         "risk_aware_policy":policy=="risk_aware_minimax",
+        "max_certified_probe_risk_bound":max(executed_risk_bounds,default=0.0),
         "query_cost":spent,"remaining_fault_hypotheses":len(hypotheses),
         "budget":budget,
     }
@@ -205,7 +209,7 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         k=sum(bool(x[key]) for x in rows)
         return {"estimate":k/n,"wilson_95":_wilson(k,n)}
     means={}
-    for key in ("query_cost","queries","remaining_fault_hypotheses"):
+    for key in ("query_cost","queries","remaining_fault_hypotheses","max_certified_probe_risk_bound"):
         vals=[float(x[key]) for x in rows]
         means[key]={"estimate":sum(vals)/n,"bootstrap_95":_boot(vals,samples,seed+len(key))}
     return {
@@ -220,6 +224,7 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         "unknown_rate":rate("unknown"),"unresolved_rate":rate("unresolved"),
         "mean_query_cost":means["query_cost"],"mean_queries":means["queries"],
         "mean_remaining_fault_hypotheses":means["remaining_fault_hypotheses"],
+        "mean_max_certified_probe_risk_bound":means["max_certified_probe_risk_bound"],
     }
 
 
