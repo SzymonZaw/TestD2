@@ -51,3 +51,56 @@ Status dotyczy identyczności etykiety źródła w modelu, a nie prawdziwości t
 ## Kryterium akceptacji
 
 Dla wszystkich obsługiwanych topologii testy muszą potwierdzić dokładne n, m, d i c; liczbę rozwiązań równą d^c; brak duplikatów; spełnianie wszystkich ograniczeń przez każdy wygenerowany świat; oraz deterministyczność przy tym samym ziarnie.
+
+
+---
+
+# M16.2 — enumeracja referencyjna kontra pairwise CSP
+
+## Cel
+
+M16.2 dodaje drugą, niezależną ścieżkę obliczania statusu relacji źródłowej dwóch węzłów. Enumeracja jawna pozostaje referencją, a pairwise CSP sprawdza osobno dwa pytania:
+
+1. Czy istnieje dopuszczalne przypisanie z r_i = r_j?
+2. Czy istnieje dopuszczalne przypisanie z r_i != r_j?
+
+Status jest wyprowadzany wyłącznie z wyników SAT/UNSAT obu zapytań. Przekroczenie budżetu daje UNKNOWN i nigdy nie jest interpretowane jako UNSAT.
+
+## Solver CSP
+
+Solver wykorzystuje:
+- ograniczenia różnicowe z generatora;
+- dodatkowe ograniczenie równości albo nierówności dla wybranej pary;
+- propagację łukową AC-3;
+- backtracking z wyborem zmiennej MRV, następnie stopniem ograniczeń;
+- jawny limit odwiedzonych węzłów.
+
+Nie jest to ogólny solver SAT/SMT. Implementacja jest celowo dopasowana do skończonych dziedzin i binarnych ograniczeń tego benchmarku.
+
+## Reguły diagnozy
+
+| Test r_i = r_j | Test r_i != r_j | Wynik |
+|---|---|---|
+| SAT | SAT | AMBIGUOUS |
+| SAT | UNSAT | COMMON_CAUSE |
+| UNSAT | SAT | DISTINCT_CAUSES |
+| UNSAT | UNSAT | MODEL_VIOLATION |
+| Co najmniej UNKNOWN, bez dwóch świadków | — | UNKNOWN |
+
+## Uruchomienie
+
+    python -m multiagent_ai.m16_provenance_identifiability --compare
+    python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
+
+Opcja --compare sprawdza wszystkie nieuporządkowane pary w każdej z pięciu rodzin topologii i porównuje wynik CSP z enumeratorem.
+
+## Kryterium akceptacji
+
+- status każdej pary zgodny z enumeratorem;
+- każdy świadek CSP spełnia wszystkie ograniczenia i dodatkową relację pary;
+- budżet wyczerpany => UNKNOWN;
+- raport obejmuje liczbę węzłów solvera i kompletność rozstrzygnięcia.
+
+## Ograniczenia interpretacyjne
+
+Zgodność CSP z enumeratorem w tym modelu sprawdza implementację i poprawność statusów, nie dowodzi przewagi obliczeniowej ani ogólnej skalowalności. Ponieważ liczba rozwiązań jest z góry kontrolowana jako d^c, benchmark nie reprezentuje jeszcze trudnych, gęstych przestrzeni rozwiązań dowolnego CSP. Wartości czasów nie są kryterium poprawności i nie powinny być uogólniane na inne klasy problemów.
