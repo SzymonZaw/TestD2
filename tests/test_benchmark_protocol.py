@@ -9,7 +9,7 @@ class BenchmarkProtocolTests(unittest.TestCase):
         path = Path("data/http_rag_benchmark_v1/cases.jsonl")
         cases, digest = load_cases(path)
         result = validate_cases(cases)
-        self.assertEqual(result["cases"], 8)
+        self.assertEqual(result["cases"], 9)
         self.assertGreater(result["documents"], 8)
         self.assertEqual(len(digest), 64)
 
