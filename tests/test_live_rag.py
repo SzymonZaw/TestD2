@@ -56,10 +56,19 @@ class ProviderEnvironmentTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "RAG_LLM_API_KEY or OPENAI_API_KEY"):
                 OpenAICompatibleClient.from_env()
 
-    def test_missing_model_has_actionable_error(self):
+    def test_recommended_model_is_default(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "RAG_LLM_MODEL"):
-                OpenAICompatibleClient.from_env()
+            client = OpenAICompatibleClient.from_env()
+        self.assertEqual(client.model, "gpt-6.2-sol")
+
+    def test_model_can_be_overridden(self):
+        env = {
+            "OPENAI_API_KEY": "test-key",
+            "RAG_LLM_MODEL": "gpt-6.3-astra",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            client = OpenAICompatibleClient.from_env()
+        self.assertEqual(client.model, "gpt-6.3-astra")
 
 
 class LiveRAGTests(unittest.TestCase):
