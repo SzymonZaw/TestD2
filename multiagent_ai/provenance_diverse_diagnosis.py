@@ -171,13 +171,13 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
                 g0, g1 = p["groups"][:2]
                 joint = bounds["global"] + (bounds["group"] if g0 == g1 else bounds["group"] ** 2)
                 risk_bound_max = max(risk_bound_max, joint + bounds["validator"]
-                                     + len(candidates) * len(used) * bounds["validation_flip"]
+                                     + len(candidates) * (len(used) + 1) * bounds["validation_flip"]
                                      + 2 * bounds["channel_noise"])
         else:
             observations = p["observed"]
             risk_bound_max = max(risk_bound_max,
                 bounds["global"] + bounds["group"] ** 3 + bounds["validator"]
-                + len(candidates) * (len(used)) * bounds["validation_flip"]
+                + len(candidates) * (len(used) + 1) * bounds["validation_flip"]
                 + 3 * bounds["channel_noise"])
         spent += len(observations) * p["cost_per_channel"]
         queries += 1
