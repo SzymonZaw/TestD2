@@ -166,10 +166,9 @@ class LiveRAGTests(unittest.TestCase):
             LiveSourceDocument("original", "v1", "Retention period is 30 days.", "same-origin"),
             LiveSourceDocument("mirror", "v1", "Retention period is 30 days.", "same-origin"),
         ]
-        client = FakeClient()
-        by_version = LiveMultiAgentRAG(client).run(
+        by_version = LiveMultiAgentRAG(FakeClient()).run(
             "What is the retention period?", docs, policy="document_version_dedup")
-        by_root = LiveMultiAgentRAG(client).run(
+        by_root = LiveMultiAgentRAG(FakeClient()).run(
             "What is the retention period?", docs, policy="visible_root_dedup")
         self.assertEqual(len(by_version["selected_chunk_ids"]), 2)
         self.assertEqual(len(by_root["selected_chunk_ids"]), 1)
@@ -225,7 +224,7 @@ class LiveRAGTests(unittest.TestCase):
             report = run_live_experiment(str(cases), str(output), client=ReusableFake(), repetitions=2)
             self.assertFalse(report["gold_labels_sent_to_llm"])
             self.assertEqual(report["repetitions"], 2)
-            self.assertEqual(len(report["episodes"]), 8)
+            self.assertEqual(len(report["episodes"]), 10)
             self.assertEqual(report["summary"]["provenance_blind"]["case_repetitions"], 2)
             self.assertEqual(len(report["benchmark_sha256"]), 64)
             self.assertEqual(report["seed"], 20261222)
