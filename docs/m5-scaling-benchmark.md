@@ -38,3 +38,12 @@ Timing and traced memory are Python/environment dependent. This is a microbenchm
 python -m unittest discover -s tests -p "test_m5_scaling_benchmark.py" -v
 python -m multiagent_ai.m5_scaling_benchmark --noise-sizes 4 8 12 16 --output results/m5-scaling.json
 ```
+
+
+## M4 optimization follow-up
+
+The current symbolic solver prunes a coverage-search subtree once a candidate
+cube is fully satisfied by the partial assignment. The optimized solver is
+benchmarked under protocol `m5_enumeration_vs_symbolic_scaling_v2`. This is
+a targeted improvement for cube-based coverage, not a general polynomial-time
+CSP solver; alternative-diagnosis witness search may still be exponential.
