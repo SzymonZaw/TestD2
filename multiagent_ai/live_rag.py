@@ -79,11 +79,9 @@ class OpenAICompatibleClient:
             raise RuntimeError(
                 "Missing API key: set RAG_LLM_API_KEY or OPENAI_API_KEY."
             )
-        model = os.environ.get("RAG_LLM_MODEL")
-        if not model:
-            raise RuntimeError(
-                "Missing model name: set RAG_LLM_MODEL (for example, a model enabled for your API account)."
-            )
+        # OpenAI's current model-selection guidance recommends this balanced
+        # model for most API workflows. Users can override it per environment.
+        model = os.environ.get("RAG_LLM_MODEL", "gpt-6.2-sol")
         return cls(
             base_url=os.environ.get("RAG_LLM_BASE_URL", "https://api.openai.com/v1"),
             api_key=api_key,
