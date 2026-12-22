@@ -184,7 +184,15 @@ def robust_diagnose(models: Sequence[ChannelModel], observation: str, *,
                             "No world in the closed model family generates this observation.")
 
     product = self_compose_for_ambiguity(restricted)
-    ambiguity = product.find(max_nodes=max_nodes)
+    # Branch on the shared observation, model selectors and diagnosis
+    # outputs before expanding latent model variables. This lets the
+    # inequality factor reject same-diagnosis branches early.
+    priority = (
+        "observation",
+        "L::model", "R::model",
+        "L::diagnosis", "R::diagnosis",
+    )
+    ambiguity = product.find(max_nodes=max_nodes, variable_order=priority)
     total = feasible.visited_nodes + ambiguity.visited_nodes
     if not ambiguity.complete:
         return RobustResult("UNKNOWN", observation,
