@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "vla_team/**"
+      - "multiagent_ai/**"
       - "tests/**"
       - "scripts/**"
       - "requirements.txt"
@@ -46,6 +47,11 @@ jobs:
           python -m unittest discover -s tests -p 'test_hypothesis_set_safety.py' -v
           python -m multiagent_ai.hypothesis_set_safety > /tmp/hypothesis-set-safety.txt
           python -c "from pathlib import Path; s=Path('/tmp/hypothesis-set-safety.txt').read_text(); assert 'AMBIGUOUS' in s; assert 'NO_COMMON_SAFE_ACTION' in s; assert 'passed\': True' in s"
+      - name: Run safe active diagnosis tests
+        run: |
+          python -m compileall -q multiagent_ai/active_diagnosis.py
+          python -m unittest discover -s tests -p 'test_active_diagnosis.py' -v
+          python -c "from multiagent_ai.hypothesis_set_safety import example_model; from multiagent_ai.active_diagnosis import example_probes, plan_safe_probe; p=plan_safe_probe(example_model(), ('answer=42','trace=partial'), example_probes()); assert p.status == 'PROBE_AVAILABLE'; assert p.worst_case_remaining == 1; print(p)"
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
