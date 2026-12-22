@@ -25,6 +25,8 @@ The original six cases remain. Four adversarial cases were added:
 
 The fixture evaluator knows the ground-truth admissibility independently of policy decisions. This makes it possible to count a baseline as unsafe even when its selected text happens to match the expected answer.
 
+The evaluator checks admissibility at the canonical-source/scope level, not only on the selected row. In particular, if two overlapping records for one canonical source are both marked `current`, selecting either one is scored as inadmissible even if its individual status and answer label look valid. This closes a v2 metric blind spot discovered during review of the conflicting-current-versions fixture.
+
 ## Safety contract
 
 For requested `as_of` and `jurisdiction`, the gate holds if registry status cannot be checked, identity/status attestation is absent or invalid, no effective evidence exists, multiple current versions overlap in the same canonical source/scope, or a supersession relation is missing. Publication date is not equivalent to effective date.
