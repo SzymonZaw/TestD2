@@ -42,6 +42,12 @@ jobs:
         run: python -m unittest discover -s tests -p "test_vla_team*.py" -v
       - name: Compile multi-agent diagnosis package
         run: python -m compileall -q multiagent_ai
+      - name: Test instrumented local RAG provenance workflow
+        run: |
+          python -m compileall -q multiagent_ai/rag_workflow.py multiagent_ai/rag_workflow_cli.py
+          python -m unittest discover -s tests -p 'test_rag_workflow.py' -v
+          python -m multiagent_ai.rag_workflow_cli > /tmp/instrumented-rag.json
+          python -c "import json; d=json.load(open('/tmp/instrumented-rag.json')); assert d['protocol']=='instrumented_local_rag_provenance_v1'; assert d['llm_provider_calls']==0; assert d['network_calls']==0; assert d['diagnosis']['status']=='UNKNOWN'; assert d['policy_decision']['action']=='hold'; print('RAG provenance smoke test passed:', len(d['provenance_nodes']), 'nodes')"
       - name: Run hypothesis-set diagnosis and robust safety tests
         run: |
           python -m compileall -q multiagent_ai/hypothesis_set_safety.py
