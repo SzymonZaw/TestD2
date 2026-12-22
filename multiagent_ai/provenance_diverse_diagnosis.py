@@ -154,9 +154,10 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
                 used = used | {p["name"]}
                 continue
             expected = p["outcomes"][ep["actual"]]
-            channels_clean = all(
-                (not ep["global_shock"]) and (not ep["group_shocks"][g])
-                for g in p["groups"]
+            channels_clean = (
+                all((not ep["global_shock"]) and (not ep["group_shocks"][g])
+                    for g in p["groups"])
+                and p["observed"] == (expected, expected, expected)
             )
             if not channels_clean:
                 used = used | {p["name"]}
@@ -170,13 +171,14 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
                 g0, g1 = p["groups"][:2]
                 joint = bounds["global"] + (bounds["group"] if g0 == g1 else bounds["group"] ** 2)
                 risk_bound_max = max(risk_bound_max, joint + bounds["validator"]
-                                     + len(candidates) * bounds["validation_flip"]
+                                     + len(candidates) * len(used) * bounds["validation_flip"]
                                      + 2 * bounds["channel_noise"])
         else:
             observations = p["observed"]
             risk_bound_max = max(risk_bound_max,
                 bounds["global"] + bounds["group"] ** 3 + bounds["validator"]
-                + len(candidates) * bounds["validation_flip"] + 3 * bounds["channel_noise"])
+                + len(candidates) * (len(used)) * bounds["validation_flip"]
+                + 3 * bounds["channel_noise"])
         spent += len(observations) * p["cost_per_channel"]
         queries += 1
         used = used | {p["name"]}
