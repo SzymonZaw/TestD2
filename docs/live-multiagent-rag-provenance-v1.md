@@ -70,3 +70,13 @@ Each answered episode uses three model calls. This is a paired policy comparison
 
 ## Important limits
 This is a working experimental harness, not a completed empirical result. No live provider calls are made by CI. The CI suite uses a mock client to test request orchestration, trace lineage and fail-closed behavior. A real run requires the user to configure a provider key and supply a frozen case file. Lexical retrieval is deliberately transparent and is not a production vector database. Source origin IDs are provenance assertions, not proof of statistical independence. Verifier and researcher calls using the same model can share systematic errors. The model's self-verification is not an independent ground-truth oracle.
+
+
+## Evidence policies
+
+- `provenance_blind`: count all retrieved records.
+- `visible_root_dedup`: group by the visible origin label (a baseline, not a proof of independence).
+- `ancestry_root_dedup`: follow explicit `derived_from_ids` parent edges in the provenance graph and group by known root ancestry.
+- `conservative_unknown`: abstain before model continuation when lineage is incomplete, unattested, or missing.
+
+The ancestry policy can only recover parent links actually present in the input metadata. It cannot infer an unrecorded hidden common cause.
