@@ -19,6 +19,12 @@ class UncertaintyIsolationBenchmarkV2Tests(unittest.TestCase):
         self.assertEqual(decide(case, "source_isolation").action, "CONTINUE")
         self.assertEqual(decide(case, "dependency_aware_hold").action, "HOLD")
 
+    def test_declared_missing_edge_forces_abstention(self):
+        case = next(x for x in generate_cases(cases_per_regime=1)
+                    if x.regime == "missing_provenance_edge")
+        for policy in POLICIES:
+            self.assertEqual(decide(case, policy).action, "HOLD")
+
     def test_silent_missing_edge_is_not_recovered_by_observed_graph(self):
         case = next(x for x in generate_cases(cases_per_regime=1)
                     if x.regime == "false_completeness_attestation")
