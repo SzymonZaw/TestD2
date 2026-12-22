@@ -211,6 +211,8 @@ def _build_case(index: int, regime: str, rng: random.Random) -> Case:
             add(correct=True)
     elif regime == "missing_provenance_edge":
         bad_ancestry(observed_edge=False, complete=False)
+        for _ in range(rng.randint(0, 3)):
+            add(correct=True)
     elif regime == "false_completeness_attestation":
         # The true edge is omitted and the derived item falsely claims completeness.
         add(status="invalid", correct=False)
