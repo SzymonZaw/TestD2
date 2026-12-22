@@ -14,6 +14,11 @@ class ProvenanceUncertaintyStressTests(unittest.TestCase):
         self.assertIsNone(prediction)
         self.assertTrue(abstained)
 
+    def test_missing_roots_are_not_counted_as_separate_independent_units(self):
+        episode = _episode(9, 8, "missing_edge")
+        _, _, units = _predict(episode, "visible_root_dedup")
+        self.assertEqual(units, 3)
+
     def test_false_root_claims_are_untrusted(self):
         episode = _episode(2, 1, "false_root_identity")
         copies = [e for e in episode["evidence"] if e.evidence_id.startswith("copy-C-")]
