@@ -295,7 +295,7 @@ jobs:
           python -m compileall -q multiagent_ai/m5_scaling_benchmark.py
           python -m unittest discover -s tests -p 'test_m5_scaling_benchmark.py' -v
           python -m multiagent_ai.m5_scaling_benchmark --noise-sizes 4 8 10 --max-nodes 100000 --output /tmp/m5-scaling.json
-          python -c "import json; d=json.load(open('/tmp/m5-scaling.json')); assert d['protocol']=='m5_enumeration_vs_symbolic_scaling_v1'; assert d['all_statuses_match']; assert all(r['symbolic']['coverage_verified'] for r in d['rows']); print(json.dumps(d['rows'],sort_keys=True))"
+          python -c "import json; d=json.load(open('/tmp/m5-scaling.json')); assert d['protocol']=='m5_enumeration_vs_symbolic_scaling_v2'; assert d['all_statuses_match']; assert all(r['symbolic']['coverage_verified'] for r in d['rows']); print(json.dumps(d['rows'],sort_keys=True))"
       - name: Run M4 symbolic finite diagnosability
         run: |
           python -m compileall -q multiagent_ai/m4_symbolic_diagnosis.py
