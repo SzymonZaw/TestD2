@@ -1,5 +1,7 @@
 # Risk-aware active diagnosis pilot results v3
 
+> Superseded by [v4](active-diagnosis-risk-aware-pilot-results-v4.md), which adds a stricter generator calibration condition (minimum true-safe prevalence) and reruns the experiment. Use v4 for current results.
+
 **Status:** completed synthetic benchmark. This is not a deployed LLM/RAG evaluation and does not establish a real-world safety guarantee.
 
 ## Reproducibility
