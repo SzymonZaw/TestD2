@@ -82,7 +82,7 @@ def diagnose(
         return Diagnosis("UNKNOWN", (), (), "Observation channel is not trusted.")
     if not hypothesis_class_complete:
         return Diagnosis(
-            "UNKNOWN", (),
+            "UNKNOWN", (), (),
             "Candidate-world set is not certified complete; a singleton is insufficient.",
         )
     compatible = compatible_worlds(worlds, trace, trusted_provenance)
