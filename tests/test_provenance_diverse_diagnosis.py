@@ -100,6 +100,8 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
             self.assertIn("provenance_diverse_minus_nominal_correct_rate", cell)
             self.assertIn("matched_realized_cost_strata", cell)
             self.assertEqual(set(cell["matched_realized_cost_strata"]), set(POLICIES))
+            for policy in ("correlation_aware", "provenance_diverse"):
+                self.assertEqual(cell["policies"][policy]["episodes_over_risk_budget"], 0)
 
     def test_three_distinct_sources_have_independent_group_shocks_in_generator(self):
         ep = make_episode(random.Random(77), global_shock_rate=0,
