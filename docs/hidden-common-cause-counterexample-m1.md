@@ -58,7 +58,7 @@ experiment should add noisy, partial, and adversarial lineage queries.
 
 Run:
 
-    python -m unittest tests.test_hidden_common_cause_model -v
+    python -m unittest discover -s tests -p "test_hidden_common_cause_model.py" -v
     python -m multiagent_ai.hidden_common_cause_model
 
 No LLM calls, external APIs, random sampling, or probabilistic assumptions
