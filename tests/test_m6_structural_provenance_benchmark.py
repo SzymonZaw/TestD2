@@ -39,6 +39,15 @@ class M6StructuralProvenanceTests(unittest.TestCase):
         self.assertNotEqual(symbolic["status"], "UNKNOWN")
         self.assertGreater(enum["valid_worlds"], 0)
 
+    def test_identified_regime_is_proved_not_just_witnessed(self):
+        model = build_provenance_model(2, 24680)
+        enum = explicit_enumeration(model)
+        symbolic = symbolic_diagnosis(model, max_nodes=100_000)
+        self.assertEqual(model.metadata["regime"], "identified")
+        self.assertEqual(enum["status"], "IDENTIFIED")
+        self.assertEqual(symbolic["status"], "IDENTIFIED")
+        self.assertEqual(enum["diagnosis_count"], 1)
+
     def test_node_budget_exhaustion_is_unknown(self):
         model = build_provenance_model(3, 271828)
         result = symbolic_diagnosis(model, max_nodes=1)
