@@ -33,14 +33,14 @@ A validator common shock can certify every world as safe. The provenance-diverse
 
 ## Risk gates
 
-For two channels from the same root, the common within-root error term is (q_g); for distinct roots it is bounded by (q_g^2). The correlation-aware policy uses:
+For two channels from the same root, a shared root shock contributes at most (q_g+2\epsilon_c); for distinct roots, the joint local-error term is bounded by ((q_g+\epsilon_c)^2). The correlation-aware policy uses:
 [
-B_2 = q_v + N(m+1)\epsilon_v + q_0 + q_g^{(2)} + 2\epsilon_c.
+B_2 = q_v + N(m+1)\epsilon_v + q_0 + q_g^{(2)}.
 ]
 
 For three pairwise distinct roots, the provenance-diverse policy uses:
 [
-B_3 = q_v + N(m+1)\epsilon_v + q_0 + q_g^3 + 3\epsilon_c.
+B_3 = q_v + N(m+1)\epsilon_v + q_0 + (q_g+\epsilon_c)^3.
 ]
 
 Here (q_v) is the validator common-shock bound, (N) the current candidate count, (m) the number of already executed probes, (\epsilon_v) the per-world validator flip bound, (q_0) the global common-shock bound, (q_g) the within-root shock bound, and (\epsilon_c) the per-channel noise bound. The gate requires (B\leq\delta).
