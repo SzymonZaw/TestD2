@@ -401,13 +401,120 @@ def run_m162_smoke():
         ],
     }
 
+
+
+def _measure_call(fn, repeats):
+    """Return median wall time, median traced peak bytes, and last result."""
+    import gc, statistics, time, tracemalloc
+    durations=[]; peaks=[]; result=None
+    for _ in range(repeats):
+        gc.collect()
+        tracemalloc.start()
+        start=time.perf_counter()
+        result=fn()
+        durations.append(time.perf_counter()-start)
+        _, peak=tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        peaks.append(peak)
+    return statistics.median(durations), int(statistics.median(peaks)), result
+
+
+def _m163_cases(smoke=False):
+    if smoke:
+        return [(8,2,1),(8,3,2),(16,3,4)]
+    return [
+        (8,2,1),(8,3,2),(8,4,4),
+        (16,2,2),(16,3,4),(16,4,8),
+        (32,2,4),(32,3,6),(32,4,8),
+        (64,2,8),(64,3,8),(64,4,8),
+    ]
+
+
+def run_m163_scaling(repeats=3, max_worlds=100_000, smoke=False):
+    """Paired scaling benchmark: exact enumeration versus pairwise CSP.
+
+    Each instance is tested on one within-component pair and, when available,
+    one cross-component pair. Timings are descriptive, not correctness claims.
+    """
+    if repeats < 1:
+        raise ValueError("repeats must be positive")
+    rows=[]
+    for case_index,(n,d,c) in enumerate(_m163_cases(smoke)):
+        instance=generate_instance(
+            n=n, domain_size=d, component_count=c,
+            topology="path", seed=160300+case_index,
+        )
+        expected=instance.expected_solution_count
+        base_pairs=[("within_component",0,1)]
+        if c>=2:
+            base_pairs.append(("cross_component",0,instance.components[1][0]))
+        case={
+            **instance_summary(instance),
+            "expected_solution_count":expected,
+            "pairs":[],
+        }
+        if expected>max_worlds:
+            case["skipped_reason"]=f"{expected} worlds exceeds max_worlds={max_worlds}"
+            rows.append(case)
+            continue
+        for pair_kind,left,right in base_pairs:
+            enum_time,enum_peak,enum_result=_measure_call(
+                lambda: diagnose_pair(instance,left,right,max_worlds=max_worlds),
+                repeats,
+            )
+            csp_time,csp_peak,csp_result=_measure_call(
+                lambda: diagnose_pair_csp(instance,left,right,max_nodes=100_000),
+                repeats,
+            )
+            rows_pair={
+                "pair_kind":pair_kind,"left":left,"right":right,
+                "enumeration_status":enum_result.status,
+                "csp_status":csp_result.status,
+                "status_match":enum_result.status==csp_result.status,
+                "enumeration_median_seconds":enum_time,
+                "csp_median_seconds":csp_time,
+                "enumeration_peak_bytes":enum_peak,
+                "csp_peak_bytes":csp_peak,
+                "csp_solver_nodes":csp_result.solver_nodes,
+                "csp_complete":csp_result.complete,
+                "time_ratio_enumeration_over_csp":(
+                    enum_time/csp_time if csp_time>0 else None
+                ),
+                "peak_memory_ratio_enumeration_over_csp":(
+                    enum_peak/csp_peak if csp_peak>0 else None
+                ),
+            }
+            case["pairs"].append(rows_pair)
+        rows.append(case)
+    completed=[p for row in rows for p in row["pairs"]]
+    return {
+        "protocol":"m16.3_paired_scaling_enumeration_vs_pairwise_csp",
+        "repeats":repeats,
+        "max_worlds":max_worlds,
+        "completed_instances":sum("skipped_reason" not in row for row in rows),
+        "skipped_instances":sum("skipped_reason" in row for row in rows),
+        "pair_count":len(completed),
+        "all_statuses_match":all(p["status_match"] for p in completed),
+        "all_csp_complete":all(p["csp_complete"] for p in completed),
+        "cases":rows,
+        "interpretation_warnings":[
+            "Measurements are from one CI/runner environment and are not portable performance guarantees.",
+            "tracemalloc reports Python-traced allocations, not total process RSS.",
+            "The explicit enumerator materializes all worlds; its memory grows with the solution count.",
+            "The CSP is specialized to the generated modular-difference constraints.",
+            "This experiment varies n, domain size, and component count; it does not isolate arbitrary CSP treewidth.",
+        ],
+    }
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--n",type=int,default=8); p.add_argument("--domain-size",type=int,default=3)
     p.add_argument("--components",type=int,default=2); p.add_argument("--topology",choices=TOPOLOGIES,default="path")
     p.add_argument("--edge-count",type=int); p.add_argument("--seed",type=int,default=41)
-    p.add_argument("--smoke",action="store_true"); p.add_argument("--compare",action="store_true"); a=p.parse_args()
-    if a.compare: result=run_m162_smoke()
+    p.add_argument("--smoke",action="store_true"); p.add_argument("--compare",action="store_true"); p.add_argument("--scaling",action="store_true"); p.add_argument("--repeats",type=int,default=3); p.add_argument("--max-worlds",type=int,default=100000); a=p.parse_args()
+    if a.scaling: result=run_m163_scaling(repeats=a.repeats,max_worlds=a.max_worlds)
+    elif a.compare: result=run_m162_smoke()
     elif a.smoke: result=run_smoke()
     else:
         x=generate_instance(a.n,a.domain_size,a.components,a.topology,a.seed,a.edge_count)
