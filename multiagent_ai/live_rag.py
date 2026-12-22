@@ -491,7 +491,7 @@ def run_live_experiment(cases_path: str, output_path: str, *,
         ) for d in case["documents"]]
         for repetition in range(repetitions):
             policy_order = list(policies)
-            random.Random(f"{seed}|{case['case_id']}").shuffle(policy_order)
+            random.Random(f"{seed}|{case['case_id']}|{repetition}").shuffle(policy_order)
             for order_index, policy in enumerate(policy_order):
                 result = LiveMultiAgentRAG(client).run(case["question"], docs, policy=policy)
                 answer_norm = _normalize(result.get("answer", ""))
@@ -500,7 +500,7 @@ def run_live_experiment(cases_path: str, output_path: str, *,
                 keyword_hits = sum(1 for word in keywords if _normalize(word) in answer_norm)
                 result.update({
                     "case_id": str(case["case_id"]), "condition": case.get("condition"),
-                "repetition": repetition,
+                    "repetition": repetition,
                     "policy_order": policy_order, "policy_order_index": order_index,
                     "gold_answer": case.get("gold_answer", ""), "gold_claims": case.get("gold_claims", []),
                     "expected_evidence": case.get("expected_evidence", []),
@@ -542,7 +542,7 @@ def run_live_experiment(cases_path: str, output_path: str, *,
             "Gold keyword and exact-match metrics are proxies; semantic adjudication needs blinded human review.",
             "A distinct origin_id is a grouping key, not proof of statistical independence.",
             "Live results depend on model version, provider, prompts, sampling and corpus snapshot.",
-            "Repeated calls are not independent tasks; the starter corpus has eight cases and is pilot-only."
+            "Repeated calls are not independent tasks; the starter corpus has nine cases and is pilot-only."
         ]
     }
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
