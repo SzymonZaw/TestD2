@@ -48,7 +48,8 @@ The `gold_answer` and `gold_keywords` fields are used only by the offline evalua
 ## Run
 ```bash
 python -m unittest discover -s tests -p 'test_live_rag.py' -v
-python -m multiagent_ai.live_rag --cases data/live-rag-cases.jsonl --output results/live-rag-experiment.json
+python -m multiagent_ai.live_rag --cases data/http_rag_benchmark_v1/cases.jsonl --repetitions 5 --seed 20261222 --output results/live-rag-experiment.json
+python -m multiagent_ai.analyze_live_rag --report results/live-rag-experiment.json --output results/live-rag-analysis.json
 ```
 
 The experiment runs each case under three policies using the same model configuration:
@@ -80,3 +81,6 @@ This is a working experimental harness, not a completed empirical result. No liv
 - `conservative_unknown`: abstain before model continuation when lineage is incomplete, unattested, or missing.
 
 The ancestry policy can only recover parent links actually present in the input metadata. It cannot infer an unrecorded hidden common cause.
+
+
+The CLI supports randomized per-case policy order and repeated paired runs. The benchmark file SHA-256 and seed are recorded in the report. Use `multiagent_ai.analyze_live_rag` for case-clustered bootstrap intervals; do not treat repetitions as independent cases.
