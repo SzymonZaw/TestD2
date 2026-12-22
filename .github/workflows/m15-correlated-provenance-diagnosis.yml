@@ -1,0 +1,33 @@
+name: M15 Correlated Provenance Diagnosis
+on:
+  push:
+    branches: [experiment/m15-correlated-provenance-diagnosis]
+    paths:
+      - "multiagent_ai/m15_correlated_provenance_diagnosis.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m15_correlated_provenance_diagnosis.py"
+      - ".github/workflows/m15-correlated-provenance-diagnosis.yml"
+  pull_request:
+    branches: [experiment/m15-correlated-provenance-diagnosis]
+    paths:
+      - "multiagent_ai/m15_correlated_provenance_diagnosis.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m15_correlated_provenance_diagnosis.py"
+      - ".github/workflows/m15-correlated-provenance-diagnosis.yml"
+jobs:
+  m15:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -p "test_m15_correlated_provenance_diagnosis.py" -v
+      - run: |
+          python -m multiagent_ai.m15_correlated_provenance_diagnosis --families 2 --max-nodes 100000 --output results/m15-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m15-correlated-provenance-smoke
+          path: results/m15-smoke.json
