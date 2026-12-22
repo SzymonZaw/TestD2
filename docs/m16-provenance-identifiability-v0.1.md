@@ -154,4 +154,4 @@ CI uruchamia testowy wariant `run_m163_scaling(smoke=True)`; pełny pomiar uruch
 `tracemalloc` mierzy alokacje śledzone przez Pythona, a nie całkowity RSS procesu. Wyniki czasu zależą od runnera i obciążenia. Enumerator materializuje wszystkie światy, więc jego pamięć zależy od d^c. CSP jest solverem wyspecjalizowanym dla tego benchmarku, nie ogólnym solverem SAT/SMT. Rodzina eksperymentów nie izoluje jeszcze wpływu treewidth od liczby zmiennych, krawędzi i rozwiązań.
 
 
-Pełny protokół M16.3 jest również wykonywany w CI poleceniem `--scaling --repeats 3 --max-worlds 100000`; test jednostkowy pozostaje małym testem poprawności i nie zastępuje pomiaru skalowania.
+Pełny protokół M16.3 jest również wykonywany w CI poleceniem `--scaling --repeats 3 --max-worlds 10000`; test jednostkowy pozostaje małym testem poprawności i nie zastępuje pomiaru skalowania.
