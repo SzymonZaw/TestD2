@@ -10,6 +10,7 @@ import json
 import math
 import random
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 
 from multiagent_ai.uncertainty_isolation_benchmark_v4 import (
@@ -133,9 +134,18 @@ def run_benchmark(*, train_families=300, test_families=300, seed=20261222,
                   bootstrap_samples=2000, min_candidates=30):
     if train_families < 2 or test_families < 2:
         raise ValueError("Train and test each require at least two graph families.")
-    train = generate_cases(families=train_families, seed=seed)
-    test = generate_cases(families=test_families, seed=seed + 1000003)
-    structural = _structural_cases(test_families)
+    train = [replace(case, case_id="calibration-" + case.case_id,
+                      family_id="calibration-" + case.family_id)
+             for case in generate_cases(families=train_families, seed=seed)]
+    test = [replace(case, case_id="test-" + case.case_id,
+                    family_id="test-" + case.family_id)
+            for case in generate_cases(families=test_families, seed=seed + 1000003)]
+    structural = [replace(case, case_id="test-" + case.case_id,
+                          family_id="test-" + case.family_id)
+                  for case in _structural_cases(test_families)]
+    assert {c.family_id for c in train}.isdisjoint(
+        {c.family_id for c in test + structural}
+    )
     test_all = test + structural
 
     calibrations = {
@@ -183,6 +193,10 @@ def run_benchmark(*, train_families=300, test_families=300, seed=20261222,
         "scope": "synthetic; disjoint calibration/test graph families; v6 structural fixtures added only to test",
         "seed": seed, "train_families": train_families, "test_families": test_families,
         "train_case_count": len(train), "test_factorial_case_count": len(test),
+        "train_family_count": len({c.family_id for c in train}),
+        "test_family_count": len({c.family_id for c in test_all}),
+        "family_split_ids_disjoint": {c.family_id for c in train}.isdisjoint(
+            {c.family_id for c in test_all}),
         "test_structural_case_count": len(structural), "test_case_count": len(test_all),
         "test_episode_count": len(rows), "target_risks": list(TARGET_RISKS),
         "calibration": {str(k): v for k, v in calibrations.items()},
