@@ -6,6 +6,9 @@ on:
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
       - "multiagent_ai/m16_full_diagnosis.py"
+      - "multiagent_ai/m16_uncertain_provenance.py"
+      - "tests/test_m16_uncertain_provenance.py"
+      - "docs/m16.5-uncertain-provenance.md"
       - "tests/test_m16_full_diagnosis.py"
       - "docs/m16.4-full-all-pairs-diagnosis.md"
       - "tests/test_m16_provenance_identifiability.py"
@@ -42,5 +45,9 @@ jobs:
         run: python -m unittest discover -s tests -p "test_m16_full_diagnosis.py" -v
       - name: Run M16.4 all-pairs smoke benchmark
         run: python -m multiagent_ai.m16_full_diagnosis --smoke --repeats 1 --seeds 1 --max-worlds 1000
+      - name: Run M16.5 uncertain provenance tests
+        run: python -m unittest discover -s tests -p "test_m16_uncertain_provenance.py" -v
+      - name: Run M16.5 uncertain relation smoke benchmark
+        run: python -m multiagent_ai.m16_uncertain_provenance --smoke --repeats 1 --seeds 1 --max-worlds 10000
       - name: Run full paired scaling benchmark
         run: python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 3 --max-worlds 10000
