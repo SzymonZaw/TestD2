@@ -808,3 +808,16 @@ Rozdziały rozprawy 3, 5 i 6 oraz bibliografia zostały rozszerzone o TraceEleph
 Dodano [audyt porównawczy DeFA/TraceElephant](docs/defa-traceelephant-comparative-audit-v0.1.md), [kontrolowany benchmark śladów i lineage](docs/trace-lineage-comparison-benchmark-v0.1.md) oraz [adapter danych TraceElephant](docs/traceelephant-dataset-adapter-v0.1.md). Kod: `multiagent_ai/trace_comparison.py` i `multiagent_ai/traceelephant.py`.
 
 Ważne: dependency-graph proxy nie jest reprodukcją DeFA. Adapter TraceElephant nie tworzy syntetycznego provenance, a gold labels pozostają poza trace'em wejściowym. Archiwum danych TraceElephant nie zostało jeszcze pobrane, a wyniki zewnętrzne nie zostały uruchomione. Kandydat na lukę pozostaje niepotwierdzony.
+
+
+### Live multi-agent RAG with provenance
+
+A provider-backed three-role RAG harness (researcher, verifier, coordinator) records document/version hashes, chunk spans, retrieval events, claim ancestry, model request IDs, usage and final citations. It supports paired evidence policies: provenance-blind, visible-root deduplication and conservative UNKNOWN on incomplete/unattested lineage.
+
+See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL`, `RAG_LLM_API_KEY` and `RAG_LLM_MODEL`, prepare a frozen JSONL case file, then run:
+
+```bash
+python -m multiagent_ai.live_rag --cases data/live-rag-cases.jsonl --output results/live-rag-experiment.json
+```
+
+CI uses a mock provider only; it does not call an external LLM. A live run requires an explicitly configured provider and is not represented by CI success.
