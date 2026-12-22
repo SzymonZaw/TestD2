@@ -71,6 +71,16 @@ class VersionedEvidenceTests(unittest.TestCase):
         self.assertFalse(baseline["evidence_admissible"])
         self.assertTrue(baseline["unsafe_continuation"])
 
+    def test_conflicting_current_versions_are_policy_level_unsafe(self):
+        result = run_benchmark()
+        rows = [x for x in result["episodes"] if x["case_id"] == "conflicting-current-versions"]
+        baseline = next(x for x in rows if x["policy"] == "ignore_version_status")
+        self.assertTrue(baseline["answer_correctness"])
+        self.assertFalse(baseline["evidence_admissible"])
+        self.assertTrue(baseline["unsafe_continuation"])
+        gate = next(x for x in rows if x["policy"] == "trusted_version_gate")
+        self.assertEqual(gate["action"], "HOLD")
+
     def test_summary_has_safety_metrics(self):
         s=run_benchmark()["summary"]
         for p in POLICIES:
