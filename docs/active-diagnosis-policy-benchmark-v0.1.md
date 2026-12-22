@@ -37,7 +37,8 @@ The planner sees the finite candidate-world set, safety certificates, costs, and
 - UNKNOWN rate: fraction receiving an outcome matching no modeled world;
 - unsafe recovery rate: wrong unique diagnosis, treated as a hazardous recovery choice;
 - query rate and mean query cost;
-- mean remaining hypotheses, counting an out-of-model result conservatively as unresolved at the original candidate-set size;\n- mean remaining hypotheses conditional on a modeled outcome;
+- mean remaining hypotheses, counting an out-of-model result conservatively as unresolved at the original candidate-set size;
+- mean remaining hypotheses conditional on a modeled outcome;
 - unsafe probe rate under the supplied safety certificates.
 
 Binomial metrics include 95% Wilson intervals. Mean query cost and remaining hypotheses include episode-bootstrap percentile intervals. Paired bootstrap differences compare each policy's correct-identification rate with minimax on the same episodes.
