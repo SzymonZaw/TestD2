@@ -13,7 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-POLICIES = ("passive", "random_safe", "cheapest_safe", "minimax_safe", "risk_aware_minimax")
+POLICIES = ("passive", "random_safe", "cheapest_safe", "minimax_safe", "risk_aware_minimax", "correlation_aware_minimax")
 DEFAULT_BUDGETS = (2.0, 4.0, 8.0, 12.0)
 
 @dataclass(frozen=True)
@@ -34,7 +34,9 @@ def _fault_universe() -> tuple[str, ...]:
 
 def _make_episode(rng: random.Random, *, common_shock_rate: float,
                   false_certificate_rate: float,
-                  validation_false_certificate_rate: float = 0.005) -> dict[str, Any]:
+                  validation_false_certificate_rate: float = 0.005,
+                  validator_common_shock_rate: float = 0.02,
+                  verifier_common_cause_rate: float = 0.5) -> dict[str, Any]:
     universe=_fault_universe()
     all_sets=[frozenset(c) for size in (1,2,3) for c in itertools.combinations(universe,size)]
     rng.shuffle(all_sets)
@@ -69,23 +71,42 @@ def _make_episode(rng: random.Random, *, common_shock_rate: float,
                             round(rng.uniform(0.5,4.0),3),rng.uniform(0.01,0.12),
                             frozenset(validated),validation_false_certificate_rate,
                             rng.uniform(0.0,0.01)))
-    # No guaranteed safe or informative probe: this is intentional.
+    # Shared validator blind spot: every unsafe world is certified safe.
+    validator_common_shock=rng.random()<validator_common_shock_rate
+    if validator_common_shock:
+        probes=[Probe(p.name,p.outcomes,p.true_safe,p.declared_safe,p.cost,
+                      p.independent_noise,frozenset(range(n)),
+                      p.validation_false_positive_bound,p.verification_noise) for p in probes]
     common_shock=rng.random()<common_shock_rate
+    verifier_common_cause=rng.random()<verifier_common_cause_rate
     return {"n":n,"faults":faults,"actual":actual,"passive":frozenset(passive),
-            "probes":tuple(probes),"common_shock":common_shock}
+            "probes":tuple(probes),"common_shock":common_shock,
+            "validator_common_shock":validator_common_shock,
+            "verifier_common_cause":verifier_common_cause}
 
 def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
               used: frozenset[str], remaining_budget: float, *,
               require_validation: bool = False,
-              risk_budget: float = 0.05) -> list[Probe]:
+              risk_budget: float = 0.05,
+              correlation_aware: bool = False,
+              validator_common_shock_bound: float = 0.0,
+              common_shock_bound: float = 0.0,
+              verifier_common_cause_bound: float = 0.0,
+              used_probe_count: int = 0) -> list[Probe]:
     out=[]
     for p in probes:
         if p.name in used or p.cost>remaining_budget+1e-12:
             continue
-        if require_validation:
+        if require_validation or correlation_aware:
             if not candidates.issubset(p.validated_safe):
                 continue
-            if len(candidates)*p.validation_false_positive_bound > risk_budget:
+            if correlation_aware:
+                validator_bound=(validator_common_shock_bound
+                    + len(candidates)*(used_probe_count+1)*p.validation_false_positive_bound)
+                verifier_bound=(used_probe_count+1)*common_shock_bound*verifier_common_cause_bound
+                if validator_bound > risk_budget or verifier_bound > risk_budget:
+                    continue
+            elif len(candidates)*p.validation_false_positive_bound > risk_budget:
                 continue
         elif not candidates.issubset(p.declared_safe):
             continue
@@ -99,7 +120,7 @@ def _select(policy: str, eligible: list[Probe], candidates: frozenset[int],
     if not eligible or policy=="passive": return None
     if policy=="random_safe": return rng.choice(eligible)
     if policy=="cheapest_safe": return min(eligible,key=lambda p:(p.cost,p.name))
-    if policy in ("minimax_safe", "risk_aware_minimax"):
+    if policy in ("minimax_safe", "risk_aware_minimax", "correlation_aware_minimax"):
         def worst(p: Probe) -> int:
             groups=defaultdict(set)
             for i in candidates: groups[p.outcomes[i]].add(i)
@@ -121,8 +142,11 @@ def _observe(ep: dict[str,Any], p: Probe, rng: random.Random) -> str:
         return "__unmodeled__"
     return expected
 
-def _observe_independent_verifier(ep: dict[str,Any], p: Probe, rng: random.Random) -> str:
-    """Second observation channel; independent of primary common shock by construction."""
+def _observe_independent_verifier(ep: dict[str,Any], p: Probe, rng: random.Random,
+                                  primary_observation: str | None = None) -> str:
+    """Second channel; may share the primary episode-level common cause."""
+    if ep.get("common_shock") and ep.get("verifier_common_cause"):
+        return primary_observation if primary_observation is not None else _observe(ep,p,rng)
     expected=p.outcomes[ep["actual"]]
     labels=sorted(set(p.outcomes))
     if rng.random()<p.verification_noise:
@@ -133,7 +157,10 @@ def _observe_independent_verifier(ep: dict[str,Any], p: Probe, rng: random.Rando
     return expected
 
 def _run(ep: dict[str,Any], policy: str, budget: float,
-         rng: random.Random, *, safety_risk_budget: float = 0.05) -> dict[str,Any]:
+         rng: random.Random, *, safety_risk_budget: float = 0.05,
+         validator_common_shock_bound: float = 0.0,
+         common_shock_bound: float = 0.0,
+         verifier_common_cause_bound: float = 0.0) -> dict[str,Any]:
     candidates=frozenset(ep["passive"])
     used=frozenset()
     spent=0.0
@@ -145,22 +172,31 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         fault_hypotheses={ep["faults"][i] for i in candidates}
         if len(fault_hypotheses)==1: break
         risk_aware=policy=="risk_aware_minimax"
+        correlation_aware=policy=="correlation_aware_minimax"
         eligible=_eligible(ep["probes"],candidates,used,budget-spent,
                            require_validation=risk_aware,
-                           risk_budget=safety_risk_budget)
+                           risk_budget=safety_risk_budget,
+                           correlation_aware=correlation_aware,
+                           validator_common_shock_bound=validator_common_shock_bound,
+                           common_shock_bound=common_shock_bound,
+                           verifier_common_cause_bound=verifier_common_cause_bound,
+                           used_probe_count=queries)
         p=_select(policy,eligible,candidates,rng)
         if p is None: break
         queries+=1
         if risk_aware:
             executed_risk_bounds.append(len(candidates)*p.validation_false_positive_bound)
+        if correlation_aware:
+            executed_risk_bounds.append(validator_common_shock_bound
+                + len(candidates)*(queries+1)*p.validation_false_positive_bound)
         spent+=p.cost
         used=used|{p.name}
         if ep["actual"] not in p.true_safe:
             unsafe_events+=1
             break
         observed=_observe(ep,p,rng)
-        if risk_aware:
-            verified=_observe_independent_verifier(ep,p,rng)
+        if risk_aware or correlation_aware:
+            verified=_observe_independent_verifier(ep,p,rng,observed)
             if verified=="__unmodeled__" or observed!=verified:
                 unknown=True
                 break
@@ -185,6 +221,9 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         "unsafe_probe_events":unsafe_events,"queries":queries,
         "safety_risk_budget":safety_risk_budget,
         "risk_aware_policy":policy=="risk_aware_minimax",
+        "correlation_aware_policy":policy=="correlation_aware_minimax",
+        "validator_common_shock_episode":bool(ep.get("validator_common_shock",False)),
+        "verifier_shared_cause_episode":bool(ep.get("common_shock") and ep.get("verifier_common_cause")),
         "max_certified_probe_risk_bound":max(executed_risk_bounds,default=0.0),
         "query_cost":spent,"remaining_fault_hypotheses":len(hypotheses),
         "budget":budget,
@@ -255,12 +294,16 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                common_shock_rate: float=0.15,
                false_certificate_rate: float=0.08,
                validation_false_certificate_rate: float=0.005,
+               validator_common_shock_rate: float=0.02,
+               verifier_common_cause_rate: float=0.5,
                safety_risk_budget: float=0.05) -> dict[str,Any]:
     if episodes_per_seed<1 or seed_count<2 or bootstrap_samples<100:
         raise ValueError("episodes_per_seed>=1, seed_count>=2, bootstrap_samples>=100 required")
     if not budgets or any(x<=0 for x in budgets) or tuple(sorted(set(budgets)))!=budgets:
         raise ValueError("budgets must be positive, unique, and ascending")
-    if not 0<=common_shock_rate<=1 or not 0<=false_certificate_rate<=1 or not 0<=validation_false_certificate_rate<=1:
+    if not all(0<=x<=1 for x in (common_shock_rate,false_certificate_rate,
+            validation_false_certificate_rate,validator_common_shock_rate,
+            verifier_common_cause_rate)):
         raise ValueError("rates must be in [0,1]")
     if not 0<safety_risk_budget<=1:
         raise ValueError("safety_risk_budget must be in (0,1]")
@@ -273,12 +316,17 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
         for _ in range(episodes_per_seed):
             ep=_make_episode(gen,common_shock_rate=common_shock_rate,
                              false_certificate_rate=false_certificate_rate,
-                             validation_false_certificate_rate=validation_false_certificate_rate)
+                             validation_false_certificate_rate=validation_false_certificate_rate,
+                             validator_common_shock_rate=validator_common_shock_rate,
+                             verifier_common_cause_rate=verifier_common_cause_rate)
             results={}
             for p in POLICIES:
                 for b in budgets:
                     result=_run(ep,p,b,policy_rng[(p,b)],
-                                safety_risk_budget=safety_risk_budget)
+                                safety_risk_budget=safety_risk_budget,
+                                validator_common_shock_bound=validator_common_shock_rate,
+                                common_shock_bound=common_shock_rate,
+                                verifier_common_cause_bound=verifier_common_cause_rate)
                     records[(p,b)].append(result)
                     results[(p,b)]=result
             paired.append(results)
@@ -288,7 +336,7 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                                         seed_start+int(b*100)+len(p)) for b in budgets}
     paired_diffs={}
     reference=max(budgets)
-    for p in ("random_safe","cheapest_safe","passive","risk_aware_minimax"):
+    for p in ("random_safe","cheapest_safe","passive","risk_aware_minimax","correlation_aware_minimax"):
         diffs=[float(x[(p,reference)]["correct"])-float(x[("minimax_safe",reference)]["correct"])
                for x in paired]
         paired_diffs[f"{p}_minus_minimax_at_budget_{reference:g}"]={
@@ -316,6 +364,8 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
         "common_shock_rate":common_shock_rate,
         "false_certificate_flip_probability_per_world_probe":false_certificate_rate,
         "independent_validation_false_certificate_rate":validation_false_certificate_rate,
+        "validator_common_shock_rate":validator_common_shock_rate,
+        "verifier_common_cause_rate":verifier_common_cause_rate,
         "safety_risk_budget":safety_risk_budget,
         "policies":list(POLICIES),"results":summaries,
         "paired_differences_at_max_budget":paired_diffs,
@@ -326,8 +376,9 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
             "partial_observability":"passive trace leaves a random subset of worlds compatible; actual world always retained",
             "no_safe_or_informative_probe":"allowed; no anchor probe is inserted",
             "false_safety_certificates":"declared safety may omit safe worlds or falsely certify unsafe worlds",
-            "independent_safety_validation":"risk_aware_minimax requires a second certificate and applies a union bound over compatible worlds",
-            "independent_observation_verification":"risk_aware_minimax requires primary and separate verifier observations to agree; verifier is not exposed to the primary episode-level common shock",
+            "independent_safety_validation":"risk_aware_minimax trusts the nominal independent validator; correlation_aware_minimax adds a shared-blind-spot risk term",
+            "correlated_validator_errors":"validator_common_shock_rate creates an episode-level shared blind spot that certifies every world as safe",
+            "correlated_observation_verification":"verifier_common_cause_rate controls whether the second channel shares the primary episode-level observation shock",
             "correlated_probe_errors":"episode-level latent shock shifts every probe outcome in the same direction",
             "adaptive_sequences":"policies repeatedly select new probes after each observation until resolved, unsafe, unknown, or budget exhausted",
             "cost_budget":"same explicit budget grid for every policy"
@@ -351,6 +402,8 @@ def main() -> None:
     ap.add_argument("--common-shock-rate",type=float,default=.15)
     ap.add_argument("--false-certificate-rate",type=float,default=.08)
     ap.add_argument("--validation-false-certificate-rate",type=float,default=.005)
+    ap.add_argument("--validator-common-shock-rate",type=float,default=.02)
+    ap.add_argument("--verifier-common-cause-rate",type=float,default=.5)
     ap.add_argument("--safety-risk-budget",type=float,default=.05)
     args=ap.parse_args()
     print(json.dumps(run_stress(episodes_per_seed=args.episodes_per_seed,
@@ -359,6 +412,8 @@ def main() -> None:
         common_shock_rate=args.common_shock_rate,
         false_certificate_rate=args.false_certificate_rate,
         validation_false_certificate_rate=args.validation_false_certificate_rate,
+        validator_common_shock_rate=args.validator_common_shock_rate,
+        verifier_common_cause_rate=args.verifier_common_cause_rate,
         safety_risk_budget=args.safety_risk_budget),sort_keys=True,indent=2))
 
 if __name__=="__main__": main()
