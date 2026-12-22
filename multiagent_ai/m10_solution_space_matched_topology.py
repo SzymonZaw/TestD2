@@ -19,9 +19,9 @@ def _edge_allowed(seed, a, b, planted, tightness):
     comp=("1" if pair[0]=="0" else "0","1" if pair[1]=="0" else "0")
     allowed={pair,comp}
     if tightness==.75:
+        candidates=[p for p in itertools.product(("0","1"),repeat=2) if p not in allowed]
         digest=hashlib.sha256(f"{seed}:{a}:{b}".encode()).digest()
         choice=int.from_bytes(digest[:4],"big") % len(candidates)
-        candidates=[p for p in itertools.product(("0","1"),repeat=2) if p not in allowed]
         allowed.add(candidates[choice])
     return frozenset(allowed)
 
