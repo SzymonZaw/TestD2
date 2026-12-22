@@ -7,7 +7,7 @@ from multiagent_ai.provenance_diverse_diagnosis import (
 
 
 class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
-    def test_provenance_diverse_requires_three_distinct_unused_roots(self):
+    def test_provenance_diverse_requires_two_distinct_unused_roots(self):
         p = {
             "name": "same_root", "outcomes": ("a", "b"),
             "declared_safe": frozenset({0, 1}),
