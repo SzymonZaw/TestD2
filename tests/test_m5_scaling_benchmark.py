@@ -17,6 +17,17 @@ class M5ScalingBenchmarkTests(unittest.TestCase):
         self.assertEqual(symbolic.status, "AMBIGUOUS")
         self.assertTrue(symbolic.coverage_verified)
 
+    def test_symbolic_search_prunes_irrelevant_noise_assignments(self):
+        result = run_benchmark((1, 8, 16), max_nodes=1000)
+        self.assertTrue(result["all_statuses_match"])
+        for row in result["rows"]:
+            # The core fault variables are decided before nuisance variables;
+            # nuisance completions are pruned once the diagnosis is fixed.
+            self.assertLessEqual(
+                row["symbolic"]["visited_nodes"],
+                2 * (row["noise_variables"] + 2) + 10,
+            )
+
     def test_benchmark_reports_equivalence_and_resources(self):
         result = run_benchmark((1, 2), max_nodes=1000)
         self.assertTrue(result["all_statuses_match"])
