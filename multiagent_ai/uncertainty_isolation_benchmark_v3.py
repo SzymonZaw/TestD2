@@ -211,13 +211,12 @@ def _build_case(index: int, regime: str, rng: random.Random) -> Case:
             add(correct=True)
     elif regime == "missing_provenance_edge":
         bad_ancestry(observed_edge=False, complete=False)
-        add_irrelevant_noise(0) if False else None
     elif regime == "false_completeness_attestation":
         # The true edge is omitted and the derived item falsely claims completeness.
         add(status="invalid", correct=False)
         add(supports=True, correct=False, true=("n00",), complete=True)
         missing_edges += 1
-        for _ in range(rng.randint(0, 3)):
+        for _ in range(rng.randint(0, 6)):
             add(correct=True)
     elif regime == "hidden_common_cause":
         clean_support_graph()
