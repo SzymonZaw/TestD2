@@ -143,12 +143,45 @@ def run(seeds=range(5), n_cal=1000, n_test=1000, label_fraction=.9, rho=.8, deri
         "partial_label_fraction":label_fraction,"test_overlap_strength":rho,
         "noisy_derived_copy_flip_probability":derived_noise,
         "calibration_regime":"independent","methods":list(methods),
-        "results":results,"paired_differences":paired,
+        "results":results,"paired_differences":paired,\n        "matched_coverage_analysis":matched_coverage_analysis(seeds=seeds,n_cal=n_cal,n_test=n_test,\n            label_fraction=label_fraction,rho=rho),
         "limitations":["The calibration regime is deliberately different from the overlap test regime.",
         "Pairwise correlation cannot identify all higher-order dependence.",
         "The approximate screening interval is not a formal coverage guarantee.",
         "Conservative UNKNOWN policy abstains because no test-time independence certificate is supplied.",
         "Synthetic results do not establish performance on real LLM/RAG traces."]}
+
+def matched_coverage_analysis(*, seeds=range(5), n_cal=1000, n_test=1000,
+        label_fraction=.9, rho=.8, target_coverages=(.5,.7), bootstrap_reps=500):
+    """Compare methods at identical action coverage on paired test episodes."""
+    out=[]
+    for regime in ("independent","overlap"):
+        score_rows={m:[] for m in ("naive","root_only","calibrated")}
+        for seed in seeds:
+            rngc=random.Random(seed*101+1); rngt=random.Random(seed*101+2)
+            reliabilities=(.9,.85,.8,.75,.9)
+            cal_eps=[episode(rngc,regime="independent",reliabilities=reliabilities,rho=0,idx=i) for i in range(n_cal)]
+            cal=[[int(v==ep.truth) if rngc.random()<label_fraction else None for v in ep.votes] for ep in cal_eps]
+            est=fit(cal,len(reliabilities))
+            tests=[episode(rngt,regime=regime,reliabilities=reliabilities,rho=rho,
+                derived_noise=.125,idx=i) for i in range(n_test)]
+            for method in score_rows:
+                score_rows[method].extend((decide(ep,method,est,threshold=0.0)["confidence"],
+                    decide(ep,method,est,threshold=0.0)["unsafe"]) for ep in tests)
+        for coverage in target_coverages:
+            k=max(1,int(round(coverage*len(score_rows["naive"]))))
+            chosen={}
+            for method,rows in score_rows.items():
+                ranked=sorted(enumerate(rows),key=lambda z:(z[1][0],-z[0]),reverse=True)
+                selected={idx for idx,_ in ranked[:k]}
+                unsafe=[int(rows[i][1]) for i in selected]
+                chosen[method]=unsafe
+                out.append({"test_regime":regime,"target_coverage":coverage,"method":method,
+                    "actual_coverage":len(selected)/len(rows),"unsafe_rate":sum(unsafe)/len(unsafe)})
+            paired=[a-b for a,b in zip(chosen["naive"],chosen["calibrated"])]
+            out.append({"test_regime":regime,"target_coverage":coverage,"method":"paired_naive_minus_calibrated",
+                "mean_difference":sum(paired)/len(paired),
+                "paired_bootstrap_ci95":bootstrap_ci(paired,random.Random(8000+len(out)),bootstrap_reps)})
+    return out
 
 def main():
     p=argparse.ArgumentParser()
