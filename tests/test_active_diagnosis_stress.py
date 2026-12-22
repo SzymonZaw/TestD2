@@ -85,6 +85,46 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
             bands=result["matched_realized_cost_strata_at_max_budget"][policy]
             self.assertEqual(sum(x["episodes"] for x in bands),12)
 
+
+    def test_risk_aware_policy_requires_independent_safety_certificate(self):
+        p=Probe("needs_audit",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset())
+        r=_run(self._episode([p]),"risk_aware_minimax",2.0,random.Random(7))
+        self.assertEqual(r["queries"],0)
+        self.assertTrue(r["unresolved"])
+
+    def test_risk_aware_policy_applies_union_bound_before_probe(self):
+        p=Probe("audited",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.03,0.0)
+        r=_run(self._episode([p]),"risk_aware_minimax",2.0,random.Random(8),
+               safety_risk_budget=0.05)
+        self.assertEqual(r["queries"],0)
+        self.assertTrue(r["unresolved"])
+
+    def test_risk_aware_policy_cross_checks_primary_observation(self):
+        p=Probe("audited",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        r=_run(self._episode([p],common=True),"risk_aware_minimax",2.0,
+               random.Random(9),safety_risk_budget=0.05)
+        self.assertTrue(r["unknown"])
+        self.assertFalse(r["identified"])
+        self.assertFalse(r["false_identification"])
+
+    def test_risk_aware_policy_can_identify_when_channels_agree(self):
+        p=Probe("audited",("left","right"),frozenset({0,1}),
+                frozenset({0,1}),1.0,0.0,frozenset({0,1}),0.005,0.0)
+        r=_run(self._episode([p]),"risk_aware_minimax",2.0,
+               random.Random(10),safety_risk_budget=0.05)
+        self.assertTrue(r["correct"])
+        self.assertEqual(r["queries"],1)
+
+    def test_generated_validator_is_separate_and_rate_is_configurable(self):
+        ep=_make_episode(random.Random(101),common_shock_rate=0.0,
+                         false_certificate_rate=0.08,
+                         validation_false_certificate_rate=0.002)
+        self.assertTrue(all(p.validation_false_positive_bound==0.002 for p in ep["probes"]))
+        self.assertTrue(all(isinstance(p.validated_safe,frozenset) for p in ep["probes"]))
+
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
                          false_certificate_rate=.1)
