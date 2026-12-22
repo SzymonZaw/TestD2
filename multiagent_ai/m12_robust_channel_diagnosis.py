@@ -216,6 +216,11 @@ def robust_diagnose(models: Sequence[ChannelModel], observation: str, *,
     for model in models:
         if observation not in model.csp.domains[model.observation_var]:
             continue
+        if visited >= max_nodes:
+            return RobustResult(
+                "UNKNOWN", observation, None, (), (), (), visited,
+                "Feasibility search exhausted the global node budget.",
+            )
         restricted = FiniteCSP(
             model.csp.domains,
             tuple(model.csp.constraints) + (
@@ -231,12 +236,6 @@ def robust_diagnose(models: Sequence[ChannelModel], observation: str, *,
             )
         if result.assignment is not None:
             feasible_worlds.append((model, result.assignment))
-        if visited >= max_nodes and model is not models[-1]:
-            return RobustResult(
-                "UNKNOWN", observation, None, (), (), (), visited,
-                "Feasibility search exhausted the global node budget.",
-            )
-
     if not feasible_worlds:
         return RobustResult(
             "MODEL_VIOLATION", observation, None, (), (), (), visited,
