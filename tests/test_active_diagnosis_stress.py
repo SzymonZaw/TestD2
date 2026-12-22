@@ -1,6 +1,7 @@
 import random
 import unittest
 
+from multiagent_ai.active_diagnosis_correlation_sweep import run_correlation_sweep
 from multiagent_ai.active_diagnosis_stress import (
     POLICIES, Probe, _make_episode, _observe, _observe_independent_verifier, _run, run_stress
 )
@@ -195,6 +196,20 @@ class ActiveDiagnosisStressTests(unittest.TestCase):
                common_shock_bound=0.15,verifier_common_cause_bound=0.01)
         self.assertTrue(r["correct"])
         self.assertEqual(r["queries"],1)
+
+
+    def test_factorial_correlation_sweep_reports_both_robustness_policies(self):
+        result=run_correlation_sweep(
+            episodes_per_seed=3,seed_count=2,seed_start=23,
+            bootstrap_samples=100,
+            validator_common_shock_rates=(0.0,0.05),
+            verifier_common_cause_rates=(0.0,1.0))
+        self.assertEqual(result["protocol"],"factorial_correlated_validator_verifier_common_cause_stress_v1")
+        self.assertEqual(len(result["cells"]),4)
+        for cell in result["cells"]:
+            self.assertIn("risk_aware_minimax",cell["policies"])
+            self.assertIn("correlation_aware_minimax",cell["policies"])
+            self.assertIn("paired_correlation_aware_minus_risk_aware",cell)
 
     def test_generator_contains_multiple_fault_worlds_and_no_anchor(self):
         ep=_make_episode(random.Random(99),common_shock_rate=.2,
