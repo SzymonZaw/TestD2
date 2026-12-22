@@ -1,0 +1,39 @@
+name: M8 Paired Topology and Variable Ordering
+
+on:
+  push:
+    branches:
+      - experiment/trusted-document-version-gate
+    paths:
+      - "multiagent_ai/m8_paired_topology_ordering.py"
+      - "tests/test_m8_paired_topology_ordering.py"
+      - ".github/workflows/m8-paired-topology-ordering.yml"
+  pull_request:
+    branches:
+      - experiment/trusted-document-version-gate
+    paths:
+      - "multiagent_ai/m8_paired_topology_ordering.py"
+      - "tests/test_m8_paired_topology_ordering.py"
+      - ".github/workflows/m8-paired-topology-ordering.yml"
+
+jobs:
+  m8:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run M8 tests
+        run: python -m unittest discover -s tests -p "test_m8_paired_topology_ordering.py" -v
+      - name: Run M8 smoke benchmark
+        run: |
+          python -m multiagent_ai.m8_paired_topology_ordering \
+            --sizes 8 12 --families 2 --seed 20261222 \
+            --max-nodes 200000 --bootstrap-samples 100 \
+            --output results/m8-paired-topology-ordering-smoke.json
+      - name: Upload M8 smoke result
+        uses: actions/upload-artifact@v4
+        with:
+          name: m8-paired-topology-ordering-smoke
+          path: results/m8-paired-topology-ordering-smoke.json
