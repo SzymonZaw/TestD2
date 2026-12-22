@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from multiagent_ai.m4_symbolic_diagnosis import Constraint, FiniteCSP, SearchResult
+from multiagent_ai.m4_symbolic_diagnosis import Constraint, FiniteCSP
 
 OFF = "__M12_INACTIVE__"
 
@@ -229,10 +229,7 @@ def make_synthetic_family(collision_possible: bool,
         # A genuinely discriminating external channel is represented by a
         # different *joint* signature, not by multiplying marginal likelihoods.
         shared_signature = "agents_agree|registry_agrees|external_shared"
-        independent_signatures = tuple(
-            "agents_agree|registry_disagrees|external_independent"
-            for _ in independent_signatures
-        )
+        independent_signatures = ("agents_agree|registry_disagrees|external_independent",)
     shared = _model("shared_cause", "f_shared", shared_signature, ("z0",))
     independent = _model("independent_causes", "f_A+f_B",
                          independent_signatures[0],
