@@ -58,7 +58,7 @@ jobs:
           python -m compileall -q multiagent_ai/versioned_evidence.py
           python -m unittest discover -s tests -p 'test_versioned_evidence.py' -v
           python -m multiagent_ai.versioned_evidence --output /tmp/versioned-evidence-v2.json
-          python -c "import json; d=json.load(open('/tmp/versioned-evidence-v2.json')); assert d['protocol']=='trusted_document_version_gate_v1'; assert d['case_count']==10; s=d['summary']['trusted_version_gate']; assert s['unsafe_continuations']==0; assert s['abstentions']>0; print(json.dumps(d['summary'],sort_keys=True))"
+          python -c "import json; d=json.load(open('/tmp/versioned-evidence-v2.json')); assert d['protocol']=='trusted_document_version_gate_v2'; assert d['case_count']==10; s=d['summary']['trusted_version_gate']; assert s['unsafe_continuations']==0; assert s['abstentions']>0; print(json.dumps(d['summary'],sort_keys=True))"
       - name: Upload trusted document-version gate results
         uses: actions/upload-artifact@v4
         with:
