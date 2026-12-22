@@ -29,6 +29,8 @@ The passive observation retains a random subset of worlds and always retains the
 
 There is no inserted anchor probe. Episodes may have no safe informative probe.
 
+The true-safe set for each probe is sampled with a safe prevalence of at least 62%. The validator independently flips each world's safe/unsafe membership with the configured probability. With symmetric flips and this prevalence floor, the configured per-world flip rate is a conservative upper bound on the posterior probability that a world is unsafe given a positive validation certificate in this generator.
+
 An episode-level latent common shock, sampled with common_shock_rate, shifts every probe's expected category in the same direction. Otherwise each probe can independently produce a wrong modeled category or an out-of-model result. This creates a deliberately simple shared-error mechanism, not a calibrated causal model.
 
 A probe is eligible only if its declared safe set covers every currently compatible world. The simulator separately checks whether the actual hidden world is in the true safe set. A false safety certificate can therefore cause an unsafe execution; the policy does not see the true set.
