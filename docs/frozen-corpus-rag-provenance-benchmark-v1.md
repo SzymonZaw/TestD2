@@ -42,3 +42,8 @@ python -m multiagent_ai.rag_provenance_benchmark --episodes-per-seed 1000 --seed
 ## Interpretation boundary
 
 The source-origin graph is complete and known by construction. Real RAG systems may have missing ancestry, syndication, common upstream datasets, version drift, and retrieval omissions. Results therefore test the mechanism under controlled conditions; they do not establish effectiveness on real LLM workflows or prove a research gap. A positive result is expected under this deliberately adversarial construction and is not, by itself, novelty evidence.
+
+
+## Pilot report
+
+Results from the 20,000-episode paired run are documented in [frozen-corpus-rag-provenance-results-v1.md](frozen-corpus-rag-provenance-results-v1.md). Interpret these only as a controlled proof-of-mechanism under complete synthetic source lineage.
