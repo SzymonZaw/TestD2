@@ -110,28 +110,35 @@ def hidden_common_cause_worlds() -> tuple[World, ...]:
     )
 
 def exhaustive_soundness_check() -> dict[str, int | bool]:
+    """Exhaustively check sound singleton identification for two observations."""
     worlds = (
         World("w0", "o", frozenset({"f0"})),
         World("w1", "o", frozenset({"f0"})),
-        World("w2", "o", frozenset({"f1"})),
+        World("w2", "o", frozenset({"f0"})),
+        World("noise", "other", frozenset({"f1"})),
     )
     ids = tuple(w.world_id for w in worlds)
     checked = 0
-    for n in range(len(ids) + 1):
-        for subset in combinations(ids, n):
-            if not set(ids).issubset(set(subset)):
-                continue
-            candidates = tuple(w for w in worlds if w.world_id in subset)
-            if not candidates or len(_fault_sets(candidates)) != 1:
-                continue
-            result = audit_certificate(
-                worlds, "o", subset, coverage_claimed=True,
-                feasible_witness_ids=(candidates[0].world_id,))
-            checked += 1
-            assert result.candidate_status == "IDENTIFIED"
-            assert result.reference_status == "IDENTIFIED"
-            assert result.candidate_fault_sets == result.reference_fault_sets
-    return {"soundness_cases_checked": checked, "all_passed": True}
+    for observation in ("o", "other"):
+        exact_ids = {w.world_id for w in worlds
+                     if w.observation == observation}
+        for n in range(len(ids) + 1):
+            for subset in combinations(ids, n):
+                if not exact_ids.issubset(set(subset)):
+                    continue
+                candidate = tuple(w for w in worlds
+                                  if w.world_id in subset
+                                  and w.observation == observation)
+                if not candidate or len(_fault_sets(candidate)) != 1:
+                    continue
+                result = audit_certificate(
+                    worlds, observation, subset, coverage_claimed=True,
+                    feasible_witness_ids=(candidate[0].world_id,))
+                checked += 1
+                assert result.candidate_status == "IDENTIFIED"
+                assert result.reference_status == "IDENTIFIED"
+                assert result.candidate_fault_sets == result.reference_fault_sets
+    return {"soundness_cases_checked": checked, "all_passed": checked > 0}
 
 def run_demo() -> dict[str, object]:
     worlds = hidden_common_cause_worlds()
