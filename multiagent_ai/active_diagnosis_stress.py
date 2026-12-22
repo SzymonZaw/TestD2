@@ -103,8 +103,9 @@ def _eligible(probes: tuple[Probe,...], candidates: frozenset[int],
             if correlation_aware:
                 validator_bound=(validator_common_shock_bound
                     + len(candidates)*(used_probe_count+1)*p.validation_false_positive_bound)
-                verifier_bound=(used_probe_count+1)*common_shock_bound*verifier_common_cause_bound
-                if validator_bound > risk_budget or verifier_bound > risk_budget:
+                verifier_bound=(common_shock_bound*verifier_common_cause_bound
+                    +(used_probe_count+1)*p.verification_noise)
+                if validator_bound+verifier_bound > risk_budget:
                     continue
             elif len(candidates)*p.validation_false_positive_bound > risk_budget:
                 continue
@@ -167,6 +168,7 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
     queries=0
     unsafe_events=0
     executed_risk_bounds=[]
+    executed_verifier_bounds=[]
     unknown=False
     while True:
         fault_hypotheses={ep["faults"][i] for i in candidates}
@@ -189,6 +191,8 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         if correlation_aware:
             executed_risk_bounds.append(validator_common_shock_bound
                 + len(candidates)*(queries+1)*p.validation_false_positive_bound)
+            executed_verifier_bounds.append(common_shock_bound*verifier_common_cause_bound
+                +(queries+1)*p.verification_noise)
         spent+=p.cost
         used=used|{p.name}
         if ep["actual"] not in p.true_safe:
@@ -225,6 +229,7 @@ def _run(ep: dict[str,Any], policy: str, budget: float,
         "validator_common_shock_episode":bool(ep.get("validator_common_shock",False)),
         "verifier_shared_cause_episode":bool(ep.get("common_shock") and ep.get("verifier_common_cause")),
         "max_certified_probe_risk_bound":max(executed_risk_bounds,default=0.0),
+        "max_verifier_common_cause_bound":max(executed_verifier_bounds,default=0.0),
         "query_cost":spent,"remaining_fault_hypotheses":len(hypotheses),
         "budget":budget,
     }
@@ -250,7 +255,7 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         k=sum(bool(x[key]) for x in rows)
         return {"estimate":k/n,"wilson_95":_wilson(k,n)}
     means={}
-    for key in ("query_cost","queries","remaining_fault_hypotheses","max_certified_probe_risk_bound"):
+    for key in ("query_cost","queries","remaining_fault_hypotheses","max_certified_probe_risk_bound","max_verifier_common_cause_bound"):
         vals=[float(x[key]) for x in rows]
         means[key]={"estimate":sum(vals)/n,"bootstrap_95":_boot(vals,samples,seed+len(key))}
     return {
@@ -263,6 +268,8 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         "unsafe_probe_episode_rate":rate("unsafe_probe"),
         "unsafe_probe_event_count":sum(x["unsafe_probe_events"] for x in rows),
         "unknown_rate":rate("unknown"),"unresolved_rate":rate("unresolved"),
+        "validator_common_shock_episode_rate":rate("validator_common_shock_episode"),
+        "verifier_shared_cause_episode_rate":rate("verifier_shared_cause_episode"),
         "mean_query_cost":means["query_cost"],"mean_queries":means["queries"],
         "mean_remaining_fault_hypotheses":means["remaining_fault_hypotheses"],
         "mean_max_certified_probe_risk_bound":means["max_certified_probe_risk_bound"],
@@ -341,6 +348,11 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                for x in paired]
         paired_diffs[f"{p}_minus_minimax_at_budget_{reference:g}"]={
             "estimate":sum(diffs)/len(diffs),"bootstrap_95":_boot(diffs,bootstrap_samples,seed_start+991+len(p))}
+    robust_diffs=[float(x[("correlation_aware_minimax",reference)]["correct"])
+                  -float(x[("risk_aware_minimax",reference)]["correct"]) for x in paired]
+    paired_diffs[f"correlation_aware_minus_risk_aware_at_budget_{reference:g}"]={
+        "estimate":sum(robust_diffs)/len(robust_diffs),
+        "bootstrap_95":_boot(robust_diffs,bootstrap_samples,seed_start+1991)}
     risk_coverage_frontier={}
     for p in POLICIES:
         risk_coverage_frontier[p]=[]
