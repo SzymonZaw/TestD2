@@ -96,6 +96,9 @@ def _choose(probes: tuple[dict[str, Any], ...], candidates: frozenset[int],
         if policy == "minimax":
             if not candidates.issubset(p["declared_safe"]):
                 continue
+        elif policy == "oracle":
+            if not candidates.issubset(p["true_safe"]):
+                continue
         else:
             if not candidates.issubset(p["validated_safe"]):
                 continue
