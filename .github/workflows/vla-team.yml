@@ -48,6 +48,10 @@ jobs:
           python -m unittest discover -s tests -p 'test_rag_workflow.py' -v
           python -m multiagent_ai.rag_workflow_cli > /tmp/instrumented-rag.json
           python -c "import json; d=json.load(open('/tmp/instrumented-rag.json')); assert d['protocol']=='instrumented_local_rag_provenance_v1'; assert d['llm_provider_calls']==0; assert d['network_calls']==0; assert d['diagnosis']['status']=='UNKNOWN'; assert d['policy_decision']['action']=='hold'; print('RAG provenance smoke test passed:', len(d['provenance_nodes']), 'nodes')"
+      - name: Test provider-backed multi-agent RAG workflow
+        run: |
+          python -m compileall -q multiagent_ai/live_rag.py
+          python -m unittest discover -s tests -p 'test_live_rag.py' -v
       - name: Run paired frozen-corpus RAG provenance benchmark
         run: |
           python -m compileall -q multiagent_ai/rag_provenance_benchmark.py
