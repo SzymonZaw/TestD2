@@ -3,7 +3,8 @@
 Synthetic benchmark only. Hidden worlds generate traces and probe outcomes;
 policies see the passive-compatible world set, declared probe contracts, and
 predicted outcomes, but not the actual world. The oracle is explicitly
-clairvoyant about the actual world and is an upper bound, not a deployable policy.
+clairvoyant about the actual world and probe-noise model; it is an oracle upper bound
+on expected one-step correct-identification probability, not a deployable policy.
 """
 from __future__ import annotations
 
@@ -76,8 +77,14 @@ def _select(policy: str, episode: dict[str,Any], rng: random.Random) -> SimProbe
     if policy=="minimax_safe": return min(eligible,key=lambda p:(p.worst_case,p.cost,p.name))
     if policy=="oracle_clairvoyant":
         actual=episode["actual"]
+        # Privileged per-world oracle: maximize the modeled probability that
+        # this one probe yields a correct unique diagnosis. If the expected
+        # outcome cell is a singleton, this probability is 1-noise; otherwise 0.
+        def expected_success(p: SimProbe) -> float:
+            cell=sum(x==p.outcomes[actual] for x in p.outcomes)
+            return (1.0-p.noise) if cell==1 else 0.0
         return min(eligible,key=lambda p:(
-            sum(x==p.outcomes[actual] for x in p.outcomes),p.cost,p.worst_case,p.name))
+            -expected_success(p),p.cost,p.worst_case,p.name))
     raise ValueError(f"Unknown policy: {policy}")
 
 def _run_policy(policy: str, episode: dict[str,Any], rng: random.Random) -> dict[str,Any]:
@@ -89,14 +96,17 @@ def _run_policy(policy: str, episode: dict[str,Any], rng: random.Random) -> dict
         queried=True; query_cost=probe.cost
         observed=episode["observed"][probe.name]
         remaining=[i for i,outcome in enumerate(probe.outcomes) if outcome==observed]
-    identified=len(remaining)==1
+    unknown=bool(probe is not None and not remaining)
+    # An out-of-model observation does not mean zero uncertainty. For the
+    # conservative all-episode mean, count it as unresolved at the prior n.
+    remaining_count=n if unknown else len(remaining)
+    identified=bool(not unknown and len(remaining)==1)
     predicted=remaining[0] if identified else None
     correct=bool(identified and predicted==episode["actual"])
     false_identification=bool(identified and not correct)
-    unknown=bool(probe is not None and not remaining)
     return {
         "identified":identified,"correct":correct,"false_identification":false_identification,
-        "unknown":unknown,"remaining":len(remaining),"query_cost":query_cost,
+        "unknown":unknown,"remaining":remaining_count,"query_cost":query_cost,
         "queried":queried,"unsafe_probe":False,
         "unsafe_recovery":false_identification,
     }
@@ -128,6 +138,11 @@ def _summary(records: list[dict[str,Any]], bootstrap_samples: int, seed: int) ->
         vals=[float(x[key]) for x in records]
         means[key]={"estimate":sum(vals)/n if n else 0.0,
                     "bootstrap_95":_bootstrap_mean_ci(vals,bootstrap_samples,random.Random(seed+len(key)))}
+    modeled=[float(x["remaining"]) for x in records if not x["unknown"]]
+    means["remaining_if_modeled"]={
+        "estimate":sum(modeled)/len(modeled) if modeled else None,
+        "bootstrap_95":_bootstrap_mean_ci(modeled,bootstrap_samples,random.Random(seed+313)) if modeled else None,
+        "episodes":len(modeled)}
     identified=sum(x["identified"] for x in records)
     false=sum(x["false_identification"] for x in records)
     out={
@@ -141,7 +156,8 @@ def _summary(records: list[dict[str,Any]], bootstrap_samples: int, seed: int) ->
         "query_rate":rate("queried"),
         "unsafe_probe_rate":rate("unsafe_probe"),
         "false_identification_given_identification":false/identified if identified else None,
-        "mean_remaining_hypotheses":means["remaining"],
+        "mean_remaining_hypotheses_or_unresolved":means["remaining"],
+        "mean_remaining_hypotheses_if_modeled":means["remaining_if_modeled"],
         "mean_query_cost":means["query_cost"],
     }
     return out
@@ -191,14 +207,14 @@ def run_experiment(*, episodes_per_seed: int=1000, seed_count: int=5,
             "random_safe":"Uniform random among certified-safe discriminating probes.",
             "cheapest_safe":"Lowest-cost certified-safe discriminating probe.",
             "minimax_safe":"Minimizes worst-case remaining world count, then cost.",
-            "oracle_clairvoyant":"Privileged upper bound; knows the hidden actual world when selecting a universally safe probe."
+            "oracle_clairvoyant":"Privileged expected-success upper bound; knows the hidden actual world and probe-noise model when selecting a universally safe probe."
         },
         "metrics":summaries,
         "paired_differences_vs_minimax":paired_differences,
         "per_seed":per_seed,
         "interpretation_limits":[
             "All safety certificates and predicted outcome maps are synthetic inputs.",
-            "The oracle is not deployable; it uses hidden actual-world information.",
+            "The oracle is not deployable; it uses hidden actual-world information and the probe-noise model.",
             "Zero unsafe-probe rate is by construction under the supplied safety certificates, not empirical evidence of real-world safety.",
             "Task completion is defined as correct unique fault identification; no downstream tool execution is simulated."
         ]
