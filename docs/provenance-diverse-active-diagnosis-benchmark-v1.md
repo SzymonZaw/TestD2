@@ -11,7 +11,7 @@ Can active diagnosis obtain more correct fault-set identifications than conserva
 1. **Minimax:** one evidence channel per query; selects a declared-safe query minimizing the largest remaining hypothesis partition.
 2. **Nominal two-channel:** uses two channels and a validation certificate; accepts only agreement, but does not model shared source ancestry or global common causes.
 3. **Correlation-aware:** two channels; applies a bound for global shocks and within-root correlation, then abstains if the bound exceeds the risk budget.
-4. **Provenance-diverse:** requires three pairwise distinct source-root groups, does not reuse any of those groups in later queries, and accepts only unanimous three-channel observations. If channels disagree, it preserves the current hypothesis set and tries a fresh probe using unused roots rather than treating disagreement as a fault diagnosis. It uses an explicit bound for a global common cause, independent within-root shocks, channel noise, and validator errors.
+4. **Provenance-diverse:** requires two pairwise distinct source-root groups, does not reuse either group in later queries, and accepts only unanimous two-channel observations. If channels disagree, it preserves the current hypothesis set and tries a fresh probe using unused roots rather than treating disagreement as a fault diagnosis. It uses an explicit bound for a global common cause, independent within-root shocks, channel noise, and validator errors.
 5. **Oracle:** privileged upper bound; knows the actual fault world and realized latent shocks, and queries only when all selected channels are clean and the query is truly safe.
 
 ## Generator
@@ -33,15 +33,11 @@ A validator common shock can certify every world as safe. The provenance-diverse
 
 ## Risk gates
 
-For two channels from the same root, a shared root shock contributes at most (q_g+2\epsilon_c); for distinct roots, the joint local-error term is bounded by ((q_g+\epsilon_c)^2). The correlation-aware policy uses:
+For two channels from the same root, a shared root shock contributes at most (q_g+2\epsilon_c); for distinct roots, the joint local-error term is bounded by ((q_g+\epsilon_c)^2). Both the correlation-aware and provenance-diverse policies use:
 [
 B_2 = q_v + N(m+1)\epsilon_v + q_0 + q_g^{(2)}.
 ]
-
-For three pairwise distinct roots, the provenance-diverse policy uses:
-[
-B_3 = q_v + N(m+1)\epsilon_v + q_0 + (q_g+\epsilon_c)^3.
-]
+The difference is that correlation-aware may use a same-root pair (with the stricter same-root bound), whereas provenance-diverse requires two distinct roots and does not reuse them in later queries.
 
 Here (q_v) is the validator common-shock bound, (N) the current candidate count, (m) the number of already executed probes, (\epsilon_v) the per-world validator flip bound, (q_0) the global common-shock bound, (q_g) the within-root shock bound, and (\epsilon_c) the per-channel noise bound. The gate requires (B\leq\delta).
 
@@ -69,7 +65,7 @@ Reported metrics:
 ## Interpretation and limitations
 
 - The oracle is not deployable and is not an ordinary baseline.
-- The provenance-diverse policy uses three channels per query, so it pays more per query than one- or two-channel policies. All methods share the same total cost budget; also inspect results by realized cost rather than comparing raw query counts.
+- The provenance-diverse policy uses two channels per query, so it pays more per query than the one-channel minimax baseline but the same per-query channel cost as nominal and correlation-aware policies. All methods share the same total cost budget; also inspect results by realized cost rather than comparing raw query counts.
 - The generator's root groups are conditionally independent given the global shock. Real provenance diversity may still share hidden dependencies (publisher, upstream database, model, retrieval index, copied document, or common transformation).
 - A provenance label or different tool name does not prove statistical independence.
 - A zero observed false-identification count is not a zero true risk; report finite-sample confidence intervals.
