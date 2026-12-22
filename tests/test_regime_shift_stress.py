@@ -22,6 +22,9 @@ class RegimeShiftStressTests(unittest.TestCase):
         d=run(seeds=(1,2),n_cal=200,n_test=100,label_fraction=.9,rho=.8)
         self.assertEqual(d["protocol"],"independent_calibration_to_overlap_shift_v1")
         self.assertEqual(len(d["results"]),8)
+        self.assertEqual(len(d["matched_coverage_analysis"]),16)
+        matched=[x for x in d["matched_coverage_analysis"] if x["method"]=="paired_naive_minus_calibrated"]
+        self.assertTrue(all("paired_bootstrap_ci95" in x for x in matched))
         self.assertIn("paired_bootstrap_ci95",d["paired_differences"]["overlap"])
         conservative=[x for x in d["results"] if x["method"]=="conservative"]
         self.assertTrue(all(x["coverage"]==0 and x["unknown_rate"]==1 for x in conservative))
