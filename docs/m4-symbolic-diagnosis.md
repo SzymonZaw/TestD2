@@ -68,3 +68,11 @@ an uncovered world. This is a logically sound pruning rule for the current
 conjunction-of-literals cube representation. It does not prune merely because
 a cube is still compatible with a partial assignment; all its literals must
 already be assigned and matched.
+
+The search heuristic also uses constraint degree as a tie-breaker after
+minimum remaining domain, prioritizing variables that participate in more
+constraints. In the bundled common-cause fixture, once `source_mode` and
+`registry` determine the diagnosis, the alternative-diagnosis search prunes
+that entire nuisance-variable subtree. This last pruning rule is specific to
+the fixture's explicit fault map; a general model must supply a sound partial
+diagnosis abstraction before using equivalent pruning.
