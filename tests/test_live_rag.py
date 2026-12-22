@@ -192,8 +192,11 @@ class LiveRAGTests(unittest.TestCase):
                                    "citations": ["chunk:0:0"], "abstain": False}
                     return {"text": json.dumps(payload), "provider": "mock",
                             "model": "m", "usage": {}}
-            report = run_live_experiment(str(cases), str(output), client=ReusableFake())
+            report = run_live_experiment(str(cases), str(output), client=ReusableFake(), repetitions=2)
             self.assertFalse(report["gold_labels_sent_to_llm"])
+            self.assertEqual(report["repetitions"], 2)
+            self.assertEqual(len(report["episodes"]), 8)
+            self.assertEqual(report["summary"]["provenance_blind"]["case_repetitions"], 2)
             self.assertEqual(len(report["benchmark_sha256"]), 64)
             self.assertEqual(report["seed"], 20261222)
             doc_nodes = [n for row in report["episodes"] for n in row["provenance_nodes"]
