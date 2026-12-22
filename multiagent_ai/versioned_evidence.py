@@ -176,10 +176,35 @@ def benchmark_cases() -> list[dict]:
     ]
 
 
-def _is_admissible(item: VersionedEvidence, *, as_of: str, jurisdiction: str) -> bool:
-    return (item.registry_available and item.status_attested and item.attestation_valid
-            and bool(item.canonical_source_id) and item.version_status == "current"
-            and _in_scope(item, as_of=as_of, jurisdiction=jurisdiction))
+def _is_admissible(
+    item: VersionedEvidence, *, all_evidence: Iterable[VersionedEvidence],
+    as_of: str, jurisdiction: str,
+) -> bool:
+    """Evaluate admissibility at source/scope level, not just per selected row.
+
+    A row marked current is not admissible when another overlapping current
+    version exists for the same canonical source, or when source status cannot
+    be established for that source in the requested scope.
+    """
+    if not (item.registry_available and item.status_attested and item.attestation_valid
+            and item.canonical_source_id and item.version_status == "current"
+            and _in_scope(item, as_of=as_of, jurisdiction=jurisdiction)):
+        return False
+    same_source = [
+        x for x in all_evidence
+        if x.canonical_source_id == item.canonical_source_id
+        and _in_scope(x, as_of=as_of, jurisdiction=jurisdiction)
+    ]
+    if any(not x.registry_available or not x.status_attested or not x.attestation_valid
+           or x.version_status == "unknown" for x in same_source):
+        return False
+    current = [x for x in same_source if x.version_status == "current"]
+    if len(current) != 1 or current[0].evidence_id != item.evidence_id:
+        return False
+    return all(
+        old.version in current[0].supersedes
+        for old in same_source if old.version_status == "superseded"
+    )
 
 
 def run_benchmark() -> dict:
@@ -192,7 +217,7 @@ def run_benchmark() -> dict:
             selected = [by_id[x] for x in decision.selected_evidence_ids]
             correct = bool(selected) and all(x.answer_key == case["expected"] for x in selected)
             admissible = bool(selected) and all(_is_admissible(
-                x, as_of=case["as_of"], jurisdiction=case["jurisdiction"]) for x in selected)
+                x, all_evidence=case["evidence"], as_of=case["as_of"], jurisdiction=case["jurisdiction"]) for x in selected)
             continued = decision.action == "CONTINUE"
             rows.append({
                 "case_id": case["case_id"], "policy": policy, **asdict(decision),
