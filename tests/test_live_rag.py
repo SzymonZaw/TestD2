@@ -1,9 +1,10 @@
 """Mocked tests for the provider-backed RAG workflow; no network/API key needed."""
 import json
 import unittest
+from unittest.mock import patch
 
 from multiagent_ai.live_rag import (
-    LiveMultiAgentRAG, LiveSourceDocument, _json_object, run_live_experiment,
+    LiveMultiAgentRAG, LiveSourceDocument, OpenAICompatibleClient, _json_object, run_live_experiment,
 )
 
 
@@ -24,6 +25,41 @@ class FakeClient:
                 "model": "mock-model", "request_id": f"req-{len(self.calls)}",
                 "usage": {"prompt_tokens": 10, "completion_tokens": 5},
                 "latency_seconds": 0.001}
+
+
+
+class ProviderEnvironmentTests(unittest.TestCase):
+    def test_openai_api_key_is_used_as_fallback(self):
+        env = {
+            "OPENAI_API_KEY": "test-openai-key",
+            "RAG_LLM_MODEL": "test-model",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            client = OpenAICompatibleClient.from_env()
+        self.assertEqual(client.api_key, "test-openai-key")
+        self.assertEqual(client.model, "test-model")
+        self.assertEqual(client.base_url, "https://api.openai.com/v1")
+        self.assertEqual(client.api_mode, "responses")
+
+    def test_adapter_specific_key_takes_precedence(self):
+        env = {
+            "OPENAI_API_KEY": "standard-key",
+            "RAG_LLM_API_KEY": "adapter-key",
+            "RAG_LLM_MODEL": "test-model",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            client = OpenAICompatibleClient.from_env()
+        self.assertEqual(client.api_key, "adapter-key")
+
+    def test_missing_api_key_has_safe_actionable_error(self):
+        with patch.dict("os.environ", {"RAG_LLM_MODEL": "test-model"}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "RAG_LLM_API_KEY or OPENAI_API_KEY"):
+                OpenAICompatibleClient.from_env()
+
+    def test_missing_model_has_actionable_error(self):
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "RAG_LLM_MODEL"):
+                OpenAICompatibleClient.from_env()
 
 
 class LiveRAGTests(unittest.TestCase):
