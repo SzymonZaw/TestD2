@@ -76,6 +76,7 @@ This is a working experimental harness, not a completed empirical result. No liv
 ## Evidence policies
 
 - `provenance_blind`: count all retrieved records.
+- `document_version_dedup`: group by document ID and version; different document IDs remain separate.
 - `visible_root_dedup`: group by the visible origin label (a baseline, not a proof of independence).
 - `ancestry_root_dedup`: follow explicit `derived_from_ids` parent edges in the provenance graph and group by known root ancestry.
 - `conservative_unknown`: abstain before model continuation when lineage is incomplete, unattested, or missing.
