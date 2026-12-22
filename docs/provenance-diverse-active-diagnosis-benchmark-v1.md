@@ -11,7 +11,7 @@ Can active diagnosis obtain more correct fault-set identifications than conserva
 1. **Minimax:** one evidence channel per query; selects a declared-safe query minimizing the largest remaining hypothesis partition.
 2. **Nominal two-channel:** uses two channels and a validation certificate; accepts only agreement, but does not model shared source ancestry or global common causes.
 3. **Correlation-aware:** two channels; applies a bound for global shocks and within-root correlation, then abstains if the bound exceeds the risk budget.
-4. **Provenance-diverse:** requires three pairwise distinct source-root groups, does not reuse any of those groups in later queries, and accepts only unanimous three-channel observations. It uses an explicit bound for a global common cause, independent within-root shocks, channel noise, and validator errors.
+4. **Provenance-diverse:** requires three pairwise distinct source-root groups, does not reuse any of those groups in later queries, and accepts only unanimous three-channel observations. If channels disagree, it preserves the current hypothesis set and tries a fresh probe using unused roots rather than treating disagreement as a fault diagnosis. It uses an explicit bound for a global common cause, independent within-root shocks, channel noise, and validator errors.
 5. **Oracle:** privileged upper bound; knows the actual fault world and realized latent shocks, and queries only when all selected channels are clean and the query is truly safe.
 
 ## Generator
