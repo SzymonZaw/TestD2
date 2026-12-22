@@ -1,4 +1,4 @@
-name: M16 generator and CSP validation
+name: M16 generator, CSP, and scaling validation
 
 on:
   pull_request:
@@ -28,3 +28,5 @@ jobs:
         run: python -m multiagent_ai.m16_provenance_identifiability --smoke
       - name: Run M16.2 CSP comparison smoke test
         run: python -m multiagent_ai.m16_provenance_identifiability --compare
+      - name: Run M16.3 scaling smoke tests
+        run: python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
