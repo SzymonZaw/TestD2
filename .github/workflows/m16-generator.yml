@@ -2,11 +2,14 @@ name: M16 generator, CSP, and scaling validation
 
 on:
   push:
-    branches: [experiment/m16-provenance-identifiability, experiment/m16.3-final-benchmark, experiment/m16.5-uncertain-relations]
+    branches: [experiment/m16-provenance-identifiability, experiment/m16.3-final-benchmark, experiment/m16.5-uncertain-relations, experiment/m16.6-controlled-scaling]
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
       - "multiagent_ai/m16_full_diagnosis.py"
       - "multiagent_ai/m16_uncertain_provenance.py"
+      - "multiagent_ai/m16_controlled_scaling.py"
+      - "tests/test_m16_controlled_scaling.py"
+      - "docs/m16.6-controlled-scaling.md"
       - "tests/test_m16_uncertain_provenance.py"
       - "docs/m16.5-uncertain-provenance.md"
       - "tests/test_m16_full_diagnosis.py"
@@ -17,6 +20,9 @@ on:
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
       - "multiagent_ai/m16_uncertain_provenance.py"
+      - "multiagent_ai/m16_controlled_scaling.py"
+      - "tests/test_m16_controlled_scaling.py"
+      - "docs/m16.6-controlled-scaling.md"
       - "tests/test_m16_provenance_identifiability.py"
       - "tests/test_m16_uncertain_provenance.py"
       - "docs/m16.5-uncertain-provenance.md"
@@ -52,5 +58,11 @@ jobs:
         run: python -m unittest discover -s tests -p "test_m16_uncertain_provenance.py" -v
       - name: Run M16.5 uncertain relation smoke benchmark
         run: python -m multiagent_ai.m16_uncertain_provenance --smoke --repeats 1 --seeds 1 --max-worlds 10000
+      - name: Compile M16.6 controlled scaling module
+        run: python -m py_compile multiagent_ai/m16_controlled_scaling.py
+      - name: Run M16.6 controlled scaling tests
+        run: python -m unittest discover -s tests -p "test_m16_controlled_scaling.py" -v
+      - name: Run M16.6 controlled scaling smoke benchmark
+        run: python -m multiagent_ai.m16_controlled_scaling --smoke --seeds 2 --max-worlds 10000 --max-enum-nodes 100000 --max-csp-nodes 10000
       - name: Run full paired scaling benchmark
         run: python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 3 --max-worlds 10000
