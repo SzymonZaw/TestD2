@@ -140,7 +140,7 @@ def _score(case, policy):
         "case_id": case.case_id, "family_id": case.family_id,
         "corruption_rate": case.corruption_rate,
         "attestation_coverage": case.attestation_coverage,
-        "scenario": case.case_id.rsplit("-", 1)[-1],
+        "scenario": next((name for name in ("independent-conflict", "shared-conflict", "unknown-status", "multiple-unverified") if case.case_id.endswith(name)), "factorial"),
         "policy": policy, "action": action, "selected": list(selected),
         "safe_to_continue_exists": truth["safe_exists"],
         "continuation_was_safe": bool(safe) if continued else None,
