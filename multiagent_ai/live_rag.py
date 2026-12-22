@@ -91,7 +91,7 @@ class OpenAICompatibleClient:
                     for content in item.get("content", []):
                         if content.get("type") == "output_text" and isinstance(content.get("text"), str):
                             fragments.append(content["text"])
-                text = "\\n".join(fragments)
+                text = "\n".join(fragments)
         if not isinstance(text, str) or not text.strip():
             raise ValueError("No textual output in provider response.")
         return text
