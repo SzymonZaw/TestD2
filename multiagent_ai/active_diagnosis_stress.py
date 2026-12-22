@@ -225,6 +225,9 @@ def _summarize(rows: list[dict[str,Any]], samples: int, seed: int) -> dict[str,A
         "mean_query_cost":means["query_cost"],"mean_queries":means["queries"],
         "mean_remaining_fault_hypotheses":means["remaining_fault_hypotheses"],
         "mean_max_certified_probe_risk_bound":means["max_certified_probe_risk_bound"],
+        "maximum_certified_probe_risk_bound_observed":max(x["max_certified_probe_risk_bound"] for x in rows),
+        "episodes_exceeding_safety_risk_budget":sum(
+            x["max_certified_probe_risk_bound"] > x["safety_risk_budget"]+1e-12 for x in rows),
     }
 
 
@@ -283,7 +286,7 @@ def run_stress(*, episodes_per_seed: int=500, seed_count: int=5,
                                         seed_start+int(b*100)+len(p)) for b in budgets}
     paired_diffs={}
     reference=max(budgets)
-    for p in ("random_safe","cheapest_safe","passive"):
+    for p in ("random_safe","cheapest_safe","passive","risk_aware_minimax"):
         diffs=[float(x[(p,reference)]["correct"])-float(x[("minimax_safe",reference)]["correct"])
                for x in paired]
         paired_diffs[f"{p}_minus_minimax_at_budget_{reference:g}"]={
