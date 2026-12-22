@@ -300,7 +300,7 @@ def run_m166(
         "all_csp_complete": all(r["csp_unknown_pairs"] == 0 for r in completed),
         "aggregates": aggregates, "cases": rows,
         "interpretation_warnings": [
-            "The default factorial design has 48 configurations and 20 seeds per configuration (960 planned instances).",
+            "The default factorial design has 96 configurations and 20 seeds per configuration (1920 planned instances).",
             "All pairs are checked for n <= all_pairs_max_n; larger instances use deterministic distance-stratified samples.",
             "Capped exact enumeration is skipped; partial worlds are never treated as exact.",
             "Generation, exact enumeration, and CSP diagnosis are measured separately.",
