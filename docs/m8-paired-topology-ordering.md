@@ -21,7 +21,7 @@ Only the edge set/topology changes:
 - bandwidth2: edges between positions at distance one or two;
 - random_fixed_m: a seeded sample of exactly 2n-3 edges.
 
-Default dimensions are n in {8,12,16}, two tightness values, two fault fractions, two diagnosis regimes, and 30 paired families per cell. This yields 720 topology pairs / 1,440 graph instances. The default experiment may take time; CI uses a smaller smoke configuration.
+Default dimensions are n in {8,12,16}, two tightness values, two fault fractions, two diagnosis regimes, and 30 paired families per cell. The regime alternates across the 30 families, so this yields 360 topology pairs / 720 graph instances. The default experiment may take time; CI uses a smaller smoke configuration.
 
 The planted assignment uses a separate deterministic RNG stream from graph generation. Factor tuple augmentation uses another deterministic stream. Fault-variable identity is fixed by index and does not depend on graph degree.
 
