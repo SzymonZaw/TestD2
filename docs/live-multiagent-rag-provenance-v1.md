@@ -56,7 +56,7 @@ The experiment runs each case under three policies using the same model configur
 - `visible_root_dedup`: retains one chunk per visible origin ID; unknown roots are collapsed together, not treated as distinct;
 - `conservative_unknown`: abstains before any LLM call if any retrieved chunk has incomplete or unattested provenance.
 
-Each answered episode uses three model calls. This is a paired policy comparison, but not a randomized model comparison. Calls across the three roles use the same configured model/provider and are **not independent evidence**. Randomness is set to temperature zero where supported, but provider determinism is not guaranteed.
+Each answered episode uses three model calls. This is a paired policy comparison, but not a randomized model comparison. Calls across the three roles use the same configured model/provider and are **not independent evidence**. The Responses API path does not force a sampling temperature; the optional Chat Completions path requests temperature zero. Provider determinism is not guaranteed.
 
 ## Experimental controls and reporting
 - Freeze and hash the corpus, case file, prompt version, model identifier and provider endpoint.
