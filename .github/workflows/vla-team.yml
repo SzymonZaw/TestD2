@@ -50,6 +50,12 @@ jobs:
         run: |
           python -m multiagent_ai.correlated_evidence_advanced --seed-count 5 --calibration-episodes 1000 --test-episodes 1000 --bootstrap-samples 500 > /tmp/calibrated-dependence.json
           python -c 'import json; d=json.load(open("/tmp/calibrated-dependence.json")); assert len(d["results"]) == 16; assert len(d["seeds"]) == 5; print(json.dumps(d["results"], sort_keys=True)); print(json.dumps(d["observed_test_marginal_accuracy"], sort_keys=True))'
+      - name: Run calibration-to-test regime-shift stress experiment
+        run: |
+          python -m compileall -q multiagent_ai/regime_shift_stress.py
+          python -m unittest discover -s tests -p 'test_regime_shift_stress.py' -v
+          python -m multiagent_ai.regime_shift_stress --seed-count 5 --calibration-episodes 1000 --test-episodes 1000 --label-fraction 0.9 --overlap-strength 0.8 > /tmp/regime-shift.json
+          python -c 'import json; d=json.load(open("/tmp/regime-shift.json")); assert d["protocol"] == "independent_calibration_to_overlap_shift_v1"; assert len(d["results"]) == 8; assert len(d["paired_differences"]) == 2; print(json.dumps(d, sort_keys=True))'
       - name: Smoke-test correlated evidence experiment
         run: |
           python -m multiagent_ai.correlated_evidence --episodes 5000 --agents 5 --seed 17 > /tmp/correlated-evidence.json
