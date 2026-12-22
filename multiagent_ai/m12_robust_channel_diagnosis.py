@@ -158,74 +158,149 @@ def self_compose_for_ambiguity(csp: FiniteCSP) -> FiniteCSP:
     return FiniteCSP(domains, constraints)
 
 
+def _pair_product(left: ChannelModel, right: ChannelModel,
+                  observation: str) -> FiniteCSP:
+    """Compose only one model pair, avoiding inactive-model variables.
+
+    Both copies are restricted to the same observed signature. A satisfying
+    assignment with unequal diagnoses is an ambiguity witness.
+    """
+    domains: dict[str, tuple[str, ...]] = {}
+    constraints: list[Constraint] = []
+    for side, model in (("L", left), ("R", right)):
+        for var, values in model.csp.domains.items():
+            domains[f"{side}::{var}"] = tuple(values)
+        for factor in model.csp.constraints:
+            constraints.append(Constraint(
+                tuple(f"{side}::{var}" for var in factor.variables),
+                factor.allowed,
+            ))
+        obs_var = f"{side}::{model.observation_var}"
+        constraints.append(Constraint((obs_var,), frozenset({(observation,)})))
+    constraints.append(Constraint(
+        (f"L::{left.diagnosis_var}", f"R::{right.diagnosis_var}"),
+        frozenset(
+            (a, b)
+            for a in domains[f"L::{left.diagnosis_var}"]
+            for b in domains[f"R::{right.diagnosis_var}"]
+            if a != b
+        ),
+    ))
+    return FiniteCSP(domains, constraints)
+
+
 def robust_diagnose(models: Sequence[ChannelModel], observation: str, *,
                     max_nodes: int = 100_000) -> RobustResult:
-    """Return a certified diagnosis or an ambiguity/unknown result.
+    """Return a certified diagnosis using pairwise self-composition.
 
-    Exact finite model family is assumed closed. If feasibility is exhausted,
-    or the product search exceeds its budget, the result is UNKNOWN.
+    The global budget is shared by feasibility and all model-pair searches.
+    Pairwise composition is equivalent to searching the disjoint-union
+    self-product, but avoids introducing inactive copies of every model.
     """
     if max_nodes < 1:
         raise ValueError("max_nodes must be positive")
-    family = compile_model_family(models)
-    if observation not in family.domains["observation"]:
-        return RobustResult("MODEL_VIOLATION", observation, None, (), (), (), 0,
-                            "Observation is outside the closed model-family alphabet.")
+    if not models:
+        raise ValueError("at least one channel model is required")
 
-    restricted = _restricted(family, "observation", observation)
-    feasible = restricted.find(max_nodes=max_nodes)
-    if not feasible.complete:
-        return RobustResult("UNKNOWN", observation, None, (), (), (),
-                            feasible.visited_nodes,
-                            "Feasibility search exhausted its node budget.")
-    if feasible.assignment is None:
-        return RobustResult("MODEL_VIOLATION", observation, None, (), (), (),
-                            feasible.visited_nodes,
-                            "No world in the closed model family generates this observation.")
+    names = [m.name for m in models]
+    if len(set(names)) != len(names) or any(not n for n in names):
+        raise ValueError("model names must be non-empty and unique")
+    for model in models:
+        if model.diagnosis_var not in model.csp.domains:
+            raise ValueError(f"{model.name}: missing diagnosis variable")
+        if model.observation_var not in model.csp.domains:
+            raise ValueError(f"{model.name}: missing observation variable")
 
-    product = self_compose_for_ambiguity(restricted)
-    # Branch on the shared observation, model selectors and diagnosis
-    # outputs before expanding latent model variables. This lets the
-    # inequality factor reject same-diagnosis branches early.
-    # First decide the model pair and output diagnoses, then branch on
-    # every local variable that directly participates in an observation or
-    # diagnosis factor. These boundary variables determine the signatures;
-    # interior latent variables can be left to MRV afterwards.
-    boundary = set()
-    for factor in product.constraints:
-        if "observation" in factor.variables or any(
-            name.endswith("::diagnosis") for name in factor.variables
-        ):
-            boundary.update(factor.variables)
-    priority = [
-        "observation", "L::model", "R::model",
-        "L::diagnosis", "R::diagnosis",
-    ]
-    priority.extend(sorted(
-        name for name in boundary
-        if name != "observation" and name not in priority
-    ))
-    ambiguity = product.find(max_nodes=max_nodes, variable_order=priority)
-    total = feasible.visited_nodes + ambiguity.visited_nodes
-    if not ambiguity.complete:
-        return RobustResult("UNKNOWN", observation,
-                            feasible.assignment["diagnosis"],
-                            _freeze(feasible.assignment), (), (), total,
-                            "Could not exclude a second diagnosis within the node budget.")
-    if ambiguity.assignment is not None:
-        assignment = ambiguity.assignment
-        left = {k[3:]: v for k, v in assignment.items() if k.startswith("L::")}
-        right = {k[3:]: v for k, v in assignment.items() if k.startswith("R::")}
-        return RobustResult("AMBIGUOUS", observation, None,
-                            _freeze(feasible.assignment), _freeze(left),
-                            _freeze(right), total,
-                            "Two model-world witnesses share the observation and have different diagnoses.")
+    visited = 0
+    feasible_worlds: list[tuple[ChannelModel, dict[str, str]]] = []
+    for model in models:
+        if observation not in model.csp.domains[model.observation_var]:
+            continue
+        restricted = FiniteCSP(
+            model.csp.domains,
+            tuple(model.csp.constraints) + (
+                Constraint((model.observation_var,), frozenset({(observation,)})),
+            ),
+        )
+        result = restricted.find(max_nodes=max_nodes - visited)
+        visited += result.visited_nodes
+        if not result.complete:
+            return RobustResult(
+                "UNKNOWN", observation, None, (), (), (), visited,
+                "Feasibility search exhausted the global node budget.",
+            )
+        if result.assignment is not None:
+            feasible_worlds.append((model, result.assignment))
+        if visited >= max_nodes and model is not models[-1]:
+            return RobustResult(
+                "UNKNOWN", observation, None, (), (), (), visited,
+                "Feasibility search exhausted the global node budget.",
+            )
 
-    return RobustResult("IDENTIFIED", observation,
-                        feasible.assignment["diagnosis"],
-                        _freeze(feasible.assignment), (), (), total,
-                        "A second copy with the same observation and a different diagnosis was exhaustively excluded.")
+    if not feasible_worlds:
+        return RobustResult(
+            "MODEL_VIOLATION", observation, None, (), (), (), visited,
+            "No world in the closed model family generates this observation.",
+        )
 
+    first_model, first_assignment = feasible_worlds[0]
+    first_diagnosis = first_assignment[first_model.diagnosis_var]
+
+    # Every pair of models (including a model paired with itself) is checked.
+    # This covers two distinct worlds from one model as well as cross-model
+    # ambiguity, without compiling inactive models into a large selector CSP.
+    for i, left_model in enumerate(models):
+        if observation not in left_model.csp.domains[left_model.observation_var]:
+            continue
+        for right_model in models[i:]:
+            if observation not in right_model.csp.domains[right_model.observation_var]:
+                continue
+            remaining = max_nodes - visited
+            if remaining <= 0:
+                return RobustResult(
+                    "UNKNOWN", observation, first_diagnosis,
+                    _freeze(first_assignment), (), (), visited,
+                    "Pairwise ambiguity search exhausted the global node budget.",
+                )
+            product = _pair_product(left_model, right_model, observation)
+            priority = [
+                f"L::{left_model.diagnosis_var}",
+                f"R::{right_model.diagnosis_var}",
+                f"L::{left_model.observation_var}",
+                f"R::{right_model.observation_var}",
+            ]
+            ambiguity = product.find(
+                max_nodes=remaining, variable_order=priority
+            )
+            visited += ambiguity.visited_nodes
+            if not ambiguity.complete:
+                return RobustResult(
+                    "UNKNOWN", observation, first_diagnosis,
+                    _freeze(first_assignment), (), (), visited,
+                    "Could not exclude a second diagnosis within the global node budget.",
+                )
+            if ambiguity.assignment is not None:
+                assignment = ambiguity.assignment
+                left = {
+                    k[3:]: v for k, v in assignment.items()
+                    if k.startswith("L::")
+                }
+                right = {
+                    k[3:]: v for k, v in assignment.items()
+                    if k.startswith("R::")
+                }
+                return RobustResult(
+                    "AMBIGUOUS", observation, None,
+                    _freeze(first_assignment), _freeze(left), _freeze(right),
+                    visited,
+                    "Two model-world witnesses share the observation and have different diagnoses.",
+                )
+
+    return RobustResult(
+        "IDENTIFIED", observation, first_diagnosis,
+        _freeze(first_assignment), (), (), visited,
+        "All same-model and cross-model pairs were exhaustively checked; different diagnoses were excluded.",
+    )
 
 def _model(name: str, diagnosis: str, observation: str,
            latent_values: Sequence[str]) -> ChannelModel:
