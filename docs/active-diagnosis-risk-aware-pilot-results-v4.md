@@ -12,8 +12,9 @@
 - Independent validator membership-flip probability / assumed per-world false-positive upper bound: 0.005.
 - Risk budget: `delta = 0.05`.
 - 300 bootstrap replicates; Wilson 95% intervals for proportions.
-- Stress benchmark and artifact: [VLA research core run 50935867916](https://github.com/SzymonZaw/TestD2/actions/runs/50935867916), artifact [active-diagnosis-stress-v2](https://github.com/SzymonZaw/TestD2/actions/runs/50935867916/artifacts/17493749898). The adaptive stress step, upload, and subsequent finite-model and correlated-evidence tests passed; the full workflow was still running later steps when the artifact was captured.
-- Python suite for prior implementation revision: [run 50935573277](https://github.com/SzymonZaw/TestD2/actions/runs/50935573277), 477 tests passed. A newer run covering the prevalence-floor test was queued/in progress at report time.
+- Full VLA research core on the prevalence-floor implementation: [run 50935878387](https://github.com/SzymonZaw/TestD2/actions/runs/50935878387), completed successfully, including the adaptive stress benchmark, finite-model checks, correlated-evidence checks, calibrated dependence pilot, regime-shift experiment, and CLI smoke tests.
+- Python suite on the same implementation/test revision: [run 50935878216](https://github.com/SzymonZaw/TestD2/actions/runs/50935878216), **477 tests passed**.
+- Machine-readable benchmark output: [artifact active-diagnosis-stress-v2](https://github.com/SzymonZaw/TestD2/actions/runs/50935867916/artifacts/17493749898).
 
 ## Risk-aware policy
 
@@ -58,7 +59,7 @@ This supports an advantage within this particular synthetic generator, not gener
 | Maximum certified bound observed | — | 4.50% |
 | Episodes exceeding the 5% risk budget | — | 0 |
 
-For risk-aware minimax, zero false identifications were observed among 573 accepted diagnoses. This does **not** mean the true false-attribution probability is zero; the finite-sample 95% Wilson upper bound is about 0.64%.
+For risk-aware minimax, zero false identifications were observed among 573 accepted diagnoses. This does **not** mean the true false-attribution probability is zero; the finite-sample 95% Wilson upper bound is about 0.67%.
 
 The observed unsafe-probe rate was 6/1,500 = 0.40% (Wilson 95% CI about 0.18–0.87%), compared with 66/1,500 = 4.40% for ordinary minimax (about 3.47–5.56%). The maximum per-probe bound encountered was 4.5%, below the configured 5% threshold; no episode exceeded the bound.
 
