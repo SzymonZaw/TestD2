@@ -77,6 +77,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v3.py' -v
           python -m multiagent_ai.uncertainty_isolation_benchmark_v3 --cases-per-regime 500 --seed 20261222 --bootstrap-samples 2000 --output /tmp/rag-uncertainty-isolation-v3.json
           python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v3.json')); assert d['protocol']=='rag_uncertainty_isolation_policy_comparison_v3'; assert d['case_count']==4000; assert d['episode_count']==12000; assert all(x['unique_structural_fingerprints']>1 for x in d['structural_diversity'].values()); print(json.dumps(d['summary'],sort_keys=True)); print(json.dumps(d['structural_diversity'],sort_keys=True))"
+      - name: Run hierarchical factorial RAG provenance benchmark v4
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v4.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v4.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v4 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v4.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v4.json')); assert d['protocol']=='hierarchical_factorial_rag_provenance_benchmark_v4'; assert d['case_count']==1000; assert d['episode_count']==4000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['dependency_aware_hold_vs_source_isolation'].values()); print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Upload hierarchical factorial RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v4
+          path: /tmp/rag-uncertainty-isolation-v4.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload randomized RAG uncertainty benchmark v3
         uses: actions/upload-artifact@v4
         with:
