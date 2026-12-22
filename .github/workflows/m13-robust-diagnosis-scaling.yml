@@ -1,0 +1,33 @@
+name: M13 Robust Diagnosis Scaling
+on:
+  push:
+    branches: [experiment/trusted-document-version-gate]
+    paths:
+      - "multiagent_ai/m13_robust_diagnosis_scaling.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m13_robust_diagnosis_scaling.py"
+      - ".github/workflows/m13-robust-diagnosis-scaling.yml"
+  pull_request:
+    branches: [experiment/trusted-document-version-gate]
+    paths:
+      - "multiagent_ai/m13_robust_diagnosis_scaling.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m13_robust_diagnosis_scaling.py"
+      - ".github/workflows/m13-robust-diagnosis-scaling.yml"
+jobs:
+  m13:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -p "test_m13_robust_diagnosis_scaling.py" -v
+      - run: |
+          python -m multiagent_ai.m13_robust_diagnosis_scaling --model-counts 2 4 8 --hidden-lengths 2 4 --families 2 --max-nodes 100000 --enumeration-max-nodes 500000 --output results/m13-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m13-robust-diagnosis-scaling-smoke
+          path: results/m13-smoke.json
