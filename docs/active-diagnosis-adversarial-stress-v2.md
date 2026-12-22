@@ -43,7 +43,7 @@ Metrics per policy and budget:
 - UNKNOWN and unresolved rates;
 - mean query cost, query count, and remaining fault hypotheses with episode-bootstrap intervals.
 
-Paired episode-bootstrap differences at the maximum budget compare random, cheapest, and passive against minimax. The result also reports every budget point so readers can inspect cost/accuracy trade-offs rather than relying on one aggregate.
+Paired episode-bootstrap differences at the maximum budget compare random, cheapest, and passive against minimax. The result also reports every budget point so readers can inspect cost/accuracy trade-offs rather than relying on one aggregate. It additionally reports a risk–coverage frontier (coverage versus false-identification risk, with unsafe-probe rate and mean spend) over all policy/budget combinations, and descriptive matched-realized-cost strata at the maximum budget. Cost strata are conditional summaries, not causal estimates; selection into a spend band is endogenous.
 
 ## Reproduction
 
@@ -54,7 +54,7 @@ python -m multiagent_ai.active_diagnosis_stress \
   --false-certificate-rate 0.08
 ```
 
-CI runs this protocol and uploads the complete JSON result as an artifact.
+CI runs this protocol, validates the risk–coverage and matched-cost output schemas, and uploads the complete JSON result as an artifact.
 
 ## Interpretation limits
 
