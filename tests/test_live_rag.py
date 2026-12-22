@@ -160,6 +160,20 @@ class LiveRAGTests(unittest.TestCase):
             LiveMultiAgentRAG(FakeClient()).run(
                 "What is the retention period?", docs, policy="ancestry_root_dedup")
 
+
+    def test_document_version_dedup_is_weaker_than_shared_root_dedup(self):
+        docs = [
+            LiveSourceDocument("original", "v1", "Retention period is 30 days.", "same-origin"),
+            LiveSourceDocument("mirror", "v1", "Retention period is 30 days.", "same-origin"),
+        ]
+        client = FakeClient()
+        by_version = LiveMultiAgentRAG(client).run(
+            "What is the retention period?", docs, policy="document_version_dedup")
+        by_root = LiveMultiAgentRAG(client).run(
+            "What is the retention period?", docs, policy="visible_root_dedup")
+        self.assertEqual(len(by_version["selected_chunk_ids"]), 2)
+        self.assertEqual(len(by_root["selected_chunk_ids"]), 1)
+
     def test_json_parser_accepts_fenced_json(self):
         self.assertEqual(_json_object("```json\n{\"a\": 1}\n```"), {"a": 1})
 
@@ -203,7 +217,7 @@ class LiveRAGTests(unittest.TestCase):
                          if n["node_id"] == "doc:0"]
             self.assertEqual(doc_nodes[0]["attributes"]["source_url"], "https://example.org/policy")
             self.assertEqual(set(report["summary"]), {
-                "provenance_blind", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown"})
+                "provenance_blind", "document_version_dedup", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown"})
             self.assertTrue(output.exists())
 
 
