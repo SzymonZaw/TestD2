@@ -286,22 +286,55 @@ class LiveMultiAgentRAG:
             return [], True
         if policy == "provenance_blind":
             return list(chunks), False
+        if policy == "ancestry_root_dedup":
+            # Connected components over shared root ancestry. This handles
+            # multi-parent documents: overlapping root sets must not be
+            # counted as independent evidence units.
+            parent = list(range(len(chunks)))
+
+            def find(index: int) -> int:
+                while parent[index] != index:
+                    parent[index] = parent[parent[index]]
+                    index = parent[index]
+                return index
+
+            def union(left: int, right: int) -> None:
+                left_root, right_root = find(left), find(right)
+                if left_root != right_root:
+                    parent[right_root] = left_root
+
+            root_owner: dict[str, int] = {}
+            unknown_indices: list[int] = []
+            for index, chunk in enumerate(chunks):
+                roots = chunk.get("lineage_root_ids", ())
+                if not roots:
+                    unknown_indices.append(index)
+                for root in roots:
+                    if root in root_owner:
+                        union(index, root_owner[root])
+                    else:
+                        root_owner[root] = index
+            for index in unknown_indices[1:]:
+                union(unknown_indices[0], index)
+            components: dict[int, list[dict[str, Any]]] = defaultdict(list)
+            for index, chunk in enumerate(chunks):
+                components[find(index)].append(chunk)
+            selected = [
+                sorted(members, key=lambda x: (-x["score"], x["chunk_id"]))[0]
+                for members in components.values()
+            ]
+            return sorted(selected, key=lambda x: (-x["score"], x["chunk_id"])), False
+
         groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for chunk in chunks:
-            # Unknown ancestry is grouped together, never promoted to a new
-            # independent evidence unit.
-            if policy == "ancestry_root_dedup":
-                roots = chunk.get("lineage_root_ids", ())
-                key = "ancestry:" + "|".join(roots) if roots else "__unknown_ancestry__"
-            elif policy == "document_version_dedup":
+            if policy == "document_version_dedup":
                 key = f"document-version:{chunk['document_id']}@{chunk['version']}"
             else:
                 key = chunk["origin_id"] or "__unknown_origin__"
             groups[key].append(chunk)
         selected = []
         for root, members in groups.items():
-            # Keep one representative per origin. Do not infer independence
-            # between different origin IDs; this is only a dedup baseline.
+            # Keep one representative per visible document or origin group.
             selected.append(sorted(members, key=lambda x: (-x["score"], x["chunk_id"]))[0])
         return sorted(selected, key=lambda x: (-x["score"], x["chunk_id"])), False
 
