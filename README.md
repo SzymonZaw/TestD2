@@ -814,10 +814,14 @@ Ważne: dependency-graph proxy nie jest reprodukcją DeFA. Adapter TraceElephant
 
 A provider-backed three-role RAG harness (researcher, verifier, coordinator) records document/version hashes, chunk spans, retrieval events, claim ancestry, model request IDs, usage and final citations. It supports paired evidence policies: provenance-blind, visible-root deduplication, explicit ancestry-root deduplication and conservative UNKNOWN on incomplete/unattested lineage.
 
-See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL`, `RAG_LLM_API_KEY` and `RAG_LLM_MODEL`, prepare a frozen JSONL case file, then run:
+See [live multi-agent RAG protocol](docs/live-multiagent-rag-provenance-v1.md). Configure `RAG_LLM_BASE_URL`, `RAG_LLM_API_KEY` and `RAG_LLM_MODEL`, use the frozen HTTP benchmark at `data/http_rag_benchmark_v1/cases.jsonl`, then run:
 
 ```bash
-python -m multiagent_ai.live_rag --cases data/live-rag-cases.jsonl --output results/live-rag-experiment.json
+python -m multiagent_ai.live_rag --cases data/http_rag_benchmark_v1/cases.jsonl --repetitions 5 --seed 20261222 --output results/live-rag-experiment.json
+python -m multiagent_ai.analyze_live_rag --report results/live-rag-experiment.json --output results/live-rag-analysis.json
 ```
 
 CI uses a mock provider only; it does not call an external LLM. A live run requires an explicitly configured provider and is not represented by CI success.
+
+
+Frozen benchmark protocol: [docs/http-rag-benchmark-protocol-v1.md](docs/http-rag-benchmark-protocol-v1.md). Dataset: [data/http_rag_benchmark_v1/README.md](data/http_rag_benchmark_v1/README.md). Two independent source-lineage annotation sheets and a blinded model-output annotation template are stored alongside the cases. They are blank and require human completion before confirmatory claims.
