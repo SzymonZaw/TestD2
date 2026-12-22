@@ -53,7 +53,7 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
             "name": "b_consensus", "outcomes": ("x", "y"),
             "true_safe": frozenset({0, 1}), "declared_safe": frozenset({0, 1}),
             "validated_safe": frozenset({0, 1}), "groups": (3, 4, 5),
-            "observed": ("a", "a", "a"), "cost_per_channel": .5,
+            "observed": ("x", "x", "x"), "cost_per_channel": .5,
         }
         ep = {"worlds": worlds, "actual": 0, "initial": frozenset({0, 1}),
               "probes": (first, second), "global_shock": False,
