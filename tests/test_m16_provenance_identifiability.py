@@ -56,4 +56,48 @@ class M16GeneratorTests(unittest.TestCase):
         x=generate_instance(8,4,2,"path",3)
         with self.assertRaises(ValueError): enumerate_worlds(x,max_worlds=10)
 
+    def test_pairwise_csp_matches_enumerator_for_every_pair(self):
+        from multiagent_ai.m16_provenance_identifiability import compare_pair_methods
+        for topology in TOPOLOGIES:
+            with self.subTest(topology=topology):
+                x=generate_instance(8,3,2,topology,31,10)
+                rows=compare_pair_methods(x)
+                self.assertEqual(len(rows),x.n*(x.n-1)//2)
+                self.assertTrue(all(row["status_match"] for row in rows))
+                self.assertTrue(all(row["csp_complete"] for row in rows))
+
+    def test_pairwise_csp_witnesses_satisfy_all_constraints(self):
+        from multiagent_ai.m16_provenance_identifiability import diagnose_pair_csp
+        x=generate_instance(8,3,2,"grid",13,10)
+        result=diagnose_pair_csp(x,0,4)
+        self.assertEqual(result.status,"AMBIGUOUS")
+        for witness in (result.witness_equal,result.witness_different):
+            self.assertIsNotNone(witness)
+            for c in x.constraints:
+                self.assertEqual((witness[c.target]-witness[c.source])%x.domain_size,c.delta)
+        self.assertEqual(result.witness_equal[0],result.witness_equal[4])
+        self.assertNotEqual(result.witness_different[0],result.witness_different[4])
+
+    def test_pairwise_csp_budget_exhaustion_is_unknown(self):
+        from multiagent_ai.m16_provenance_identifiability import diagnose_pair_csp
+        x=generate_instance(8,3,2,"path",17)
+        result=diagnose_pair_csp(x,0,4,max_nodes=1)
+        self.assertEqual(result.status,"UNKNOWN")
+        self.assertFalse(result.complete)
+
+    def test_pairwise_csp_reports_forced_same_and_different(self):
+        from multiagent_ai.m16_provenance_identifiability import diagnose_pair_csp
+        x=generate_instance(8,3,2,"path",17)
+        same=diagnose_pair_csp(x,0,1)
+        different=diagnose_pair_csp(x,0,2)
+        self.assertIn(same.status,("COMMON_CAUSE","DISTINCT_CAUSES"))
+        self.assertIn(different.status,("COMMON_CAUSE","DISTINCT_CAUSES"))
+        self.assertNotEqual(same.status,"UNKNOWN")
+        self.assertNotEqual(different.status,"UNKNOWN")
+
+    def test_m162_smoke_agrees(self):
+        from multiagent_ai.m16_provenance_identifiability import run_m162_smoke
+        result=run_m162_smoke()
+        self.assertTrue(result["all_statuses_match"])
+
 if __name__=="__main__": unittest.main()
