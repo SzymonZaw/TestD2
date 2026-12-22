@@ -68,6 +68,22 @@ class LiveRAGBenchmarkSmokeTests(unittest.TestCase):
             self.assertTrue(unknown[0]["abstained"])
             self.assertEqual(unknown[0]["llm_calls"], 0)
             self.assertTrue(all(row["provenance_nodes"] for row in report["episodes"]))
+            derived = {
+                row["policy"]: row for row in report["episodes"]
+                if row["case_id"] == "HTTP-RETRY-DERIVED"
+            }
+            self.assertGreater(
+                len(derived["visible_root_dedup"]["selected_chunk_ids"]),
+                len(derived["ancestry_root_dedup"]["selected_chunk_ids"]),
+            )
+            hidden = {
+                row["policy"]: row for row in report["episodes"]
+                if row["case_id"] == "HTTP-CACHE-DIRECTIVE-HIDDEN-ANCESTOR"
+            }
+            self.assertEqual(
+                len(hidden["visible_root_dedup"]["selected_chunk_ids"]),
+                len(hidden["ancestry_root_dedup"]["selected_chunk_ids"]),
+            )
 
 
 if __name__ == "__main__":
