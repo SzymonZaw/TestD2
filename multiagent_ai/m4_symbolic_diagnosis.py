@@ -46,10 +46,16 @@ class FiniteCSP:
 
     def find(self, predicate: Callable[[Assignment], bool] = lambda _: True,
              *, max_nodes: int = 100_000,
-             prune: Callable[[Assignment], bool] | None = None) -> SearchResult:
-        """Find a satisfying assignment matching predicate, or prove none."""
+             prune: Callable[[Assignment], bool] | None = None,
+             variable_order: Sequence[str] = ()) -> SearchResult:
+        """Find a satisfying assignment; optional variables are branched on first."""
+
         if max_nodes < 1:
             raise ValueError("max_nodes must be positive")
+        unknown_priority = set(variable_order) - set(self.domains)
+        if unknown_priority:
+            raise ValueError(f"variable_order contains unknown variables: {sorted(unknown_priority)}")
+        priority = tuple(dict.fromkeys(variable_order))
         assigned: Assignment = {}
         visited = 0
         exhausted = False
@@ -82,8 +88,12 @@ class FiniteCSP:
                 candidate = dict(assigned)
                 return candidate if consistent() and predicate(candidate) else None
             # MRV, then highest constraint degree, then deterministic name.
-            var = min((v for v in self.domains if v not in assigned),
-                      key=lambda v: (len(self.domains[v]), -degree[v], v))
+            pending_priority = [v for v in priority if v not in assigned]
+            if pending_priority:
+                var = pending_priority[0]
+            else:
+                var = min((v for v in self.domains if v not in assigned),
+                          key=lambda v: (len(self.domains[v]), -degree[v], v))
             for value in self.domains[var]:
                 assigned[var] = value
                 if consistent():
