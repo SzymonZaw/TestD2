@@ -118,6 +118,18 @@ class LiveRAGTests(unittest.TestCase):
         claim = nodes["claim:0"]
         self.assertEqual(set(claim["parent_ids"]), {"retrieval:1", "retrieval:3"})
 
+
+    def test_responses_api_and_chat_completions_text_parsing(self):
+        from multiagent_ai.live_rag import OpenAICompatibleClient
+        self.assertEqual(OpenAICompatibleClient._extract_text(
+            {"output_text": "{\"ok\": true}"}, "responses"), "{\"ok\": true}")
+        self.assertEqual(OpenAICompatibleClient._extract_text(
+            {"output": [{"content": [{"type": "output_text", "text": "part-1"}]},
+                        {"content": [{"type": "output_text", "text": "part-2"}]}]},
+            "responses"), "part-1\npart-2")
+        self.assertEqual(OpenAICompatibleClient._extract_text(
+            {"choices": [{"message": {"content": "legacy"}}]}, "chat_completions"), "legacy")
+
     def test_provider_rejects_plain_http_remote_endpoint(self):
         from multiagent_ai.live_rag import OpenAICompatibleClient
         with self.assertRaises(ValueError):
