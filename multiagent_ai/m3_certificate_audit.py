@@ -58,8 +58,8 @@ def audit_certificate(worlds: Iterable[World], observation: str,
                        if by_id[i].observation == observation)
     exact_ids = {w.world_id for w in exact}
     candidate_ids = {w.world_id for w in candidates}
-    omitted = tuple(sorted(exact_ids - candidate_ids))
-    spurious = tuple(sorted(candidate_ids - exact_ids))
+    omitted = tuple(sorted(exact_ids - set(requested)))
+    spurious = tuple(sorted(set(requested) - exact_ids))
     covered = not omitted
     claimed = set(feasible_witness_ids)
     valid_witnesses = tuple(sorted(claimed & exact_ids & candidate_ids))
