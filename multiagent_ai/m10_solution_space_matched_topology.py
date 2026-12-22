@@ -25,11 +25,11 @@ def _edge_allowed(seed, a, b, planted, tightness):
         allowed.add(candidates[choice])
     return frozenset(allowed)
 
-def _make_csp(n, edges, seed, tightness, base):
+def _make_csp(n, edges, seed, tightness, domains):
     planted=tuple(base["planted_assignment"])
     constraints=[Constraint((f"x{a}",f"x{b}"),
         _edge_allowed(seed,a,b,planted,tightness)) for a,b in edges]
-    domains={f"x{i}":tuple(base["domains"][f"x{i}"]) for i in range(n)}
+    domains={f"x{i}":tuple(domains[f"x{i}"]) for i in range(n)}
     return FiniteCSP(domains,constraints)
 
 def _measure(fn):
@@ -47,7 +47,7 @@ def build_matched_pair(n, seed, tightness, fault_fraction, regime,
         fault_fraction=fault_fraction,regime=regime)
     base_edges=tuple(tuple(e) for e in base_meta["factor_graph_edges"])
     # Rebuild both conditions with endpoint-stable factor randomness.
-    left=_make_csp(n,base_edges,seed+130363,tightness,base_meta)
+    left=_make_csp(n,base_edges,seed+130363,tightness,base_csp.domains)
     reference=m8.enumerate_diagnoses(left,faults)
     accepted=None; accepted_meta=None; attempts=0
     for attempt in range(max_rewire_candidates):
@@ -56,7 +56,7 @@ def build_matched_pair(n, seed, tightness, fault_fraction, regime,
             n,base_edges,seed+attempt*104729+7919)
         if swaps==0 or set(edges)==set(base_edges):
             continue
-        right=_make_csp(n,edges,seed+130363,tightness,base_meta)
+        right=_make_csp(n,edges,seed+130363,tightness,base_csp.domains)
         outcome=m8.enumerate_diagnoses(right,faults)
         if (outcome["valid_worlds"]==reference["valid_worlds"] and
             outcome["diagnosis_count"]==reference["diagnosis_count"]):
