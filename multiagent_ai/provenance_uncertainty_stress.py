@@ -74,9 +74,8 @@ def _episode(seed: int, episode_id: int, condition: str) -> dict[str, Any]:
                      e.visible_root, e.lineage_complete, e.root_attested)
             for e in evidence
         ]
-        # The two correct records now collapse to one visible lineage. This
-        # does not make the common cause inferable as an error; it only reduces
-        # the count of independent-looking evidence units.
+        # The two affected records retain distinct visible roots. The shared
+        # cause is therefore not inferable from their observable metadata.
     rng.shuffle(evidence)
     return {"truth": truth, "evidence": tuple(evidence),
             "hidden_common_cause": hidden_common_cause,
