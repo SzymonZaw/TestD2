@@ -176,7 +176,7 @@ def run_episode(ep: dict[str, Any], policy: str, *, budget: float = 12.0,
                 risk_bound_max = max(risk_bound_max, joint + bounds["validator"]
                                      + len(candidates) * (len(used) + 1) * bounds["validation_flip"])
         else:
-            observations = p["observed"]
+            observations = p["observed"][:2]
             risk_bound_max = max(risk_bound_max,
                 bounds["global"] + (bounds["group"] + bounds["channel_noise"]) ** 2
                 + bounds["validator"]
