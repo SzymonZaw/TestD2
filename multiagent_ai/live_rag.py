@@ -1,7 +1,7 @@
 """Live, provider-backed multi-agent RAG with auditable provenance.
 
-Uses an OpenAI-compatible Chat Completions endpoint via the Python standard
-library. Provider calls are opt-in and require explicit environment variables.
+Uses an OpenAI Responses API endpoint by default, with a Chat Completions
+compatibility mode. Provider calls are opt-in and require explicit environment variables.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .contracts import ProvenanceNode
 from .provenance import ProvenanceGraph
 
 _TOKEN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
-POLICIES = ("provenance_blind", "visible_root_dedup", "conservative_unknown")
+POLICIES = ("provenance_blind", "visible_root_dedup", "ancestry_root_dedup", "conservative_unknown")
 PROTOCOL = "live_multiagent_rag_provenance_v1"
 
 
@@ -199,14 +199,32 @@ class LiveMultiAgentRAG:
                   graph: ProvenanceGraph) -> list[dict[str, Any]]:
         chunks: list[dict[str, Any]] = []
         seen_docs = set()
+        document_nodes: dict[str, str] = {}
+        roots_by_document: dict[str, set[str]] = {}
         for d_index, doc in enumerate(documents):
             identity = (doc.document_id, doc.version)
             if identity in seen_docs:
                 raise ValueError("Document/version pairs must be unique.")
             seen_docs.add(identity)
             doc_node = f"doc:{d_index}"
+            missing_parents = [parent for parent in doc.derived_from_ids
+                               if parent not in document_nodes]
+            if missing_parents:
+                raise ValueError(
+                    "Derived document parents must appear earlier in the case: "
+                    + ", ".join(missing_parents)
+                )
+            parent_nodes = tuple(document_nodes[parent] for parent in doc.derived_from_ids)
+            if parent_nodes:
+                roots = set().union(*(roots_by_document[parent] for parent in doc.derived_from_ids))
+            elif doc.origin_id and doc.lineage_complete and doc.root_attested:
+                roots = {doc.origin_id}
+            else:
+                roots = set()
+            if not doc.lineage_complete or not doc.root_attested:
+                roots = set()
             self._add(graph, doc_node, "document_version",
-                      f"{doc.document_id}@{doc.version}",
+                      f"{doc.document_id}@{doc.version}", parent_nodes,
                       document_id=doc.document_id, version=doc.version,
                       origin_id=doc.origin_id,
                       lineage_complete=doc.lineage_complete,
@@ -218,6 +236,8 @@ class LiveMultiAgentRAG:
                       source_license=doc.source_license,
                       derived_from_ids=list(doc.derived_from_ids),
                       content_sha256=_sha(doc.text))
+            document_nodes[doc.document_id] = doc_node
+            roots_by_document[doc.document_id] = roots
             start = 0
             c_index = 0
             while start < len(doc.text):
@@ -233,6 +253,8 @@ class LiveMultiAgentRAG:
                     "version": doc.version, "origin_id": doc.origin_id,
                     "lineage_complete": doc.lineage_complete,
                     "root_attested": doc.root_attested,
+                    "lineage_root_ids": tuple(sorted(roots)),
+                    "derived_from_ids": doc.derived_from_ids,
                     "text": text, "start_char": start, "end_char": end,
                     "document_node_id": doc_node,
                     "score": len(_tokens(query) & _tokens(text)),
@@ -266,9 +288,13 @@ class LiveMultiAgentRAG:
             return list(chunks), False
         groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for chunk in chunks:
-            # Unknown roots are grouped together, never promoted to distinct
-            # independent evidence units.
-            key = chunk["origin_id"] or "__unknown_origin__"
+            # Unknown ancestry is grouped together, never promoted to a new
+            # independent evidence unit.
+            if policy == "ancestry_root_dedup":
+                roots = chunk.get("lineage_root_ids", ())
+                key = "ancestry:" + "|".join(roots) if roots else "__unknown_ancestry__"
+            else:
+                key = chunk["origin_id"] or "__unknown_origin__"
             groups[key].append(chunk)
         selected = []
         for root, members in groups.items():
