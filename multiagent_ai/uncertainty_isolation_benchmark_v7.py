@@ -57,6 +57,7 @@ def _score(case, policy):
     operational_false_abstention = action == "HOLD" and observed_exists
     justified_abstention = action == "HOLD" and not observed_exists
     unsupported_continuation = continued and not selected_observable_admissible
+    operational_applicable = policy != "oracle_upper_bound"
 
     scenario = next(
         (name for name in (
@@ -85,9 +86,10 @@ def _score(case, policy):
         # not a claim that the selected evidence is truly correct.
         "observable_admissible_support_exists": bool(observed_exists),
         "selected_paths_observably_admissible": bool(selected_observable_admissible),
-        "operational_false_abstention": bool(operational_false_abstention),
-        "justified_abstention": bool(justified_abstention),
-        "unsupported_continuation": bool(unsupported_continuation),
+        "operational_metrics_applicable": operational_applicable,
+        "operational_false_abstention": bool(operational_false_abstention) if operational_applicable else None,
+        "justified_abstention": bool(justified_abstention) if operational_applicable else None,
+        "unsupported_continuation": bool(unsupported_continuation) if operational_applicable else None,
 
         "coverage": bool(continued),
         "oracle_safe_coverage": bool(oracle_safe),
@@ -123,9 +125,10 @@ def _aggregate(rows):
         ),
         "oracle_false_abstentions": sum(r["oracle_false_abstention"] for r in rows),
         "observable_admissible_support_cases": sum(r["observable_admissible_support_exists"] for r in rows),
-        "operational_false_abstentions": sum(r["operational_false_abstention"] for r in rows),
-        "justified_abstentions": sum(r["justified_abstention"] for r in rows),
-        "unsupported_continuations": sum(r["unsupported_continuation"] for r in rows),
+        "operational_metrics_applicable_cases": sum(r["operational_metrics_applicable"] for r in rows),
+        "operational_false_abstentions": sum(r["operational_false_abstention"] for r in rows if r["operational_false_abstention"] is not None),
+        "justified_abstentions": sum(r["justified_abstention"] for r in rows if r["justified_abstention"] is not None),
+        "unsupported_continuations": sum(r["unsupported_continuation"] for r in rows if r["unsupported_continuation"] is not None),
     }
 
 
@@ -169,6 +172,8 @@ def run_benchmark(*, families=100, seed=20261222, bootstrap_samples=2000):
         left = {r["case_id"]: r for r in rows if r["policy"] == left_name}
         right = {r["case_id"]: r for r in rows if r["policy"] == right_name}
         for metric in metrics:
+            if metric in ("operational_false_abstention", "justified_abstention", "unsupported_continuation") and right_name == "oracle_upper_bound":
+                continue
             by_family = defaultdict(list)
             for case_id in left:
                 by_family[left[case_id]["family_id"]].append(
