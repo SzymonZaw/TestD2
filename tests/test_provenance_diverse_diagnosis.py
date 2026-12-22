@@ -82,6 +82,30 @@ class ProvenanceDiverseDiagnosisTests(unittest.TestCase):
         self.assertTrue(result["correct"])
         self.assertFalse(result["unknown"])
 
+    def test_provenance_risk_bound_accumulates_across_adaptive_queries(self):
+        worlds = tuple(frozenset({f"fault_{i}"}) for i in range(4))
+        first = {
+            "name": "first_split", "outcomes": ("a", "a", "b", "b"),
+            "true_safe": frozenset(range(4)), "declared_safe": frozenset(range(4)),
+            "validated_safe": frozenset(range(4)), "groups": (0, 1, 2),
+            "observed": ("a", "a", "z"), "cost_per_channel": .5,
+        }
+        second = {
+            "name": "second_split", "outcomes": ("x", "y", "x", "y"),
+            "true_safe": frozenset(range(4)), "declared_safe": frozenset(range(4)),
+            "validated_safe": frozenset(range(4)), "groups": (3, 4, 5),
+            "observed": ("x", "x", "z"), "cost_per_channel": .5,
+        }
+        ep = {"worlds": worlds, "actual": 0, "initial": frozenset(range(4)),
+              "probes": (first, second), "global_shock": False,
+              "group_shocks": (False,) * 8, "validator_shock": False}
+        result = run_episode(ep, "provenance_diverse", bounds={
+            "global": .001, "group": .05, "validator": .001,
+            "validation_flip": .001, "channel_noise": .001})
+        self.assertTrue(result["correct"])
+        self.assertEqual(result["queries"], 2)
+        self.assertAlmostEqual(result["risk_bound"], .009202)
+
     def test_oracle_never_executes_an_unsafe_probe(self):
         for seed in range(20):
             ep = make_episode(random.Random(seed), global_shock_rate=.1,
