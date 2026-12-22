@@ -37,6 +37,9 @@ UNVERIFIED; it is not treated as proof of correctness.
 
 Observable admissibility is not actual safety. It does not prove semantic
 correctness, independence, or completeness of the observed provenance graph.
+The oracle upper-bound policy has privileged access to hidden ground truth,
+so operational abstention/unsupported-continuation metrics are marked not
+applicable for that baseline and are omitted from its paired comparisons.
 
 ## Experimental design
 
