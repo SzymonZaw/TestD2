@@ -5,6 +5,9 @@ on:
     branches: [experiment/m16-provenance-identifiability]
     paths:
       - "multiagent_ai/m16_provenance_identifiability.py"
+      - "multiagent_ai/m16_full_diagnosis.py"
+      - "tests/test_m16_full_diagnosis.py"
+      - "docs/m16.4-full-all-pairs-diagnosis.md"
       - "tests/test_m16_provenance_identifiability.py"
       - ".github/workflows/m16-generator.yml"
   pull_request:
@@ -35,5 +38,9 @@ jobs:
         run: python -m multiagent_ai.m16_provenance_identifiability --compare
       - name: Run M16.3 scaling smoke tests
         run: python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
+      - name: Run M16.4 all-pairs tests
+        run: python -m unittest discover -s tests -p "test_m16_full_diagnosis.py" -v
+      - name: Run M16.4 all-pairs smoke benchmark
+        run: python -m multiagent_ai.m16_full_diagnosis --smoke --repeats 1 --seeds 1 --max-worlds 1000
       - name: Run full paired scaling benchmark
         run: python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 3 --max-worlds 10000
