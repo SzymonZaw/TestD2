@@ -9,7 +9,7 @@ from typing import Any
 
 ALLOWED_CONDITIONS = {
     "clean", "duplicate_copy_amplification", "derived_copy_amplification",
-    "missing_lineage", "unattested_false_roots", "hidden_shared_ancestor",
+    "missing_lineage", "unattested_false_roots", "hidden_shared_ancestor", "stale_version",
 }
 
 
