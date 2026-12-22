@@ -8,7 +8,7 @@ Test whether ancestry-root deduplication remains reliable when the provenance gr
 - Three policies: provenance-blind record voting; visible-root deduplication; conservative policy that returns UNKNOWN if any lineage is missing or unverified.
 - Each episode contains two correct source-origin records and one erroneous source-origin record amplified into four copies. The same episode is evaluated by all policies (paired design).
 - Hidden answer labels and true source ancestry are not exposed to the policy functions.
-- The hidden-common-ancestor condition is deliberately unmarked in observable metadata: it tests an information limit, not a detector that can use an oracle flag.
+- The hidden-common-ancestor condition gives two distinct visible source roots a silent common upstream cause that flips both answers; it is deliberately unmarked in observable metadata and tests an information limit, not a detector that can use an oracle flag.
 - Wilson 95% intervals are reported for exact-answer accuracy. Coverage and false identification conditional on identification are reported separately.
 
 ## Interpretation rules fixed before execution
