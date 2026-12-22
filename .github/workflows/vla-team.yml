@@ -66,6 +66,19 @@ jobs:
           path: /tmp/active-diagnosis-benchmark.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run adaptive multi-fault active diagnosis stress benchmark
+        run: |
+          python -m compileall -q multiagent_ai/active_diagnosis_stress.py
+          python -m unittest discover -s tests -p 'test_active_diagnosis_stress.py' -v
+          python -m multiagent_ai.active_diagnosis_stress --episodes-per-seed 300 --seed-count 5 --seed-start 201 --bootstrap-samples 300 --common-shock-rate 0.15 --false-certificate-rate 0.08 > /tmp/active-diagnosis-stress-v2.json
+          python -c "import json; d=json.load(open('/tmp/active-diagnosis-stress-v2.json')); assert d['protocol']=='adaptive_multifault_partial_observation_safety_noise_budget_stress_v2'; assert d['total_episodes']==1500; assert len(d['results'])==4; assert len(d['budgets'])==4; assert len(d['paired_differences_at_max_budget'])==3; print(json.dumps(d['results'],sort_keys=True)); print(json.dumps(d['paired_differences_at_max_budget'],sort_keys=True))"
+      - name: Upload adaptive multi-fault stress results
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-diagnosis-stress-v2
+          path: /tmp/active-diagnosis-stress-v2.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
