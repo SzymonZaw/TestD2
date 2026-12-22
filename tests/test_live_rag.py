@@ -1,0 +1,140 @@
+"""Mocked tests for the provider-backed RAG workflow; no network/API key needed."""
+import json
+import unittest
+
+from multiagent_ai.live_rag import (
+    LiveMultiAgentRAG, LiveSourceDocument, _json_object, run_live_experiment,
+)
+
+
+class FakeClient:
+    def __init__(self, responses=None):
+        self.responses = list(responses or [
+            {"claims": [{"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}]},
+            {"verdict": "pass", "verified_claims": [
+                {"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}],
+             "reason": "Supported by the cited passage."},
+            {"answer": "Retention is 30 days.", "citations": ["chunk:0:0"], "abstain": False},
+        ])
+        self.calls = []
+
+    def complete(self, *, system, user):
+        self.calls.append({"system": system, "user": user})
+        return {"text": json.dumps(self.responses.pop(0)), "provider": "mock",
+                "model": "mock-model", "request_id": f"req-{len(self.calls)}",
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+                "latency_seconds": 0.001}
+
+
+class LiveRAGTests(unittest.TestCase):
+    def setUp(self):
+        self.docs = [LiveSourceDocument(
+            "policy", "v1", "The retention period is 30 days. Exports are in JSON.",
+            "publisher-A")]
+
+    def test_three_agent_calls_and_provenance_chain(self):
+        client = FakeClient()
+        result = LiveMultiAgentRAG(client, chunk_size=200).run(
+            "What is the retention period?", self.docs)
+        self.assertEqual(len(client.calls), 3)
+        self.assertEqual(result["llm_calls"], 3)
+        self.assertEqual(result["status"], "ANSWERED")
+        self.assertEqual(result["citations"], ["chunk:0:0"])
+        nodes = {n["node_id"]: n for n in result["provenance_nodes"]}
+        self.assertEqual(nodes["agent:researcher:1"]["parent_ids"], ["retrieval:1"])
+        self.assertIn("agent:researcher:1", nodes["agent:verifier:2"]["parent_ids"])
+        self.assertIn("agent:verifier:2", nodes["agent:coordinator:3"]["parent_ids"])
+
+    def test_incomplete_lineage_conservative_policy_abstains_without_calls(self):
+        client = FakeClient()
+        doc = LiveSourceDocument("policy", "v1", "Retention is 30 days.",
+                                 None, lineage_complete=False, root_attested=False)
+        result = LiveMultiAgentRAG(client).run("retention", [doc],
+                                              policy="conservative_unknown")
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["llm_calls"], 0)
+        self.assertEqual(client.calls, [])
+
+    def test_visible_root_dedup_collapses_same_origin(self):
+        docs = [
+            LiveSourceDocument("a", "v1", "Retention is 30 days.", "same-origin"),
+            LiveSourceDocument("b", "v1", "Retention is 30 days.", "same-origin"),
+        ]
+        client = FakeClient()
+        result = LiveMultiAgentRAG(client).run("retention", docs,
+                                              policy="visible_root_dedup")
+        researcher_payload = json.loads(client.calls[0]["user"])
+        self.assertEqual(len(researcher_payload["evidence"]), 1)
+        self.assertEqual(result["status"], "ANSWERED")
+
+    def test_unknown_roots_are_not_treated_as_distinct_roots(self):
+        docs = [
+            LiveSourceDocument("a", "v1", "Retention is 30 days.", None, False, False),
+            LiveSourceDocument("b", "v1", "Retention is 30 days.", None, False, False),
+        ]
+        client = FakeClient()
+        result = LiveMultiAgentRAG(client).run("retention", docs,
+                                              policy="visible_root_dedup")
+        payload = json.loads(client.calls[0]["user"])
+        self.assertEqual(len(payload["evidence"]), 1)
+        self.assertEqual(result["status"], "ANSWERED")
+
+    def test_unverified_citations_are_removed_and_cause_abstention(self):
+        client = FakeClient([
+            {"claims": [{"text": "Made up", "evidence_ids": ["not-a-chunk"]}]},
+            {"verdict": "pass", "verified_claims": [], "reason": "No supported claims."},
+        ])
+        result = LiveMultiAgentRAG(client).run("retention", self.docs)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["llm_calls"], 2)
+
+    def test_coordinator_cannot_cite_unverified_chunk(self):
+        client = FakeClient([
+            {"claims": [{"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}]},
+            {"verdict": "pass", "verified_claims": [
+                {"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}]},
+            {"answer": "Retention is 30 days.", "citations": ["invented"], "abstain": False},
+        ])
+        result = LiveMultiAgentRAG(client).run("retention", self.docs)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["answer"], "")
+
+    def test_json_parser_accepts_fenced_json(self):
+        self.assertEqual(_json_object("```json\n{\"a\": 1}\n```"), {"a": 1})
+
+    def test_experiment_keeps_gold_out_of_prompts_and_reports_paired_policies(self):
+        import tempfile
+        from pathlib import Path
+        case = {
+            "case_id": "case-1", "question": "What is retention?",
+            "gold_answer": "Retention is 30 days.", "gold_keywords": ["30 days"],
+            "documents": [{"document_id": "policy", "version": "v1",
+                           "text": "Retention is 30 days.", "origin_id": "publisher"}],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            cases = Path(temp) / "cases.jsonl"
+            output = Path(temp) / "out.json"
+            cases.write_text(json.dumps(case) + "\n", encoding="utf-8")
+            # 3 calls per policy, with responses recreated per policy.
+            class ReusableFake:
+                def complete(self, *, system, user):
+                    if "research agent" in system:
+                        payload = {"claims": [{"text": "Retention is 30 days.",
+                                               "evidence_ids": ["chunk:0:0"]}]}
+                    elif "verification agent" in system:
+                        payload = {"verdict": "pass", "verified_claims": [
+                            {"text": "Retention is 30 days.", "evidence_ids": ["chunk:0:0"]}]}
+                    else:
+                        payload = {"answer": "Retention is 30 days.",
+                                   "citations": ["chunk:0:0"], "abstain": False}
+                    return {"text": json.dumps(payload), "provider": "mock",
+                            "model": "m", "usage": {}}
+            report = run_live_experiment(str(cases), str(output), client=ReusableFake())
+            self.assertFalse(report["gold_labels_sent_to_llm"])
+            self.assertEqual(set(report["summary"]), {
+                "provenance_blind", "visible_root_dedup", "conservative_unknown"})
+            self.assertTrue(output.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
