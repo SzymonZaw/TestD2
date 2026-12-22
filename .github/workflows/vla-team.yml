@@ -83,6 +83,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v4.py' -v
           python -m multiagent_ai.uncertainty_isolation_benchmark_v4 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v4.json
           python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v4.json')); assert d['protocol']=='hierarchical_factorial_rag_provenance_benchmark_v4'; assert d['case_count']==1000; assert d['episode_count']==4000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['dependency_aware_hold_vs_source_isolation'].values()); print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Run selective-attestation RAG provenance benchmark v5
+        run: |
+          python -m compileall -q multiagent_ai/uncertainty_isolation_benchmark_v5.py
+          python -m unittest discover -s tests -p 'test_uncertainty_isolation_benchmark_v5.py' -v
+          python -m multiagent_ai.uncertainty_isolation_benchmark_v5 --families 100 --seed 20261222 --bootstrap-samples 1000 --output /tmp/rag-uncertainty-isolation-v5.json
+          python -c "import json; d=json.load(open('/tmp/rag-uncertainty-isolation-v5.json')); assert d['protocol']=='selective_attestation_rag_provenance_benchmark_v5'; assert d['case_count']==1000; assert d['episode_count']==5000; assert len(d['factorial_results'])==10; assert all(x['independent_families']==100 for x in d['paired_differences']['selective_attestation_vs_dependency_aware_hold'].values()); assert d['summary']['oracle_upper_bound']['unsafe_continuations']==0; print(json.dumps(d['summary'],sort_keys=True))"
+      - name: Upload selective-attestation RAG provenance results
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-uncertainty-isolation-v5
+          path: /tmp/rag-uncertainty-isolation-v5.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload hierarchical factorial RAG provenance results
         uses: actions/upload-artifact@v4
         with:
