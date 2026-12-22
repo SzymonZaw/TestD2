@@ -35,7 +35,7 @@ The prototype sets diagnosis to UNKNOWN because it has no validated diagnosis al
 
 ```bash
 python -m unittest discover -s tests -p 'test_rag_workflow.py' -v
-python -m multiagent_ai.rag_workflow
+python -m multiagent_ai.rag_workflow_cli
 ```
 
 ## Limitations and next validation
