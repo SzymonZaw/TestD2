@@ -104,3 +104,51 @@ Opcja --compare sprawdza wszystkie nieuporządkowane pary w każdej z pięciu ro
 ## Ograniczenia interpretacyjne
 
 Zgodność CSP z enumeratorem w tym modelu sprawdza implementację i poprawność statusów, nie dowodzi przewagi obliczeniowej ani ogólnej skalowalności. Ponieważ liczba rozwiązań jest z góry kontrolowana jako d^c, benchmark nie reprezentuje jeszcze trudnych, gęstych przestrzeni rozwiązań dowolnego CSP. Wartości czasów nie są kryterium poprawności i nie powinny być uogólniane na inne klasy problemów.
+
+
+---
+
+# M16.3 — sparowany benchmark skalowania
+
+## Cel
+
+M16.3 porównuje enumerator referencyjny z pairwise CSP przy kontrolowanym zwiększaniu:
+- liczby zmiennych n;
+- rozmiaru dziedziny d;
+- liczby niezależnych składowych c, a tym samym liczby rozwiązań d^c.
+
+Dla każdej instancji mierzone są dwie relacje:
+- para wewnątrz składowej — relacja jest wymuszona przez ograniczenia;
+- para między składowymi — relacja może być niejednoznaczna.
+
+Obie metody dostają dokładnie tę samą instancję i parę węzłów.
+
+## Metryki
+
+- mediana czasu ściennego z powtórzeń;
+- szczyt alokacji śledzonych przez `tracemalloc`;
+- liczba węzłów odwiedzonych przez CSP;
+- zgodność statusu;
+- kompletność CSP;
+- iloraz czasu enumeracji do CSP oraz iloraz pamięci enumeracji do CSP.
+
+Iloraz większy od 1 oznacza, że w danym pomiarze enumerator zużył więcej czasu/pamięci. Wyniki należy analizować per instancja i typ pary, a nie tylko przez jedną średnią.
+
+## Uruchomienie
+
+    python -m multiagent_ai.m16_provenance_identifiability --scaling
+    python -m multiagent_ai.m16_provenance_identifiability --scaling --repeats 5 --max-worlds 100000
+    python -m unittest discover -s tests -p "test_m16_provenance_identifiability.py" -v
+
+CI uruchamia mały wariant `--scaling-smoke`? Nie — wariant testowy wywołuje `run_m163_scaling(smoke=True)` bez osobnego CLI przeznaczonego do pełnego pomiaru.
+
+## Kryterium poprawności
+
+- status CSP zgodny z enumeratorem dla każdej ukończonej pary;
+- wszystkie zapytania CSP zakończone, bez UNKNOWN;
+- instancje przekraczające limit liczby światów są jawnie oznaczone jako pominięte;
+- testy nie wymagają, aby któraś metoda była szybsza.
+
+## Ograniczenia
+
+`tracemalloc` mierzy alokacje śledzone przez Pythona, a nie całkowity RSS procesu. Wyniki czasu zależą od runnera i obciążenia. Enumerator materializuje wszystkie światy, więc jego pamięć zależy od d^c. CSP jest solverem wyspecjalizowanym dla tego benchmarku, nie ogólnym solverem SAT/SMT. Rodzina eksperymentów nie izoluje jeszcze wpływu treewidth od liczby zmiennych, krawędzi i rozwiązań.
