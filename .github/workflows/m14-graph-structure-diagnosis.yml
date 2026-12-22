@@ -1,0 +1,35 @@
+name: M14 Graph Structure Diagnosis Benchmark
+on:
+  push:
+    branches: [experiment/m14-graph-structure-diagnosis]
+    paths:
+      - "multiagent_ai/m14_graph_structure_diagnosis.py"
+      - "multiagent_ai/m13_robust_diagnosis_scaling.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m14_graph_structure_diagnosis.py"
+      - ".github/workflows/m14-graph-structure-diagnosis.yml"
+  pull_request:
+    branches: [experiment/m14-graph-structure-diagnosis]
+    paths:
+      - "multiagent_ai/m14_graph_structure_diagnosis.py"
+      - "multiagent_ai/m13_robust_diagnosis_scaling.py"
+      - "multiagent_ai/m12_robust_channel_diagnosis.py"
+      - "multiagent_ai/m4_symbolic_diagnosis.py"
+      - "tests/test_m14_graph_structure_diagnosis.py"
+      - ".github/workflows/m14-graph-structure-diagnosis.yml"
+jobs:
+  m14:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -p "test_m14_graph_structure_diagnosis.py" -v
+      - run: |
+          python -m multiagent_ai.m14_graph_structure_diagnosis --model-counts 2 4 --node-counts 4 6 --topologies path cycle ladder grid random_connected --families 2 --max-nodes 100000 --enumeration-max-nodes 100000 --output results/m14-smoke.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m14-graph-structure-smoke
+          path: results/m14-smoke.json
