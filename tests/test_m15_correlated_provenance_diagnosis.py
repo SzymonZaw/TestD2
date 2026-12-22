@@ -19,7 +19,7 @@ class M15Tests(unittest.TestCase):
         result = robust_diagnose(models, observation)
         self.assertEqual(result.status, "AMBIGUOUS")
 
-    def test_honest_reports_and_exact_metadata_can_identify(self):
+    def test_trusted_certificate_can_restore_identifiability(self):
         models = make_model_family(2)
         observation = planted_observation(
             2, "independent", "missing", "stale",
