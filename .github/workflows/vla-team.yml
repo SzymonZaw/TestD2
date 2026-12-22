@@ -91,6 +91,19 @@ jobs:
           path: /tmp/active-diagnosis-correlation-sweep.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run provenance-diverse active diagnosis benchmark
+        run: |
+          python -m compileall -q multiagent_ai/provenance_diverse_diagnosis.py
+          python -m unittest discover -s tests -p 'test_provenance_diverse_diagnosis.py' -v
+          python -m multiagent_ai.provenance_diverse_diagnosis --episodes-per-seed 100 --seed-count 5 --seed-start 901 > /tmp/provenance-diverse-diagnosis.json
+          python -c "import json; d=json.load(open('/tmp/provenance-diverse-diagnosis.json')); assert d['protocol']=='provenance_diverse_active_diagnosis_sweep_v1'; assert d['total_episodes_per_cell']==500; assert len(d['cells'])==8; assert all('provenance_diverse' in c['policies'] for c in d['cells']); print(json.dumps(d['cells'],sort_keys=True))"
+      - name: Upload provenance-diverse diagnosis results
+        uses: actions/upload-artifact@v4
+        with:
+          name: provenance-diverse-active-diagnosis
+          path: /tmp/provenance-diverse-diagnosis.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run finite diagnosability and safe-recovery tests
         run: python -m unittest discover -s tests -p "test_finite_model.py" -v
       - name: Run correlated evidence benchmark tests
