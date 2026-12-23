@@ -66,7 +66,7 @@ def run_multiseed(replicates_per_seed=100, seeds=10, bootstrap_resamples=1000,
     for seed_offset in range(seeds):
         seed = seed_start + seed_offset
         rng = random.Random(seed)
-        seed_cell_deltas = []
+        seed_brier_deltas = []
         for prior, channel in product(PRIORS, CHANNELS):
             weights = prior_weights(prior)
             cell = paired[(prior.name, channel.name)]
@@ -82,14 +82,13 @@ def run_multiseed(replicates_per_seed=100, seeds=10, bootstrap_resamples=1000,
                 joint = score_posterior(joint_p, true_index)
                 independent = score_posterior(independent_p, true_index)
                 for metric in METRICS:
-                    cell[metric].append(joint[metric] - independent[metric])
-                    seed_cell_deltas.append(joint[metric] - independent[metric])
+                    delta = joint[metric] - independent[metric]
+                    cell[metric].append(delta)
+                    if metric == "brier":
+                        seed_brier_deltas.append(delta)
         seed_summaries.append({
             "seed": seed,
-            "mean_brier_delta": mean(
-                paired[(p.name, c.name)]["brier"][-replicates_per_seed:]
-                for p, c in product(PRIORS, CHANNELS)
-            ),
+            "mean_brier_delta": mean(seed_brier_deltas),
         })
 
     cells = []
