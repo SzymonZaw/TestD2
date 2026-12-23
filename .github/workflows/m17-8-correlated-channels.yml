@@ -1,0 +1,35 @@
+name: M17.8 correlated-channel validation
+
+on:
+  push:
+    branches: [experiment/m17.8-correlated-observation-model]
+    paths:
+      - "multiagent_ai/m17_8_correlated_channels.py"
+      - "tests/test_m17_8_correlated_channels.py"
+      - "docs/m17.8-correlated-observation-model.md"
+      - ".github/workflows/m17-8-correlated-channels.yml"
+  pull_request:
+    paths:
+      - "multiagent_ai/m17_8_correlated_channels.py"
+      - "tests/test_m17_8_correlated_channels.py"
+      - "docs/m17.8-correlated-observation-model.md"
+      - ".github/workflows/m17-8-correlated-channels.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  m17-8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile module
+        run: python -m py_compile multiagent_ai/m17_8_correlated_channels.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p "test_m17_8_correlated_channels.py" -v
+      - name: Run deterministic benchmark
+        run: python -m multiagent_ai.m17_8_correlated_channels
