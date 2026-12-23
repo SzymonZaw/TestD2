@@ -76,6 +76,7 @@ def simulate_intervention_batch(world,rng):
     return tuple(ideal if rng.random()<success else world.baseline for ideal in world.intervention_outputs)
 
 def report_likelihood(world,observation,joint=True):
+    if world.baseline != observation.baseline: return 0.0
     known=[(i,v) for i,v in enumerate(observation.provenance) if v!=-1]
     if not known: return 1.0
     if joint:
